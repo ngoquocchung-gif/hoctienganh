@@ -1,5 +1,12 @@
 apply plugin: 'com.android.application'
 
+// Version + AdMob app ID come from CI environment variables (see .github/workflows/android.yml).
+// Computed here first: `versionCode (x).toInteger()` would be parsed by Groovy as `versionCode(x).toInteger()`.
+def envOr = { String name, String fallback -> def v = System.getenv(name); return (v != null && v.trim()) ? v.trim() : fallback }
+def appVersionCode = envOr("APP_VERSION_CODE", "1").toInteger()
+def appVersionName = envOr("APP_VERSION_NAME", "1.0.0")
+def admobAppId = envOr("ADMOB_APP_ID", "ca-app-pub-3940256099942544~3347511713")
+
 android {
     namespace = "vn.englishcoach.aitutor"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,10 +14,10 @@ android {
         applicationId "vn.englishcoach.aitutor"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode (System.getenv("APP_VERSION_CODE") ?: "1").toInteger()
-        versionName System.getenv("APP_VERSION_NAME") ?: "1.0.0"
+        versionCode appVersionCode
+        versionName appVersionName
         // AdMob app ID. Default = Google's official test app ID (safe for development).
-        resValue "string", "admob_app_id", (System.getenv("ADMOB_APP_ID") ?: "ca-app-pub-3940256099942544~3347511713")
+        resValue "string", "admob_app_id", admobAppId
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -20,7 +27,7 @@ android {
     }
     androidResources {
         // Pyodide runtime is already compressed (wasm/zip/whl); store as-is for faster startup.
-        noCompress += ['wasm', 'whl', 'zip', 'data']
+        noCompress 'wasm', 'whl', 'zip', 'data'
     }
     signingConfigs {
         release {
