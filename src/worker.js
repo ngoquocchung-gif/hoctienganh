@@ -172,6 +172,7 @@ async function handle(msg) {
     } else if (msg.type === 'call') {
       let result = null; let bytes = null;
       if (msg.fn === 'notification_plan') result = JSON.parse(rt.notification_plan());
+      else if (msg.fn === 'dashboard') result = JSON.parse(rt.dashboard());
       else if (msg.fn === 'export_db') bytes = toU8(rt.export_db());
       else if (msg.fn === 'import_db') { result = rt.import_db(msg.bytes); await syncfs(false); }
       else if (msg.fn === 'flush') { dirty = true; await flush(); result = 'ok'; }

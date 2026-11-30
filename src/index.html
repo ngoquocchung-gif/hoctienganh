@@ -3,47 +3,136 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<meta name="theme-color" content="#17212b">
+<meta name="theme-color" content="#4f46e5">
 <title>English AI Tutor</title>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
 <div id="boot" class="boot">
   <div class="boot-card">
-    <div class="logo">🇬🇧</div>
+    <div class="logo">EN<span>AI</span></div>
     <h1>English AI Tutor</h1>
-    <div class="muted">Gia sư tiếng Anh chạy hoàn toàn trên điện thoại</div>
+    <div class="muted">Gia sư tiếng Anh chạy ngay trên điện thoại của bạn</div>
     <div class="bar"><i id="bootBar"></i></div>
     <div id="bootText" class="muted small">Đang khởi động…</div>
     <pre id="bootErr" class="err" hidden></pre>
   </div>
 </div>
 
-<header class="top">
-  <div class="avatar">🇬🇧</div>
-  <div class="title"><b>English Coach AI</b><span id="status" class="muted small">đang khởi động…</span></div>
-  <button class="icon" id="btnSearch" title="Tìm trong cuộc trò chuyện">🔍</button>
-  <button class="icon" id="btnMenu" title="Cài đặt ứng dụng">⋮</button>
+<header class="appbar">
+  <button class="icon" id="btnBack" hidden aria-label="Quay lại">←</button>
+  <div class="appbar-title"><b id="viewTitle">Trang chủ</b><span id="status" class="muted small"></span></div>
+  <button class="icon" id="btnSearchTop" hidden aria-label="Tìm">🔍</button>
 </header>
-<div id="searchBar" class="search" hidden>
-  <input id="searchInput" type="search" placeholder="Tìm từ, #hashtag, nội dung bài học…" autocomplete="off">
-  <button class="icon" id="searchClose">✕</button>
-  <div id="searchResults" class="results"></div>
-</div>
 
-<main id="chat" class="chat"><div id="older" class="older" hidden><button id="btnOlder">⬆️ Tải tin nhắn cũ hơn</button></div><div id="list"></div></main>
+<main id="views">
+  <!-- HOME -->
+  <section id="vHome" class="view">
+    <div class="hero">
+      <div>
+        <div class="hello" id="hello">Chào bạn 👋</div>
+        <div class="muted small" id="today"></div>
+      </div>
+      <div class="level" id="levelBadge">A1 → B1</div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="stStreak">–</b><span>🔥 Chuỗi ngày</span></div>
+      <div class="stat"><b id="stWords">–</b><span>📚 Từ đã học</span></div>
+      <div class="stat"><b id="stDue">–</b><span>🔁 Cần ôn</span></div>
+    </div>
+    <div id="inbox"></div>
+    <button class="cta" id="ctaToday" data-tile="menu:lesson">
+      <span class="cta-ico">📚</span>
+      <span class="cta-txt"><b>Bài học hôm nay</b><small>Bài theo trình độ, tạo riêng cho bạn</small></span>
+      <span class="cta-go">›</span>
+    </button>
+    <button class="cta alt" id="ctaV6" data-webapp="/webapp/tu6000/">
+      <span class="cta-ico">🗺️</span>
+      <span class="cta-txt"><b>6000 từ Mindmap</b><small id="v6Sub">Hôm nay: 0/20 từ mới</small><i class="prog"><i id="v6Bar"></i></i></span>
+      <span class="cta-go">›</span>
+    </button>
+    <button class="cta warn" id="ctaReview" data-cmd="/ontap" hidden>
+      <span class="cta-ico">🔁</span>
+      <span class="cta-txt"><b id="reviewTitle">Ôn tập ngay</b><small>Ôn đúng lúc sắp quên, chỉ vài phút</small></span>
+      <span class="cta-go">›</span>
+    </button>
+    <button class="cta resume" id="ctaResume" hidden>
+      <span class="cta-ico">▶️</span>
+      <span class="cta-txt"><b>Tiếp tục bài đang học</b><small id="resumeSub"></small></span>
+      <span class="cta-go">›</span>
+    </button>
 
-<footer class="composer">
-  <button class="icon menu-btn" id="btnCommands" title="Lệnh">☰</button>
-  <textarea id="input" rows="1" placeholder="Nhắn tin hoặc gõ /lệnh…"></textarea>
-  <button class="icon send" id="btnSend" title="Gửi" hidden>➤</button>
-  <button class="icon mic" id="btnMic" title="Giữ để ghi âm, thả để gửi">🎙️</button>
+    <h3 class="sec">Luyện kỹ năng</h3>
+    <div class="tiles">
+      <button class="tile" data-tile="menu:vocab"><i>🧠</i><span>Từ vựng</span></button>
+      <button class="tile" data-tile="menu:grammar"><i>📖</i><span>Ngữ pháp</span></button>
+      <button class="tile" data-tile="menu:listening"><i>🎧</i><span>Luyện nghe</span></button>
+      <button class="tile" data-tile="menu:speaking"><i>🎤</i><span>Luyện nói</span></button>
+      <button class="tile" data-tile="menu:writing"><i>✍️</i><span>Luyện viết</span></button>
+      <button class="tile" data-tile="menu:quiz"><i>📝</i><span>Quiz</span></button>
+    </div>
+
+    <h3 class="sec">Giáo viên AI</h3>
+    <div class="tiles">
+      <button class="tile big" data-webapp="/webapp/vip?teacher=1"><i>👩‍🏫</i><span>Gặp giáo viên</span><small>Nói chuyện trực tiếp</small></button>
+      <button class="tile big" data-webapp="/webapp/voice"><i>🎙️</i><span>Hội thoại AI Live</span><small>Luyện nói tự nhiên</small></button>
+      <button class="tile" data-webapp="/webapp/translator"><i>🌐</i><span>Phiên dịch Live</span></button>
+      <button class="tile" data-webapp="/webapp/vip"><i>🎓</i><span>IELTS & SAT</span></button>
+      <button class="tile" data-tile="menu:chat"><i>💬</i><span>Chat với gia sư</span></button>
+      <button class="tile" data-webapp="/webapp/taobai"><i>🖼️</i><span>Tạo bài</span></button>
+    </div>
+
+    <h3 class="sec">Của bạn</h3>
+    <div class="tiles">
+      <button class="tile" data-tile="menu:progress"><i>📊</i><span>Tiến độ</span></button>
+      <button class="tile" data-cmd="/tuan"><i>🗓️</i><span>Báo cáo tuần</span></button>
+      <button class="tile" data-tile="menu:settings"><i>🎯</i><span>Hồ sơ học</span></button>
+      <button class="tile" data-cmd="/tumoi"><i>📨</i><span>Từ hôm nay</span></button>
+      <button class="tile" data-cmd="/lichtu"><i>⏰</i><span>Hẹn giờ học</span></button>
+      <button class="tile" data-cmd="/help"><i>❓</i><span>Hướng dẫn</span></button>
+    </div>
+    <div class="foot muted small">Mọi dữ liệu học tập lưu trên máy của bạn.</div>
+  </section>
+
+  <!-- LESSON (current activity) -->
+  <section id="vLesson" class="view" hidden>
+    <div id="screen"></div>
+    <div id="empty" class="empty" hidden>
+      <div class="big-ico">📖</div>
+      <b>Chưa có bài nào đang mở</b>
+      <div class="muted">Chọn một mục ở Trang chủ để bắt đầu học.</div>
+      <button class="btn pri" id="emptyHome">Về Trang chủ</button>
+    </div>
+  </section>
+
+  <!-- LIBRARY -->
+  <section id="vLibrary" class="view" hidden>
+    <div class="searchbox"><input id="libSearch" type="search" placeholder="Tìm từ, chủ đề, nội dung bài học…" autocomplete="off"></div>
+    <div class="chips" id="libChips"></div>
+    <div id="libList"></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="vSettings" class="view" hidden><div id="settingsBody" class="page"></div></section>
+</main>
+
+<footer class="composer" id="composer" hidden>
+  <textarea id="input" rows="1" placeholder="Trả lời gia sư hoặc viết câu tiếng Anh…"></textarea>
+  <button class="icon send" id="btnSend" hidden aria-label="Gửi">➤</button>
+  <button class="icon mic" id="btnMic" aria-label="Ghi âm">🎙️</button>
 </footer>
-<div id="recBar" class="rec" hidden><span class="dot"></span><span id="recTime">0:00</span><span class="muted">Đang ghi âm… thả tay hoặc bấm ➤ để gửi</span><button id="recCancel" class="link">Hủy</button><button id="recSend" class="pill">➤ Gửi</button></div>
+<div id="recBar" class="rec" hidden><span class="dot"></span><span id="recTime">0:00</span><span class="muted small">Đang ghi âm… thả tay hoặc bấm Gửi</span><button id="recCancel" class="link">Hủy</button><button id="recSend" class="pill">Gửi</button></div>
+
+<nav class="tabbar" id="tabbar">
+  <button data-view="home" class="on"><i>🏠</i><span>Trang chủ</span></button>
+  <button data-view="lesson"><i>📖</i><span>Bài học</span><b class="badge" id="lessonDot" hidden></b></button>
+  <button data-view="library"><i>🗂️</i><span>Kho bài</span></button>
+  <button data-view="settings"><i>⚙️</i><span>Cài đặt</span></button>
+</nav>
 
 <div id="sheet" class="sheet" hidden><div class="sheet-card" id="sheetCard"></div></div>
 <div id="webapp" class="webapp" hidden>
-  <div class="wa-bar"><button class="icon" id="waClose">✕</button><b id="waTitle">WebApp</b><button class="icon" id="waReload" title="Tải lại">⟳</button></div>
+  <div class="wa-bar"><button class="icon" id="waClose" aria-label="Đóng">✕</button><b id="waTitle">WebApp</b><button class="icon" id="waReload" aria-label="Tải lại">⟳</button></div>
   <iframe id="waFrame" allow="microphone; autoplay; clipboard-write; fullscreen" title="WebApp"></iframe>
 </div>
 <div id="toast" class="toast" hidden></div>

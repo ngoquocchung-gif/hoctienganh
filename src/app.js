@@ -1,7 +1,7 @@
 /* English AI Tutor – Android shell.
- * The bot runs in worker.js (Python). This file is the "Telegram client":
- * chat UI, inline keyboards, voice notes, WebApp host and the local /api server
- * used by the WebApp pages loaded in the iframe.
+ * The bot runs in worker.js (Python). This file renders the bot as an app:
+ * home dashboard + tiles, lesson screen (cards + big buttons), library of past lessons,
+ * settings, voice recording, WebApp host and the local /api server for the WebApps.
  */
 'use strict';
 (function () {
@@ -72,7 +72,7 @@
     http(req, body) { return this.rpc('http', { req, body: body || null }, body ? [body.buffer] : []); },
     call(fn, bytes) { return this.rpc('call', { fn, bytes: bytes || null }, bytes ? [bytes.buffer] : []); },
     onMessage(m) {
-      if (m.type === 'progress') { $('bootBar').style.width = (m.step * 18) + '%'; $('bootText').textContent = m.text; $('status').textContent = m.text.toLowerCase(); return; }
+      if (m.type === 'progress') { $('bootBar').style.width = (m.step * 18) + '%'; $('bootText').textContent = m.text; if (!Server.ready) UI.status(m.text.toLowerCase()); return; }
       if (m.type === 'ready') { this.ready = true; onReady(m); return; }
       if (m.type === 'fatal') { bootError(m.error); return; }
       if (m.type === 'log') { (m.level === 'error' ? console.error : console.log)('[py]', m.text); return; }
@@ -178,179 +178,314 @@
   const IN_ACTIVITY = /^(quizanswer:|listening:(ans|question|replay|transcript):|rv:(show|ok|hint|no):|vocab:(answer|audio):|grammar:(answer|audio):|v6:(g|show|audio|listaudio|pt|pc)\b|speak:(retry|voicehelp)|chat:tts)/;
   const ads = () => window.Ads;
 
-  // ------------------------------------------------------------------ chat
+  // ------------------------------------------------------------- model/feed
+  // Every bot message is kept (IndexedDB) for the library. The "Bài học" screen shows the
+  // current activity: the messages produced since the learner's last navigation.
+  const isMainMenu = (m) => {
+    const kb = m && m.reply_markup && m.reply_markup.inline_keyboard; if (!kb) return false;
+    const cbs = kb.flat().map((b) => b.callback_data || '');
+    return ['menu:vocab', 'menu:grammar', 'menu:listening', 'menu:quiz'].every((c) => cbs.includes(c));
+  };
+  const plainText = (m) => String((m.kind === 'text' ? m.text : m.caption) || '').replace(/<[^>]+>/g, '').replace(/\*\*|[*_`]/g, '')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+  const titleOf = (m) => {
+    const t = (plainText(m).split('\n').find((x) => x.trim()) || '').trim();
+    if (t) return t.slice(0, 90);
+    return { audio: '🎧 Audio bài học', voice: '🔊 Giọng đọc', photo: '🖼️ Hình ảnh', document: '📎 Tệp' }[m.kind] || 'Tin nhắn';
+  };
+
   const Chat = {
-    msgs: [], byId: new Map(), rendered: 0, PAGE: 120, cbWait: new Map(),
+    msgs: [], byId: new Map(), screen: [], awaiting: 0, cbWait: new Map(), unseen: [],
     async load() {
       this.msgs = await Store.all();
       this.msgs.sort((a, b) => (a.date - b.date) || (String(a.id) < String(b.id) ? -1 : 1));
       for (const m of this.msgs) this.byId.set(m.id, m);
-      this.renderTail();
+      this.screen = LS.get('app_screen', []).filter((id) => this.byId.has(id));
+      this.unseen = LS.get('app_unseen', []).filter((id) => this.byId.has(id));
     },
-    renderTail() {
-      const list = $('list'); list.innerHTML = '';
-      const start = Math.max(0, this.msgs.length - this.PAGE);
-      this.rendered = this.msgs.length - start;
-      let lastDay = '';
-      for (const m of this.msgs.slice(start)) { const d = dayOf(m.date); if (d !== lastDay) { list.appendChild(this.dayNode(d)); lastDay = d; } list.appendChild(this.node(m)); }
-      $('older').hidden = start === 0;
-      this.scrollBottom(true);
-    },
-    showOlder() {
-      const chat = $('chat'); const before = chat.scrollHeight;
-      this.PAGE += 150; const keep = chat.scrollTop; this.renderTail(); chat.scrollTop = chat.scrollHeight - before + keep;
-    },
-    dayNode(d) { const e = document.createElement('div'); e.className = 'day'; e.innerHTML = `<span>${esc(d)}</span>`; return e; },
-    scrollBottom(force) {
-      const c = $('chat');
-      if (force || c.scrollHeight - c.scrollTop - c.clientHeight < 260) requestAnimationFrame(() => { c.scrollTop = c.scrollHeight; });
-    },
-    node(m) {
-      const row = document.createElement('div');
-      row.className = 'row ' + (m.from === 'me' ? 'me' : 'bot');
-      row.dataset.id = m.id;
-      const bubble = document.createElement('div'); bubble.className = 'msg';
-      if (m.blob && (m.kind === 'voice' || m.kind === 'audio')) bubble.appendChild(player(m.blob, { title: m.kind === 'audio' ? (m.title || m.filename || 'Audio') : '' }));
-      if (m.blob && m.kind === 'photo') { const img = document.createElement('img'); img.className = 'photo'; img.src = URL.createObjectURL(m.blob); img.onclick = () => zoom(img.src); bubble.appendChild(img); }
-      if (m.blob && m.kind === 'document') { const a = document.createElement('a'); a.href = URL.createObjectURL(m.blob); a.download = m.filename || 'file'; a.textContent = '📎 ' + (m.filename || 'Tệp đính kèm'); bubble.appendChild(a); }
-      const text = m.kind === 'text' ? m.text : m.caption;
-      if (text) { const b = document.createElement('div'); b.className = 'body'; b.innerHTML = formatTg(text, m.parse_mode); bubble.appendChild(b); }
-      const meta = document.createElement('span'); meta.className = 'meta'; meta.textContent = (m.edited ? 'đã sửa · ' : '') + timeOf(m.date); bubble.appendChild(meta);
-      bubble.querySelectorAll('.spoiler').forEach((s) => { s.onclick = () => s.classList.toggle('open'); });
-      row.appendChild(bubble);
-      const kb = m.reply_markup && m.reply_markup.inline_keyboard;
-      if (kb && kb.length) row.appendChild(this.keyboard(m, kb));
-      return row;
-    },
-    keyboard(m, rows) {
-      const box = document.createElement('div'); box.className = 'kb';
-      for (const r of rows) {
-        const line = document.createElement('div'); line.className = 'krow';
-        for (const b of r) {
-          const btn = document.createElement('button'); btn.textContent = b.text;
-          if (b.web_app) btn.className = 'wa';
-          btn.onclick = () => this.press(m, b, btn);
-          line.appendChild(btn);
-        }
-        box.appendChild(line);
+    save() { LS.set('app_screen', this.screen.slice(-40)); LS.set('app_unseen', this.unseen.slice(-10)); },
+    async add(m) { this.msgs.push(m); this.byId.set(m.id, m); await Store.put(m); },
+    place(msg) {
+      if (this.awaiting) {
+        if (!this.screen.includes(msg.id)) this.screen.push(msg.id);
+        this.save(); Lesson.render(msg.id);
+        if (UI.view !== 'lesson' && !WebApp.isOpen()) UI.show('lesson');
+      } else if (UI.view === 'lesson' && !WebApp.isOpen()) {
+        if (!this.screen.includes(msg.id)) this.screen.push(msg.id);
+        this.save(); Lesson.render(msg.id);
+      } else {
+        // Sent by the bot on its own (daily 6000-word list, review reminder…): goes to the inbox.
+        if (!this.unseen.includes(msg.id)) this.unseen.push(msg.id);
+        this.save(); $('lessonDot').hidden = false; Home.renderInbox();
       }
-      return box;
+    },
+    async fromBot(ev) {
+      if (ev.op === 'send' || (ev.op === 'edit' && !this.byId.has(ev.msg.id))) {
+        const msg = { ...ev.msg, from: 'bot' };
+        if (ev.bytes && ev.bytes.length) msg.blob = new Blob([ev.bytes], { type: ev.msg.mime || 'application/octet-stream' });
+        await this.add(msg);
+        if (ads()) ads().observe(msg);
+        if (isMainMenu(msg)) { this.toHome(); return; }
+        this.place(msg);
+      } else if (ev.op === 'edit') {
+        const old = this.byId.get(ev.msg.id) || {};
+        const msg = { ...old, ...ev.msg, from: 'bot', blob: old.blob };
+        this.byId.set(msg.id, msg); const i = this.msgs.findIndex((x) => x.id === msg.id); if (i >= 0) this.msgs[i] = msg;
+        await Store.put(msg);
+        if (ads()) ads().observe(msg);
+        if (isMainMenu(msg)) { this.screen = this.screen.filter((x) => x !== msg.id); this.save(); this.toHome(); return; }
+        if (this.screen.includes(msg.id)) Lesson.replace(msg);
+        else this.place(msg);
+      } else if (ev.op === 'delete') {
+        this.byId.delete(ev.id); this.msgs = this.msgs.filter((x) => x.id !== ev.id); await Store.del(ev.id);
+        this.screen = this.screen.filter((x) => x !== ev.id); this.unseen = this.unseen.filter((x) => x !== ev.id); this.save();
+        const el = document.querySelector(`[data-id="${ev.id}"]`); if (el) el.remove();
+      } else if (ev.op === 'cb_answer') {
+        const btn = this.cbWait.get(ev.cb_id); if (btn) btn.classList.remove('busy');
+        if (ev.text) { if (ev.alert) alertBox(ev.text); else toast(ev.text); }
+      }
+    },
+    toHome() { if (this.awaiting || UI.view === 'lesson') UI.show('home'); Home.refresh(); },
+    async run(update, opts = {}) {
+      this.awaiting++; Lesson.render(); UI.status('Gia sư đang soạn bài…');
+      try {
+        const r = await Server.update(update, opts.bytes);
+        if (r && r.ok === false) toast('⚠️ ' + (r.error || 'Lỗi xử lý'));
+      } catch (e) { toast('⚠️ ' + e.message); }
+      finally { this.awaiting = Math.max(0, this.awaiting - 1); if (!this.awaiting) UI.status(''); Lesson.render(); }
+    },
+    /** Home tile = the bot's main-menu button. */
+    async tile(data) {
+      if (ads()) await ads().beforeAction('nav');
+      this.screen = []; this.save(); UI.show('lesson');
+      await this.run({ kind: 'tile', data, cb_id: 'cb' + Date.now() });
+    },
+    async command(cmd) {
+      if (ads()) await ads().beforeAction('nav');
+      this.screen = []; this.save(); UI.show('lesson');
+      await this.run({ kind: 'message', text: cmd });
     },
     async press(m, b, btn) {
       if (b.url) { openExternal(b.url); return; }
       if (b.web_app) { if (ads()) await ads().beforeAction('nav'); WebApp.open(b.web_app, b.text); return; }
       if (b.callback_data == null) return;
       if (ads()) await ads().beforeAction(IN_ACTIVITY.test(b.callback_data) ? 'answer' : 'nav');
+      if (b.callback_data === 'menu:home') { UI.show('home'); }
+      else {
+        const at = this.screen.indexOf(m.id);
+        this.screen = at >= 0 ? this.screen.slice(at) : [m.id];
+        this.save(); if (UI.view !== 'lesson') UI.show('lesson');
+      }
       const cb = 'cb' + Date.now() + Math.random().toString(36).slice(2, 6);
       btn.classList.add('busy'); this.cbWait.set(cb, btn);
-      const watchdog = setTimeout(() => { btn.classList.remove('busy'); }, 120000);
-      try {
-        const r = await Server.update({ kind: 'callback', data: b.callback_data, message_id: m.id, cb_id: cb });
-        if (r && r.ok === false) toast('⚠️ ' + (r.error || 'Lỗi xử lý'));
-      } catch (e) { toast('⚠️ ' + e.message); }
-      finally { clearTimeout(watchdog); btn.classList.remove('busy'); this.cbWait.delete(cb); }
-    },
-    async add(m) {
-      this.msgs.push(m); this.byId.set(m.id, m); await Store.put(m);
-      const list = $('list');
-      const prev = this.msgs[this.msgs.length - 2];
-      if (!prev || dayOf(prev.date) !== dayOf(m.date)) list.appendChild(this.dayNode(dayOf(m.date)));
-      list.appendChild(this.node(m)); this.rendered++;
-      this.scrollBottom(m.from === 'me');
-    },
-    replace(m) {
-      const el = document.querySelector(`.row[data-id="${CSS.escape(String(m.id))}"]`);
-      if (el) el.replaceWith(this.node(m));
-    },
-    async fromBot(ev) {
-      if (ev.op === 'send') {
-        const msg = { ...ev.msg, from: 'bot' };
-        if (ev.bytes && ev.bytes.length) msg.blob = new Blob([ev.bytes], { type: ev.msg.mime || 'application/octet-stream' });
-        await this.add(msg);
-        if (ads()) ads().observe(msg);
-        Typing.off();
-      } else if (ev.op === 'edit') {
-        const old = this.byId.get(ev.msg.id) || {};
-        const msg = { ...old, ...ev.msg, from: 'bot', blob: old.blob };
-        this.byId.set(msg.id, msg); const i = this.msgs.findIndex((x) => x.id === msg.id); if (i >= 0) this.msgs[i] = msg;
-        await Store.put(msg); this.replace(msg);
-        if (ads()) ads().observe(msg);
-      } else if (ev.op === 'delete') {
-        this.byId.delete(ev.id); this.msgs = this.msgs.filter((x) => x.id !== ev.id); await Store.del(ev.id);
-        const el = document.querySelector(`.row[data-id="${ev.id}"]`); if (el) el.remove();
-      } else if (ev.op === 'cb_answer') {
-        const btn = this.cbWait.get(ev.cb_id); if (btn) btn.classList.remove('busy');
-        if (ev.text) { if (ev.alert) alertBox(ev.text); else toast(ev.text); }
-      }
+      await this.run({ kind: 'callback', data: b.callback_data, message_id: m.id, cb_id: cb });
+      btn.classList.remove('busy'); this.cbWait.delete(cb);
     },
     async sendText(text) {
       text = String(text || '').trim(); if (!text) return;
-      // Commands are navigation; free text may be an answer (writing task, chat) → no ad.
       if (ads()) await ads().beforeAction(text.startsWith('/') ? 'nav' : 'answer');
-      const m = { id: 'u' + Date.now(), from: 'me', kind: 'text', text, parse_mode: null, date: Date.now() / 1000 };
-      await this.add(m); Typing.on();
-      try { const r = await Server.update({ kind: 'message', text }); if (r && r.ok === false) toast('⚠️ ' + r.error); if (r && !r.handled) Typing.off(); }
-      catch (e) { toast('⚠️ ' + e.message); }
-      finally { Typing.off(800); }
+      if (text.startsWith('/')) { await this.command(text); return; }
+      const m = { id: 'u' + Date.now(), from: 'me', kind: 'text', text, date: Date.now() / 1000 };
+      await this.add(m); this.screen.push(m.id); this.save(); UI.show('lesson'); Lesson.render(m.id);
+      await this.run({ kind: 'message', text });
     },
     async sendVoice(wav, seconds) {
       const m = { id: 'u' + Date.now(), from: 'me', kind: 'voice', blob: new Blob([wav], { type: 'audio/wav' }), date: Date.now() / 1000, duration: seconds };
-      await this.add(m); Typing.on('đang nghe giọng nói của bạn…');
-      try { const r = await Server.update({ kind: 'voice', duration: Math.round(seconds) }, new Uint8Array(wav)); if (r && r.ok === false) toast('⚠️ ' + r.error); }
-      catch (e) { toast('⚠️ ' + e.message); }
-      finally { Typing.off(800); }
+      await this.add(m); this.screen.push(m.id); this.save(); UI.show('lesson'); Lesson.render(m.id);
+      UI.status('Gia sư đang nghe bạn nói…');
+      await this.run({ kind: 'voice', duration: Math.round(seconds) }, { bytes: new Uint8Array(wav) });
     },
-    jumpTo(id) {
-      const idx = this.msgs.findIndex((x) => x.id === id); if (idx < 0) return;
-      const need = this.msgs.length - idx; if (need > this.PAGE) { this.PAGE = need + 20; this.renderTail(); }
-      const el = document.querySelector(`.row[data-id="${CSS.escape(String(id))}"] .msg`);
-      if (el) { el.scrollIntoView({ block: 'center' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+    openMessage(id) {
+      this.screen = [id]; this.unseen = this.unseen.filter((x) => x !== id); this.save();
+      $('lessonDot').hidden = !this.unseen.length;
+      UI.show('lesson'); Lesson.render(); $('vLesson').scrollTop = 0;
     },
   };
 
-  const Typing = {
-    timer: null,
-    on(text) { $('status').textContent = text || 'đang soạn tin…'; },
-    off(delay) { clearTimeout(this.timer); this.timer = setTimeout(() => { $('status').textContent = 'gia sư cá nhân · chạy trên máy'; }, delay || 0); },
+  // --------------------------------------------------------------- lesson view
+  const Lesson = {
+    card(m) {
+      if (m.from === 'me') {
+        const wrap = document.createElement('div'); wrap.className = 'me'; wrap.dataset.id = m.id;
+        const d = document.createElement('div');
+        if (m.kind === 'voice' && m.blob) d.appendChild(player(m.blob)); else d.textContent = m.text;
+        wrap.appendChild(d); return wrap;
+      }
+      const card = document.createElement('article'); card.className = 'card'; card.dataset.id = m.id;
+      if (m.blob && m.kind === 'photo') { const img = document.createElement('img'); img.className = 'photo'; img.src = URL.createObjectURL(m.blob); img.onclick = () => zoom(img.src); card.appendChild(img); }
+      if (m.blob && (m.kind === 'voice' || m.kind === 'audio')) card.appendChild(player(m.blob, { title: m.kind === 'audio' ? (m.title || 'Audio bài học') : '' }));
+      if (m.blob && m.kind === 'document') { const a = document.createElement('a'); a.href = URL.createObjectURL(m.blob); a.download = m.filename || 'file'; a.textContent = '📎 ' + (m.filename || 'Tệp đính kèm'); card.appendChild(a); }
+      const text = m.kind === 'text' ? m.text : m.caption;
+      if (text) { const b = document.createElement('div'); b.className = 'body'; b.innerHTML = formatTg(text, m.parse_mode); card.appendChild(b); }
+      card.querySelectorAll('.spoiler').forEach((s) => { s.onclick = () => s.classList.toggle('open'); });
+      const kb = m.reply_markup && m.reply_markup.inline_keyboard;
+      if (kb && kb.length) {
+        const box = document.createElement('div'); box.className = 'actions';
+        for (const r of kb) {
+          const line = document.createElement('div'); line.className = 'arow';
+          for (const b of r) {
+            const btn = document.createElement('button'); btn.textContent = b.text;
+            if (b.web_app) btn.className = 'wa';
+            btn.onclick = () => Chat.press(m, b, btn);
+            line.appendChild(btn);
+          }
+          box.appendChild(line);
+        }
+        card.appendChild(box);
+      }
+      const meta = document.createElement('span'); meta.className = 'meta'; meta.textContent = dayShort(m.date) + ' · ' + timeOf(m.date) + (m.edited ? ' · đã cập nhật' : '');
+      card.appendChild(meta);
+      return card;
+    },
+    render(focusId) {
+      const box = $('screen'); box.innerHTML = '';
+      const items = Chat.screen.map((id) => Chat.byId.get(id)).filter(Boolean);
+      for (const m of items) box.appendChild(this.card(m));
+      if (Chat.awaiting) {
+        const sk = document.createElement('div'); sk.className = 'skeleton';
+        sk.innerHTML = '<div class="t">✍️ Gia sư đang chuẩn bị…</div><div class="l" style="width:70%"></div><div class="l"></div><div class="l" style="width:85%"></div>';
+        box.appendChild(sk);
+      }
+      $('empty').hidden = !!(items.length || Chat.awaiting);
+      const last = items[items.length - 1];
+      $('viewTitle').textContent = UI.view === 'lesson' ? (last && last.from !== 'me' ? titleOf(last).replace(/^[^\p{L}\p{N}]+/u, '') || 'Bài học' : 'Bài học') : $('viewTitle').textContent;
+      if (focusId) {
+        const el = box.querySelector(`[data-id="${CSS.escape(String(focusId))}"]`);
+        if (el) requestAnimationFrame(() => el.scrollIntoView({ block: el.offsetHeight > $('vLesson').clientHeight * 0.8 ? 'start' : 'nearest', behavior: 'smooth' }));
+      } else if (Chat.awaiting) requestAnimationFrame(() => { const v = $('vLesson'); v.scrollTop = v.scrollHeight; });
+    },
+    replace(m) {
+      const el = $('screen').querySelector(`[data-id="${CSS.escape(String(m.id))}"]`);
+      if (el) el.replaceWith(this.card(m)); else this.render(m.id);
+    },
   };
+
+  // ----------------------------------------------------------------- home view
+  const Home = {
+    async refresh() {
+      const name = appKeys().first_name || 'bạn';
+      const h = new Date().getHours();
+      $('hello').textContent = `${h < 11 ? 'Chào buổi sáng' : h < 18 ? 'Chào buổi chiều' : 'Chào buổi tối'}, ${name} 👋`;
+      $('today').textContent = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' });
+      this.renderInbox(); this.renderResume();
+      if (!Server.ready) return;
+      try {
+        const { result: d } = await Server.call('dashboard');
+        if (!d) return;
+        $('levelBadge').textContent = `${d.level || 'A1'} → ${d.target_level || 'B1'}`;
+        $('stStreak').textContent = d.streak || 0;
+        const v6 = d.v6 || {};
+        $('stWords').textContent = (d.vocab_count || 0) + (v6.started || 0);
+        const due = ((d.due && d.due.total) || 0) + (v6.due || 0);
+        $('stDue').textContent = due;
+        const quota = v6.quota || v6.goal || 20; const learned = v6.learned_today || 0;
+        $('v6Sub').textContent = `Ngày ${v6.plan_day || 1}/300 · hôm nay ${learned}/${quota} từ mới` + (v6.due ? ` · ${v6.due} từ cần ôn` : '');
+        $('v6Bar').style.width = Math.min(100, Math.round(learned / Math.max(1, quota) * 100)) + '%';
+        const rv = (d.due && d.due.total) || 0;
+        $('ctaReview').hidden = !rv; $('reviewTitle').textContent = `Ôn tập ngay · ${rv} mục đến hạn`;
+      } catch (e) { console.warn('dashboard', e); }
+    },
+    renderInbox() {
+      const box = $('inbox');
+      const items = Chat.unseen.map((id) => Chat.byId.get(id)).filter(Boolean).slice(-3).reverse();
+      $('lessonDot').hidden = !Chat.unseen.length;
+      if (!items.length) { box.innerHTML = ''; return; }
+      box.innerHTML = '<div class="inbox"><h4>🔔 Gia sư vừa gửi cho bạn</h4></div>';
+      for (const m of items) {
+        const it = document.createElement('div'); it.className = 'it';
+        it.innerHTML = `<span>${esc(titleOf(m))}</span><small class="muted">${esc(timeOf(m.date))}</small>`;
+        it.onclick = () => Chat.openMessage(m.id);
+        box.firstChild.appendChild(it);
+      }
+    },
+    renderResume() {
+      const cards = Chat.screen.map((id) => Chat.byId.get(id)).filter((m) => m && m.from !== 'me');
+      const head = cards.find((m) => m.kind === 'text') || cards[0];
+      $('ctaResume').hidden = !head;
+      if (head) $('resumeSub').textContent = titleOf(head);
+    },
+  };
+
+  // -------------------------------------------------------------- library view
+  const CHIPS = [
+    ['all', 'Tất cả', null], ['v6', '🗺️ 6000 từ', /#tu6000|6000 tu|tu vung hom nay|mindmap/], ['vocab', '🧠 Từ vựng', /tu vung|tu moi|vocabulary/],
+    ['grammar', '📖 Ngữ pháp', /ngu phap|grammar/], ['listen', '🎧 Nghe', /\bnghe\b|listening/], ['speak', '🎤 Nói', /speaking|luyen noi|phat am/],
+    ['write', '✍️ Viết', /bai viet|luyen viet|writing/], ['review', '🔁 Ôn tập', /on tap|review/], ['quiz', '📝 Quiz', /quiz/], ['lesson', '📚 Bài học', /hoc hom nay|bai hoc/],
+  ];
+  const Library = {
+    chip: 'all',
+    setup() {
+      const box = $('libChips');
+      box.innerHTML = CHIPS.map(([k, label]) => `<button data-k="${k}" class="${k === 'all' ? 'on' : ''}">${esc(label)}</button>`).join('');
+      box.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; this.chip = b.dataset.k; box.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); this.render(); };
+      let t = null; $('libSearch').oninput = () => { clearTimeout(t); t = setTimeout(() => this.render(), 160); };
+    },
+    render() {
+      const q = fold($('libSearch').value.trim());
+      const rx = (CHIPS.find((c) => c[0] === this.chip) || [])[2];
+      const list = $('libList'); list.innerHTML = '';
+      let lastDay = ''; let n = 0;
+      for (let i = Chat.msgs.length - 1; i >= 0 && n < 300; i--) {
+        const m = Chat.msgs[i];
+        if (m.from === 'me' || isMainMenu(m)) continue;
+        const plain = plainText(m); const f = fold(plain);
+        if (!m.blob && plain.trim().length < 30) continue;
+        if (rx && !rx.test(f)) continue;
+        if (q && !f.includes(q)) continue;
+        const d = dayOf(m.date); if (d !== lastDay) { const h = document.createElement('div'); h.className = 'day'; h.textContent = d; list.appendChild(h); lastDay = d; }
+        const cat = CHIPS.slice(1).find((c) => c[2].test(f));
+        const ico = { audio: '🎧', voice: '🔊', photo: '🖼️', document: '📎' }[m.kind] || (cat ? cat[1].split(' ')[0] : '📄');
+        const lines = plain.split('\n').filter((x) => x.trim());
+        let snip = lines.slice(1).join(' · ').slice(0, 220);
+        if (q) { const at = fold(snip).indexOf(q); snip = esc(snip).replace(new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'i'), '<mark>$1</mark>'); if (at < 0) snip = esc(lines.slice(1).join(' · ').slice(0, 220)); }
+        else snip = esc(snip);
+        const el = document.createElement('div'); el.className = 'li';
+        el.innerHTML = `<div class="ic">${ico}</div><div class="tx"><b>${esc(titleOf(m))}</b><span>${snip}</span><small>${esc(timeOf(m.date))}</small></div>`;
+        el.onclick = () => Chat.openMessage(m.id);
+        list.appendChild(el); n++;
+      }
+      if (!n) list.innerHTML = '<div class="empty"><div class="big-ico">🗂️</div><b>Chưa có bài phù hợp</b><div class="muted">Mọi bài gia sư gửi đều được lưu ở đây để học lại.</div></div>';
+    },
+  };
+
+  // ------------------------------------------------------------------ views
+  const TITLES = { home: 'English AI Tutor', lesson: 'Bài học', library: 'Kho bài đã học', settings: 'Cài đặt' };
+  const UI = {
+    view: 'home',
+    show(view) {
+      this.view = view;
+      for (const [v, id] of [['home', 'vHome'], ['lesson', 'vLesson'], ['library', 'vLibrary'], ['settings', 'vSettings']]) $(id).hidden = v !== view;
+      document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
+      $('composer').hidden = view !== 'lesson';
+      $('btnBack').hidden = view === 'home';
+      $('viewTitle').textContent = TITLES[view];
+      if (view === 'home') Home.refresh();
+      if (view === 'lesson') { Chat.unseen = Chat.unseen.filter((id) => !Chat.screen.includes(id)); Chat.save(); $('lessonDot').hidden = !Chat.unseen.length; Lesson.render(); }
+      if (view === 'library') Library.render();
+      if (view === 'settings') renderSettings();
+    },
+    status(t) { $('status').textContent = t || ''; },
+  };
+  const dayShort = (d) => new Date((d || Date.now() / 1000) * 1000).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
 
   function zoom(src) { const z = document.createElement('div'); z.className = 'zoom'; z.innerHTML = `<img src="${src}">`; z.onclick = () => z.remove(); document.body.appendChild(z); }
   function openExternal(url) { try { window.open(url, '_blank'); } catch (_) { location.href = url; } }
 
-  // ---------------------------------------------------------------- search
-  function setupSearch() {
-    $('btnSearch').onclick = () => { $('searchBar').hidden = false; $('searchInput').focus(); };
-    $('searchClose').onclick = () => { $('searchBar').hidden = true; $('searchResults').innerHTML = ''; $('searchInput').value = ''; };
-    let t = null;
-    $('searchInput').oninput = () => { clearTimeout(t); t = setTimeout(run, 180); };
-    function run() {
-      const q = fold($('searchInput').value.trim()); const box = $('searchResults');
-      if (q.length < 2) { box.innerHTML = ''; return; }
-      const hits = [];
-      for (let i = Chat.msgs.length - 1; i >= 0 && hits.length < 80; i--) {
-        const m = Chat.msgs[i]; const raw = (m.kind === 'text' ? m.text : m.caption) || '';
-        const plain = raw.replace(/<[^>]+>/g, '').replace(/[*_`]/g, '');
-        const f = fold(plain); const at = f.indexOf(q);
-        if (at >= 0) hits.push({ m, snip: plain.slice(Math.max(0, at - 40), at + q.length + 70), at });
-      }
-      box.innerHTML = hits.length ? '' : '<div class="r muted">Không tìm thấy.</div>';
-      for (const h of hits) {
-        const d = document.createElement('div'); d.className = 'r';
-        d.innerHTML = `<small>${esc(dayOf(h.m.date))} ${esc(timeOf(h.m.date))}</small><div>${esc(h.snip)}</div>`;
-        d.onclick = () => { $('searchBar').hidden = true; Chat.jumpTo(h.m.id); };
-        box.appendChild(d);
-      }
-    }
+  function setupNav() {
+    $('tabbar').onclick = (e) => { const b = e.target.closest('button'); if (b) UI.show(b.dataset.view); };
+    $('btnBack').onclick = () => UI.show('home');
+    $('emptyHome').onclick = () => UI.show('home');
+    $('vHome').addEventListener('click', (e) => {
+      const el = e.target.closest('[data-tile],[data-cmd],[data-webapp]'); if (!el) return;
+      if (el.id === 'ctaResume') return;
+      if (el.dataset.tile) Chat.tile(el.dataset.tile);
+      else if (el.dataset.cmd) Chat.command(el.dataset.cmd);
+      else if (el.dataset.webapp) { (async () => { if (ads()) await ads().beforeAction('nav'); WebApp.open(el.dataset.webapp, el.innerText.split('\n')[0]); })(); }
+    });
+    $('ctaResume').onclick = () => UI.show('lesson');
   }
 
   // -------------------------------------------------------------- composer
-  const COMMANDS = [
-    ['/start', 'Mở trang chính'], ['/help', 'Hướng dẫn sử dụng'], ['/learn', 'Bài học hôm nay'], ['/tu6000', '6000 từ Mindmap'],
-    ['/tumoi', 'Danh sách từ mới hôm nay'], ['/ngay', 'Xem lại bài của một ngày'], ['/lichtu', 'Hẹn giờ gửi từ hằng ngày'], ['/tuan', 'Báo cáo tuần'],
-    ['/ontap', 'Ôn lỗi & từ đến hạn'], ['/vocab', 'Học từ mới'], ['/grammar', 'Ngữ pháp'], ['/listening', 'Luyện nghe'], ['/speak', 'Luyện nói'],
-    ['/writing', 'Luyện viết'], ['/quiz', 'Quiz'], ['/hoithoai', 'Hội thoại AI Live'], ['/phiendich', 'Phiên dịch giọng nói Live'], ['/taobai', 'Tạo bài & hình ảnh'],
-    ['/profile', 'Hồ sơ học viên'], ['/progress', 'Tiến độ'], ['/vip', 'Mở khóa & API key'],
-  ];
   function setupComposer() {
     const input = $('input');
     const sync = () => { const has = input.value.trim().length > 0; $('btnSend').hidden = !has; $('btnMic').hidden = has; input.style.height = 'auto'; input.style.height = Math.min(140, input.scrollHeight) + 'px'; };
@@ -358,11 +493,8 @@
     input.addEventListener('focus', () => ads() && ads().block('typing', true));
     input.addEventListener('blur', () => setTimeout(() => ads() && ads().block('typing', false), 250));
     input.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !isNative) { e.preventDefault(); send(); } };
-    const send = () => { const v = input.value; input.value = ''; sync(); Chat.sendText(v); };
+    const send = () => { const v = input.value; input.value = ''; sync(); input.blur(); Chat.sendText(v); };
     $('btnSend').onclick = send;
-    $('btnCommands').onclick = () => sheet('<h2>Lệnh của gia sư</h2>' + COMMANDS.map(([c, d]) => `<div class="cmd" data-c="${c}"><b>${c}</b><span>${esc(d)}</span></div>`).join(''), (card) => {
-      card.querySelectorAll('.cmd').forEach((el) => { el.onclick = () => { closeSheet(); Chat.sendText(el.dataset.c); }; });
-    });
     Recorder.setup();
   }
 
@@ -452,6 +584,7 @@
     close() {
       $('webapp').hidden = true; $('waFrame').src = 'about:blank';
       if (ads()) ads().onWebApp(false);
+      if (UI.view === 'home') Home.refresh();
       Server.call('flush').catch(() => {});
       Notify.refresh();
     },
@@ -554,50 +687,60 @@
     },
   };
 
-  // ------------------------------------------------------------- app menu
-  function appMenu() {
+  // ------------------------------------------------------------- settings
+  function renderSettings() {
     const k = appKeys();
     const cf = (k.cloudflare && k.cloudflare[0]) || {};
-    sheet(`<h2>⚙️ Cài đặt ứng dụng</h2>
-      <label class="field"><span>Tên của bạn (giáo viên AI sẽ gọi bạn bằng tên này)</span><input id="fName" value="${esc(k.first_name || '')}" maxlength="40"></label>
+    const A = window.Ads;
+    $('settingsBody').innerHTML = `
+      <h3>👤 Bạn</h3>
+      <div class="group"><label class="field"><span>Tên của bạn (giáo viên AI sẽ gọi bạn bằng tên này)</span><input id="fName" value="${esc(k.first_name || '')}" maxlength="40"></label>
+      <button class="btn" id="fProfile">🎯 Trình độ, mục tiêu, cách sửa lỗi…</button></div>
       <h3>🔑 Gemini API key</h3>
-      <div class="note">Đang lưu <b>${k.gemini.length}</b> key trên máy. Mọi tính năng AI dùng key này, gọi thẳng tới Google, không qua máy chủ nào khác. Lấy key miễn phí tại <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a>.</div>
-      <button class="btn pri" id="fKeys">Quản lý Gemini API key</button>
-      <h3>⚡ Groq (dự phòng, không bắt buộc)</h3>
-      <label class="field"><span>Groq API key</span><input id="fGroq" value="${esc((k.groq || [])[0] || '')}" placeholder="gsk_…"></label>
-      <h3>🖼️ Ảnh minh họa (Cloudflare FLUX, không bắt buộc)</h3>
-      <div class="note">Dùng cho "Tạo bài & hình ảnh" và mô tả tranh. Không có thì bài học vẫn tạo bình thường, chỉ thiếu ảnh.</div>
-      <label class="field"><span>Cloudflare API token</span><input id="fCfTok" value="${esc(cf.token || '')}"></label>
-      <label class="field"><span>Cloudflare Account ID</span><input id="fCfAcc" value="${esc(cf.account || '')}"></label>
-      <button class="btn pri" id="fSave">💾 Lưu</button>
-      <h3>📣 Quảng cáo</h3>
-      <div class="note">Ứng dụng miễn phí nhờ quảng cáo. Quảng cáo không bao giờ chen vào giữa bài học, phiên Live hay phiên dịch. ${esc(window.Ads ? window.Ads.adFreeLabel() : '')}</div>
-      <button class="btn pri" id="fAdFree">🎁 Xem 1 video → tắt quảng cáo ${esc(String((window.Ads && window.Ads.cfg.rewardAdFreeHours) || 2))} giờ</button>
-      ${window.Ads && window.Ads.privacyRequired ? '<button class="btn" id="fPrivacy">🔒 Tùy chọn quyền riêng tư quảng cáo</button>' : ''}
+      <div class="group"><div class="note">Đang lưu <b>${k.gemini.length}</b> key trên máy. Mọi tính năng AI gọi thẳng tới Google bằng key này. Lấy key miễn phí tại <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a>.</div>
+      <button class="btn pri" id="fKeys">Quản lý Gemini API key</button></div>
+      <h3>⚙️ Tùy chọn nâng cao</h3>
+      <div class="group">
+        <label class="field"><span>Groq API key (dự phòng, không bắt buộc)</span><input id="fGroq" value="${esc((k.groq || [])[0] || '')}" placeholder="gsk_…"></label>
+        <div class="note">Ảnh minh họa cho "Tạo bài" (Cloudflare FLUX, không bắt buộc):</div>
+        <label class="field"><span>Cloudflare API token</span><input id="fCfTok" value="${esc(cf.token || '')}"></label>
+        <label class="field"><span>Cloudflare Account ID</span><input id="fCfAcc" value="${esc(cf.account || '')}"></label>
+      </div>
+      <button class="btn pri" id="fSave" style="width:100%">💾 Lưu cài đặt</button>
+      <h3>⏰ Nhắc học</h3>
+      <div class="group"><div class="note">Hẹn giờ nhận danh sách từ mới mỗi ngày và nhắc ôn tập. Điện thoại sẽ báo thông báo đúng giờ.</div>
+      <button class="btn" id="fRemind">⏰ Hẹn giờ học từ mỗi ngày</button></div>
+      ${A && A.cfg && A.cfg.enabled ? `<h3>📣 Quảng cáo</h3>
+      <div class="group"><div class="note">Ứng dụng miễn phí nhờ quảng cáo. Quảng cáo không bao giờ chen vào giữa bài học, phiên Live hay phiên dịch. ${esc(A.adFreeLabel())}</div>
+      <button class="btn pri" id="fAdFree">🎁 Xem 1 video → tắt quảng cáo ${esc(String(A.cfg.rewardAdFreeHours || 2))} giờ</button>
+      ${A.privacyRequired ? '<button class="btn" id="fPrivacy">🔒 Quyền riêng tư quảng cáo</button>' : ''}</div>` : ''}
       <h3>💾 Dữ liệu học tập</h3>
-      <div class="note">Toàn bộ tiến độ, từ vựng, lỗi, lịch ôn, bài đã tạo nằm trong CSDL SQLite trên máy. Sao lưu để chuyển sang máy khác.</div>
+      <div class="group"><div class="note">Tiến độ, từ vựng, lỗi, lịch ôn và bài đã tạo nằm trong CSDL trên máy. Sao lưu để chuyển sang máy khác.</div>
       <button class="btn" id="fExport">⬇️ Xuất bản sao lưu</button><button class="btn" id="fImport">⬆️ Khôi phục</button>
       <input type="file" id="fFile" accept=".db,.sqlite,application/octet-stream" hidden>
-      <h3>ℹ️ Phiên bản</h3><div class="note">English AI Tutor ${esc(BUILD)} · chạy mã bot V15 SMART MINDMAP ngay trên máy (Python/WebAssembly).</div>
-      <button class="btn danger" id="fClearChat">🧹 Xóa lịch sử khung chat (không xóa tiến độ học)</button>`, (c) => {
-      c.querySelector('#fKeys').onclick = () => { closeSheet(); WebApp.open('/webapp/api-key'); };
-      c.querySelector('#fSave').onclick = () => {
-        LS.set('app_name', c.querySelector('#fName').value.trim() || 'Bạn');
-        const g = c.querySelector('#fGroq').value.trim(); LS.set('app_groq_keys', g ? [g] : []);
-        const t = c.querySelector('#fCfTok').value.trim(), a = c.querySelector('#fCfAcc').value.trim();
-        LS.set('app_cloudflare', t && a ? [{ token: t, account: a }] : []);
-        pushKeys(true); closeSheet(); toast('Đã lưu cài đặt.');
-      };
-      c.querySelector('#fExport').onclick = exportDb;
-      c.querySelector('#fAdFree').onclick = async () => { closeSheet(); if (window.Ads) await window.Ads.watchForAdFree(); };
-      if (c.querySelector('#fPrivacy')) c.querySelector('#fPrivacy').onclick = () => { closeSheet(); window.Ads.privacyOptions(); };
-      c.querySelector('#fImport').onclick = () => c.querySelector('#fFile').click();
-      c.querySelector('#fFile').onchange = (e) => importDb(e.target.files[0]);
-      c.querySelector('#fClearChat').onclick = async () => {
-        if (!confirm('Xóa toàn bộ tin nhắn trong khung chat? Tiến độ học, từ vựng và lịch ôn vẫn giữ nguyên.')) return;
-        const tx = Store.db.transaction('msgs', 'readwrite'); tx.objectStore('msgs').clear(); tx.oncomplete = () => { Chat.msgs = []; Chat.byId.clear(); Chat.renderTail(); closeSheet(); };
-      };
-    });
+      <button class="btn danger" id="fClearChat">🧹 Xóa kho bài đã lưu (không xóa tiến độ)</button></div>
+      <div class="note" style="text-align:center;margin:18px 0">English AI Tutor ${esc(BUILD)}<br>Chạy mã gia sư V15 SMART MINDMAP ngay trên máy</div>`;
+    const c = $('settingsBody');
+    c.querySelector('#fKeys').onclick = () => WebApp.open('/webapp/api-key');
+    c.querySelector('#fProfile').onclick = () => Chat.tile('menu:settings');
+    c.querySelector('#fRemind').onclick = () => Chat.command('/lichtu');
+    c.querySelector('#fSave').onclick = () => {
+      LS.set('app_name', c.querySelector('#fName').value.trim() || 'Bạn');
+      const g = c.querySelector('#fGroq').value.trim(); LS.set('app_groq_keys', g ? [g] : []);
+      const t = c.querySelector('#fCfTok').value.trim(), a = c.querySelector('#fCfAcc').value.trim();
+      LS.set('app_cloudflare', t && a ? [{ token: t, account: a }] : []);
+      pushKeys(true); toast('Đã lưu cài đặt.');
+    };
+    if (c.querySelector('#fAdFree')) c.querySelector('#fAdFree').onclick = async () => { await A.watchForAdFree(); renderSettings(); };
+    if (c.querySelector('#fPrivacy')) c.querySelector('#fPrivacy').onclick = () => A.privacyOptions();
+    c.querySelector('#fExport').onclick = exportDb;
+    c.querySelector('#fImport').onclick = () => c.querySelector('#fFile').click();
+    c.querySelector('#fFile').onchange = (e) => importDb(e.target.files[0]);
+    c.querySelector('#fClearChat').onclick = async () => {
+      if (!confirm('Xóa toàn bộ bài đã lưu trong Kho bài? Tiến độ học, từ vựng và lịch ôn vẫn giữ nguyên.')) return;
+      const tx = Store.db.transaction('msgs', 'readwrite'); tx.objectStore('msgs').clear();
+      tx.oncomplete = () => { Chat.msgs = []; Chat.byId.clear(); Chat.screen = []; Chat.unseen = []; Chat.save(); toast('Đã xóa kho bài.'); };
+    };
   }
   async function exportDb() {
     try {
@@ -623,17 +766,18 @@
   function onboarding() {
     if (LS.get('app_onboarded', false)) return false;
     sheet(`<h2>👋 Chào mừng đến English AI Tutor</h2>
-      <div class="note">Ứng dụng là bản đầy đủ của gia sư English Coach AI: chạy hoàn toàn trên điện thoại, không cần máy chủ. Tiến độ học lưu trên máy.</div>
+      <div class="note">Gia sư tiếng Anh cá nhân chạy hoàn toàn trên điện thoại: bài học hằng ngày, 6000 từ Mindmap, luyện nghe – nói – viết, giáo viên AI nói chuyện trực tiếp. Tiến độ học lưu trên máy của bạn.</div>
       <label class="field"><span>Bạn muốn giáo viên gọi bạn là gì?</span><input id="oName" placeholder="Ví dụ: Chung" maxlength="40"></label>
       <label class="field"><span>Gemini API key (miễn phí tại aistudio.google.com/apikey)</span><textarea id="oKey" rows="2" placeholder="AIza…"></textarea></label>
-      <div class="note">Key chỉ lưu trên máy này và dùng để gọi trực tiếp tới Google. Có thể thêm sau trong ⋮ → Cài đặt.</div>
-      <button class="btn pri" id="oGo">Bắt đầu học</button>`, (c) => {
+      <div class="note">Key chỉ lưu trên máy này và gọi thẳng tới Google. Có thể thêm sau trong Cài đặt.</div>
+      <button class="btn pri" id="oGo" style="width:100%;margin-top:10px">Bắt đầu học</button>`, (c) => {
       c.querySelector('#oGo').onclick = () => {
         const name = c.querySelector('#oName').value.trim(); if (name) LS.set('app_name', name);
         const keys = c.querySelector('#oKey').value.split(/[\s,;]+/).map((x) => x.trim()).filter((x) => x.length >= 20);
         if (keys.length) { const cur = appKeys().gemini; localStorage.setItem('english_coach_gemini_keys', JSON.stringify([...new Set(cur.concat(keys))])); }
         LS.set('app_onboarded', true); pushKeys(true); closeSheet();
-        Chat.sendText('/start');
+        Server.update({ kind: 'message', text: '/start' }).then(() => Home.refresh()).catch(() => {});
+        Home.refresh();
       };
     });
     return true;
@@ -642,38 +786,36 @@
   // ------------------------------------------------------------------ ready
   async function onReady(m) {
     $('boot').hidden = true;
-    Typing.off();
     console.log('runtime ready', m.info, m.ms + 'ms');
     readyResolvers.forEach((r) => r()); readyResolvers = [];
+    UI.status('');
     pushKeys(true);
-    const first = !Chat.msgs.length;
-    if (!onboarding() && first) Chat.sendText('/start');
+    if (!onboarding() && !Chat.msgs.length) Server.update({ kind: 'message', text: '/start' }).then(() => Home.refresh()).catch(() => {});
+    Home.refresh();
     Notify.refresh();
     if (window.Ads) window.Ads.start({ toast }).catch((e) => console.warn('ads', e));
     const App = plugin('App');
     if (App && App.addListener) {
       App.addListener('backButton', () => {
         if (!$('sheet').hidden) { closeSheet(); return; }
-        if (WebApp.isOpen()) {
-          try { const w = $('waFrame').contentWindow; if (w && w.history.length > 1 && !/\/webapp\/(vip|voice|translator|taobai|hoc_homnay|api-key)\.html/.test(w.location.pathname) && w.location.hash) { w.history.back(); return; } } catch (_) {}
-          WebApp.close(); return;
-        }
-        if (!$('searchBar').hidden) { $('searchClose').click(); return; }
+        if (document.querySelector('.zoom')) { document.querySelector('.zoom').remove(); return; }
+        if (WebApp.isOpen()) { WebApp.close(); return; }
+        if (UI.view !== 'home') { UI.show('home'); return; }
         App.minimizeApp ? App.minimizeApp() : App.exitApp();
       });
       App.addListener('pause', () => Server.call('flush').catch(() => {}));
+      App.addListener('resume', () => { if (UI.view === 'home') Home.refresh(); });
     }
   }
 
   // ------------------------------------------------------------------- boot
   async function main() {
-    $('btnMenu').onclick = appMenu;
-    $('btnOlder').onclick = () => Chat.showOlder();
-    setupSearch(); setupComposer();
+    setupNav(); setupComposer(); Library.setup();
     try { await Store.open(); await Chat.load(); } catch (e) { console.warn('chat store', e); }
-    // Returning learner: show the chat history at once, Python boots in the background
-    // (messages typed meanwhile are queued by the worker).
-    if (Chat.msgs.length) $('boot').hidden = true;
+    UI.show('home');
+    // Returning learner: show the app at once, the Python tutor boots in the background
+    // (actions taken meanwhile are queued by the worker).
+    if (LS.get('app_onboarded', false)) { $('boot').hidden = true; UI.status('đang khởi động gia sư…'); }
     Server.start();
     window.addEventListener('pagehide', () => Server.call('flush').catch(() => {}));
   }

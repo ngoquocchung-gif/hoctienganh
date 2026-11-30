@@ -541,6 +541,11 @@ def boot(meta_json):
 
 
 # --------------------------------------------------------- incoming updates
+def learner_db():
+    from system import learner
+    return learner.db()
+
+
 def _user():
     from aiogram import types as T
     return T.User(id=LOCAL_USER_ID, is_bot=False, first_name=STATE['first_name'], username=None, language_code='vi')
@@ -572,8 +577,19 @@ async def handle_update(update_json, data=None):
                             mime_type=_sniff_audio_mime(raw, 'audio/wav'), file_size=len(raw))
             msg = T.Message(message_id=int(u.get('id') or 0), chat=_chat(), from_user=_user(), voice=voice, bot=BOT)
             handled = await DP.feed('message', msg)
-        elif kind == 'callback':
+        elif kind in ('callback', 'tile'):
             cb_id = str(u.get('cb_id') or uuid.uuid4().hex)
+            if kind == 'tile':
+                # Home-screen tile = the same callback as the bot's main-menu button. The handler edits an
+                # (invisible) anchor message, exactly as it would edit the main menu message in Telegram.
+                c = learner_db()
+                try:
+                    cur = c.execute('INSERT INTO app_messages(chat_id,kind,text,parse_mode,created_at) VALUES(?,?,?,?,?)',
+                                    (LOCAL_USER_ID, 'text', '⏳', None, time.time()))
+                    c.commit()
+                    u['message_id'] = cur.lastrowid
+                finally:
+                    c.close()
             row = TRANSPORT._row(u.get('message_id'))
             if row:
                 message = TRANSPORT.make_message(TRANSPORT.view(row), BOT)
@@ -734,6 +750,30 @@ def notification_plan():
             out['review'] = {'hour': rc.REMINDER_HOUR, 'tz_offset': rc.TZ.utcoffset(None).total_seconds() / 3600}
     except Exception as exc:
         out['review_error'] = str(exc)
+    return _json(out)
+
+
+def dashboard():
+    """Numbers for the home screen (all read from the bot's own tables)."""
+    from system import learner, review_coach, vocab6000 as v6
+    out = {'name': STATE['first_name']}
+    try:
+        st = learner.progress(LOCAL_USER_ID)
+        out.update({k: st.get(k) for k in ('level', 'target_level', 'goal', 'streak', 'sessions', 'speaking', 'grammar',
+                                             'vocabulary', 'listening', 'writing', 'vocab_count', 'mistakes')})
+    except Exception as exc:
+        out['error'] = str(exc)
+    try:
+        out['due'] = review_coach.due_counts(LOCAL_USER_ID)
+    except Exception:
+        out['due'] = {'total': 0}
+    try:
+        t = v6.today_session(LOCAL_USER_ID)
+        rows = v6.progress_rows(LOCAL_USER_ID)
+        out['v6'] = {'learned_today': t['learned_today'], 'quota': t['new_quota'], 'goal': t['goal'], 'due': len(t['due']),
+                     'plan_day': t['plan_day'], 'started': sum(1 for r in rows if r['reviews'])}
+    except Exception as exc:
+        out['v6'] = {'error': str(exc)}
     return _json(out)
 
 
