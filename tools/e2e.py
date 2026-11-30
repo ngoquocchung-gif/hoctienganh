@@ -200,6 +200,14 @@ def main():
         fr = page.frame(url=re.compile(r'vocab6000'))
         mode = fr.evaluate('import("./modules/storage.js").then(m=>m.Store.mode)') if fr else None
         check('Mindmap 6000 từ mở trong app (chế độ đồng bộ với DB trên máy)', mode == 'server', f'mode={mode}')
+        fr.wait_for_selector('.hero .btn.go', timeout=20000)
+        fr.click('.hero .btn.go')
+        fr.wait_for_selector('.gradebar .g-good', timeout=20000)
+        page.screenshot(path=str(SHOTS / '04b_learn.png'))
+        fr.click('.gradebar .g-good')
+        page.wait_for_timeout(2500)
+        n = fr.evaluate("import('./modules/storage.js').then(m=>m.Store.api('/api/v6/state')).then(d=>(d.dashboard.daily||[]).reduce((a,x)=>a+(x.new_count||0),0)).catch(e=>'ERR '+e)")
+        check('6000 từ: màn Học từ ghi nhận từ mới vào DB trên máy', isinstance(n, int) and n >= 1, f'từ đã ôn trong DB={n}')
         page.click('#waClose')
 
         # VIP area (IELTS/SAT, teacher) uses /api/vip/* on device

@@ -60,6 +60,17 @@ def patch_js(text):
     return ROUTE_RX.sub(lambda m: m.group(1) + '/webapp/' + ROUTE_MAP[m.group(2)], text)
 
 
+# Vá nhỏ lên file gốc của bot (bỏ qua nếu bản bot mới đã đổi đoạn mã)
+JS_PATCHES = {
+    'vocab6000/modules/mindmap.js': [(
+        "const k = Math.min(1.1, Math.max(0.15, Math.min((rect.width - 40) / bb.width, (rect.height - 40) / bb.height)));\n    st.k = k;",
+        "let k = Math.min(1.1, Math.max(0.15, Math.min((rect.width - 40) / bb.width, (rect.height - 40) / bb.height)));\n"
+        "    if (rect.width < 700 && k < 0.8) { k = 0.8; const r0 = st.nodes && st.nodes.get('root'); st.k = k; st.tx = 12 - bb.x * k; st.ty = rect.height / 2 - (r0 ? r0.y : bb.y + bb.height / 2) * k; apply(); return; }\n"
+        "    st.k = k;",
+    )],
+}
+
+
 def build_webapp():
     src = SRC / 'webapp'
     dst = WWW / 'webapp'
@@ -76,10 +87,33 @@ def build_webapp():
             out.write_text(patch_page(p.read_text(encoding='utf-8'), len(rel.parts)), encoding='utf-8')
             n += 1
         elif p.suffix == '.js':
-            out.write_text(patch_js(p.read_text(encoding='utf-8')), encoding='utf-8')
+            text = patch_js(p.read_text(encoding='utf-8'))
+            for old, new in JS_PATCHES.get(rel.as_posix(), []):
+                if old in text:
+                    text = text.replace(old, new, 1)
+                else:
+                    log('WARN: không vá được', rel.as_posix())
+            out.write_text(text, encoding='utf-8')
         else:
             shutil.copy2(p, out)
     log('webapp pages patched:', n)
+    # Giao diện riêng của app (đè lên file gốc của bot): src/webapp_overrides/<đường dẫn như trong bot/webapp>
+    ov = APP / 'src' / 'webapp_overrides'
+    m = 0
+    for p in ov.rglob('*') if ov.exists() else []:
+        if p.is_dir():
+            continue
+        rel = p.relative_to(ov)
+        out = dst / rel
+        out.parent.mkdir(parents=True, exist_ok=True)
+        if p.suffix == '.html':
+            out.write_text(patch_page(p.read_text(encoding='utf-8'), len(rel.parts)), encoding='utf-8')
+        elif p.suffix == '.js':
+            out.write_text(patch_js(p.read_text(encoding='utf-8')), encoding='utf-8')
+        else:
+            shutil.copy2(p, out)
+        m += 1
+    log('app UI overrides:', m)
 
 
 def build_bot_zip():

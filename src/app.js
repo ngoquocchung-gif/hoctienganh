@@ -565,7 +565,7 @@
     [/^\/webapp\/taobai\/?$/, '/webapp/taobai.html', '📝 Tạo bài & hình ảnh'],
     [/^\/webapp\/hoc-homnay\/?$/, '/webapp/hoc_homnay.html', '📚 Học hôm nay'],
     [/^\/webapp\/vip(-content)?\/?$/, '/webapp/vip.html', '🎓 IELTS & SAT · Giáo viên'],
-    [/^\/webapp\/tu6000\/?(index\.html)?$/, '/webapp/vocab6000/index.html', '🗺️ 6000 từ Mindmap'],
+    [/^\/webapp\/tu6000\/?(index\.html)?$/, '/webapp/vocab6000/index.html', '📚 Học 6000 từ'],
     [/^\/webapp\/app-settings\/?$/, '/webapp/app_settings.html', '⚙️ Cài đặt ứng dụng'],
   ];
   function mapWebAppUrl(url) {

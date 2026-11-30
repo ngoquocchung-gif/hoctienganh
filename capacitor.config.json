@@ -2,14 +2,21 @@
   "appId": "vn.englishcoach.aitutor",
   "appName": "English AI Tutor",
   "webDir": "www",
-  "server": { "androidScheme": "https" },
+  "server": {
+    "androidScheme": "https"
+  },
   "android": {
     "allowMixedContent": false,
-    "captureInput": true,
+    "captureInput": false,
     "webContentsDebuggingEnabled": false
   },
   "plugins": {
-    "CapacitorHttp": { "enabled": false },
-    "LocalNotifications": { "smallIcon": "ic_stat_notify", "iconColor": "#2B6CB0" }
+    "CapacitorHttp": {
+      "enabled": false
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_notify",
+      "iconColor": "#2B6CB0"
+    }
   }
 }
