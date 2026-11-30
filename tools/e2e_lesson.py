@@ -8,8 +8,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import e2e
 from playwright.sync_api import sync_playwright
-e2e.PORT = 8769
-e2e.serve()
 def _sit(i):
     return {'title': f'Situation {i}', 'context_vi': f'Tình huống {i} ở quán cà phê', 'context_en': f'Cafe situation {i}',
             'dialogue': [{'speaker': 'Barista', 'text': 'Hi, what can I get you today?'}, {'speaker': 'You', 'text': 'A small latte, please.'},
@@ -44,31 +42,66 @@ def route(rt):
     if ':generateContent' in url and gc.get('responseMimeType') == 'application/json':
         return rt.fulfill(status=200, content_type='application/json', body=json.dumps(e2e.text_reply(LESSON)))
     return e2e.route_google(rt)
-with sync_playwright() as pw:
+
+
+def open_app(pw, ctx_extra=None, init_script=None):
     b = pw.chromium.launch()
-    ctx = b.new_context(viewport={'width':400,'height':860})
+    ctx = b.new_context(viewport={'width': 400, 'height': 860})
+    if init_script:
+        ctx.add_init_script(init_script)
     ctx.route(re.compile(r'https://generativelanguage\.googleapis\.com/.*'), route)
-    page = ctx.new_page(); errs=[]
-    page.on('console', lambda m: (m.type=='error' or 'ERROR' in m.text) and errs.append(m.text[:300]))
-    page.goto(f'http://127.0.0.1:{e2e.PORT}/index.html')
-    page.wait_for_selector('#boot', state='hidden', timeout=120000)
-    page.wait_for_selector('#oName', timeout=10000)
-    page.fill('#oName','Chung'); page.fill('#oKey','AIzaSyTEST_KEY_1234567890abcdef'); page.click('#oGo')
-    page.wait_for_selector('#vHome:not([hidden])', timeout=60000); page.wait_for_timeout(1500)
+    if ctx_extra:
+        ctx_extra(ctx)
+    return b, ctx
+
+
+def create_lesson(page):
+    """Mở Học hôm nay → Tạo bài mới → đợi xong. Trả về frame của trang."""
     page.evaluate("(u)=>{const b=document.createElement('button');b.dataset.webapp=u;b.innerHTML='<b>x</b>';document.getElementById('vHome').appendChild(b);b.click();b.remove();}", '/webapp/hoc-homnay')
     page.wait_for_timeout(5000)
     fr = next(f for f in page.frames if 'hoc_homnay' in f.url)
     fr.click('button.tab[data-view=create]'); page.wait_for_timeout(500)
     fr.click('#start')
-    for i in range(40):
+    for i in range(60):
         page.wait_for_timeout(1500)
         st = fr.inner_text('#status') if fr.query_selector('#status') else ''
         if 'lỗi' in st.lower() or 'hiển thị' in st or 'xong' in st.lower() or 'hoàn tất' in st.lower(): break
     page.wait_for_timeout(3000)
-    print('STATUS:', fr.inner_text('#status')[:500])
-    print('LESSON shown:', fr.evaluate("!!document.querySelector('.lesson.show')"), fr.inner_text('body')[:600].replace('\n',' | '))
-    page.screenshot(path=str(e2e.SHOTS / 'lesson_gen.png'))
-    ok = fr.evaluate("!!document.querySelector('.lesson.show')") and '✅' in fr.inner_text('#status')
-    print(('✅' if ok else '❌'), 'Học hôm nay: tạo bài mới bằng key của người học và hiển thị bài')
-    print('ERRS', errs[:10])
-    b.close()
+    return fr
+
+
+def main():
+    e2e.PORT = 8769
+    e2e.serve()
+    with sync_playwright() as pw:
+        b = pw.chromium.launch()
+        ctx = b.new_context(viewport={'width':400,'height':860})
+        ctx.route(re.compile(r'https://generativelanguage\.googleapis\.com/.*'), route)
+        page = ctx.new_page(); errs=[]
+        page.on('console', lambda m: (m.type=='error' or 'ERROR' in m.text) and errs.append(m.text[:300]))
+        page.goto(f'http://127.0.0.1:{e2e.PORT}/index.html')
+        page.wait_for_selector('#boot', state='hidden', timeout=120000)
+        page.wait_for_selector('#oName', timeout=10000)
+        page.fill('#oName','Chung'); page.fill('#oKey','AIzaSyTEST_KEY_1234567890abcdef'); page.click('#oGo')
+        page.wait_for_selector('#vHome:not([hidden])', timeout=60000); page.wait_for_timeout(1500)
+        page.evaluate("(u)=>{const b=document.createElement('button');b.dataset.webapp=u;b.innerHTML='<b>x</b>';document.getElementById('vHome').appendChild(b);b.click();b.remove();}", '/webapp/hoc-homnay')
+        page.wait_for_timeout(5000)
+        fr = next(f for f in page.frames if 'hoc_homnay' in f.url)
+        fr.click('button.tab[data-view=create]'); page.wait_for_timeout(500)
+        fr.click('#start')
+        for i in range(40):
+            page.wait_for_timeout(1500)
+            st = fr.inner_text('#status') if fr.query_selector('#status') else ''
+            if 'lỗi' in st.lower() or 'hiển thị' in st or 'xong' in st.lower() or 'hoàn tất' in st.lower(): break
+        page.wait_for_timeout(3000)
+        print('STATUS:', fr.inner_text('#status')[:500])
+        print('LESSON shown:', fr.evaluate("!!document.querySelector('.lesson.show')"), fr.inner_text('body')[:600].replace('\n',' | '))
+        page.screenshot(path=str(e2e.SHOTS / 'lesson_gen.png'))
+        ok = fr.evaluate("!!document.querySelector('.lesson.show')") and '✅' in fr.inner_text('#status')
+        print(('✅' if ok else '❌'), 'Học hôm nay: tạo bài mới bằng key của người học và hiển thị bài')
+        print('ERRS', errs[:10])
+        b.close()
+
+
+if __name__ == '__main__':
+    main()

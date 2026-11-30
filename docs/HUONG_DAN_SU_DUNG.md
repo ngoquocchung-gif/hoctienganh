@@ -64,11 +64,12 @@ Giới hạn được tính **theo dự án (project), không theo key**: nhiề
 
 ### Ảnh minh họa cho bài tự tạo (không bắt buộc)
 
-Mục **Tạo bài** và **Bài học hôm nay → Tạo bài mới** có thể kèm ảnh minh họa, dùng tài khoản **Cloudflare** miễn phí. Không có Cloudflare thì bài học vẫn đầy đủ, chỉ không có ảnh.
+Mục **Tạo bài** và **Bài học hôm nay → Tạo bài mới** có thể kèm ảnh minh họa. Ảnh được tạo ngay trên điện thoại của bạn bằng dịch vụ **Cloudflare Workers AI** (mô hình FLUX.2), dùng tài khoản Cloudflare miễn phí của bạn, có hạn mức miễn phí mỗi ngày. Không có Cloudflare thì bài học vẫn đầy đủ, chỉ không có ảnh.
 
 1. **Mở Cloudflare** – Đăng ký hoặc đăng nhập tại `dash.cloudflare.com`.
 2. **Lấy token và Account ID** – Vào mục **AI → Workers AI** → **Use REST API** → **Create a Workers AI API Token** → **Create API Token** → **Copy API Token**. Trên cùng trang, sao chép giá trị **Account ID**.
-3. **Dán vào app** – Tab **Cài đặt** → **Tùy chọn nâng cao**: dán vào ô Cloudflare API token và Cloudflare Account ID, rồi bấm **💾 Lưu cài đặt**.
+3. **Dán vào app** – Tab **Cài đặt** → **Tùy chọn nâng cao**: dán vào ô Cloudflare API token và Cloudflare Account ID.
+4. **Thử tạo ảnh** – Bấm **🩺 Thử tạo ảnh**. Sau 10–40 giây thấy dòng **✅ Tạo ảnh được** kèm ảnh nhỏ là xong (token và Account ID được lưu luôn). Nếu báo lỗi, dòng đỏ cho biết sai token, sai Account ID hay hết hạn mức miễn phí trong ngày.
 
 <a id="2-start"></a>
 ## 2. 🚀 Bắt đầu trong 5 phút

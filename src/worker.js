@@ -176,6 +176,7 @@ async function handle(msg) {
       else if (msg.fn === 'export_db') bytes = toU8(rt.export_db());
       else if (msg.fn === 'import_db') { result = rt.import_db(msg.bytes); await syncfs(false); }
       else if (msg.fn === 'flush') { dirty = true; await flush(); result = 'ok'; }
+      else if (msg.fn === 'test_image') result = JSON.parse(await rt.test_image(JSON.stringify(msg.arg || {})));
       post({ type: 'call_res', id: msg.id, result, bytes }, bytes ? [bytes.buffer] : []);
     }
   } catch (e) {

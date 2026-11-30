@@ -279,7 +279,7 @@ def _apply_patches():
         def update_job(user_id, job_id, **kw):
             err = kw.get('image_error')
             if err and 'Cloudflare' in err and 'quản trị' in err:
-                kw['image_error'] = ('Chưa có ảnh minh họa: thêm Cloudflare API token và Account ID trong Cài đặt → Tùy chọn nâng cao '
+                kw['image_error'] = ('cần thêm Cloudflare API token và Account ID trong Cài đặt → Tùy chọn nâng cao '
                                      '(không bắt buộc, bài học vẫn dùng đầy đủ). Xem Hướng dẫn → Lấy Gemini API key → Ảnh minh họa.')
             return _orig_update_job(user_id, job_id, **kw)
         _vl.update_job = update_job
@@ -353,10 +353,11 @@ def _apply_patches():
     live_audio.types = True
 
     # Cloudflare FLUX: api.cloudflare.com has no CORS -> native HTTP on the main thread.
-    async def generate_image_async(prompt):
-        creds = image._available_credentials()
+    async def generate_image_async(prompt, creds=None):
+        creds = creds or image._available_credentials()
         if not creds:
-            raise RuntimeError('Chưa có Cloudflare API token (Cài đặt → Ảnh minh họa).')
+            # Chuỗi 'CLOUDFLARE_API_TOKEN' để live_webapp dừng thử lại và hiện thông báo thiếu cấu hình
+            raise RuntimeError('Thiếu CLOUDFLARE_API_TOKEN + Account ID (Cài đặt → Tùy chọn nâng cao).')
         last = None
         for idx, token, account_id in creds:
             url = f'https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/{config.CLOUDFLARE_IMAGE_MODEL}'
@@ -379,9 +380,10 @@ def _apply_patches():
                         return raw
                 last = RuntimeError('Cloudflare không trả dữ liệu ảnh hợp lệ.')
             else:
-                last = RuntimeError(f"Cloudflare HTTP {meta.get('status')}: {str(meta.get('body') or meta.get('error') or '')[:300]}")
+                last = RuntimeError(_cf_error(meta))
                 image._mark_cooldown(idx)
         raise last or RuntimeError('Image generation failed')
+    STATE['generate_image_async'] = generate_image_async
 
     async def lesson_image_async(content, level):
         return await generate_image_async(image.make_image_prompt(content, level))
@@ -391,6 +393,59 @@ def _apply_patches():
 
 
 _ASYNC_OVERRIDES = {}
+
+
+def _cf_error(meta):
+    """Lỗi Cloudflare → câu dễ hiểu (giữ 'HTTP <mã>' để bot nhận biết lỗi không nên thử lại)."""
+    st = meta.get('status')
+    body = str(meta.get('body') or meta.get('error') or '')
+    try:
+        d = json.loads(body)
+        errs = d.get('errors') or []
+        msg = '; '.join(f"{e.get('code')}: {e.get('message')}" for e in errs if isinstance(e, dict)) or body
+    except Exception:
+        msg = body
+    hint = ''
+    if st in (401, 403) or '10000' in msg or 'Authentication' in msg:
+        hint = 'Token sai hoặc thiếu quyền Workers AI. Tạo lại token bằng nút "Create a Workers AI API Token".'
+    elif st == 404 or '7003' in msg or 'Could not route' in msg or 'No route' in msg:
+        hint = 'Account ID không đúng (sao chép lại Account ID ở trang Workers AI).'
+    elif st == 429 or '4006' in msg or 'neurons' in msg.lower() or 'limit' in msg.lower():
+        hint = 'Đã hết hạn mức Workers AI miễn phí hôm nay, thử lại vào ngày mai.'
+    elif not st:
+        hint = 'Không kết nối được tới Cloudflare (kiểm tra Internet).'
+    return f"Cloudflare HTTP {st or '—'}: {hint + ' ' if hint else ''}{msg[:220]}"
+
+
+async def test_image(payload_json='{}'):
+    """Nút "Thử tạo ảnh" trong Cài đặt: tạo một ảnh nhỏ bằng token/Account ID đang nhập, trả về ảnh thu nhỏ."""
+    d = json.loads(payload_json or '{}')
+    tok, acc = str(d.get('token') or '').strip(), str(d.get('account') or '').strip()
+    gen = STATE.get('generate_image_async')
+    if not gen:
+        return _json({'ok': False, 'error': 'App chưa khởi động xong, thử lại sau vài giây.'})
+    if not tok or not acc:
+        return _json({'ok': False, 'error': 'Hãy nhập cả Cloudflare API token và Account ID.'})
+    t0 = time.time()
+    try:
+        raw = await gen('A friendly cartoon red apple on a white kitchen table, soft daylight, simple educational illustration, no text', [(0, tok, acc)])
+        from system import vip_lesson
+        mime, _ext = vip_lesson.check_image(raw)
+        thumb = raw
+        try:
+            import io
+            from PIL import Image
+            with Image.open(io.BytesIO(bytes(raw))) as im:
+                size = im.size
+                im = im.convert('RGB')
+                im.thumbnail((320, 320))
+                buf = io.BytesIO(); im.save(buf, 'JPEG', quality=82); thumb = buf.getvalue(); mime = 'image/jpeg'
+        except Exception:
+            size = None
+        return _json({'ok': True, 'seconds': round(time.time() - t0, 1), 'bytes': len(raw), 'size': size,
+                      'thumb': 'data:%s;base64,%s' % (mime, base64.b64encode(thumb).decode('ascii'))})
+    except Exception as e:
+        return _json({'ok': False, 'error': str(e)[:400], 'seconds': round(time.time() - t0, 1)})
 
 
 _PENDING_KEYS = {}

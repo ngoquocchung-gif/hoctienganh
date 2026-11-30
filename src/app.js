@@ -70,7 +70,7 @@
     },
     update(update, bytes) { return this.rpc('update', { update, bytes: bytes || null }, bytes ? [bytes.buffer] : []); },
     http(req, body) { return this.rpc('http', { req, body: body || null }, body ? [body.buffer] : []); },
-    call(fn, bytes) { return this.rpc('call', { fn, bytes: bytes || null }, bytes ? [bytes.buffer] : []); },
+    call(fn, bytes, arg) { return this.rpc('call', { fn, bytes: bytes || null, arg: arg || null }, bytes ? [bytes.buffer] : []); },
     onMessage(m) {
       if (m.type === 'progress') { $('bootBar').style.width = (m.step * 18) + '%'; $('bootText').textContent = m.text; if (!Server.ready) UI.status(m.text.toLowerCase()); return; }
       if (m.type === 'ready') { this.ready = true; onReady(m); return; }
@@ -811,7 +811,13 @@
     const Http = plugin('CapacitorHttp');
     if (isNative && Http) {
       const opts = { url: r.url, method: r.method || 'GET', headers: { ...(r.headers || {}) }, connectTimeout: r.timeout_ms || 60000, readTimeout: r.timeout_ms || 60000, responseType: 'text' };
-      if (r.multipart) { opts.dataType = 'formData'; opts.data = Object.entries(r.multipart).map(([key, value]) => ({ key, value: String(value), type: 'string' })); }
+      if (r.multipart) {
+        // Capacitor Android chỉ ghi phần thân khi đã có header Content-Type (không có → gửi yêu cầu RỖNG).
+        // Đặt "multipart/form-data" không kèm boundary: Capacitor tự sinh boundary và sửa lại header.
+        opts.dataType = 'formData';
+        opts.headers['Content-Type'] = 'multipart/form-data';
+        opts.data = Object.entries(r.multipart).map(([key, value]) => ({ key, value: String(value), type: 'string' }));
+      }
       else if (r.json) { opts.data = r.json; opts.headers['Content-Type'] = 'application/json'; }
       const res = await Http.request(opts);
       return { status: res.status, body: typeof res.data === 'string' ? res.data : JSON.stringify(res.data) };
@@ -866,6 +872,8 @@
         <div class="note">Ảnh minh họa cho "Tạo bài" và "Bài học hôm nay" (Cloudflare Workers AI, không bắt buộc). <a href="#" id="fCfHow">Cách lấy</a></div>
         <label class="field"><span>Cloudflare API token</span><input id="fCfTok" value="${esc(cf.token || '')}"></label>
         <label class="field"><span>Cloudflare Account ID</span><input id="fCfAcc" value="${esc(cf.account || '')}"></label>
+        <button class="btn" id="fCfTest">🩺 Thử tạo ảnh</button>
+        <div id="fCfRes"></div>
       </div>
       <button class="btn pri" id="fSave" style="width:100%">💾 Lưu cài đặt</button>
       <h3>⏰ Nhắc học</h3>
@@ -893,6 +901,20 @@
       const t = c.querySelector('#fCfTok').value.trim(), a = c.querySelector('#fCfAcc').value.trim();
       LS.set('app_cloudflare', t && a ? [{ token: t, account: a }] : []);
       pushKeys(true); toast('Đã lưu cài đặt.');
+    };
+    c.querySelector('#fCfTest').onclick = async () => {
+      const t = c.querySelector('#fCfTok').value.trim(), a = c.querySelector('#fCfAcc').value.trim();
+      const out = c.querySelector('#fCfRes'); const btn = c.querySelector('#fCfTest');
+      if (!t || !a) { out.innerHTML = '<div class="cfres no">Hãy nhập cả Cloudflare API token và Account ID.</div>'; return; }
+      LS.set('app_cloudflare', [{ token: t, account: a }]); pushKeys(true);
+      btn.disabled = true; btn.textContent = '⏳ Đang tạo ảnh thử (10–40 giây)…'; out.innerHTML = '';
+      try {
+        const { result: r } = await Server.call('test_image', null, { token: t, account: a });
+        out.innerHTML = r && r.ok
+          ? `<div class="cfres ok">✅ Tạo ảnh được (${r.seconds}s${r.size ? `, ${r.size[0]}×${r.size[1]}` : ''}). Đã lưu, bài học mới sẽ có ảnh minh họa.</div><img class="cfimg" src="${r.thumb}" alt="Ảnh thử">`
+          : `<div class="cfres no">❌ ${esc((r && r.error) || 'Không tạo được ảnh.')}</div>`;
+      } catch (e) { out.innerHTML = `<div class="cfres no">❌ ${esc(e.message || e)}</div>`; }
+      btn.disabled = false; btn.textContent = '🩺 Thử tạo ảnh';
     };
     if (c.querySelector('#fAdFree')) c.querySelector('#fAdFree').onclick = async () => { await A.watchForAdFree(); renderSettings(); };
     if (c.querySelector('#fPrivacy')) c.querySelector('#fPrivacy').onclick = () => A.privacyOptions();

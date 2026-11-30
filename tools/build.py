@@ -82,7 +82,23 @@ KEY_PAGE_HELP = ('<div class="card" style="border:1.5px dashed #f59e0b;backgroun
                  'Xem hướng dẫn từng bước</button></div><style>.card:has(#back){display:none}</style>')
 
 
+# Trang Học hôm nay: bot luôn báo "✅ Bài học + ảnh…" kể cả khi ảnh lỗi → nói rõ lý do chưa có ảnh
+HTML_PATCHES = {
+    'hoc_homnay.html': [
+        ("renderLesson(result.lesson,result.image_data||'');",
+         "renderLesson(result.lesson,result.image_data||'');window.__imgErr=result.image_data?'':(result.image_error||result.message||'Chưa tạo được ảnh');"),
+        ("setStatus('✅ Bài học + ảnh + audio tiếng Anh + hướng dẫn tiếng Việt đã sẵn sàng trên WebApp.','ok')",
+         "setStatus(window.__imgErr?'✅ Bài học + audio đã sẵn sàng. 🖼️ Chưa có ảnh minh họa: '+window.__imgErr:'✅ Bài học + ảnh + audio tiếng Anh + hướng dẫn tiếng Việt đã sẵn sàng trên WebApp.','ok')"),
+    ],
+}
+
+
 def add_theme(text, rel):
+    for old, new in HTML_PATCHES.get(rel.as_posix(), []):
+        if old in text:
+            text = text.replace(old, new, 1)
+        else:
+            log('WARN: không vá được', rel.as_posix())
     if rel.as_posix() == 'api-key.html' and '<main>' in text:
         text = text.replace('<main>', '<main>' + KEY_PAGE_HELP, 1)
     kind = THEMED.get(rel.as_posix())
