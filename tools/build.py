@@ -94,7 +94,11 @@ def build_bot_zip():
         for p in sorted((SRC / 'webapp' / 'vocab6000' / 'data').rglob('*')):
             if p.is_file():
                 z.write(p, 'bot/' + p.relative_to(SRC).as_posix())
-        env = (SRC / '.env.example').read_text(encoding='utf-8') if (SRC / '.env.example').exists() else ''
+        # bot/env.example (no leading dot) is accepted too: GitHub's web uploader refuses hidden files.
+        env_src = next((SRC / n for n in ('.env.example', 'env.example', 'env.example.txt') if (SRC / n).exists()), None)
+        env = env_src.read_text(encoding='utf-8') if env_src else ''
+        if not env:
+            log('CẢNH BÁO: thiếu bot/env.example → dùng cấu hình mặc định trong code')
         z.writestr('bot/.env', env)
         for p in sorted((APP / 'pyshims').rglob('*')):
             rel = p.relative_to(APP / 'pyshims')
