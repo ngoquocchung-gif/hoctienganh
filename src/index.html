@@ -23,22 +23,23 @@
   <button class="icon" id="btnBack" hidden aria-label="Quay lại">←</button>
   <div class="appbar-title"><b id="viewTitle">Trang chủ</b><span id="status" class="muted small"></span></div>
   <button class="icon" id="btnSearchTop" hidden aria-label="Tìm">🔍</button>
+  <div class="topprog" id="topProg" hidden><i></i></div>
 </header>
 
 <main id="views">
   <!-- HOME -->
   <section id="vHome" class="view">
-    <div class="hero">
-      <div>
-        <div class="hello" id="hello">Chào bạn 👋</div>
-        <div class="muted small" id="today"></div>
+    <div class="hcard">
+      <div class="hc-top">
+        <div class="hc-who"><div class="hello" id="hello">Chào bạn 👋</div><div class="today" id="today"></div></div>
+        <div class="level" id="levelBadge">A1 → B1</div>
       </div>
-      <div class="level" id="levelBadge">A1 → B1</div>
-    </div>
-    <div class="stats">
-      <div class="stat"><b id="stStreak">–</b><span>🔥 Chuỗi ngày</span></div>
-      <div class="stat"><b id="stWords">–</b><span>📚 Từ đã học</span></div>
-      <div class="stat"><b id="stDue">–</b><span>🔁 Cần ôn</span></div>
+      <div class="hc-stats">
+        <div class="hs"><b id="stStreak">–</b><span>🔥 ngày liên tiếp</span></div>
+        <div class="hs"><b id="stWords">–</b><span>📚 từ đã học</span></div>
+        <div class="hs"><b id="stDue">–</b><span>🔁 cần ôn</span></div>
+      </div>
+      <div class="hc-deco" aria-hidden="true"><i></i><i></i><i></i></div>
     </div>
     <div id="inbox"></div>
     <button class="cta" id="ctaToday" data-tile="menu:lesson">
@@ -46,9 +47,9 @@
       <span class="cta-txt"><b>Bài học hôm nay</b><small>Bài theo trình độ, tạo riêng cho bạn</small></span>
       <span class="cta-go">›</span>
     </button>
-    <button class="cta alt" id="ctaV6" data-webapp="/webapp/tu6000/">
+    <button class="cta v6" id="ctaV6" data-webapp="/webapp/tu6000/">
       <span class="cta-ico">🗺️</span>
-      <span class="cta-txt"><b>6000 từ Mindmap</b><small id="v6Sub">Hôm nay: 0/20 từ mới</small><i class="prog"><i id="v6Bar"></i></i></span>
+      <span class="cta-txt"><b>Học 6000 từ</b><small id="v6Sub">Hôm nay: 0/20 từ mới</small><i class="prog"><i id="v6Bar"></i></i></span>
       <span class="cta-go">›</span>
     </button>
     <button class="cta warn" id="ctaReview" data-cmd="/ontap" hidden>
@@ -64,34 +65,36 @@
 
     <h3 class="sec">Luyện kỹ năng</h3>
     <div class="tiles">
-      <button class="tile" data-tile="menu:vocab"><i>🧠</i><span>Từ vựng</span></button>
-      <button class="tile" data-tile="menu:grammar"><i>📖</i><span>Ngữ pháp</span></button>
-      <button class="tile" data-tile="menu:listening"><i>🎧</i><span>Luyện nghe</span></button>
-      <button class="tile" data-tile="menu:speaking"><i>🎤</i><span>Luyện nói</span></button>
-      <button class="tile" data-tile="menu:writing"><i>✍️</i><span>Luyện viết</span></button>
-      <button class="tile" data-tile="menu:quiz"><i>📝</i><span>Quiz</span></button>
+      <button class="tile" data-tile="menu:vocab" style="--c:#7c3aed"><i>🧠</i><span>Từ vựng</span></button>
+      <button class="tile" data-tile="menu:grammar" style="--c:#2563eb"><i>📖</i><span>Ngữ pháp</span></button>
+      <button class="tile" data-tile="menu:listening" style="--c:#0d9488"><i>🎧</i><span>Luyện nghe</span></button>
+      <button class="tile" data-tile="menu:speaking" style="--c:#db2777"><i>🎤</i><span>Luyện nói</span></button>
+      <button class="tile" data-tile="menu:writing" style="--c:#ea580c"><i>✍️</i><span>Luyện viết</span></button>
+      <button class="tile" data-tile="menu:quiz" style="--c:#d97706"><i>📝</i><span>Kiểm tra</span></button>
     </div>
 
     <h3 class="sec">Giáo viên AI</h3>
-    <div class="tiles">
-      <button class="tile big" data-webapp="/webapp/vip?teacher=1"><i>👩‍🏫</i><span>Gặp giáo viên</span><small>Nói chuyện trực tiếp</small></button>
-      <button class="tile big" data-webapp="/webapp/voice"><i>🎙️</i><span>Hội thoại AI Live</span><small>Luyện nói tự nhiên</small></button>
-      <button class="tile" data-webapp="/webapp/translator"><i>🌐</i><span>Phiên dịch Live</span></button>
-      <button class="tile" data-webapp="/webapp/vip"><i>🎓</i><span>IELTS & SAT</span></button>
-      <button class="tile" data-tile="menu:chat"><i>💬</i><span>Chat với gia sư</span></button>
-      <button class="tile" data-webapp="/webapp/taobai"><i>🖼️</i><span>Tạo bài</span></button>
+    <div class="feats">
+      <button class="feat f1" data-webapp="/webapp/vip?teacher=1"><i>👩‍🏫</i><b>Gặp giáo viên</b><small>Nói chuyện trực tiếp, sửa lỗi ngay</small></button>
+      <button class="feat f2" data-webapp="/webapp/voice"><i>🎙️</i><b>Hội thoại Live</b><small>Luyện nói tự nhiên với AI</small></button>
+    </div>
+    <div class="tiles four">
+      <button class="tile" data-webapp="/webapp/translator" style="--c:#0891b2"><i>🌐</i><span>Phiên dịch</span></button>
+      <button class="tile" data-webapp="/webapp/vip" style="--c:#4f46e5"><i>🎓</i><span>IELTS & SAT</span></button>
+      <button class="tile" data-tile="menu:chat" style="--c:#16a34a"><i>💬</i><span>Chat với gia sư</span></button>
+      <button class="tile" data-webapp="/webapp/taobai" style="--c:#c026d3"><i>🖼️</i><span>Tạo bài</span></button>
     </div>
 
     <h3 class="sec">Của bạn</h3>
     <div class="tiles">
-      <button class="tile" data-tile="menu:progress"><i>📊</i><span>Tiến độ</span></button>
-      <button class="tile" data-cmd="/tuan"><i>🗓️</i><span>Báo cáo tuần</span></button>
-      <button class="tile" data-tile="menu:settings"><i>🎯</i><span>Hồ sơ học</span></button>
-      <button class="tile" data-cmd="/tumoi"><i>📨</i><span>Từ hôm nay</span></button>
-      <button class="tile" data-cmd="/lichtu"><i>⏰</i><span>Hẹn giờ học</span></button>
-      <button class="tile" data-cmd="/help"><i>❓</i><span>Hướng dẫn</span></button>
+      <button class="tile" data-tile="menu:progress" style="--c:#16a34a"><i>📊</i><span>Tiến độ</span></button>
+      <button class="tile" data-cmd="/tuan" style="--c:#0284c7"><i>🗓️</i><span>Báo cáo tuần</span></button>
+      <button class="tile" data-tile="menu:settings" style="--c:#9333ea"><i>🎯</i><span>Hồ sơ học</span></button>
+      <button class="tile" data-cmd="/tumoi" style="--c:#e11d48"><i>📨</i><span>Từ hôm nay</span></button>
+      <button class="tile" data-cmd="/lichtu" style="--c:#ca8a04"><i>⏰</i><span>Hẹn giờ học</span></button>
+      <button class="tile" data-cmd="/help" style="--c:#64748b"><i>❓</i><span>Hướng dẫn</span></button>
     </div>
-    <div class="foot muted small">Mọi dữ liệu học tập lưu trên máy của bạn.</div>
+    <div class="foot muted small">🔒 Mọi dữ liệu học tập lưu trên máy của bạn.</div>
   </section>
 
   <!-- LESSON (current activity) -->
@@ -116,18 +119,22 @@
   <section id="vSettings" class="view" hidden><div id="settingsBody" class="page"></div></section>
 </main>
 
+<button class="fab" id="fab" hidden aria-label="Trả lời gia sư">✍️</button>
 <footer class="composer" id="composer" hidden>
-  <textarea id="input" rows="1" placeholder="Trả lời gia sư hoặc viết câu tiếng Anh…"></textarea>
-  <button class="icon send" id="btnSend" hidden aria-label="Gửi">➤</button>
-  <button class="icon mic" id="btnMic" aria-label="Ghi âm">🎙️</button>
+  <div class="ans-head"><span id="ansLabel">Câu trả lời của bạn</span><button class="ans-x" id="ansClose" aria-label="Đóng">✕</button></div>
+  <div class="ans-row">
+    <textarea id="input" rows="1" placeholder="Viết câu trả lời bằng tiếng Anh…"></textarea>
+    <button class="icon send" id="btnSend" hidden aria-label="Gửi">➤</button>
+    <button class="icon mic" id="btnMic" aria-label="Ghi âm">🎙️</button>
+  </div>
 </footer>
 <div id="recBar" class="rec" hidden><span class="dot"></span><span id="recTime">0:00</span><span class="muted small">Đang ghi âm… thả tay hoặc bấm Gửi</span><button id="recCancel" class="link">Hủy</button><button id="recSend" class="pill">Gửi</button></div>
 
 <nav class="tabbar" id="tabbar">
-  <button data-view="home" class="on"><i>🏠</i><span>Trang chủ</span></button>
-  <button data-view="lesson"><i>📖</i><span>Bài học</span><b class="badge" id="lessonDot" hidden></b></button>
-  <button data-view="library"><i>🗂️</i><span>Kho bài</span></button>
-  <button data-view="settings"><i>⚙️</i><span>Cài đặt</span></button>
+  <button data-view="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Trang chủ</span></button>
+  <button data-view="lesson"><svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5zM12 6.5V19.5"/></svg><span>Bài học</span><b class="badge" id="lessonDot" hidden></b></button>
+  <button data-view="library"><svg viewBox="0 0 24 24"><path d="M4 4h5v16H4zM10 4h5v16h-5zM15.5 5.2l4.6-1.3 3 15.4-4.6 1.3z"/></svg><span>Kho bài</span></button>
+  <button data-view="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Cài đặt</span></button>
 </nav>
 
 <div id="sheet" class="sheet" hidden><div class="sheet-card" id="sheetCard"></div></div>
@@ -137,6 +144,7 @@
 </div>
 <div id="toast" class="toast" hidden></div>
 <script src="ads.js"></script>
+<script src="pretty.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

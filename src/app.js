@@ -156,20 +156,23 @@
   // -------------------------------------------------------------- audio
   let currentAudio = null;
   function player(blob, opts = {}) {
-    const wrap = document.createElement('div');
+    const wrap = document.createElement('div'); wrap.className = 'aplayer' + (opts.mini ? ' mini' : '');
     const url = URL.createObjectURL(blob);
     const a = new Audio(); a.preload = 'metadata'; a.src = url;
-    const rates = [1, 1.25, 1.5, 0.75];
+    const rates = [1, 0.75, 1.25, 1.5];
     let ri = 0;
-    wrap.innerHTML = `${opts.title ? `<div class="ptitle">🎵 ${esc(opts.title)}</div>` : ''}<div class="player"><button class="pb">▶</button><div class="track"><i></i><b></b></div><span class="t">0:00</span><button class="spd">1x</button></div>`;
-    const pb = wrap.querySelector('.pb'), bar = wrap.querySelector('.track b'), t = wrap.querySelector('.t'), spd = wrap.querySelector('.spd');
+    const N = opts.mini ? 18 : 34; let seed = (blob.size || 7) % 9973;
+    const bars = Array.from({ length: N }, (_, i) => { seed = (seed * 9301 + 49297) % 233280; const r = seed / 233280; return Math.round(22 + 70 * Math.abs(Math.sin(i * 0.55 + r * 3)) * (0.55 + r * 0.45)); });
+    wrap.innerHTML = `${opts.title ? `<div class="atitle"><span>🎧</span>${esc(opts.title)}</div>` : ''}<div class="arow"><button class="pb" aria-label="Phát">▶</button><div class="wave">${bars.map((h) => `<i style="height:${h}%"></i>`).join('')}</div><div class="aside"><span class="t">0:00</span>${opts.mini ? '' : '<button class="spd">1x</button>'}</div></div>`;
+    const pb = wrap.querySelector('.pb'), wave = wrap.querySelector('.wave'), ticks = [...wave.children], t = wrap.querySelector('.t'), spd = wrap.querySelector('.spd');
     const fmt = (x) => isFinite(x) ? `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}` : '0:00';
-    const upd = () => { bar.style.width = (a.duration ? (a.currentTime / a.duration) * 100 : 0) + '%'; t.textContent = `${fmt(a.currentTime)} / ${fmt(a.duration)}`; };
+    const upd = () => { const p = a.duration ? a.currentTime / a.duration : 0; const k = Math.round(p * N); ticks.forEach((x, i) => x.classList.toggle('on', i < k)); t.textContent = a.currentTime ? fmt(a.currentTime) : fmt(a.duration); };
     a.onloadedmetadata = upd; a.ontimeupdate = upd;
-    a.onplay = () => { pb.textContent = '❚❚'; }; a.onpause = () => { pb.textContent = '▶'; }; a.onended = () => { pb.textContent = '▶'; a.currentTime = 0; };
+    a.onplay = () => { pb.textContent = '❚❚'; wrap.classList.add('playing'); }; a.onpause = () => { pb.textContent = '▶'; wrap.classList.remove('playing'); };
+    a.onended = () => { pb.textContent = '▶'; wrap.classList.remove('playing'); a.currentTime = 0; upd(); };
     pb.onclick = () => { if (a.paused) { if (currentAudio && currentAudio !== a) currentAudio.pause(); currentAudio = a; a.play().catch((e) => toast('Không phát được audio: ' + e.message)); } else a.pause(); };
-    spd.onclick = () => { ri = (ri + 1) % rates.length; a.playbackRate = rates[ri]; spd.textContent = rates[ri] + 'x'; };
-    wrap.querySelector('.track').onclick = (e) => { const r = e.currentTarget.getBoundingClientRect(); if (a.duration) a.currentTime = ((e.clientX - r.left) / r.width) * a.duration; };
+    if (spd) spd.onclick = () => { ri = (ri + 1) % rates.length; a.playbackRate = rates[ri]; spd.textContent = rates[ri] + 'x'; };
+    wave.onclick = (e) => { const r = wave.getBoundingClientRect(); if (a.duration) a.currentTime = ((e.clientX - r.left) / r.width) * a.duration; };
     return wrap;
   }
 
@@ -188,6 +191,13 @@
   };
   const plainText = (m) => String((m.kind === 'text' ? m.text : m.caption) || '').replace(/<[^>]+>/g, '').replace(/\*\*|[*_`]/g, '')
     .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+  const niceTitle = (m) => {
+    const raw = (m.kind === 'text' ? m.text : m.caption) || '';
+    const first = formatTg(raw, m.parse_mode).split('\n').find((x) => Pretty.text(x).trim());
+    if (!first) return { emo: { audio: '🎧', voice: '🔊', photo: '🖼️', document: '📎' }[m.kind] || '📄', title: titleOf(m) };
+    const T = Pretty.parseTitle(first);
+    return { emo: T.emo, title: (T.title || titleOf(m)) + (T.sub ? ' · ' + T.sub : '') };
+  };
   const titleOf = (m) => {
     const t = (plainText(m).split('\n').find((x) => x.trim()) || '').trim();
     if (t) return t.slice(0, 90);
@@ -195,7 +205,7 @@
   };
 
   const Chat = {
-    msgs: [], byId: new Map(), screen: [], awaiting: 0, cbWait: new Map(), unseen: [],
+    msgs: [], byId: new Map(), screen: [], awaiting: 0, cbWait: new Map(), unseen: [], edited: new Set(),
     async load() {
       this.msgs = await Store.all();
       this.msgs.sort((a, b) => (a.date - b.date) || (String(a.id) < String(b.id) ? -1 : 1));
@@ -206,6 +216,7 @@
     save() { LS.set('app_screen', this.screen.slice(-40)); LS.set('app_unseen', this.unseen.slice(-10)); },
     async add(m) { this.msgs.push(m); this.byId.set(m.id, m); await Store.put(m); },
     place(msg) {
+      if (this.awaiting && (msg.kind === 'audio' || msg.kind === 'voice') && Pretty.isCaptionOnly(msg)) Lesson.autoplay = msg.id;
       if (this.awaiting) {
         if (!this.screen.includes(msg.id)) this.screen.push(msg.id);
         this.save(); Lesson.render(msg.id);
@@ -230,6 +241,7 @@
       } else if (ev.op === 'edit') {
         const old = this.byId.get(ev.msg.id) || {};
         const msg = { ...old, ...ev.msg, from: 'bot', blob: old.blob };
+        this.edited.add(msg.id);
         this.byId.set(msg.id, msg); const i = this.msgs.findIndex((x) => x.id === msg.id); if (i >= 0) this.msgs[i] = msg;
         await Store.put(msg);
         if (ads()) ads().observe(msg);
@@ -242,7 +254,7 @@
         const el = document.querySelector(`[data-id="${ev.id}"]`); if (el) el.remove();
       } else if (ev.op === 'cb_answer') {
         const btn = this.cbWait.get(ev.cb_id); if (btn) btn.classList.remove('busy');
-        if (ev.text) { if (ev.alert) alertBox(ev.text); else toast(ev.text); }
+        if (ev.text) { if (ev.alert) alertBox(ev.text); else UI.flash(ev.text); }
       }
     },
     toHome() { if (this.awaiting || UI.view === 'lesson') UI.show('home'); Home.refresh(); },
@@ -277,9 +289,15 @@
         this.save(); if (UI.view !== 'lesson') UI.show('lesson');
       }
       const cb = 'cb' + Date.now() + Math.random().toString(36).slice(2, 6);
+      const nav = !IN_ACTIVITY.test(b.callback_data);
+      this.edited.delete(m.id);
       btn.classList.add('busy'); this.cbWait.set(cb, btn);
       await this.run({ kind: 'callback', data: b.callback_data, message_id: m.id, cb_id: cb });
       btn.classList.remove('busy'); this.cbWait.delete(cb);
+      // Chuyển sang màn khác: bỏ màn cũ khỏi trang (vẫn còn trong Kho bài)
+      if (nav && !this.edited.has(m.id) && this.screen.length > 1 && this.screen[this.screen.length - 1] !== m.id) {
+        this.screen = this.screen.filter((x) => x !== m.id); this.save(); Lesson.render();
+      }
     },
     async sendText(text) {
       text = String(text || '').trim(); if (!text) return;
@@ -290,6 +308,7 @@
       await this.run({ kind: 'message', text });
     },
     async sendVoice(wav, seconds) {
+      Answer.open = false;
       const m = { id: 'u' + Date.now(), from: 'me', kind: 'voice', blob: new Blob([wav], { type: 'audio/wav' }), date: Date.now() / 1000, duration: seconds };
       await this.add(m); this.screen.push(m.id); this.save(); UI.show('lesson'); Lesson.render(m.id);
       UI.status('Gia sư đang nghe bạn nói…');
@@ -303,61 +322,90 @@
   };
 
   // --------------------------------------------------------------- lesson view
+  // Không hiển thị dạng chat: tin mới nhất của bot thành một màn học (Pretty.full);
+  // phần trước thu gọn thành một dòng, audio thành trình phát, câu trả lời của bạn thành nhãn nhỏ.
+  const TIPS = ['Mẹo: nói to câu ví dụ giúp nhớ từ lâu hơn.', 'Mẹo: ôn lại đúng lúc sắp quên là cách nhớ nhanh nhất.', 'Mẹo: đừng sợ sai – gia sư sẽ sửa cho bạn.',
+    'Mẹo: học 15 phút mỗi ngày tốt hơn 2 giờ mỗi tuần.', 'Mẹo: nghe lại bài 2–3 lần trước khi xem transcript.'];
   const Lesson = {
-    card(m) {
-      if (m.from === 'me') {
-        const wrap = document.createElement('div'); wrap.className = 'me'; wrap.dataset.id = m.id;
-        const d = document.createElement('div');
-        if (m.kind === 'voice' && m.blob) d.appendChild(player(m.blob)); else d.textContent = m.text;
-        wrap.appendChild(d); return wrap;
-      }
-      const card = document.createElement('article'); card.className = 'card'; card.dataset.id = m.id;
-      if (m.blob && m.kind === 'photo') { const img = document.createElement('img'); img.className = 'photo'; img.src = URL.createObjectURL(m.blob); img.onclick = () => zoom(img.src); card.appendChild(img); }
-      if (m.blob && (m.kind === 'voice' || m.kind === 'audio')) card.appendChild(player(m.blob, { title: m.kind === 'audio' ? (m.title || 'Audio bài học') : '' }));
-      if (m.blob && m.kind === 'document') { const a = document.createElement('a'); a.href = URL.createObjectURL(m.blob); a.download = m.filename || 'file'; a.textContent = '📎 ' + (m.filename || 'Tệp đính kèm'); card.appendChild(a); }
-      const text = m.kind === 'text' ? m.text : m.caption;
-      if (text) { const b = document.createElement('div'); b.className = 'body'; b.innerHTML = formatTg(text, m.parse_mode); card.appendChild(b); }
-      card.querySelectorAll('.spoiler').forEach((s) => { s.onclick = () => s.classList.toggle('open'); });
-      const kb = m.reply_markup && m.reply_markup.inline_keyboard;
-      if (kb && kb.length) {
-        const box = document.createElement('div'); box.className = 'actions';
-        for (const r of kb) {
-          const line = document.createElement('div'); line.className = 'arow';
-          for (const b of r) {
-            const btn = document.createElement('button'); btn.textContent = b.text;
-            if (b.web_app) btn.className = 'wa';
-            btn.onclick = () => Chat.press(m, b, btn);
-            line.appendChild(btn);
-          }
-          box.appendChild(line);
-        }
-        card.appendChild(box);
-      }
-      const meta = document.createElement('span'); meta.className = 'meta'; meta.textContent = dayShort(m.date) + ' · ' + timeOf(m.date) + (m.edited ? ' · đã cập nhật' : '');
-      card.appendChild(meta);
-      return card;
+    ctx: null, wants: false, quiet: false, autoplay: null,
+    context() {
+      return this.ctx || (this.ctx = { format: formatTg, press: (m, b, el) => Chat.press(m, b, el), player: (blob, title) => player(blob, { title }), zoom });
+    },
+    meChip(m) {
+      const d = document.createElement('div'); d.className = 'mine'; d.dataset.id = m.id;
+      if (m.kind === 'voice' && m.blob) { d.innerHTML = '<span class="ml">🎤 Bạn đã nói</span>'; const p = player(m.blob, { mini: true }); d.appendChild(p); }
+      else d.innerHTML = `<span class="ml">Bạn trả lời</span><span class="mt">${esc(m.text)}</span>`;
+      return d;
+    },
+    audioCard(m) {
+      const d = document.createElement('div'); d.className = 'pcard-audio'; d.dataset.id = m.id;
+      d.appendChild(player(m.blob, { title: Pretty.audioTitle(m) || (m.kind === 'voice' ? 'Nghe mẫu' : 'Audio bài học') }));
+      return d;
+    },
+    collapsed(m) {
+      const d = document.createElement('div'); d.className = 'pold'; d.dataset.id = m.id;
+      const s = Pretty.summary(m, this.context());
+      s.onclick = () => { const f = Pretty.full(m, this.context()); f.el.classList.add('expanded'); d.replaceWith(f.el); f.el.dataset.id = m.id; };
+      d.appendChild(s);
+      if (m.blob && (m.kind === 'audio' || m.kind === 'voice')) d.appendChild(player(m.blob, { title: Pretty.audioTitle(m) || 'Audio bài học' }));
+      return d;
     },
     render(focusId) {
       const box = $('screen'); box.innerHTML = '';
       const items = Chat.screen.map((id) => Chat.byId.get(id)).filter(Boolean);
-      for (const m of items) box.appendChild(this.card(m));
+      let focus = -1;
+      items.forEach((m, i) => { if (m.from !== 'me' && !Pretty.isCaptionOnly(m) && ((m.kind === 'text' ? m.text : m.caption) || m.kind === 'photo')) focus = i; });
+      let info = null;
+      items.forEach((m, i) => {
+        let node;
+        if (i > focus && info && m.from !== 'me' && Pretty.isCaptionOnly(m) && m.blob) {
+          // Âm thanh vừa tạo cho màn hiện tại: đặt ngay trong màn, trước các nút
+          const a = this.audioCard(m); const at = info.el.querySelector('.choices,.segs,.pacts,.pgrid,.pnav');
+          if (at) at.before(a); else info.el.appendChild(a);
+          if (this.autoplay === m.id) { this.autoplay = null; const pb = a.querySelector('.pb'); setTimeout(() => pb && pb.click(), 120); }
+          return;
+        }
+        if (m.from === 'me') node = this.meChip(m);
+        else if (i === focus) { info = Pretty.full(m, this.context()); node = info.el; node.dataset.id = m.id; node.classList.add('focus'); }
+        else if (Pretty.isCaptionOnly(m) && m.blob) node = this.audioCard(m);
+        else node = this.collapsed(m);
+        box.appendChild(node);
+      });
       if (Chat.awaiting) {
-        const sk = document.createElement('div'); sk.className = 'skeleton';
-        sk.innerHTML = '<div class="t">✍️ Gia sư đang chuẩn bị…</div><div class="l" style="width:70%"></div><div class="l"></div><div class="l" style="width:85%"></div>';
+        const sk = document.createElement('div'); sk.className = 'thinking';
+        sk.innerHTML = `<div class="orb"><i></i><i></i><i></i></div><b>${esc($('status').textContent || 'Gia sư đang chuẩn bị…')}</b><span class="muted">${esc(TIPS[Math.floor(Date.now() / 7000) % TIPS.length])}</span>`;
         box.appendChild(sk);
       }
       $('empty').hidden = !!(items.length || Chat.awaiting);
-      const last = items[items.length - 1];
-      $('viewTitle').textContent = UI.view === 'lesson' ? (last && last.from !== 'me' ? titleOf(last).replace(/^[^\p{L}\p{N}]+/u, '') || 'Bài học' : 'Bài học') : $('viewTitle').textContent;
-      if (focusId) {
-        const el = box.querySelector(`[data-id="${CSS.escape(String(focusId))}"]`);
-        if (el) requestAnimationFrame(() => el.scrollIntoView({ block: el.offsetHeight > $('vLesson').clientHeight * 0.8 ? 'start' : 'nearest', behavior: 'smooth' }));
-      } else if (Chat.awaiting) requestAnimationFrame(() => { const v = $('vLesson'); v.scrollTop = v.scrollHeight; });
+      if (UI.view === 'lesson') {
+        $('viewTitle').textContent = info && info.title ? info.title : 'Bài học';
+        const pr = $('topProg'); pr.hidden = !(info && info.prog);
+        if (info && info.prog) pr.firstElementChild.style.width = Math.round(info.prog.cur / Math.max(1, info.prog.total) * 100) + '%';
+      }
+      this.wants = !!(info && info.wantsInput) || (!info && !Chat.awaiting && items.length > 0);
+      this.quiet = !!(info && (info.menu || info.choices));
+      Answer.sync();
+      const target = focusId != null ? box.querySelector(`[data-id="${CSS.escape(String(focusId))}"]`) : null;
+      const goal = (info && info.el) || target;
+      if (Chat.awaiting && !focusId) requestAnimationFrame(() => { const v = $('vLesson'); v.scrollTo({ top: v.scrollHeight, behavior: 'smooth' }); });
+      else if (goal) requestAnimationFrame(() => { const v = $('vLesson'); v.scrollTo({ top: Math.max(0, goal.offsetTop - 8), behavior: 'smooth' }); });
     },
-    replace(m) {
-      const el = $('screen').querySelector(`[data-id="${CSS.escape(String(m.id))}"]`);
-      if (el) el.replaceWith(this.card(m)); else this.render(m.id);
+    replace(m) { this.render(m.id); },
+  };
+
+  // Ô trả lời: không có thanh chat cố định. Tự mở khi bài cần bạn viết/nói; còn lại là nút nổi.
+  const Answer = {
+    open: false,
+    sync() {
+      const inLesson = UI.view === 'lesson';
+      const show = inLesson && (this.open || Lesson.wants) && !Chat.awaiting;
+      $('composer').hidden = !show;
+      $('fab').hidden = !inLesson || show || Chat.awaiting || Lesson.quiet;
+      document.body.classList.toggle('answering', show);
+      $('ansLabel').textContent = Lesson.wants ? 'Đến lượt bạn: viết hoặc giữ 🎙️ để nói' : 'Trả lời gia sư, hoặc gõ lệnh như /quiz';
     },
+    show() { this.open = true; this.sync(); setTimeout(() => $('input').focus(), 50); },
+    hide() { this.open = false; Lesson.wants = false; $('input').blur(); this.sync(); },
   };
 
   // ----------------------------------------------------------------- home view
@@ -393,7 +441,8 @@
       box.innerHTML = '<div class="inbox"><h4>🔔 Gia sư vừa gửi cho bạn</h4></div>';
       for (const m of items) {
         const it = document.createElement('div'); it.className = 'it';
-        it.innerHTML = `<span>${esc(titleOf(m))}</span><small class="muted">${esc(timeOf(m.date))}</small>`;
+        const T = niceTitle(m);
+        it.innerHTML = `<span>${esc((T.emo ? T.emo + ' ' : '') + T.title)}</span><small class="muted">${esc(timeOf(m.date))}</small>`;
         it.onclick = () => Chat.openMessage(m.id);
         box.firstChild.appendChild(it);
       }
@@ -402,7 +451,7 @@
       const cards = Chat.screen.map((id) => Chat.byId.get(id)).filter((m) => m && m.from !== 'me');
       const head = cards.find((m) => m.kind === 'text') || cards[0];
       $('ctaResume').hidden = !head;
-      if (head) $('resumeSub').textContent = titleOf(head);
+      if (head) $('resumeSub').textContent = niceTitle(head).title;
     },
   };
 
@@ -434,13 +483,14 @@
         if (q && !f.includes(q)) continue;
         const d = dayOf(m.date); if (d !== lastDay) { const h = document.createElement('div'); h.className = 'day'; h.textContent = d; list.appendChild(h); lastDay = d; }
         const cat = CHIPS.slice(1).find((c) => c[2].test(f));
-        const ico = { audio: '🎧', voice: '🔊', photo: '🖼️', document: '📎' }[m.kind] || (cat ? cat[1].split(' ')[0] : '📄');
-        const lines = plain.split('\n').filter((x) => x.trim());
+        const T = niceTitle(m);
+        const ico = T.emo || { audio: '🎧', voice: '🔊', photo: '🖼️', document: '📎' }[m.kind] || (cat ? cat[1].split(' ')[0] : '📄');
+        const lines = plain.split('\n').filter((x) => x.trim() && !/^[━─═—_=\-]{4,}$|^(#\S+\s*)+$/.test(x.trim())).map((x) => x.replace(/^(?:\p{Extended_Pictographic}\uFE0F?\s*)+/u, '').trim());
         let snip = lines.slice(1).join(' · ').slice(0, 220);
         if (q) { const at = fold(snip).indexOf(q); snip = esc(snip).replace(new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'i'), '<mark>$1</mark>'); if (at < 0) snip = esc(lines.slice(1).join(' · ').slice(0, 220)); }
         else snip = esc(snip);
         const el = document.createElement('div'); el.className = 'li';
-        el.innerHTML = `<div class="ic">${ico}</div><div class="tx"><b>${esc(titleOf(m))}</b><span>${snip}</span><small>${esc(timeOf(m.date))}</small></div>`;
+        el.innerHTML = `<div class="ic">${ico}</div><div class="tx"><b>${esc(T.title)}</b><span>${snip}</span><small>${esc(timeOf(m.date))}</small></div>`;
         el.onclick = () => Chat.openMessage(m.id);
         list.appendChild(el); n++;
       }
@@ -456,15 +506,17 @@
       this.view = view;
       for (const [v, id] of [['home', 'vHome'], ['lesson', 'vLesson'], ['library', 'vLibrary'], ['settings', 'vSettings']]) $(id).hidden = v !== view;
       document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
-      $('composer').hidden = view !== 'lesson';
       $('btnBack').hidden = view === 'home';
       $('viewTitle').textContent = TITLES[view];
       if (view === 'home') Home.refresh();
       if (view === 'lesson') { Chat.unseen = Chat.unseen.filter((id) => !Chat.screen.includes(id)); Chat.save(); $('lessonDot').hidden = !Chat.unseen.length; Lesson.render(); }
+      if (view !== 'lesson') $('topProg').hidden = true;
+      Answer.sync();
       if (view === 'library') Library.render();
       if (view === 'settings') renderSettings();
     },
     status(t) { $('status').textContent = t || ''; },
+    flash(t) { const s = $('status'); s.textContent = t; s.classList.add('flash'); clearTimeout(this._ft); this._ft = setTimeout(() => { if (s.textContent === t) s.textContent = Chat.awaiting ? 'Gia sư đang soạn bài…' : ''; s.classList.remove('flash'); }, 2800); },
   };
   const dayShort = (d) => new Date((d || Date.now() / 1000) * 1000).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
 
@@ -480,7 +532,7 @@
       if (el.id === 'ctaResume') return;
       if (el.dataset.tile) Chat.tile(el.dataset.tile);
       else if (el.dataset.cmd) Chat.command(el.dataset.cmd);
-      else if (el.dataset.webapp) { (async () => { if (ads()) await ads().beforeAction('nav'); WebApp.open(el.dataset.webapp, el.innerText.split('\n')[0]); })(); }
+      else if (el.dataset.webapp) { (async () => { if (ads()) await ads().beforeAction('nav'); WebApp.open(el.dataset.webapp, ((el.querySelector('.cta-txt b, b, span') || el).textContent || '').trim()); })(); }
     });
     $('ctaResume').onclick = () => UI.show('lesson');
   }
@@ -493,7 +545,9 @@
     input.addEventListener('focus', () => ads() && ads().block('typing', true));
     input.addEventListener('blur', () => setTimeout(() => ads() && ads().block('typing', false), 250));
     input.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !isNative) { e.preventDefault(); send(); } };
-    const send = () => { const v = input.value; input.value = ''; sync(); input.blur(); Chat.sendText(v); };
+    const send = () => { const v = input.value; if (!v.trim()) return; input.value = ''; sync(); input.blur(); Answer.open = false; Chat.sendText(v); };
+    $('fab').onclick = () => Answer.show();
+    $('ansClose').onclick = () => Answer.hide();
     $('btnSend').onclick = send;
     Recorder.setup();
   }
@@ -518,6 +572,8 @@
     return { wav: new Uint8Array(ab), seconds: audio.duration };
   }
   window.__toWav16k = toWav16k;
+  window.__chat = Chat;
+  window.__answer = { show: () => Answer.show() };
 
   const Recorder = {
     rec: null, chunks: [], stream: null, t0: 0, timer: null, cancelled: false,

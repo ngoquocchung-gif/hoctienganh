@@ -71,6 +71,19 @@ JS_PATCHES = {
 }
 
 
+# Trang WebApp của bot được phủ thêm màu của app (file ở src/webapp_overrides/)
+THEMED = {'vip.html': 'dark', 'voice.html': 'dark', 'translator.html': 'dark', 'taobai.html': 'light', 'hoc_homnay.html': 'light', 'api-key.html': 'light'}
+
+
+def add_theme(text, rel):
+    kind = THEMED.get(rel.as_posix())
+    if not kind:
+        return text
+    link = f'<link rel="stylesheet" href="{"../" * (len(rel.parts) - 1)}app-theme-{kind}.css">'
+    i = text.lower().rfind('</head>')
+    return text[:i] + link + text[i:] if i >= 0 else text + link
+
+
 def build_webapp():
     src = SRC / 'webapp'
     dst = WWW / 'webapp'
@@ -84,7 +97,7 @@ def build_webapp():
         if p.name == 'vip_gate.html':
             continue
         if p.suffix == '.html':
-            out.write_text(patch_page(p.read_text(encoding='utf-8'), len(rel.parts)), encoding='utf-8')
+            out.write_text(add_theme(patch_page(p.read_text(encoding='utf-8'), len(rel.parts)), rel), encoding='utf-8')
             n += 1
         elif p.suffix == '.js':
             text = patch_js(p.read_text(encoding='utf-8'))
@@ -179,7 +192,7 @@ def main():
     h = build_bot_zip()
     build = time.strftime('%Y%m%d.%H%M') + '-' + h
     write_ads_config()
-    for f in ('index.html', 'app.css', 'app.js', 'ads.js', 'worker.js', 'inpage.js'):
+    for f in ('index.html', 'app.css', 'app.js', 'pretty.js', 'ads.js', 'worker.js', 'inpage.js'):
         t = (APP / 'src' / f).read_text(encoding='utf-8').replace('__BUILD__', build)
         (WWW / f).write_text(t, encoding='utf-8')
     for extra in (APP / 'src' / 'assets').glob('*') if (APP / 'src' / 'assets').exists() else []:

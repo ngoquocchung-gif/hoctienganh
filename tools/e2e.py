@@ -133,7 +133,7 @@ def main():
         page.screenshot(path=str(SHOTS / '01_home.png'))
 
         def last_bot_text():
-            return page.locator('.card .body').last.inner_text()
+            return page.locator('#screen .pscreen').last.inner_text()
 
         def tile(label, wait_text=None, timeout=60000):
             page.click('#tabbar [data-view=home]')
@@ -142,39 +142,40 @@ def main():
                 page.wait_for_selector(f'text={wait_text}', timeout=timeout)
 
         def tap(label, wait_text=None, timeout=60000):
-            page.locator('.actions button', has_text=label).last.click()
+            label = re.sub(r'^[^\w]+', '', label)
+            page.locator('#screen button', has_text=label).last.click()
             if wait_text:
                 page.wait_for_selector(f'text={wait_text}', timeout=timeout)
 
         tile('Từ vựng', 'Học từ mới')
-        tap('📚 Học từ mới', 'text=✨ TỪ MỚI'.split('=',1)[1])
-        check('Từ vựng: Gemini tạo từ mới và lưu kho', page.locator('.card .body', has_text='reservation').count() >= 1)
+        tap('📚 Học từ mới', 'reservation')
+        check('Từ vựng: Gemini tạo từ mới và lưu kho', page.locator('#screen .pscreen', has_text='reservation').count() >= 1)
         tap('🔊 Nghe phát âm')
-        page.wait_for_selector('.card .player', timeout=60000)
-        check('TTS Gemini → tin audio trong chat', page.locator('.card .player').count() >= 1)
+        page.wait_for_selector('#screen .aplayer', timeout=60000)
+        check('TTS Gemini → tin audio trong chat', page.locator('#screen .aplayer').count() >= 1)
         page.screenshot(path=str(SHOTS / '02_vocab.png'))
 
-        page.click('#tabbar [data-view=lesson]'); page.locator('#input').fill('/grammar')
+        page.click('#tabbar [data-view=lesson]'); page.evaluate('window.__answer.show()'); page.locator('#input').fill('/grammar')
         page.click('#btnSend')
         page.wait_for_selector('text=CHỦ ĐIỂM MỚI', timeout=60000)
         check('Ngữ pháp /grammar', 'Present perfect' in page.content())
 
-        page.click('#tabbar [data-view=lesson]'); page.locator('#input').fill('/quiz')
+        page.click('#tabbar [data-view=lesson]'); page.evaluate('window.__answer.show()'); page.locator('#input').fill('/quiz')
         page.click('#btnSend')
         page.wait_for_selector('text=QUIZ', timeout=60000)
-        page.locator('.actions button', has_text='A. go').last.click()
+        page.locator('#screen .choice', has_text='go').first.click()
         page.wait_for_selector('text=Điểm hiện tại', timeout=30000)
         check('Quiz: trả lời và chấm', True)
 
-        page.click('#tabbar [data-view=lesson]'); page.locator('#input').fill('/writing')
+        page.click('#tabbar [data-view=lesson]'); page.evaluate('window.__answer.show()'); page.locator('#input').fill('/writing')
         page.click('#btnSend')
         tap('📧 Email', 'Writing task')
-        page.click('#tabbar [data-view=lesson]'); page.locator('#input').fill('Hi Tom, I want invite you to dinner on Saturday at my house. We can cook together.')
+        page.click('#tabbar [data-view=lesson]'); page.evaluate('window.__answer.show()'); page.locator('#input').fill('Hi Tom, I want invite you to dinner on Saturday at my house. We can cook together.')
         page.click('#btnSend')
         page.wait_for_selector('text=KẾT QUẢ BÀI VIẾT', timeout=60000)
         check('Luyện viết: chấm bài', '7.5/10' in page.content())
 
-        page.click('#tabbar [data-view=lesson]'); page.locator('#input').fill('/listening')
+        page.click('#tabbar [data-view=lesson]'); page.evaluate('window.__answer.show()'); page.locator('#input').fill('/listening')
         page.click('#btnSend')
         tap('▶️ Bài nghe mới')
         page.wait_for_selector('text=At the bakery', timeout=90000)
@@ -182,12 +183,12 @@ def main():
         check('Luyện nghe: bài nghe + câu hỏi', True)
         page.screenshot(path=str(SHOTS / '03_listening.png'))
 
-        page.click('#tabbar [data-view=lesson]'); page.locator('#input').fill('/tu6000')
+        page.click('#tabbar [data-view=lesson]'); page.evaluate('window.__answer.show()'); page.locator('#input').fill('/tu6000')
         page.click('#btnSend')
         page.wait_for_selector('text=6000 TỪ VỰNG GIAO TIẾP', timeout=30000)
         tap('📨 Từ của hôm nay')
         page.wait_for_timeout(2500)
-        check('6000 từ: danh sách từ hôm nay', '#tu6000' in page.content())
+        check('6000 từ: danh sách từ hôm nay', 'people' in page.inner_text('#screen'))
 
         # WebApp: Mindmap in server mode backed by the on-device bot DB
         page.click('#tabbar [data-view=home]')
@@ -222,12 +223,13 @@ def main():
 
         # Voice message -> bot speaking coach (Gemini audio feedback; Live reply optional)
         page.click('#tabbar [data-view=lesson]')
+        page.evaluate('window.__answer.show()')
         page.click('#btnMic')
         page.wait_for_selector('#recBar:not([hidden])', timeout=10000)
         page.wait_for_timeout(2500)
         page.click('#recSend')
         page.wait_for_selector('text=SPEAKING FEEDBACK', timeout=90000)
-        fb = page.locator('.card .body', has_text='SPEAKING FEEDBACK').last.inner_text()
+        fb = page.locator('#screen .pscreen', has_text='SPEAKING FEEDBACK').last.inner_text()
         check('Gửi voice → bot chấm nói (transcript, sửa lỗi, điểm)', 'I went to the beach' in fb and '6/10' in fb)
         page.wait_for_timeout(3000)
         page.screenshot(path=str(SHOTS / '05b_voice.png'))
@@ -251,11 +253,11 @@ def main():
         check('Kho bài: lọc theo kỹ năng', page.locator('#libList .li').count() >= 1)
         page.screenshot(path=str(SHOTS / '07_library.png'))
         page.locator('#libList .li').first.click(); page.wait_for_timeout(500)
-        check('Mở lại bài cũ từ kho', page.locator('#vLesson:not([hidden]) .card').count() == 1)
+        check('Mở lại bài cũ từ kho', page.locator('#vLesson:not([hidden]) .pscreen').count() == 1)
         tile('Từ vựng', 'Học từ mới')
         tap('📊 Kho từ vựng', 'KHO TỪ VỰNG CÁ NHÂN')
-        txt = page.locator('.card .body').last.inner_text()
-        check('CSDL SQLite bền vững (kho từ còn từ đã học)', 'Tổng số: 1' in txt or 'Tổng số: 2' in txt, txt[:60].replace('\n', ' '))
+        txt = page.locator('#screen .pscreen').last.inner_text()
+        check('CSDL SQLite bền vững (kho từ còn từ đã học)', re.search(r'Tổng số\W{0,6}[12]\b', txt) is not None, txt[:60].replace('\n', ' '))
         tap('◀️ Quay lại')
         page.wait_for_selector('#vHome:not([hidden])', timeout=30000)
         check('Nút Quay lại của bot đưa về Trang chủ của app', True)
