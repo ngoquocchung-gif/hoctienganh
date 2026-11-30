@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Phiên dịch giọng nói Live · English AI Tutor</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script><script src="/webapp/live-interpreter.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--card:#102039;--line:#263b55;--text:#edf5ff;--muted:#9aadc4;--mint:#55d6be;--warn:#ffcf6e;--bad:#ff9d9d;--fs:17px}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:linear-gradient(145deg,#102b43,#07111f 55%);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+header{padding:10px 14px 4px;max-width:820px;width:100%;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}.title b{font-size:15px}.muted{color:var(--muted);font-size:12.5px}
+.langbar{display:flex;align-items:stretch;gap:6px;margin-top:8px}
+.lang{flex:1;min-width:0;display:flex;align-items:center;gap:8px;text-align:left;background:#0b192b;border:1px solid var(--line);border-radius:14px;padding:6px 10px;color:var(--text);font-weight:600}
+.lang .flag{font-size:22px;line-height:1}.lang .nm{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lang .cd{display:block;font-size:11px;color:var(--muted);font-weight:500}
+.lang .tx{min-width:0}.swap{flex:0 0 44px;padding:0;font-size:18px;background:#162b44;border-radius:14px}
+.modes{display:flex;gap:6px;margin-top:8px}
+.modes button{flex:1;padding:6px 4px;font-size:12.5px;border-radius:12px;background:#0b192b;border:1px solid var(--line);color:var(--muted);font-weight:600;line-height:1.25}
+.modes button small{display:block;font-size:10.5px;font-weight:500;opacity:.85}
+.modes button.on{background:#123a37;border-color:#2a6b60;color:var(--mint)}
+.chips{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:8px;padding-bottom:2px}.chips::-webkit-scrollbar{display:none}@media(min-width:700px){.chips{flex-wrap:wrap}}
+.chip{font-size:11.5px;padding:4px 8px;border-radius:999px;background:#0b192b;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.chip.ok{color:var(--mint);border-color:#2a6b60}.chip.warn{color:var(--warn);border-color:#6b5a2a}.chip.bad{color:var(--bad);border-color:#6b2a2a}.chip.off{opacity:.45}
+.meter{display:inline-block;width:28px;height:6px;border-radius:4px;background:#1b2f48;vertical-align:middle;margin-left:4px;overflow:hidden}.meter i{display:block;height:100%;width:0;background:var(--mint);transition:width .1s}
+#feedWrap{position:relative;flex:1;min-height:0;max-width:820px;width:100%;margin:0 auto}
+#feed{position:absolute;inset:0;overflow-y:auto;padding:6px 14px 18px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.empty{color:var(--muted);text-align:center;padding:30px 16px;font-size:14px;line-height:1.6}
+.seg{position:relative;padding:10px 40px 10px 12px;margin:8px 0;border-radius:14px;background:#0b192bcc;border:1px solid transparent;transition:border-color .6s}
+.seg.latest{border-color:#2a6b60;background:#0d2033}.seg.warn{border-color:#6b5a2a}
+.src{font-size:calc(var(--fs) * .86);line-height:1.5;color:#c9d9ea;overflow-wrap:anywhere}
+.src:empty::before{content:'…';color:var(--muted)}
+.dst{margin-top:5px;font-size:var(--fs);line-height:1.55;font-weight:600;color:#f3fbff;overflow-wrap:anywhere;min-height:1.2em}
+.dst.live{color:#a9e9dc}
+.meta{margin-top:4px;font-size:11px;color:var(--muted)}.meta .w{color:var(--warn)}
+.dir{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.3px;color:#7fb6d9;background:#13283f;border-radius:6px;padding:1px 6px;margin-bottom:4px}
+.dots::after{content:'…';display:inline-block;animation:blink 1s steps(3,end) infinite;width:1.2em;text-align:left}
+@keyframes blink{0%{opacity:.2}50%{opacity:1}100%{opacity:.2}}
+.cp{position:absolute;right:6px;top:8px;background:transparent;border:0;color:var(--muted);font-size:15px;padding:6px;border-radius:8px}
+.cp:active{background:#1b2f48}
+#live{margin:8px 0;padding:8px 12px;border-radius:12px;border:1px dashed var(--line);color:#8fa6bf;font-style:italic;font-size:calc(var(--fs) * .82);display:none}
+body.hideSrc .src{display:none}body.hideSrc .dst{margin-top:0}
+body.dstOnly header .chips,body.dstOnly #statsBox,body.dstOnly .meta{display:none}body.dstOnly .seg{background:transparent;padding-left:4px}body.dstOnly .seg.latest{border-color:transparent}
+#jump{position:absolute;right:16px;bottom:12px;background:var(--mint);color:#06231e;border:0;border-radius:999px;padding:8px 14px;font-weight:700;box-shadow:0 4px 14px #0008;display:none}
+footer{max-width:820px;width:100%;margin:0 auto;padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:#07111fe6;border-top:1px solid var(--line)}
+.row{display:flex;gap:8px;align-items:center}
+button{border:0;border-radius:12px;padding:11px 12px;background:#24415e;color:white;font-weight:700;font-size:14px;font-family:inherit;cursor:pointer}
+button.primary{background:var(--mint);color:#06231e}button.danger{background:#5b2a35}button:disabled{opacity:.45;cursor:default}
+.grow{flex:1}.tools{overflow-x:auto;scrollbar-width:none;margin-top:8px}.tools::-webkit-scrollbar{display:none}.tools>*{flex:0 0 auto}.hide{display:none!important}
+.small{padding:8px 10px;font-size:12.5px;border-radius:10px;background:#162b44}
+.vol{display:flex;align-items:center;gap:4px;background:#162b44;border-radius:10px;padding:4px 8px}.vol input{width:84px;accent-color:var(--mint)}
+#notice{font-size:12.5px;color:var(--muted);margin:2px 2px 6px;min-height:16px}#notice.error{color:var(--bad)}#notice.warn{color:var(--warn)}#notice.ok{color:var(--mint)}
+.sheet{position:fixed;inset:0;background:#0009;display:none;align-items:flex-end;justify-content:center;z-index:10}.sheet.on{display:flex}
+.panel{background:#0e1d33;border:1px solid var(--line);border-radius:18px 18px 0 0;width:100%;max-width:820px;max-height:82vh;overflow:auto;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.opt{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);gap:10px}
+.opt input[type=checkbox]{width:22px;height:22px}
+#langSearch{width:100%;margin:10px 0 6px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:#0b192b;color:var(--text);font:inherit}
+.li{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border-radius:10px;padding:9px 8px;font-weight:500}
+.li:hover,.li:focus{background:#162b44}.li.cur{background:#123a37;color:var(--mint)}.li .flag{font-size:20px}.li .nm{flex:1;min-width:0}.li .nm b{font-weight:600}.li .nm span{display:block;font-size:11.5px;color:var(--muted)}.li code{font-size:11.5px;color:#7fb6d9}
+.li.dis{opacity:.6}
+.hist{padding:10px 0;border-bottom:1px solid var(--line)}.hist b{display:block;color:#b9d3ec;margin-bottom:4px;font-size:13px}.hist p{margin:6px 0;white-space:pre-wrap;font-size:13.5px;line-height:1.45}.hist .dir{margin:0 0 2px}
+#statsBox{margin-top:6px}#statsBox summary{font-size:12px;color:var(--muted);cursor:pointer}#stats{font-size:11.5px;color:var(--muted);line-height:1.6;margin-top:4px}
+</style></head><body>
+<header>
+  <div class="top"><div class="title"><b>🌐 PHIÊN DỊCH GIỌNG NÓI LIVE</b><div class="muted" id="subtitle">Gemini 3.5 Live Translate · nói là nghe bản dịch</div></div><div class="muted" id="timer">00:00</div></div>
+  <div class="langbar">
+    <button class="lang" id="langA" type="button"></button>
+    <button class="swap" id="swap" type="button" title="Hoán đổi hai ngôn ngữ">⇄</button>
+    <button class="lang" id="langB" type="button"></button>
+  </div>
+  <div class="modes" id="modes">
+    <button type="button" data-mode="auto"><span id="mAuto">A ⇄ B</span><small>Tự động · 2 phiên</small></button>
+    <button type="button" data-mode="a2b"><span id="mA2B">A → B</span><small>Một chiều · 1 phiên</small></button>
+    <button type="button" data-mode="b2a"><span id="mB2A">B → A</span><small>Một chiều · 1 phiên</small></button>
+  </div>
+  <div class="chips">
+    <span class="chip" id="cMic">🎙 Micro: tắt<span class="meter"><i id="meter"></i></span></span>
+    <span class="chip" id="cGem">✨ Gemini: —</span>
+    <span class="chip" id="cSA">A: —</span>
+    <span class="chip" id="cSB">B: —</span>
+    <span class="chip" id="cTr">💬 Chờ bắt đầu</span>
+    <span class="chip" id="cDet">🔎 Nhận diện: —</span>
+    <span class="chip" id="cLat">⏱ —</span>
+    <span class="chip" id="cCount">0 câu</span>
+  </div>
+  <details id="statsBox"><summary>Thống kê phiên (phiên Gemini, âm thanh đã gửi, độ trễ, lỗi)</summary><div id="stats">Chưa có dữ liệu.</div></details>
+</header>
+<div id="feedWrap"><div id="feed"><div class="empty" id="empty">Chọn hai ngôn ngữ rồi nhấn <b>Bắt đầu</b>.<br>Mỗi người cứ nói bằng ngôn ngữ của mình — hệ thống tự nhận chiều dịch và đọc bản dịch ngay khi đang nói.<br>🎧 Nên dùng tai nghe để micro không thu lại tiếng bản dịch.<br><span class="muted">Chỉ lưu văn bản, không lưu âm thanh.</span></div><div id="live"></div></div><button id="jump" type="button">↓ Câu mới</button></div>
+<footer>
+  <div id="notice"></div>
+  <div class="row"><button id="start" class="primary grow" type="button">🎙️ Bắt đầu phiên dịch</button><button id="pause" class="grow hide" type="button" disabled>⏸️ Tạm dừng</button><button id="stop" class="danger grow hide" type="button" disabled>⏹️ Kết thúc & lưu</button></div>
+  <div class="row tools">
+    <button class="small" id="mute" type="button">🔊 Âm thanh: bật</button>
+    <button class="small" id="phones" type="button">🎧 Tai nghe: không</button>
+    <label class="vol" title="Âm lượng bản dịch">🔉<input type="range" id="volume" min="0" max="150" step="5" value="100"></label>
+    <button class="small" id="toggleSrc" type="button">👁 Câu gốc</button>
+    <button class="small" id="toggleDst" type="button">🅰 Chỉ bản dịch</button>
+    <button class="small" id="copyAll" type="button">📋 Song ngữ</button>
+    <button class="small" id="copyDst" type="button">📋 Bản dịch</button>
+    <button class="small" id="clear" type="button">🧹 Xóa màn hình</button>
+    <button class="small" id="history" type="button">📚 Lịch sử</button>
+    <button class="small" id="diag" type="button">🩺 Nhật ký</button>
+    <button class="small" id="settings" type="button">⚙️</button>
+  </div>
+</footer>
+<div class="sheet" id="langSheet"><div class="panel">
+  <div class="row"><b class="grow" id="langTitle">Chọn ngôn ngữ</b><button class="small" data-close type="button">Đóng</button></div>
+  <input id="langSearch" type="search" placeholder="Tìm: Nhật, 日本語, Japanese, ja…" autocomplete="off">
+  <div id="langList"></div>
+</div></div>
+<div class="sheet" id="setSheet"><div class="panel">
+  <b>⚙️ Tùy chọn hiển thị</b>
+  <label class="opt"><span>Hiện câu gốc</span><input type="checkbox" id="optSrc" checked></label>
+  <label class="opt"><span>Chỉ hiện bản dịch (gọn, chữ lớn)</span><input type="checkbox" id="optDst"></label>
+  <label class="opt"><span>Tự cuộn tới câu mới</span><input type="checkbox" id="optScroll" checked></label>
+  <div class="opt"><span>Cỡ chữ <b id="fsVal">17</b>px</span><span class="row"><button class="small" id="fsDown" type="button">A−</button><button class="small" id="fsUp" type="button">A+</button></span></div>
+  <div class="row" style="margin-top:12px"><button class="grow" data-close type="button">Đóng</button></div>
+</div></div>
+<div class="sheet" id="histSheet"><div class="panel"><div class="row"><b class="grow">📚 Lịch sử phiên dịch</b><button class="small" data-close type="button">Đóng</button></div><div id="historyList" class="muted" style="margin-top:10px">Đang tải…</div></div></div>
+<script>
+const tg=window.Telegram?.WebApp;if(tg){try{tg.ready();tg.expand()}catch(e){}}
+const $=id=>document.getElementById(id);
+const LVI=window.LiveVoiceInterpreter;
+function loadKeys(){try{const a=JSON.parse(localStorage.getItem('english_coach_gemini_keys')||'[]');return Array.isArray(a)?[...new Set(a.map(x=>String(x).trim()).filter(Boolean))]:[]}catch(e){return[]}}
+let keys=loadKeys();
+const PREF_KEY='v13_interpreter_prefs';
+let prefs={langA:'vi',langB:'en',mode:'auto',showSrc:true,dstOnly:false,autoScroll:true,font:17,volume:100,muted:false,headphones:false,chosen:false};
+try{Object.assign(prefs,JSON.parse(localStorage.getItem(PREF_KEY)||'{}'))}catch(e){}
+function savePrefs(){try{localStorage.setItem(PREF_KEY,JSON.stringify(prefs))}catch(e){}}
+let cfg=null,allowed=null;
+let it=null,lastIt=null,busy=false,started=0,timer=null,nodes=new Map(),latestId=null,stick=true,finalsCount=0,lastStats=null,overlapUntil=0,translatingDir='';
+const L=code=>LVI?LVI.langInfo(code):null;
+const tag=code=>LVI?LVI.langTag(code):String(code||'?').toUpperCase();
+const vname=code=>{const l=L(code);return l?l.vietnamese:String(code||'?')};
+function say(s,kind=''){$('notice').textContent=s||'';$('notice').className=kind}
+function chip(id,text,cls=''){const c=$(id);if(id==='cMic')c.firstChild.nodeValue=text;else c.textContent=text;c.className='chip '+cls}
+function fold(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase()}
+function renderLangButton(el,code){const l=L(code);el.innerHTML='';const f=document.createElement('span');f.className='flag';f.textContent=l?l.flag:'🌐';const t=document.createElement('span');t.className='tx';const n=document.createElement('span');n.className='nm';n.textContent=l?l.vietnamese:code;const c=document.createElement('span');c.className='cd';c.textContent=l?(l.native+' · '+l.code):code;t.append(n,c);el.append(f,t)}
+function applyPrefs(){
+  if(!L(prefs.langA))prefs.langA='vi';if(!L(prefs.langB)||prefs.langB===prefs.langA)prefs.langB=prefs.langA==='en'?'vi':'en';
+  renderLangButton($('langA'),prefs.langA);renderLangButton($('langB'),prefs.langB);
+  const a=tag(prefs.langA),b=tag(prefs.langB);
+  $('mAuto').textContent=a+' ⇄ '+b;$('mA2B').textContent=a+' → '+b;$('mB2A').textContent=b+' → '+a;
+  document.querySelectorAll('#modes button').forEach(x=>x.classList.toggle('on',x.dataset.mode===prefs.mode));
+  document.body.classList.toggle('hideSrc',!prefs.showSrc||prefs.dstOnly);document.body.classList.toggle('dstOnly',!!prefs.dstOnly);
+  const fs=prefs.dstOnly?Math.max(prefs.font,21):prefs.font;document.documentElement.style.setProperty('--fs',fs+'px');$('fsVal').textContent=prefs.font;
+  $('optSrc').checked=!!prefs.showSrc;$('optDst').checked=!!prefs.dstOnly;$('optScroll').checked=!!prefs.autoScroll;
+  $('toggleSrc').textContent=prefs.showSrc?'👁 Câu gốc: hiện':'👁 Câu gốc: ẩn';$('toggleDst').textContent=prefs.dstOnly?'🅰 Chỉ bản dịch: bật':'🅰 Chỉ bản dịch';
+  $('volume').value=prefs.volume;$('mute').textContent=prefs.muted?'🔇 Âm thanh: tắt':'🔊 Âm thanh: bật';$('phones').textContent=prefs.headphones?'🎧 Tai nghe: có':'🎧 Tai nghe: không';
+  const sessions=prefs.mode==='auto'?2:1;
+  $('subtitle').textContent=(prefs.mode==='auto'?vname(prefs.langA)+' ⇄ '+vname(prefs.langB)+' tự động':prefs.mode==='a2b'?vname(prefs.langA)+' → '+vname(prefs.langB):vname(prefs.langB)+' → '+vname(prefs.langA))+' · '+sessions+' phiên Gemini';
+  if(!it){renderSessionChip('A',prefs.mode==='a2b'?'unused':'idle');renderSessionChip('B',prefs.mode==='b2a'?'unused':'idle')}
+}
+const SESSION_LABEL={idle:['—',''],connecting:['đang kết nối','warn'],ready:['sẵn sàng','ok'],lost:['mất kết nối','bad'],closed:['đã đóng',''],failed:['lỗi','bad'],standby:['chờ giọng nói','warn'],unused:['không dùng','off']};
+function renderSessionChip(role,state){const target=role==='A'?prefs.langA:prefs.langB;const l=SESSION_LABEL[state]||[state,''];chip(role==='A'?'cSA':'cSB','Phiên '+role+' → '+tag(target)+': '+l[0],l[1])}
+function setLocked(on){['langA','langB','swap'].forEach(id=>$(id).disabled=on);document.querySelectorAll('#modes button').forEach(b=>b.disabled=on)}
+let picking='A';
+function openPicker(which){if(it){say('Hãy kết thúc phiên hiện tại trước khi đổi ngôn ngữ.','warn');return}picking=which;$('langTitle').textContent=which==='A'?'Ngôn ngữ A (thường là của bạn)':'Ngôn ngữ B (người đối diện)';$('langSearch').value='';renderLangList();$('langSheet').classList.add('on');setTimeout(()=>{try{$('langSearch').focus()}catch(e){}},60)}
+function renderLangList(){
+  const q=fold($('langSearch').value.trim()),box=$('langList');box.innerHTML='';
+  const cur=picking==='A'?prefs.langA:prefs.langB,other=picking==='A'?prefs.langB:prefs.langA;
+  const list=(LVI?LVI.LANGUAGES:[]).filter(l=>!allowed||allowed.has(l.code.toLowerCase())).filter(l=>!q||fold(l.vietnamese+' '+l.native+' '+l.english+' '+l.code).includes(q));
+  list.sort((a,b)=>a.vietnamese.localeCompare(b.vietnamese,'vi'));
+  const top=['vi','en'];list.sort((a,b)=>(top.indexOf(b.code)>=0)-(top.indexOf(a.code)>=0));
+  if(!list.length){box.textContent='Không tìm thấy ngôn ngữ phù hợp.';return}
+  for(const l of list){const b=document.createElement('button');b.type='button';b.className='li'+(l.code===cur?' cur':'')+(l.code===other?' dis':'');
+    const f=document.createElement('span');f.className='flag';f.textContent=l.flag;const n=document.createElement('span');n.className='nm';const bb=document.createElement('b');bb.textContent=l.vietnamese;const sp=document.createElement('span');sp.textContent=l.native+' · '+l.english;n.append(bb,sp);const c=document.createElement('code');c.textContent=l.code;b.append(f,n,c);
+    if(l.code===other)b.title='Chọn ngôn ngữ này sẽ hoán đổi hai bên';
+    b.onclick=()=>{if(picking==='A'){if(l.code===prefs.langB)prefs.langB=prefs.langA;prefs.langA=l.code}else{if(l.code===prefs.langA)prefs.langA=prefs.langB;prefs.langB=l.code}prefs.chosen=true;savePrefs();applyPrefs();$('langSheet').classList.remove('on')};
+    box.appendChild(b)}
+}
+$('langSearch').addEventListener('input',renderLangList);
+$('langA').onclick=()=>openPicker('A');$('langB').onclick=()=>openPicker('B');
+$('swap').onclick=()=>{if(it)return;[prefs.langA,prefs.langB]=[prefs.langB,prefs.langA];prefs.chosen=true;savePrefs();applyPrefs()};
+document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>{if(it)return;prefs.mode=b.dataset.mode;savePrefs();applyPrefs();say(prefs.mode==='auto'?'Tự động hai chiều dùng 2 phiên Gemini song song (gửi cùng một luồng âm thanh tới cả hai).':'Chế độ một chiều chỉ mở 1 phiên Gemini, tiết kiệm quota hơn.')});
+const feed=$('feed');
+function nearBottom(){return feed.scrollHeight-feed.scrollTop-feed.clientHeight<90}
+feed.addEventListener('scroll',()=>{stick=nearBottom();if(stick)$('jump').style.display='none'},{passive:true});
+function scrollToEnd(){feed.scrollTop=feed.scrollHeight;$('jump').style.display='none';stick=true}
+$('jump').onclick=scrollToEnd;
+function afterContent(){if(prefs.autoScroll&&stick)requestAnimationFrame(scrollToEnd);else if(!stick)$('jump').style.display='block'}
+function setText(el,t){if(el.textContent!==t)el.textContent=t}
+function fmt(ms){return ms?(ms/1000).toFixed(1)+'s':'—'}
+function renderSeg(v){
+  let n=nodes.get(v.id);
+  if(v.state==='removed'){if(n){n.root.remove();nodes.delete(v.id)}return}
+  if(n&&n.cleared)return;
+  if(!n){
+    $('empty')?.remove();
+    const root=document.createElement('div');root.className='seg';const dir=document.createElement('div');dir.className='dir';const src=document.createElement('div');src.className='src';const dst=document.createElement('div');dst.className='dst';const meta=document.createElement('div');meta.className='meta';
+    const cp=document.createElement('button');cp.type='button';cp.className='cp';cp.textContent='⧉';cp.title='Sao chép bản dịch';cp.onclick=()=>copyText(n.v.translation||'',true);
+    root.append(dir,src,dst,meta,cp);n={root,dir,src,dst,meta,seq:v.seq,v};nodes.set(v.id,n);
+    let before=null;for(const [,m] of nodes){if(m!==n&&m.seq>v.seq&&m.root.isConnected&&(!before||m.seq<before.seq))before=m}
+    feed.insertBefore(root,before?before.root:$('live'));
+    const prev=latestId&&nodes.get(latestId);
+    if(!prev||prev.seq<v.seq){if(prev)prev.root.classList.remove('latest');latestId=v.id;root.classList.add('latest')}
+  }
+  n.v=v;
+  setText(n.dir,(L(v.sourceLanguage)?.flag||'')+' '+tag(v.sourceLanguage)+' → '+tag(v.targetLanguage)+' '+(L(v.targetLanguage)?.flag||''));
+  setText(n.src,v.source||'');
+  const live=v.state!=='final';
+  n.dst.className='dst'+(live?' live':'');
+  const sig=(live?'1':'0')+'|'+v.translation;
+  if(n.sig!==sig){n.sig=sig;n.dst.textContent=v.translation||'';if(live){const s=document.createElement('span');s.className='dots'+(v.translation?'':' muted');if(!v.translation)s.textContent='Đang dịch';n.dst.appendChild(s)}}
+  const parts=[];
+  if(v.latencyMs)parts.push('⏱ '+fmt(v.latencyMs));
+  if(v.outOfPair)parts.push('<span class="w">⚠ Ngôn ngữ ngoài cặp đã chọn'+(v.detected?' ('+tag(v.detected)+')':'')+'</span>');
+  if(v.held)parts.push('<span class="w">⏳ Hai bản dịch trùng thời điểm — sẽ phát sau</span>');
+  else if(v.dropped)parts.push('<span class="w">🔇 Bỏ phần âm thanh chờ quá lâu (vẫn giữ phụ đề)</span>');
+  else if(v.overlap)parts.push('<span class="w">⚠ Phát hiện nhiều người nói cùng lúc</span>');
+  n.meta.innerHTML=parts.join(' · ');
+  n.root.classList.toggle('warn',!!(v.outOfPair||v.overlap||v.held));
+  if(v.state==='translating'){translatingDir=tag(v.sourceLanguage)+' → '+tag(v.targetLanguage)}
+  if(v.state==='final'&&!n.counted){n.counted=true;finalsCount++;$('cCount').textContent=finalsCount+' câu';translatingDir=''}
+  renderTrChip();
+  afterContent();
+}
+function renderTrChip(){if(!it){return}if(Date.now()<overlapUntil){chip('cTr','⚠ Chồng tiếng — phát lần lượt','warn');return}if(it.paused){chip('cTr','⏸ Tạm dừng','warn');return}if(translatingDir){chip('cTr','💬 Đang dịch '+translatingDir,'ok');return}chip('cTr','👂 Đang nghe','')}
+function renderStats(s){
+  if(!s)return;lastStats=s;
+  $('cLat').textContent='⏱ '+(s.avgLatencyMs?('~'+fmt(s.avgLatencyMs)):'—');
+  const dirs=Object.entries(s.byDirection||{}).map(([k,v])=>k.replace('>',' → ')+': '+v).join(' · ')||'—';
+  const lines=[
+    `Chế độ: ${s.mode==='auto'?'Tự động hai chiều':s.mode==='a2b'?'Một chiều A → B':'Một chiều B → A'} · số phiên Gemini cần: ${s.sessionsPlanned} · đang mở: ${s.activeSessions} · WebSocket đã mở: ${s.socketsOpened}`,
+    `Đã dịch: ${dirs}`,
+    `Âm thanh micro: ${s.inputAudioSec}s · đã gửi phiên A ${s.audioSentSecA}s · phiên B ${s.audioSentSecB}s (tổng tính phí đầu vào ≈ ${s.audioSentSec}s) · bỏ qua im lặng ${s.gatedSec}s`,
+    `Âm thanh bản dịch nhận: ${s.outputAudioSec}s · token báo cáo: ${s.totalTokens||0}`,
+    `Độ trễ đầu ra: TB ${fmt(s.avgLatencyMs)} · p90 ${fmt(s.p90LatencyMs)} · chồng tiếng ${s.conflicts} · ngoài cặp ngôn ngữ ${s.outOfPair}`,
+    `Chống vọng tiếng: ${s.headphones?'tắt (đang dùng tai nghe)':'bật (loa ngoài)'} · micro tạm nghỉ khi phát bản dịch ${s.echoGuardSec||0}s · phát thiếu dữ liệu ${s.playbackUnderruns||0} lần`,
+    `Lọc phiên im lặng: bỏ qua âm thanh câm ${s.silentOutputSec||0}s · chặn bản lặp lại câu gốc ${s.echoSuppressed||0} · tự phân xử chồng tiếng ${s.resolvedConflicts||0}`,
+    `Kết nối: nối lại ${s.reconnects} · đổi phiên ${s.rotations} · lỗi setup ${s.setupFailures} · quota 429 ${s.quotaEvents} · chờ (standby) ${s.standbyCount}`];
+  $('stats').innerHTML='';lines.forEach(l=>{const d=document.createElement('div');d.textContent=l;$('stats').appendChild(d)});
+}
+function tick(){const n=Math.floor((Date.now()-started)/1000);$('timer').textContent=String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');renderTrChip()}
+async function copyText(t,quiet){if(!t){say('Chưa có nội dung để sao chép.','warn');return}
+  try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(_){}a.remove()}
+  try{tg?.HapticFeedback?.impactOccurred('light')}catch(e){}say(quiet?'Đã sao chép.':'Đã sao chép '+t.split('\n').filter(Boolean).length+' dòng.','ok')}
+function visible(){return[...nodes.values()].filter(n=>n.root.isConnected&&n.v.translation).sort((a,b)=>a.seq-b.seq)}
+$('copyAll').onclick=()=>copyText(visible().map(n=>tag(n.v.sourceLanguage)+' → '+tag(n.v.targetLanguage)+'\n'+(n.v.source||'…')+'\n'+n.v.translation).join('\n\n'));
+$('copyDst').onclick=()=>copyText(visible().map(n=>n.v.translation).join('\n'));
+$('clear').onclick=()=>{for(const [,n] of nodes){if(n.v.state==='final'){n.root.remove();n.cleared=true}}say('Đã xóa màn hình. Lịch sử đã lưu không bị ảnh hưởng.')};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.sheet').classList.remove('on'));
+document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s)s.classList.remove('on')}));
+$('settings').onclick=()=>$('setSheet').classList.add('on');
+$('optSrc').onchange=e=>{prefs.showSrc=e.target.checked;savePrefs();applyPrefs()};
+$('optDst').onchange=e=>{prefs.dstOnly=e.target.checked;savePrefs();applyPrefs()};
+$('optScroll').onchange=e=>{prefs.autoScroll=e.target.checked;savePrefs()};
+$('toggleSrc').onclick=()=>{prefs.showSrc=!prefs.showSrc;if(prefs.showSrc)prefs.dstOnly=false;savePrefs();applyPrefs()};
+$('toggleDst').onclick=()=>{prefs.dstOnly=!prefs.dstOnly;savePrefs();applyPrefs()};
+$('fsDown').onclick=()=>{prefs.font=Math.max(13,prefs.font-1);savePrefs();applyPrefs()};
+$('fsUp').onclick=()=>{prefs.font=Math.min(30,prefs.font+1);savePrefs();applyPrefs()};
+$('mute').onclick=()=>{prefs.muted=!prefs.muted;savePrefs();applyPrefs();if(it){it.unlockAudio();it.setMuted(prefs.muted)}say(prefs.muted?'Đã tắt âm thanh bản dịch (phụ đề vẫn chạy).':'Đã bật âm thanh bản dịch.')};
+$('phones').onclick=()=>{prefs.headphones=!prefs.headphones;savePrefs();applyPrefs();if(it)it.setHeadphones(prefs.headphones);say(prefs.headphones?'Chế độ tai nghe: micro luôn nghe, có thể nói chen khi bản dịch đang phát.':'Chế độ loa ngoài: micro tạm ngừng gửi trong lúc phát bản dịch để không bị dịch lặp lại tiếng loa.')};
+$('volume').oninput=e=>{prefs.volume=Number(e.target.value)||0;savePrefs();if(it)it.setVolume(prefs.volume/100)};
+document.addEventListener('pointerdown',()=>{if(it)it.unlockAudio()},{passive:true});
+const GEM_LABEL={starting:['đang chuẩn bị','warn'],connecting:['đang kết nối','warn'],live:['đã kết nối','ok'],reconnecting:['đang nối lại','warn'],standby:['chờ giọng nói','warn'],paused:['tạm dừng','warn'],failed:['lỗi','bad'],stopping:['đang đóng',''],ended:['đã đóng','']};
+function setRunning(on){$('start').disabled=on;$('start').classList.toggle('hide',on);$('pause').classList.toggle('hide',!on);$('stop').classList.toggle('hide',!on);$('pause').disabled=!on;$('stop').disabled=!on;$('pause').textContent='⏸️ Tạm dừng';setLocked(on)}
+async function loadConfig(){
+  if(cfg)return cfg;
+  const r=await fetch('/api/vip/translator/config',{headers:{'X-Telegram-Init-Data':tg?.initData||''}});const d=await r.json().catch(()=>({}));
+  if(!r.ok||!d.ok)throw new Error(d.message||'Không tải được cấu hình phiên dịch');
+  cfg=d;const iv=d.interpreter||{};
+  if(Array.isArray(iv.languages)&&iv.languages.length)allowed=new Set(iv.languages.map(x=>String(x).toLowerCase()));
+  if(!prefs.chosen){if(iv.lang_a)prefs.langA=LVI.normLang(iv.lang_a)||prefs.langA;if(iv.lang_b)prefs.langB=LVI.normLang(iv.lang_b)||prefs.langB;if(iv.mode)prefs.mode=iv.mode;applyPrefs()}
+  return cfg;
+}
+async function finish(cur,reason){
+  if(!cur||cur.finishing)return;cur.finishing=true;
+  $('stop').disabled=true;$('pause').disabled=true;clearInterval(timer);
+  say(reason||'Đang kết thúc…');
+  try{await cur.stop();const d=await cur.save(tg?.initData||'','standalone');if(!reason)say(d.disabled?'Đã kết thúc (lưu lịch sử đang tắt).':'Đã kết thúc và lưu '+(d.total??d.saved??0)+' câu song ngữ.','ok')}
+  catch(e){say((reason?reason+' ':'')+'Chưa lưu được lịch sử: '+e.message,'error')}
+  if(it===cur)it=null;setRunning(false);$('meter').style.width='0';$('live').style.display='none';
+  chip('cTr','💬 Chờ bắt đầu','');applyPrefs();
+}
+$('start').onclick=async()=>{
+  if(busy||it)return;
+  if(!tg?.initData){say('Hãy mở trang này từ Telegram để xác thực.','error');return}
+  keys=loadKeys();
+  if(!keys.length){say('Chưa có Gemini API key. Hãy thêm key trong mục Quản lý API Key.','error');return}
+  if(!LVI){say('Không tải được bộ phiên dịch giọng nói.','error');return}
+  busy=true;$('start').disabled=true;say('Đang chuẩn bị…');
+  let cur=null;
+  try{
+    const c=cfg||await loadConfig();
+    for(const [,n] of nodes)n.root.classList.remove('latest');latestId=null;finalsCount=0;$('cCount').textContent='0 câu';translatingDir='';
+    cur=new LVI({config:c.interpreter||{},langA:prefs.langA,langB:prefs.langB,mode:prefs.mode,getKeys:()=>keys,on:{
+      segment:renderSeg,
+      interim:x=>{const el=$('live');if(x.text){el.style.display='block';el.textContent='🎙 '+x.text;afterContent()}else el.style.display='none'},
+      status:(s,x)=>{const l=GEM_LABEL[s];if(l)chip('cGem','✨ Gemini: '+l[0]+(s==='live'&&x&&x.sessions?' ('+x.sessions+'/'+cur.sessionsPlanned()+' phiên)':''),l[1]);
+        if(s==='live')say((prefs.mode==='auto'?'Đang phiên dịch hai chiều. Cứ nói tự nhiên — không cần bấm đổi chiều.':'Đang phiên dịch một chiều.')+(prefs.headphones?'':' 🎧 Nên dùng tai nghe; với loa ngoài, micro tạm nghỉ khi đang phát bản dịch.'),'ok');
+        else if(s==='reconnecting')say('Mạng chập chờn, đang khôi phục cả cặp phiên… (âm thanh vẫn được giữ tạm, có giới hạn)','warn');
+        else if(s==='standby')say('Không có ai nói một lúc nên đã tạm đóng phiên Gemini để tiết kiệm. Cứ nói, hệ thống sẽ tự kết nối lại.','warn');
+        renderTrChip()},
+      session:x=>renderSessionChip(x.role,x.state),
+      mic:m=>chip('cMic','🎙 Micro: '+(m==='on'?'đang nghe':m==='denied'?'bị từ chối':m==='lost'?'bị ngắt':'tắt'),m==='on'?'ok':m==='denied'||m==='lost'?'bad':''),
+      level:v=>{$('meter').style.width=Math.round(v*100)+'%'},
+      detected:x=>{const t=x.transcriptLanguage&&x.outOfPair?x.transcriptLanguage:x.language;chip('cDet','🔎 Nhận diện: '+vname(t)+(x.outOfPair?' (ngoài cặp)':''),x.outOfPair?'warn':'ok')},
+      latency:ms=>{$('cLat').textContent='⏱ '+fmt(ms)+(lastStats&&lastStats.avgLatencyMs?' · TB '+fmt(lastStats.avgLatencyMs):'')},
+      overlap:x=>{overlapUntil=Date.now()+4000;renderTrChip();say('Hai phiên cùng dịch một lúc (nhiều người nói đồng thời, tạp âm hoặc ngôn ngữ ngoài cặp). Bản dịch sẽ được phát lần lượt, không chồng tiếng.','warn')},
+      notice:x=>{if(x.kind==='held_dropped')say('Một bản dịch chờ phát quá lâu nên đã bỏ phần âm thanh; phụ đề vẫn được giữ.','warn')},
+      audio:x=>{if(x.blocked)say('Trình duyệt đang chặn phát âm thanh. Chạm vào màn hình một lần để bật tiếng bản dịch.','warn')},
+      stats:renderStats,
+      quota:q=>{chip('cGem','✨ Gemini: '+(q.kind==='day'?'hết quota ngày':'giới hạn 429'),q.kind==='day'?'bad':'warn');say(q.message,q.kind==='day'?'error':'warn')},
+      error:e=>{say(e.message,'error')},
+      fatal:e=>{finish(cur,'⛔ '+e.message)},
+      autosaveError:e=>console.warn('[autosave]',e&&e.message)
+    }});
+    cur.unlockAudio();
+    cur.setVolume(prefs.volume/100);cur.setMuted(prefs.muted);cur.setHeadphones(prefs.headphones);
+    cur.enableAutosave(tg.initData,'standalone');
+    it=cur;lastIt=cur;setLocked(true);
+    await cur.start();
+    started=Date.now();clearInterval(timer);timer=setInterval(()=>{tick();if(it)renderStats(it.publicStats())},1000);setRunning(true);
+  }catch(e){if(it===cur)it=null;say(e.message,'error');$('start').disabled=false;setLocked(false);chip('cGem','✨ Gemini: —');applyPrefs()}
+  finally{busy=false}
+};
+$('pause').onclick=async()=>{if(!it)return;const cur=it;if(cur.paused){$('pause').disabled=true;await cur.resume();$('pause').disabled=false;$('pause').textContent='⏸️ Tạm dừng';chip('cMic','🎙 Micro: đang nghe','ok')}else{cur.pause();$('pause').textContent='▶️ Tiếp tục';chip('cMic','🎙 Micro: tạm dừng (không gửi âm thanh)','warn')}renderTrChip()};
+$('stop').onclick=()=>finish(it);
+$('diag').onclick=()=>{const cur=it||lastIt;if(!cur){say('Chưa có phiên nào để xuất nhật ký.','warn');return}copyText(JSON.stringify(cur.diagnostics()),true).then(()=>say('Đã sao chép nhật ký kỹ thuật (không chứa API key hay âm thanh). Hãy gửi cho người hỗ trợ.','ok'))};
+$('history').onclick=async()=>{if(!tg?.initData){say('Không xác thực được Telegram.','error');return}$('histSheet').classList.add('on');$('historyList').textContent='Đang tải…';
+  try{const r=await fetch('/api/vip/translator/history',{headers:{'X-Telegram-Init-Data':tg.initData}}),d=await r.json();if(!r.ok||!d.ok)throw new Error(d.message||'Không tải được lịch sử');
+    $('historyList').innerHTML='';
+    (d.sessions||[]).forEach(s=>{const box=document.createElement('div');box.className='hist';const h=document.createElement('b');
+      const pair=String(s.language_pair||'').split('|');const pairText=pair.length>=2?' · '+vname(pair[0])+(pair[2]==='a2b'?' → ':pair[2]==='b2a'?' ← ':' ⇄ ')+vname(pair[1]):'';
+      h.textContent=new Date(s.started_at*1000).toLocaleString('vi-VN')+' · '+s.segment_count+' câu'+pairText+(s.engine==='live-translate'?' · giọng nói':'');box.appendChild(h);
+      (s.segments||[]).forEach(x=>{const src=x.source_language&&x.source_language!=='auto'?x.source_language:'';const d2=document.createElement('div');d2.className='dir';d2.textContent=(src?tag(src):'?')+' → '+tag(x.target_language||'vi');const p=document.createElement('p');p.textContent=x.source_text+'\n→ '+x.translated_text;box.append(d2,p)});
+      $('historyList').appendChild(box)});
+    if(!d.sessions?.length)$('historyList').textContent='Chưa có lịch sử phiên dịch.'}catch(e){$('historyList').textContent=e.message}};
+window.addEventListener('pagehide',()=>{if(it){const cur=it;cur.stop().then(()=>cur.save(tg?.initData||'','standalone')).catch(()=>{})}});
+applyPrefs();
+if(!LVI){$('start').disabled=true;say('Không tải được bộ phiên dịch giọng nói.','error')}
+else if(!tg?.initData){$('start').disabled=true;say('Hãy mở từ Telegram WebApp.','error')}
+else{if(!keys.length)say('Chưa có Gemini API key. Hãy thêm key trong mục Quản lý API Key.','warn');loadConfig().catch(e=>say(e.message,'error'))}
+</script></body></html>

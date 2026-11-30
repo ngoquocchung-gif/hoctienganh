@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tạo bài VIP</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#f4f7fb;margin:0;color:#172033}
+main{max-width:820px;margin:auto;padding:18px}
+.card{background:#fff;border-radius:18px;padding:18px;margin:12px 0;box-shadow:0 4px 18px #00000010}
+h1{font-size:23px;margin:0 0 8px}h2{font-size:18px;margin:0 0 10px}h3{font-size:16px;margin:16px 0 8px}
+label{display:block;font-weight:700;margin:14px 0 7px}
+input,textarea{width:100%;box-sizing:border-box;border:1px solid #d6dce6;border-radius:12px;padding:12px;font-size:15px}
+button{border:0;border-radius:12px;padding:12px 16px;font-weight:700;cursor:pointer;margin-top:12px;font-size:14px}
+button.primary{background:#1677ff;color:#fff;width:100%}button.secondary{background:#edf2f7;color:#172033}
+button.small{padding:8px 12px;margin-top:8px;margin-right:6px}
+button:disabled{opacity:.55;cursor:not-allowed}
+.muted{color:#64748b;font-size:13px;line-height:1.5}.status{white-space:pre-wrap;line-height:1.5}
+.progress{height:8px;background:#e7edf5;border-radius:99px;overflow:hidden}.bar{height:100%;width:0;background:#1677ff;transition:.3s}
+.danger{color:#b42318}.ok{color:#067647}.warn{color:#b54708}
+.note{font-size:12px;color:#64748b;line-height:1.45;margin-top:7px}
+.steps{list-style:none;margin:14px 0 0;padding:0;display:none}.steps.show{display:block}
+.steps li{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid #eef2f7;font-size:14px;line-height:1.45}
+.steps li:first-child{border-top:0}.steps .ico{width:22px;flex:none;text-align:center}
+.steps .txt{flex:1;min-width:0}.steps .detail{display:block;font-size:12.5px;color:#64748b}
+.steps li.fail .detail{color:#b42318}.steps li.warn .detail{color:#b54708}.steps li.pending{color:#94a3b8}
+.lesson{display:none}.lesson.show{display:block}
+.hero{width:100%;display:block;border-radius:16px;margin:0 0 12px;max-height:520px;object-fit:cover}
+.heroBox{margin:0 0 16px}.heroEmpty{background:#f7f9fc;border:1px dashed #cbd5e1;border-radius:14px;padding:14px;font-size:13px;color:#64748b}
+.intro{background:#f7f9fc;border-radius:14px;padding:14px;line-height:1.6}
+.section{border-top:1px solid #e7edf5;padding-top:14px;margin-top:18px}
+.vocab{display:grid;gap:10px}.vocab-item,.situation{background:#f7f9fc;border-radius:12px;padding:12px;line-height:1.55}
+.situation{margin-bottom:10px}.word{font-weight:800;font-size:16px}.dialogue{margin-top:8px}.turn{padding:5px 0}.label{font-weight:700}
+.pill{display:inline-block;background:#eaf2ff;color:#175cd3;border-radius:999px;padding:4px 9px;font-size:12px;font-weight:700;margin-bottom:8px}
+.audio-box{background:#f7f9fc;border-radius:14px;padding:14px;margin-top:12px}.audio-box h4{margin:12px 0 4px}
+.audio-box audio{width:100%;margin-top:8px}.audio-status{font-size:13px;color:#64748b}
+.guide{background:#fff8e7;border-radius:14px;padding:14px;line-height:1.6}
+.section.personal{border:1px solid rgba(85,214,190,.45);background:rgba(85,214,190,.06);border-radius:12px;padding:12px}
+.section.personal div{margin:4px 0;line-height:1.5}.section.personal ul{margin:4px 0 6px 18px;padding:0}
+.banner{background:#fff8e7;border:1px solid #fde3a7;border-radius:14px;padding:12px;margin-top:12px;font-size:14px;line-height:1.5;display:none}.banner.show{display:block}
+.lib-item{background:#f7f9fc;border-radius:12px;padding:12px;line-height:1.55;margin-bottom:9px}
+</style>
+</head>
+<body>
+<main>
+  <div class="card">
+    <h1>📝 Tạo bài học VIP</h1>
+    <div class="muted">Bài học được viết bằng Gemini API key bạn đã lưu trong <b>🔑 Quản lý API Key</b>. Key chỉ nằm trên thiết bị này và chỉ được gửi tới Google.</div>
+    <div class="note" id="modelInfo">Ảnh minh họa do máy chủ tạo bằng FLUX.2 Klein 4B. Nếu ảnh hoặc audio lỗi, bài học vẫn được giữ và bạn có thể tạo lại riêng phần đó.</div>
+  </div>
+
+  <div class="card">
+    <label for="topic">Chủ đề (không bắt buộc)</label>
+    <input id="topic" maxlength="160" placeholder="Ví dụ: check-in khách sạn, phỏng vấn xin việc...">
+    <div class="note">Để trống: AI tự chọn một chủ đề mới, phù hợp với trình độ và tiến độ học của bạn.</div>
+    <button class="primary" id="start">🚀 Tạo bài mới + ảnh minh họa</button>
+    <div style="margin-top:14px" class="progress"><div class="bar" id="bar"></div></div>
+    <ol class="steps" id="steps"></ol>
+    <div id="status" class="status muted" style="margin-top:12px">Đang kiểm tra...</div>
+    <div id="actions"></div>
+    <div class="banner" id="resumeBanner"></div>
+  </div>
+
+  <div class="card">
+    <h2>📚 Bài học của tôi</h2>
+    <div class="muted" id="libraryNote">Bài học được lưu trên trình duyệt này và trên máy chủ, nên bạn có thể mở lại sau khi thoát WebApp.</div>
+    <div id="lessonLibrary" style="margin-top:12px"></div>
+  </div>
+
+  <div class="card lesson" id="lessonCard"><div id="lessonContent"></div></div>
+</main>
+
+<script src="/webapp/vip-lesson-core.js"></script>
+<script>
+'use strict';
+const Core = window.VipLessonCore;
+const tg = window.Telegram?.WebApp; try { tg?.ready(); tg?.expand(); } catch (e) {}
+const $ = id => document.getElementById(id);
+const statusEl = $('status'), bar = $('bar'), startBtn = $('start'), topicEl = $('topic'), actionsEl = $('actions');
+const LS_KEYS = 'english_coach_gemini_keys', LS_KEY_LEGACY = 'english_coach_gemini_key';
+const LS_LAST = 'english_coach_vip_last_job', LS_ACTIVE = 'english_coach_vip_active_job', LS_DRAFT = 'english_coach_vip_draft_';
+const geminiState = {};
+let busy = false, shownJob = '', keepDays = 30;
+const shown = { lesson: null };
+
+const urlParams = new URLSearchParams(location.search);
+if (urlParams.get('topic')) topicEl.value = urlParams.get('topic').slice(0, 160);
+
+function esc(v) { return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+function ls(fn, fallback) { try { return fn(); } catch (e) { return fallback; } }
+function setStatus(text, cls = 'muted') { statusEl.className = 'status ' + cls; statusEl.textContent = text; }
+function log(...a) { try { console.log('[VIP TAOBAI]', ...a.map(x => Core.redact(typeof x === 'string' ? x : (x?.message || JSON.stringify(x))))); } catch (e) {} }
+
+function readKeys() {
+  const out = [];
+  const add = k => { k = String(k || '').trim(); if (k && !out.includes(k)) out.push(k); };
+  ls(() => { const saved = JSON.parse(localStorage.getItem(LS_KEYS) || '[]'); if (Array.isArray(saved)) saved.forEach(add); });
+  ls(() => add(localStorage.getItem(LS_KEY_LEGACY)));
+  return out;
+}
+
+const urls = {};
+function setUrl(slot, blob) { if (urls[slot]) { try { URL.revokeObjectURL(urls[slot]); } catch (e) {} delete urls[slot]; } if (blob) urls[slot] = URL.createObjectURL(blob); return urls[slot] || ''; }
+
+function apiError(status, data, kind, message) { return { httpStatus: status, data: data || {}, kind: kind || '', message: message || (data && data.message) || ('HTTP ' + status) }; }
+async function apiFetch(path, options, timeoutMs) {
+  const init = tg?.initData || '';
+  if (!init) throw apiError(0, {}, 'telegram', 'Hãy mở WebApp này từ Telegram.');
+  const controller = new AbortController(), timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(path, { ...options, headers: { ...(options.headers || {}), 'X-Telegram-Init-Data': init }, signal: controller.signal });
+  } catch (e) {
+    throw apiError(0, {}, e?.name === 'AbortError' ? 'timeout' : 'network', 'Không kết nối được máy chủ WebApp.');
+  } finally { clearTimeout(timer); }
+}
+const api = {
+  async post(path, body) {
+    const slow = path.endsWith('/image') || path.endsWith('/submit');
+    const r = await apiFetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }, slow ? 280000 : 45000);
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.ok) throw apiError(r.status, d);
+    return d;
+  },
+  async get(path) {
+    const r = await apiFetch(path, { method: 'GET' }, 45000);
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.ok) throw apiError(r.status, d);
+    return d;
+  },
+  async blob(path) {
+    const r = await apiFetch(path, { method: 'GET' }, 90000);
+    if (!r.ok) throw apiError(r.status, {}, '', 'Không tải được ảnh bài học.');
+    return await r.blob();
+  },
+};
+
+function openDb() {
+  return new Promise((resolve, reject) => {
+    let r;
+    try { r = indexedDB.open('english_coach_vip_audio', 2); } catch (e) { reject(e); return; }
+    r.onupgradeneeded = () => { const db = r.result; if (!db.objectStoreNames.contains('audio')) db.createObjectStore('audio', { keyPath: 'jobId' }); if (!db.objectStoreNames.contains('lessons')) db.createObjectStore('lessons', { keyPath: 'jobId' }); };
+    r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error || new Error('IndexedDB error')); r.onblocked = () => reject(new Error('IndexedDB blocked'));
+  });
+}
+async function idb(store, mode, fn) {
+  const db = await openDb();
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(store, mode); let out;
+      const req = fn(tx.objectStore(store));
+      if (req) req.onsuccess = () => { out = req.result; };
+      tx.oncomplete = () => resolve(out); tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error || new Error('IndexedDB aborted'));
+    });
+  } finally { try { db.close(); } catch (e) {} }
+}
+const store = {
+  async saveLesson(jobId, lesson, imageBlob) {
+    const old = await idb('lessons', 'readonly', s => s.get(jobId)).catch(() => null);
+    await idb('lessons', 'readwrite', s => s.put({ jobId, lesson, imageBlob: imageBlob || old?.imageBlob || null, createdAt: old?.createdAt || Date.now(), title: String(lesson?.title || 'English Lesson'), level: String(lesson?.level || '') }));
+    ls(() => localStorage.setItem(LS_LAST, jobId));
+    renderLibrary();
+  },
+  async saveAudio(jobId, kind, blob) {
+    const old = await idb('audio', 'readonly', s => s.get(jobId)).catch(() => null) || { jobId };
+    old[kind === 'vi' ? 'viBlob' : 'enBlob'] = blob; old.createdAt = Date.now();
+    await idb('audio', 'readwrite', s => s.put(old));
+  },
+  getLesson: jobId => idb('lessons', 'readonly', s => s.get(jobId)).catch(() => null),
+  getAudio: jobId => idb('audio', 'readonly', s => s.get(jobId)).catch(() => null),
+  allLessons: () => idb('lessons', 'readonly', s => s.getAll()).then(r => (r || []).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))).catch(() => []),
+  async remove(jobId) { await idb('lessons', 'readwrite', s => s.delete(jobId)).catch(() => {}); await idb('audio', 'readwrite', s => s.delete(jobId)).catch(() => {}); },
+};
+const drafts = {
+  get: jobId => ls(() => JSON.parse(localStorage.getItem(LS_DRAFT + jobId) || 'null'), null),
+  set: (jobId, value) => { localStorage.setItem(LS_DRAFT + jobId, JSON.stringify(value)); },
+  del: jobId => { ls(() => localStorage.removeItem(LS_DRAFT + jobId)); },
+};
+function forgetActive(jobId) { ls(() => { if (!jobId || localStorage.getItem(LS_ACTIVE) === jobId) localStorage.removeItem(LS_ACTIVE); }); }
+
+const ICON = { pending: '○', run: '⏳', ok: '✅', warn: '⚠️', fail: '❌', skip: '➖' };
+const PCT = { vip: 6, prepare: 12, generate: 20, validate: 60, image: 70, save: 86, audio: 90, done: 100 };
+function resetSteps() {
+  $('steps').innerHTML = Core.STEPS.map((s, i) => `<li id="step-${s.id}" class="pending"><span class="ico">${ICON.pending}</span><span class="txt">${i + 1}. ${esc(s.label)}<span class="detail"></span></span></li>`).join('');
+  $('steps').classList.add('show'); bar.style.width = '2%'; actionsEl.innerHTML = '';
+}
+const ui = {
+  step(id, state, text) {
+    const li = $('step-' + id); if (!li) return;
+    li.className = state; li.querySelector('.ico').textContent = ICON[state] || ICON.pending; li.querySelector('.detail').textContent = text || '';
+    const meta = Core.STEPS.find(s => s.id === id), n = Core.STEPS.indexOf(meta) + 1;
+    if (state === 'run') { bar.style.width = PCT[id] + '%'; setStatus(`⏳ Bước ${n}/8: ${meta.label}${text ? ' — ' + text : '...'}`); }
+    if (state === 'ok' && id === 'done') bar.style.width = '100%';
+  },
+  lesson(jobId, lesson) { renderLesson(jobId, lesson, null); },
+  image(jobId, blob) { if (shownJob === jobId) showImage(blob); },
+  audio(jobId, kind, blob, error) { if (shownJob === jobId) showAudio(kind, blob, error); },
+};
+function action(label, fn, cls = 'secondary small') { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label; b.onclick = fn; actionsEl.appendChild(b); return b; }
+
+function makeGemini(ctx) {
+  return Core.createGemini({ fetch: (u, o) => fetch(u, o), getKeys: readKeys, models: ctx?.models || [], ttsModels: ctx?.tts_models || [], ttsVoices: ctx?.tts_voices || [], limits: ctx?.limits || {}, state: geminiState, log });
+}
+let serverConfig = null;
+async function geminiForRetry() {
+  if (!serverConfig) serverConfig = await api.get('/api/vip/lesson/config');
+  return makeGemini(serverConfig);
+}
+const deps = { api, ui, store, drafts, makeGemini, log, onJob(jobId, ctx) { ls(() => localStorage.setItem(LS_ACTIVE, jobId)); keepDays = ctx?.limits?.keep_days || keepDays; serverConfig = ctx; } };
+
+async function run(request) {
+  if (busy) return;
+  busy = true; startBtn.disabled = true; $('resumeBanner').classList.remove('show'); resetSteps();
+  let result = null;
+  try {
+    result = await Core.createLesson(deps, request);
+  } catch (e) {
+    console.error('[VIP TAOBAI]', e);
+    result = { ok: false, failedStep: 'unknown', error: 'Có lỗi không mong muốn: ' + Core.redact(e?.message || String(e)), retry: 'resume', jobId: request.resumeJobId || '' };
+  } finally { busy = false; startBtn.disabled = false; }
+  afterRun(result, request);
+}
+function afterRun(result, request) {
+  actionsEl.innerHTML = '';
+  if (result.ok) {
+    forgetActive(result.jobId);
+    const extras = [];
+    if (result.image !== 'ok') extras.push('ảnh');
+    if (result.audio.vi !== 'ok' || result.audio.en !== 'ok') extras.push('audio');
+    setStatus(extras.length ? `⚠️ Bài học đã tạo và lưu xong. Phần ${extras.join(' và ')} chưa tạo được — bấm nút tạo lại ngay trong bài học.` : '✅ Bài học, ảnh minh họa và audio đã sẵn sàng.', extras.length ? 'warn' : 'ok');
+    if (result.image !== 'ok' && shownJob === result.jobId) showImage(null, result.imageError);
+    renderLibrary();
+    return;
+  }
+  bar.style.width = '0%';
+  const meta = Core.STEPS.find(s => s.id === result.failedStep), n = meta ? Core.STEPS.indexOf(meta) + 1 : 0;
+  setStatus(`❌ ${meta ? `Lỗi ở bước ${n}/8 (${meta.label}): ` : ''}${result.error || 'Không tạo được bài học.'}\n\nCác bài học đã lưu trước đó không bị ảnh hưởng.`, 'danger');
+  if (result.code === 'no_key') action('🔑 Mở Quản lý API Key', () => { location.href = '/webapp/api-key?back=taobai'; });
+  if (result.code === 'vip_required') { action('👑 Xem gói VIP', () => { location.href = '/webapp/vip'; }); forgetActive(result.jobId); return; }
+  if (result.retry === 'new') { forgetActive(result.jobId); action('🚀 Tạo bài mới', () => run({ topic: topicEl.value.trim(), requestId: Core.uid() })); return; }
+  if (result.retry === 'restart') action('🔄 Thử lại', () => run(request));
+  else action('🔄 Thử lại bước này', () => run({ topic: request.topic || '', resumeJobId: result.jobId || request.resumeJobId || '', requestId: Core.uid() }));
+}
+startBtn.onclick = () => run({ topic: topicEl.value.trim(), requestId: Core.uid() });
+
+async function retryImage(jobId, lesson) {
+  const btn = $('retryImage'); if (btn) btn.disabled = true;
+  const box = $('heroNote'); if (box) box.textContent = '⏳ Đang tạo ảnh minh họa...';
+  try {
+    const blob = await Core.makeImage(deps, jobId, lesson, await geminiForRetry().catch(() => null), null);
+    await store.saveLesson(jobId, lesson, blob).catch(() => {});
+    if (shownJob === jobId) showImage(blob);
+  } catch (e) {
+    if (shownJob === jobId) showImage(null, Core.apiErrorVi(e, 'Tạo ảnh'));
+  }
+}
+async function retryAudio(jobId, lesson, kind) {
+  const btn = $('retryAudio-' + kind); if (btn) btn.disabled = true;
+  showAudio(kind, null, null, true);
+  let gemini;
+  try { gemini = await geminiForRetry(); } catch (e) { showAudio(kind, null, Core.apiErrorVi(e, 'Tạo audio')); return; }
+  if (!gemini.keys().length) { showAudio(kind, null, Core.KIND_VI.no_key); return; }
+  await Core.makeAudio(deps, jobId, lesson, gemini, kind);
+}
+
+function personalPlanHtml(p) {
+  if (!p || typeof p !== 'object') return '';
+  const li = a => (Array.isArray(a) ? a : []).filter(Boolean).map(x => '<li>' + esc(x) + '</li>').join('');
+  let h = '<div class="section personal"><h3>🧭 Dành riêng cho bạn</h3>';
+  if (p.objective) h += '<div><b>🎯 Mục tiêu:</b> ' + esc(p.objective) + '</div>';
+  if (p.why_vi) h += '<div><b>💡 Vì sao:</b> ' + esc(p.why_vi) + '</div>';
+  const nk = li(p.new_knowledge); if (nk) h += '<div><b>🆕 Kiến thức mới:</b><ul>' + nk + '</ul></div>';
+  const rc = li(p.recall_items); if (rc) h += '<div><b>🔁 Tự nhớ lại (đừng xem đáp án trước):</b><ul>' + rc + '</ul></div>';
+  if (p.recall_exercise) h += '<div><b>🧠 Bài nhớ lại:</b> ' + esc(p.recall_exercise) + '</div>';
+  if (p.speaking_task) h += '<div><b>🎙️ Nhiệm vụ nói:</b> ' + esc(p.speaking_task) + '</div>';
+  const cc = p.completion_criterion_vi || p.completion_criterion; if (cc) h += '<div><b>✅ Hoàn thành khi:</b> ' + esc(cc) + '</div>';
+  return h + '</div>';
+}
+const lines = (arr, n, fn) => (Array.isArray(arr) ? arr : []).slice(0, n).map(fn).join('<br>');
+const qText = q => esc(typeof q === 'object' && q ? (q.question || q.prompt || '') : q);
+function renderLesson(jobId, lesson, row) {
+  if (!lesson) return;
+  shownJob = jobId; shown.lesson = lesson;
+  setUrl('image', null); setUrl('audio-vi', null); setUrl('audio-en', null);
+  let h = '<div class="heroBox"><img class="hero" id="heroImg" alt="Ảnh minh họa bài học" style="display:none"><div class="heroEmpty" id="heroEmpty"><span id="heroNote">⏳ Ảnh minh họa đang được tạo...</span><div><button type="button" class="secondary small" id="retryImage" style="display:none">🖼️ Tạo lại ảnh</button></div></div></div>';
+  h += '<h2>' + esc(lesson.title || 'English Lesson') + '</h2><div class="pill">' + esc(lesson.level || '') + '</div>';
+  if (lesson.place || lesson.situation) h += '<div class="note">📍 ' + esc(lesson.place || '') + (lesson.situation ? ' · ' + esc(lesson.situation) : '') + '</div>';
+  if (lesson.introduction_vi || lesson.introduction_en) h += '<div class="intro"><b>🇻🇳</b> ' + esc(lesson.introduction_vi || '') + '<br><br><b>🇬🇧</b> ' + esc(lesson.introduction_en || '') + '</div>';
+  h += personalPlanHtml(lesson.personal_plan);
+  h += '<div class="section"><h3>🇻🇳 Hướng dẫn học bằng tiếng Việt</h3><div class="guide">' + esc(Core.lessonGuidanceVi(lesson)) + '</div></div>';
+  h += '<div class="section audio-box" id="audioBox"><h3>🔊 Audio bài học</h3>';
+  for (const [kind, title] of [['vi', '🇻🇳 Hướng dẫn luyện nói bằng tiếng Việt'], ['en', '🇬🇧 Audio hội thoại tiếng Anh']]) {
+    h += `<h4>${title}</h4><div id="audioStatus-${kind}" class="audio-status">⏳ Chờ tạo audio...</div><audio id="audio-${kind}" controls preload="none" style="display:none"></audio><button type="button" class="secondary small" id="retryAudio-${kind}" style="display:none">🔊 Tạo lại audio</button>`;
+  }
+  h += '</div>';
+  const vocab = Array.isArray(lesson.vocabulary) ? lesson.vocabulary : [];
+  if (vocab.length) {
+    h += '<div class="section"><h3>📚 Từ vựng</h3><div class="vocab">';
+    vocab.forEach((v, i) => { h += '<div class="vocab-item"><div class="word">' + (i + 1) + '. ' + esc(v?.word || '') + (v?.pronunciation ? ' <span class="muted">' + esc(v.pronunciation) + '</span>' : '') + '</div><div>🇻🇳 ' + esc(v?.meaning_vi || '') + '</div><div>🇬🇧 ' + esc(v?.meaning_en || '') + '</div><div>💬 ' + esc(v?.example || '') + '</div>' + (v?.common_mistake ? '<div class="note">⚠️ ' + esc(v.common_mistake) + '</div>' : '') + '</div>'; });
+    h += '</div></div>';
+  }
+  const situations = Array.isArray(lesson.situations) ? lesson.situations : [];
+  if (situations.length) {
+    h += '<div class="section"><h3>🎭 Tình huống</h3>';
+    situations.forEach((s, i) => {
+      h += '<div class="situation"><b>Tình huống ' + (i + 1) + ': ' + esc(s?.title || '') + '</b><div>' + esc(s?.context_vi || '') + '</div><div>' + esc(s?.context_en || '') + '</div><div class="dialogue">';
+      (Array.isArray(s?.dialogue) ? s.dialogue : []).forEach(t => { h += '<div class="turn"><span class="label">' + esc(t?.speaker || '') + ':</span> ' + esc(t?.text || '') + '</div>'; });
+      h += '</div></div>';
+    });
+    h += '</div>';
+  }
+  const gp = lesson.grammar_point;
+  if (gp) {
+    h += '<div class="section"><h3>📖 Ngữ pháp</h3>';
+    if (typeof gp === 'object') h += '<b>' + esc(gp.title || '') + '</b>' + (gp.structure ? '<p><code>' + esc(gp.structure) + '</code></p>' : '') + '<p>🇻🇳 ' + esc(gp.explanation_vi || '') + '</p><p>🇬🇧 ' + esc(gp.explanation_en || '') + '</p>' + (Array.isArray(gp.examples) && gp.examples.length ? '<p>' + lines(gp.examples, 4, x => '• ' + esc(x)) + '</p>' : '');
+    else h += '<p>' + esc(gp) + '</p>';
+    h += '</div>';
+  }
+  const pq = lesson.practice_question;
+  if (pq && typeof pq === 'object') h += '<div class="section"><h3>🧠 Luyện tập</h3><p>' + esc(pq.question || '') + '</p><p><b>Đáp án:</b> ' + esc(pq.answer || '') + '</p><p>🇻🇳 ' + esc(pq.explanation_vi || '') + '</p><p>🇬🇧 ' + esc(pq.explanation_en || '') + '</p></div>';
+  else if (pq) h += '<div class="section"><h3>🧠 Luyện tập</h3><p>' + esc(pq) + '</p></div>';
+  const pr = lesson.pronunciation || {};
+  if (pr.target || pr.mouth_tip) h += '<div class="section"><h3>🔊 Phát âm trọng tâm</h3><p><b>🎯 ' + esc(pr.target || '') + '</b></p><p>' + esc(pr.explanation_vi || '') + '</p>' + (pr.mouth_tip ? '<p>👄 ' + esc(pr.mouth_tip) + '</p>' : '') + '<p>' + lines(pr.drill_sentences, 6, (x, i) => (i + 1) + '. ' + esc(x)) + '</p></div>';
+  const li = lesson.listening || {};
+  if (Array.isArray(li.questions) && li.questions.length) h += '<div class="section"><h3>🎧 Nghe & kiểm tra hiểu</h3><p>' + lines(li.questions, 5, (q, i) => (i + 1) + '. ' + qText(q)) + '</p></div>';
+  const sp = lesson.speaking || {};
+  if (Array.isArray(sp.prompts) && sp.prompts.length) h += '<div class="section"><h3>🎤 Speaking Challenge</h3><p>' + esc(sp.instruction_vi || '') + '</p><p>' + lines(sp.prompts, 5, x => '• ' + qText(x)) + '</p>' + (Array.isArray(sp.followups) && sp.followups.length ? '<p><b>Follow-up:</b> ' + sp.followups.slice(0, 3).map(x => esc(x)).join(' · ') + '</p>' : '') + '</div>';
+  const wr = lesson.writing || {};
+  if (wr.prompt) h += '<div class="section"><h3>✍️ Writing</h3><p>' + esc(wr.instruction_vi || '') + '</p><p><b>' + esc(wr.prompt) + '</b></p><p>' + lines(wr.requirements, 6, x => '• ' + esc(x)) + '</p></div>';
+  if (Array.isArray(lesson.practice) && lesson.practice.length) h += '<div class="section"><h3>🧩 Luyện tập đa kỹ năng</h3><p>' + lines(lesson.practice, 6, (x, i) => (i + 1) + '. ' + qText(x)) + '</p></div>';
+  const quiz = lesson.quiz || {};
+  if (Array.isArray(quiz.questions) && quiz.questions.length) h += '<div class="section"><h3>🧪 Mini Quiz</h3><p>' + lines(quiz.questions, 8, (q, i) => (i + 1) + '. ' + qText(q) + (Array.isArray(q?.options) && q.options.length ? '<br><span class="muted">' + q.options.slice(0, 5).map(o => esc(o)).join(' · ') + '</span>' : '')) + '</p></div>';
+  const rv = lesson.review || {};
+  if (Array.isArray(rv.quick_review) && rv.quick_review.length) h += '<div class="section"><h3>🔁 Ôn nhanh</h3><p>' + lines(rv.quick_review, 6, x => '• ' + esc(x)) + '</p></div>';
+  const as = lesson.assessment || {};
+  if (Array.isArray(as.success_criteria) && as.success_criteria.length) h += '<div class="section"><h3>🏆 Tiêu chí đạt bài</h3><p>' + lines(as.success_criteria, 5, x => '• ' + esc(x)) + '</p></div>';
+  const spp = lesson.speaking_prompt;
+  if (spp && typeof spp === 'object' && (spp.prompt_1 || spp.prompt_2)) h += '<div class="section"><h3>🎤 Luyện nói</h3><p>🇻🇳 ' + esc(spp.instruction_vi || '') + '</p><p>🇬🇧 ' + esc(spp.instruction_en || '') + '</p><p>1. ' + esc(spp.prompt_1 || '') + '<br>2. ' + esc(spp.prompt_2 || '') + '</p></div>';
+  if (lesson.lesson_tip) h += '<div class="section"><h3>💡 Mẹo nhớ</h3><p>' + esc(lesson.lesson_tip) + '</p></div>';
+  $('lessonContent').innerHTML = h;
+  $('retryImage').onclick = () => retryImage(jobId, lesson);
+  for (const kind of ['vi', 'en']) $('retryAudio-' + kind).onclick = () => retryAudio(jobId, lesson, kind);
+  $('lessonCard').classList.add('show');
+  ls(() => localStorage.setItem(LS_LAST, jobId));
+  if (row) {
+    showImage(row.imageBlob || null, row.imageBlob ? '' : 'Bài này chưa có ảnh minh họa.');
+  }
+  $('lessonCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function showImage(blob, error) {
+  const img = $('heroImg'), empty = $('heroEmpty'); if (!img) return;
+  if (blob) { img.src = setUrl('image', blob); img.style.display = 'block'; empty.style.display = 'none'; return; }
+  img.style.display = 'none'; img.removeAttribute('src'); setUrl('image', null); empty.style.display = 'block';
+  $('heroNote').textContent = '⚠️ ' + (error || 'Chưa tạo được ảnh minh họa.');
+  const b = $('retryImage'); b.style.display = 'inline-block'; b.disabled = false;
+}
+function showAudio(kind, blob, error, working) {
+  const st = $('audioStatus-' + kind), el = $('audio-' + kind), btn = $('retryAudio-' + kind); if (!st) return;
+  if (working) { st.textContent = '⏳ Đang tạo audio...'; return; }
+  if (blob) { el.src = setUrl('audio-' + kind, blob); el.style.display = 'block'; st.textContent = '✅ Audio đã sẵn sàng.'; btn.style.display = 'none'; return; }
+  st.textContent = error ? '⚠️ Chưa tạo được audio: ' + error : 'ℹ️ Bài này chưa có audio trên thiết bị.';
+  btn.style.display = 'inline-block'; btn.disabled = false;
+}
+async function openLesson(jobId) {
+  const row = await store.getLesson(jobId);
+  if (!row) { setStatus('❌ Không tìm thấy bài này trên thiết bị.', 'danger'); return; }
+  renderLesson(jobId, row.lesson, row);
+  const audio = await store.getAudio(jobId);
+  showAudio('vi', audio?.viBlob || null); showAudio('en', audio?.enBlob || null);
+  if (!busy) setStatus('📚 Đã mở lại bài học đã lưu.', 'ok');
+}
+
+let serverJobs = [];
+async function renderLibrary() {
+  const box = $('lessonLibrary'); if (!box) return;
+  const local = await store.allLessons(), localIds = new Set(local.map(r => r.jobId));
+  const cloud = serverJobs.filter(j => j.has_lesson && !localIds.has(j.job_id));
+  if (!local.length && !cloud.length) { box.innerHTML = '<div class="note">Chưa có bài VIP nào được lưu.</div>'; return; }
+  const fmt = ts => { try { return new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(ts)); } catch (e) { return ''; } };
+  box.innerHTML = local.map(r => `<div class="lib-item"><div style="font-weight:800">${esc(r.title || 'English Lesson')}</div><div class="note">${esc(r.level || '')} · ${esc(fmt(r.createdAt))}</div><button type="button" class="secondary small" data-open="${esc(r.jobId)}">▶ Học lại</button><button type="button" class="secondary small" data-del="${esc(r.jobId)}">🗑 Xóa</button></div>`).join('')
+    + cloud.map(j => `<div class="lib-item"><div style="font-weight:800">${esc(j.title || 'English Lesson')}</div><div class="note">${esc(j.level || '')} · ${esc(fmt((j.created_at || 0) * 1000))} · ☁️ đang lưu trên máy chủ</div><button type="button" class="secondary small" data-restore="${esc(j.job_id)}">⬇️ Khôi phục & mở</button><button type="button" class="secondary small" data-del="${esc(j.job_id)}">🗑 Xóa</button></div>`).join('');
+  box.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openLesson(b.dataset.open));
+  box.querySelectorAll('[data-restore]').forEach(b => b.onclick = async () => { b.disabled = true; if (await restoreFromServer(b.dataset.restore)) openLesson(b.dataset.restore); else { b.disabled = false; setStatus('❌ Chưa khôi phục được bài này từ máy chủ. Hãy thử lại.', 'danger'); } });
+  box.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+    if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = '❗ Bấm lần nữa để xóa'; setTimeout(() => { if (b.isConnected) { b.dataset.armed = ''; b.textContent = '🗑 Xóa'; } }, 4000); return; }
+    removeLesson(b.dataset.del);
+  });
+}
+async function removeLesson(jobId) {
+  await store.remove(jobId);
+  drafts.del(jobId);
+  api.post('/api/vip/lesson/delete', { job_id: jobId }).catch(() => {});
+  serverJobs = serverJobs.filter(j => j.job_id !== jobId);
+  ls(() => { if (localStorage.getItem(LS_LAST) === jobId) localStorage.removeItem(LS_LAST); });
+  if (shownJob === jobId) { $('lessonCard').classList.remove('show'); $('lessonContent').innerHTML = ''; shownJob = ''; setUrl('image', null); setUrl('audio-vi', null); setUrl('audio-en', null); }
+  renderLibrary();
+}
+async function restoreFromServer(jobId) {
+  try {
+    const res = await api.get('/api/vip/lesson/result?job_id=' + encodeURIComponent(jobId));
+    if (!res.lesson) return false;
+    let blob = null;
+    if (res.image_url) blob = await api.blob(res.image_url).catch(() => null);
+    await store.saveLesson(jobId, res.lesson, blob);
+    return true;
+  } catch (e) { return false; }
+}
+function showResume(job, hasDraft) {
+  const el = $('resumeBanner');
+  el.innerHTML = `⏸️ Bài học${job.topic ? ' về <b>' + esc(job.topic) + '</b>' : ''} đang tạo dở${job.error && job.error !== 'abandoned' ? ' (lần trước: ' + esc(Core.redact(job.error).slice(0, 120)) + ')' : ''}. ${hasDraft ? 'Nội dung Gemini đã tạo vẫn còn, chỉ cần lưu lại.' : 'Bạn có thể tiếp tục hoặc bỏ qua.'}<div><button type="button" class="secondary small" id="resumeGo">▶️ Tiếp tục bài này</button><button type="button" class="secondary small" id="resumeSkip">Bỏ qua</button></div>`;
+  el.classList.add('show');
+  $('resumeGo').onclick = () => { topicEl.value = job.topic || topicEl.value; run({ topic: job.topic || '', resumeJobId: job.job_id, requestId: Core.uid() }); };
+  $('resumeSkip').onclick = () => { forgetActive(job.job_id); drafts.del(job.job_id); el.classList.remove('show'); };
+}
+
+(async function init() {
+  if (!Core) { setStatus('❌ Không tải được mã nguồn trang. Hãy đóng và mở lại WebApp.', 'danger'); return; }
+  await renderLibrary();
+  const lastJob = ls(() => localStorage.getItem(LS_LAST), '') || '';
+  if (lastJob && await store.getLesson(lastJob)) await openLesson(lastJob);
+  if (!tg?.initData) { setStatus('❌ Hãy mở WebApp này từ Telegram để tạo bài học.', 'danger'); return; }
+  setStatus(readKeys().length ? 'Sẵn sàng. Nhập chủ đề (nếu muốn) rồi bấm tạo bài.' : '🔑 Bạn chưa thêm Gemini API key. Hãy thêm key trước khi tạo bài.', readKeys().length ? 'muted' : 'warn');
+  if (!readKeys().length) action('🔑 Mở Quản lý API Key', () => { location.href = '/webapp/api-key?back=taobai'; });
+  let data;
+  try { data = await api.get('/api/vip/lesson/jobs'); } catch (e) {
+    if (e.httpStatus === 403) { setStatus('👑 Tính năng tạo bài học chỉ dành cho thành viên VIP đang còn hạn. Các bài đã lưu trên thiết bị vẫn mở được.', 'warn'); actionsEl.innerHTML = ''; action('👑 Xem gói VIP', () => { location.href = '/webapp/vip'; }); }
+    return;
+  }
+  serverJobs = data.jobs || []; keepDays = data.limits?.keep_days || keepDays;
+  $('libraryNote').textContent = `Bài học được lưu trên trình duyệt này và trên máy chủ (${keepDays} ngày), nên bạn có thể mở lại sau khi thoát WebApp hoặc khi bộ nhớ trình duyệt bị xóa.`;
+  const local = new Set((await store.allLessons()).map(r => r.jobId));
+  const missing = serverJobs.filter(j => j.has_lesson && !local.has(j.job_id)).slice(0, 12);
+  for (const job of missing) await restoreFromServer(job.job_id);
+  await renderLibrary();
+  const active = ls(() => localStorage.getItem(LS_ACTIVE), '') || '';
+  const job = serverJobs.find(j => j.job_id === active);
+  if (active && !job) { forgetActive(active); drafts.del(active); }
+  if (job && job.has_lesson) {
+    forgetActive(active);
+    if (!busy && await store.getLesson(active)) { await openLesson(active); setStatus('✅ Đã khôi phục bài học đang tạo dở. Nếu thiếu ảnh hoặc audio, bấm nút tạo lại trong bài.', 'ok'); }
+  } else if (job && !busy) {
+    const draft = drafts.get(active);
+    if (draft && draft.lesson) run({ topic: job.topic || '', resumeJobId: active, requestId: Core.uid() });
+    else if (job.attempts < 5) showResume(job, false);
+    else forgetActive(active);
+  }
+})();
+</script>
+</body>
+</html>
