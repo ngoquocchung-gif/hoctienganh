@@ -1,0 +1,413 @@
+import asyncio, html, json, subprocess, tempfile, time, wave
+from pathlib import Path
+from aiogram import Router, F
+from aiogram.filters import Command
+from aiogram.types import Message, CallbackQuery, BufferedInputFile
+from system import ai, config, learner, menu, tts, language
+
+router = Router()
+learner.init_db()
+
+_LEVEL_WORDS = {
+    'A1': '60-90', 'A2': '80-110', 'B1': '110-150',
+    'B2': '140-190', 'C1': '170-230', 'C2': '200-280'
+}
+
+_LISTENING_AUDIO_PROFILE = 'v4-human-expressive-natural-slight-slow'
+_LISTENING_SPEED = {
+    'A1': 0.90,
+    'A2': 0.94,
+    'B1': 0.97,
+    'B2': 1.00,
+    'C1': 1.02,
+    'C2': 1.04,
+}
+_LISTENING_STYLE = {
+    'A1': 'warm, patient and encouraging; speak at a natural conversational pace that is only slightly slower than everyday speech; very clear articulation without over-enunciating; gentle natural pauses between phrases; friendly human expression; natural pitch variation, breathing and emotion; never robotic, flat or artificially slow',
+    'A2': 'warm, patient and friendly; speak at a natural conversational pace that is slightly slower than everyday speech; clear articulation and clean word endings without stretching words; natural pauses and breathing; expressive human intonation and emotion; never robotic, flat or artificially slow',
+    'B1': 'natural, warm and conversational; moderately paced and very intelligible; clear articulation with natural connected speech, pauses, breathing and expressive human intonation; sound like a real person, not a textbook narrator',
+    'B2': 'natural, warm and conversational; realistic everyday speaking pace with crisp articulation; expressive human intonation, subtle emotion, breathing and natural pauses; never flat or robotic',
+    'C1': 'natural, confident and expressive; authentic conversational pacing; crisp but relaxed articulation; nuanced emotion, rhythm, pitch variation and natural breathing; sound like a real native speaker',
+    'C2': 'fully natural and expressive human conversation; authentic native-like pacing and rhythm; nuanced emotion, pitch variation, breathing and subtle pauses; articulate but never over-enunciated or robotic',
+}
+
+
+def level_menu():
+    from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+    b = lambda text, data: InlineKeyboardButton(text=text, callback_data=data)
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [b('A1', 'listening:level:A1'), b('A2', 'listening:level:A2'), b('B1', 'listening:level:B1')],
+        [b('B2', 'listening:level:B2'), b('C1', 'listening:level:C1'), b('C2', 'listening:level:C2')],
+        [b('◀️ Luyện nghe', 'menu:listening')],
+    ])
+
+
+def exercise_keyboard(attempt_id, question=False):
+    from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+    b = lambda text, data: InlineKeyboardButton(text=text, callback_data=data)
+    if question:
+        return InlineKeyboardMarkup(inline_keyboard=[
+            [b('A', f'listening:ans:{attempt_id}:A'), b('B', f'listening:ans:{attempt_id}:B'), b('C', f'listening:ans:{attempt_id}:C'), b('D', f'listening:ans:{attempt_id}:D')],
+            [b('🔊 Nghe lại', f'listening:replay:{attempt_id}')],
+            [b('❌ Thoát bài', 'menu:listening')],
+        ])
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [b('📝 Bắt đầu câu hỏi', f'listening:question:{attempt_id}')],
+        [b('🔊 Nghe lại', f'listening:replay:{attempt_id}'), b('📜 Transcript', f'listening:transcript:{attempt_id}')],
+        [b('🆕 Bài khác', 'listening:new')],
+        [b('🏠 Menu chính', 'menu:home')],
+    ])
+
+
+def _clean_questions(raw):
+    questions = raw if isinstance(raw, list) else []
+    out = []
+    for q in questions[:5]:
+        if not isinstance(q, dict):
+            continue
+        text = str(q.get('question') or '').strip()
+        options = q.get('options')
+        answer = str(q.get('answer') or '').strip().upper()
+        explanation = str(q.get('explanation') or '').strip()
+        if not text or not isinstance(options, list) or len(options) < 2 or answer not in 'ABCD':
+            continue
+        opts = [str(x).strip() for x in options[:4]]
+        if len(opts) != len(set(opts)) or not opts[0]:
+            continue
+        if answer >= chr(65 + len(opts)):
+            continue
+        out.append({'question': text, 'options': opts, 'answer': answer, 'explanation': explanation})
+    return out
+
+
+def _prompt(student, recent):
+    level=student['level']; goal=student.get('goal') or 'general English'
+    if recent:
+        avoid='\n'.join(f"- {x.get('title','')} | {x.get('topic','')} | {x.get('situation','')}" for x in recent)
+    else:
+        avoid='(none)'
+    return f'''Create one high-quality English listening comprehension lesson for a Vietnamese learner.
+Level: {level}
+Learning goal: {goal}
+Audio length: about 45-90 seconds when spoken at the learner-appropriate pace.
+Target transcript length: {_LEVEL_WORDS.get(level, '90-140')} words.
+For A1/A2, write short natural sentences with comfortable pauses and simple phrasing so the recording is easy to follow without sounding unnaturally slow. For B1+, increase natural connected speech gradually without making the transcript artificially difficult.
+
+The audio must sound natural and useful for real life. Use one clear speaker, natural but level-appropriate English, short connected sentences, and no textbook filler.
+The listening library already contains these lessons. You MUST create a materially different topic, situation and transcript, not a paraphrase or renamed copy:
+{avoid}
+
+Return exactly one JSON object:
+{{
+  "title": "short lesson title",
+  "topic": "topic",
+  "situation": "real-life situation",
+  "transcript": "complete English transcript to be spoken",
+  "questions": [
+    {{"question":"...","options":["...","...","...","..."],"answer":"A","explanation":"brief Vietnamese explanation"}},
+    {{"question":"...","options":["...","...","...","..."],"answer":"B","explanation":"brief Vietnamese explanation"}},
+    {{"question":"...","options":["...","...","...","..."],"answer":"C","explanation":"brief Vietnamese explanation"}},
+    {{"question":"...","options":["...","...","...","..."],"answer":"D","explanation":"brief Vietnamese explanation"}}
+  ],
+  "vocabulary": [
+    {{"word":"...","meaning":"..."}},
+    {{"word":"...","meaning":"..."}},
+    {{"word":"...","meaning":"..."}}
+  ]
+}}
+Do not put the answers into the transcript. Questions must test what is actually said, not outside knowledge.'''
+
+
+def _level_speed(level):
+    return float(_LISTENING_SPEED.get(str(level or '').upper(), 0.92))
+
+
+def _level_style(level):
+    return _LISTENING_STYLE.get(str(level or '').upper(), _LISTENING_STYLE['B1'])
+
+
+def _audio_profile_path(path):
+    return Path(str(path) + '.profile')
+
+
+def _audio_profile_ok(path, level):
+    marker=_audio_profile_path(path)
+    try:
+        return marker.exists() and marker.read_text(encoding='utf-8').strip() == f'{_LISTENING_AUDIO_PROFILE}|{str(level).upper()}|{_level_speed(level):.2f}'
+    except Exception:
+        return False
+
+
+def _write_audio_profile(path, level):
+    _audio_profile_path(path).write_text(f'{_LISTENING_AUDIO_PROFILE}|{str(level).upper()}|{_level_speed(level):.2f}', encoding='utf-8')
+
+
+def _slow_or_adjust_audio(wav_bytes, level):
+    speed=_level_speed(level)
+    if abs(speed-1.0) < 0.01:
+        return wav_bytes
+    with tempfile.TemporaryDirectory(prefix='english_listen_speed_') as d:
+        src=Path(d)/'src.wav'; dst=Path(d)/'dst.wav'
+        src.write_bytes(wav_bytes)
+        try:
+            import imageio_ffmpeg
+            ffmpeg=imageio_ffmpeg.get_ffmpeg_exe()
+        except Exception:
+            ffmpeg='ffmpeg'
+        subprocess.run([ffmpeg,'-y','-loglevel','error','-i',str(src),'-filter:a',f'atempo={speed:.2f}','-ar','24000','-ac','1',str(dst)],check=True,timeout=120)
+        return dst.read_bytes()
+
+
+def _to_mp3(wav_bytes):
+    with tempfile.TemporaryDirectory(prefix='english_listen_') as d:
+        wav = Path(d) / 'audio.wav'
+        mp3 = Path(d) / 'audio.mp3'
+        wav.write_bytes(wav_bytes)
+        try:
+            import imageio_ffmpeg
+            ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+        except Exception:
+            ffmpeg = 'ffmpeg'
+        subprocess.run([ffmpeg, '-y', '-loglevel', 'error', '-i', str(wav), '-codec:a', 'libmp3lame', '-b:a', '128k', str(mp3)], check=True, timeout=120)
+        return mp3.read_bytes()
+
+
+def _sendable_title(title):
+    return ''.join(ch for ch in str(title or 'listening') if ch.isalnum() or ch in ' _-')[:80].strip() or 'listening'
+
+
+def _audio_path_for_hash(content_hash):
+    folder=config.DATA_DIR/'listening_audio'
+    folder.mkdir(parents=True,exist_ok=True)
+    return folder/f'{content_hash}.mp3'
+
+
+def _wav_duration(wav_bytes):
+    try:
+        with wave.open(__import__('io').BytesIO(wav_bytes),'rb') as wf:
+            return wf.getnframes()/float(wf.getframerate() or 1)
+    except Exception:
+        return None
+
+
+async def _ensure_lesson_audio(lesson):
+    path_text=str(lesson.get('audio_path') or '')
+    level=str(lesson.get('level') or 'B1').upper()
+    if path_text:
+        path=Path(path_text)
+        if not path.is_absolute():
+            path=config.ROOT/path
+        if path.exists() and path.stat().st_size>1000 and _audio_profile_ok(path, level):
+            return path.read_bytes()
+    wav,voice=await asyncio.to_thread(tts.synthesize,lesson['transcript'],'en-US',_level_style(level))
+    wav=await asyncio.to_thread(_slow_or_adjust_audio,wav,level)
+    mp3=await asyncio.to_thread(_to_mp3,wav)
+    path=_audio_path_for_hash(lesson['content_hash'])
+    path.write_bytes(mp3)
+    _write_audio_profile(path,level)
+    learner.update_listening_lesson_audio(int(lesson['id']),str(path),voice,_wav_duration(wav))
+    return mp3
+
+
+async def _attempt_from_lesson(chat_id, lesson):
+    questions=json.loads(lesson.get('questions_json') or '[]') if isinstance(lesson.get('questions_json'),str) else lesson.get('questions_json') or []
+    vocabulary=json.loads(lesson.get('vocabulary_json') or '[]') if isinstance(lesson.get('vocabulary_json'),str) else lesson.get('vocabulary_json') or []
+    mp3=await _ensure_lesson_audio(lesson)
+    attempt_id=learner.create_listening_attempt(chat_id,int(lesson['id']),lesson['level'],lesson['title'],lesson['topic'],lesson['situation'],lesson['transcript'],questions,vocabulary,lesson.get('audio_voice') or '')
+    return attempt_id,lesson['title'],lesson['topic'],lesson['situation'],mp3
+
+
+async def _generate(chat_id, level_override=None):
+    student=learner.get_student(chat_id)
+    if level_override:
+        student=dict(student); student['level']=level_override
+    existing=learner.claim_unseen_listening_lesson(chat_id,student['level'])
+    if existing:
+        config.logger.info('[Listening] reuse unseen lesson id=%s level=%s title=%s; no AI/TTS generation',existing['id'],student['level'],existing['title'])
+        return await _attempt_from_lesson(chat_id,existing)
+
+    recent=learner.listening_lessons_for_prompt(student['level'],limit=40)
+    last_error=None
+    for generation_attempt in range(1,5):
+        data=await asyncio.to_thread(ai.generate_json,_prompt(student,recent),90)
+        if not isinstance(data,dict):
+            last_error=RuntimeError('Listening AI returned non-object JSON'); continue
+        transcript=str(data.get('transcript') or '').strip(); title=str(data.get('title') or '').strip(); topic=str(data.get('topic') or '').strip(); situation=str(data.get('situation') or '').strip()
+        questions=_clean_questions(data.get('questions'))
+        vocabulary=data.get('vocabulary') if isinstance(data.get('vocabulary'),list) else []
+        vocabulary=[{'word':str(x.get('word') or '').strip(),'meaning':str(x.get('meaning') or '').strip()} for x in vocabulary[:5] if isinstance(x,dict) and x.get('word')]
+        if not title or not transcript or len(transcript.split())<25 or len(questions)<4:
+            last_error=RuntimeError('Listening content validation failed'); continue
+        duplicate=learner.find_similar_listening_lesson(student['level'],title,topic,situation,transcript,questions,vocabulary,threshold=0.72)
+        if duplicate:
+            config.logger.info('[Listening] duplicate candidate rejected level=%s attempt=%d existing_id=%s similarity=%.3f; regenerating',student['level'],generation_attempt,duplicate['id'],duplicate.get('_similarity',0))
+            recent=learner.listening_lessons_for_prompt(student['level'],limit=60)
+            last_error=RuntimeError('Listening duplicate candidate')
+            continue
+        wav,voice=await asyncio.to_thread(tts.synthesize,transcript,'en-US',_level_style(student['level']))
+        wav=await asyncio.to_thread(_slow_or_adjust_audio,wav,student['level'])
+        mp3=await asyncio.to_thread(_to_mp3,wav)
+        provisional_hash=learner.listening_content_hash(student['level'],title,topic,situation,transcript,questions,vocabulary)
+        path=_audio_path_for_hash(provisional_hash); path.write_bytes(mp3); _write_audio_profile(path,student['level'])
+        lesson,created=learner.create_listening_lesson(student['level'],title,topic,situation,transcript,questions,vocabulary,str(path),voice,_wav_duration(wav))
+        if not created:
+            path.unlink(missing_ok=True)
+            return await _attempt_from_lesson(chat_id,lesson)
+        attempt_id=learner.create_listening_attempt(chat_id,int(lesson['id']),student['level'],title,topic,situation,transcript,questions,vocabulary,voice)
+        config.logger.info('[Listening] new lesson published id=%s level=%s title=%s',lesson['id'],student['level'],title)
+        return attempt_id,title,topic,situation,mp3
+    raise last_error or RuntimeError('Listening generation exhausted')
+
+
+def _question_text(attempt, idx):
+    q = attempt['questions'][idx]
+    opts = '\n'.join(f'<b>{chr(65+i)}.</b> {html.escape(x)}' for i, x in enumerate(q['options']))
+    return f"🎧 <b>LISTENING — CÂU {idx+1}/{len(attempt['questions'])}</b>\n\n<b>{html.escape(q['question'])}</b>\n\n{opts}\n\nChọn đáp án bên dưới."
+
+
+async def _edit_or_send(message, text, reply_markup=None, parse_mode='HTML'):
+    if not message or not message.chat:
+        return None
+    if getattr(message, 'text', None):
+        try:
+            await message.edit_text(text, reply_markup=reply_markup, parse_mode=parse_mode)
+            return message
+        except Exception as e:
+            if 'message is not modified' in str(e).lower():
+                return message
+    try:
+        return await message.bot.send_message(chat_id=message.chat.id, text=text, reply_markup=reply_markup, parse_mode=parse_mode)
+    except Exception:
+        return None
+
+
+@router.callback_query(F.data == 'menu:listening')
+async def cb_menu(c: CallbackQuery):
+    await c.answer()
+    if c.message:
+        await _edit_or_send(c.message, '🎧 <b>LUYỆN NGHE</b>\n\nNghe tiếng Anh → hiểu ý → trả lời → xem giải thích → theo dõi điểm tiến bộ.\n\nChọn một chế độ:', menu.listening_menu())
+
+
+@router.message(Command('listening'))
+async def listening_cmd(m: Message):
+    await m.answer('🎧 <b>LUYỆN NGHE</b>\n\nChọn một chế độ:', reply_markup=menu.listening_menu(), parse_mode='HTML')
+
+
+@router.callback_query(F.data == 'listening:level')
+async def cb_level(c: CallbackQuery):
+    await c.answer()
+    if c.message:
+        await _edit_or_send(c.message, '🎯 <b>CHỌN TRÌNH ĐỘ BÀI NGHE</b>\n\nBot sẽ điều chỉnh tốc độ, từ vựng và độ dài theo level.', level_menu())
+
+
+async def _start(c_or_m, level=None):
+    chat_id = c_or_m.message.chat.id if isinstance(c_or_m, CallbackQuery) else c_or_m.chat.id
+    source_message = c_or_m.message if isinstance(c_or_m, CallbackQuery) else c_or_m
+    if isinstance(c_or_m, CallbackQuery):
+        await c_or_m.answer('🎧 Đang tạo bài nghe...')
+    status = None
+    if source_message:
+        status = await _edit_or_send(source_message, '🎧 <b>Đang chuẩn bị bài nghe...</b>\n\nAI tạo nội dung → TTS tạo audio → kiểm tra bài trước khi gửi.')
+    try:
+        attempt_id, title, topic, situation, mp3 = await _generate(chat_id, level)
+        caption = f'🎧 <b>{html.escape(title)}</b>\n\n📌 Chủ đề: {html.escape(topic or situation or "Listening")}\n🎯 Level: <b>{html.escape(learner.get_listening_attempt(attempt_id)["level"])}</b>\n\nHãy nghe ít nhất 1 lần trước khi nhìn transcript.'
+        await source_message.bot.send_audio(chat_id=chat_id, audio=BufferedInputFile(mp3, filename=f'{_sendable_title(title)}.mp3'), caption=caption, reply_markup=exercise_keyboard(attempt_id), parse_mode='HTML')
+        if status:
+            try:
+                await status.delete()
+            except Exception:
+                pass
+    except Exception as e:
+        config.logger.exception('[Listening] generation failed: %s', e)
+        if status:
+            await _edit_or_send(status, '⚠️ Bài nghe chưa sẵn sàng. Bạn có thể quay lại menu và thử bài khác.', menu.listening_menu())
+        elif source_message:
+            await _edit_or_send(source_message, '⚠️ Bài nghe chưa sẵn sàng. Bạn có thể quay lại menu và thử bài khác.', menu.listening_menu())
+
+
+@router.callback_query(F.data == 'listening:new')
+async def cb_new(c: CallbackQuery):
+    await _start(c)
+
+
+@router.callback_query(F.data.startswith('listening:level:'))
+async def cb_level_start(c: CallbackQuery):
+    await _start(c, c.data.rsplit(':', 1)[1])
+
+
+@router.callback_query(F.data.startswith('listening:question:'))
+async def cb_question(c: CallbackQuery):
+    await c.answer()
+    attempt_id = int(c.data.rsplit(':', 1)[1])
+    attempt = learner.get_listening_attempt(attempt_id)
+    if not attempt or attempt['chat_id'] != c.message.chat.id:
+        return
+    if attempt['status'] == 'completed':
+        await _edit_or_send(c.message, '🎧 Bài này đã hoàn thành. Hãy chọn <b>Bài khác</b>.', menu.listening_menu())
+        return
+    learner.start_listening_attempt(attempt_id)
+    attempt = learner.get_listening_attempt(attempt_id)
+    await _edit_or_send(c.message, _question_text(attempt, attempt['current_index']), exercise_keyboard(attempt_id, True))
+
+
+@router.callback_query(F.data.startswith('listening:ans:'))
+async def cb_answer(c: CallbackQuery):
+    parts = c.data.split(':')
+    if len(parts) != 4:
+        await c.answer()
+        return
+    attempt_id, answer = int(parts[2]), parts[3]
+    attempt = learner.get_listening_attempt(attempt_id)
+    if not attempt or attempt['chat_id'] != c.message.chat.id:
+        await c.answer()
+        return
+    idx = attempt['current_index']
+    if idx >= len(attempt['questions']) or attempt['status'] == 'completed':
+        await c.answer('Bài đã kết thúc.')
+        return
+    q = attempt['questions'][idx]
+    correct = answer == q['answer']
+    result = learner.record_listening_answer(attempt_id, answer, correct)
+    await c.answer('✅ Chính xác!' if correct else '❌ Chưa đúng')
+    explanation = q.get('explanation') or ('Đáp án đúng là ' + q['answer'] + '.')
+    prefix = '✅ <b>ĐÚNG</b>' if correct else f'❌ <b>CHƯA ĐÚNG</b> — Đáp án: <b>{q["answer"]}</b>'
+    if result['completed']:
+        score = result['score']
+        learner.update_listening_score(c.message.chat.id, score)
+        learner.add_session(c.message.chat.id, 'listening', score, f'{attempt["title"]} — {score:.0f}%')
+        await _edit_or_send(c.message, f'{prefix}\n\n💡 {html.escape(explanation)}\n\n🏁 <b>HOÀN THÀNH BÀI NGHE</b>\n\n🎯 Điểm: <b>{score:.0f}%</b>\n📈 Điểm Listening hiện tại: <b>{learner.get_student(c.message.chat.id)["listening"]:.1f}/10</b>', menu.listening_menu())
+    else:
+        attempt = learner.get_listening_attempt(attempt_id)
+        await _edit_or_send(c.message, f'{prefix}\n\n💡 {html.escape(explanation)}\n\n' + _question_text(attempt, attempt['current_index']), exercise_keyboard(attempt_id, True))
+
+
+@router.callback_query(F.data.startswith('listening:transcript:'))
+async def cb_transcript(c: CallbackQuery):
+    await c.answer()
+    attempt = learner.get_listening_attempt(int(c.data.rsplit(':', 1)[1]))
+    if not attempt or attempt['chat_id'] != c.message.chat.id:
+        return
+    await c.message.answer(f'📜 <b>TRANSCRIPT</b>\n\n{html.escape(attempt["transcript"])}', reply_markup=exercise_keyboard(attempt['id']), parse_mode='HTML')
+
+
+@router.callback_query(F.data.startswith('listening:replay:'))
+async def cb_replay(c: CallbackQuery):
+    await c.answer('🔊 Đang tạo audio nghe lại...')
+    attempt = learner.get_listening_attempt(int(c.data.rsplit(':', 1)[1]))
+    if not attempt or attempt['chat_id'] != c.message.chat.id:
+        return
+    try:
+        lesson = learner.get_listening_lesson(attempt.get('lesson_id')) if attempt.get('lesson_id') else None
+        if not lesson:
+            raise RuntimeError('Listening lesson not found')
+        mp3 = await _ensure_lesson_audio(lesson)
+        await c.message.answer_audio(BufferedInputFile(mp3, filename=f'{_sendable_title(attempt["title"])}.mp3'), caption=f'🔊 {html.escape(attempt["title"])}', reply_markup=exercise_keyboard(attempt['id']), parse_mode='HTML')
+    except Exception as e:
+        config.logger.exception('[Listening] replay failed: %s', e)
+
+
+@router.callback_query(F.data == 'listening:stats')
+async def cb_stats(c: CallbackQuery):
+    await c.answer()
+    stats = learner.listening_stats(c.message.chat.id)
+    await _edit_or_send(c.message, f'📊 <b>THỐNG KÊ LUYỆN NGHE</b>\n\n🎧 Bài đã làm: <b>{stats["attempts"]}</b>\n🏁 Bài hoàn thành: <b>{stats["completed"]}</b>\n🎯 Điểm trung bình: <b>{stats["avg"]:.0f}%</b>\n🔥 Điểm tốt nhất: <b>{stats["best"]:.0f}%</b>\n📈 Listening hiện tại: <b>{learner.get_student(c.message.chat.id)["listening"]:.1f}/10</b>', menu.listening_menu())
