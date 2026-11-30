@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#17212b">
+<title>English AI Tutor</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="boot" class="boot">
+  <div class="boot-card">
+    <div class="logo">🇬🇧</div>
+    <h1>English AI Tutor</h1>
+    <div class="muted">Gia sư tiếng Anh chạy hoàn toàn trên điện thoại</div>
+    <div class="bar"><i id="bootBar"></i></div>
+    <div id="bootText" class="muted small">Đang khởi động…</div>
+    <pre id="bootErr" class="err" hidden></pre>
+  </div>
+</div>
+
+<header class="top">
+  <div class="avatar">🇬🇧</div>
+  <div class="title"><b>English Coach AI</b><span id="status" class="muted small">đang khởi động…</span></div>
+  <button class="icon" id="btnSearch" title="Tìm trong cuộc trò chuyện">🔍</button>
+  <button class="icon" id="btnMenu" title="Cài đặt ứng dụng">⋮</button>
+</header>
+<div id="searchBar" class="search" hidden>
+  <input id="searchInput" type="search" placeholder="Tìm từ, #hashtag, nội dung bài học…" autocomplete="off">
+  <button class="icon" id="searchClose">✕</button>
+  <div id="searchResults" class="results"></div>
+</div>
+
+<main id="chat" class="chat"><div id="older" class="older" hidden><button id="btnOlder">⬆️ Tải tin nhắn cũ hơn</button></div><div id="list"></div></main>
+
+<footer class="composer">
+  <button class="icon menu-btn" id="btnCommands" title="Lệnh">☰</button>
+  <textarea id="input" rows="1" placeholder="Nhắn tin hoặc gõ /lệnh…"></textarea>
+  <button class="icon send" id="btnSend" title="Gửi" hidden>➤</button>
+  <button class="icon mic" id="btnMic" title="Giữ để ghi âm, thả để gửi">🎙️</button>
+</footer>
+<div id="recBar" class="rec" hidden><span class="dot"></span><span id="recTime">0:00</span><span class="muted">Đang ghi âm… thả tay hoặc bấm ➤ để gửi</span><button id="recCancel" class="link">Hủy</button><button id="recSend" class="pill">➤ Gửi</button></div>
+
+<div id="sheet" class="sheet" hidden><div class="sheet-card" id="sheetCard"></div></div>
+<div id="webapp" class="webapp" hidden>
+  <div class="wa-bar"><button class="icon" id="waClose">✕</button><b id="waTitle">WebApp</b><button class="icon" id="waReload" title="Tải lại">⟳</button></div>
+  <iframe id="waFrame" allow="microphone; autoplay; clipboard-write; fullscreen" title="WebApp"></iframe>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="ads.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+"""Assemble www/ for Capacitor from the bot sources.
+
+    python3 tools/build.py [BOT_SRC]
+
+BOT_SRC defaults to ./bot (the English AI Tutor V15 project). Nothing in BOT_SRC is
+modified: WebApp pages are copied and patched, Python code is zipped as-is.
+"""
+import hashlib
+import io
+import os
+import re
+import shutil
+import sys
+import time
+import zipfile
+from pathlib import Path
+
+APP = Path(__file__).resolve().parent.parent
+SRC = Path(sys.argv[1] if len(sys.argv) > 1 else os.environ.get('BOT_SRC', APP / 'bot')).resolve()
+WWW = APP / 'www'
+PYO = APP / 'vendor' / 'pyodide'
+PYODIDE_FILES = [
+    'pyodide.js', 'pyodide.asm.js', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide-lock.json', 'package.json',
+    'sqlite3-1.0.0-cp313-cp313-pyemscripten_2025_0_wasm32.whl', 'ssl-1.0.0-cp313-cp313-pyemscripten_2025_0_wasm32.whl',
+    'libopenssl-1.1.1w.zip', 'requests-2.32.4-py3-none-any.whl', 'urllib3-2.5.0-py3-none-any.whl',
+    'certifi-2026.1.4-py3-none-any.whl', 'idna-3.10-py3-none-any.whl', 'charset_normalizer-3.4.4-py3-none-any.whl',
+    'pillow-11.3.0-cp313-cp313-pyemscripten_2025_0_wasm32.whl', 'pyodide_http-0.2.2-py3-none-any.whl',
+]
+PY_SKIP_DIRS = {'__pycache__', 'tests', 'tools', 'logs', 'temp', '.git', 'data'}
+
+# Telegram WebApp routes (served by aiohttp on the VPS) -> static files in the app.
+ROUTE_MAP = {
+    'api-key': 'api-key.html', 'voice': 'voice.html', 'translator': 'translator.html', 'taobai': 'taobai.html',
+    'hoc-homnay': 'hoc_homnay.html', 'vip-content': 'vip.html', 'vip': 'vip.html', 'tu6000/': 'vocab6000/index.html',
+    'tu6000': 'vocab6000/index.html', 'live-translator.js': 'live_translator.js', 'live-interpreter.js': 'live_interpreter.js',
+    'live-teacher.js': 'live_teacher.js', 'vip-lesson-core.js': 'vip_lesson_core.js',
+}
+ROUTE_RX = re.compile(r"(['\"`])/webapp/(" + '|'.join(sorted((re.escape(k) for k in ROUTE_MAP), key=len, reverse=True)) + r")(?=['\"`?#])")
+TG_SCRIPT_RX = re.compile(r'<script[^>]+telegram-web-app\.js[^>]*>\s*</script>', re.I)
+
+
+def log(*a):
+    print('[build]', *a)
+
+
+def patch_page(text, depth):
+    text = TG_SCRIPT_RX.sub('', text)
+    text = ROUTE_RX.sub(lambda m: m.group(1) + '/webapp/' + ROUTE_MAP[m.group(2)], text)
+    shim = '<script src="' + ('../' * depth) + 'inpage.js"></script>'
+    m = re.search(r'<head[^>]*>', text, re.I)
+    if m:
+        text = text[:m.end()] + shim + text[m.end():]
+    else:
+        text = shim + text
+    return text
+
+
+def patch_js(text):
+    return ROUTE_RX.sub(lambda m: m.group(1) + '/webapp/' + ROUTE_MAP[m.group(2)], text)
+
+
+def build_webapp():
+    src = SRC / 'webapp'
+    dst = WWW / 'webapp'
+    n = 0
+    for p in src.rglob('*'):
+        rel = p.relative_to(src)
+        if p.is_dir() or '__pycache__' in rel.parts:
+            continue
+        out = dst / rel
+        out.parent.mkdir(parents=True, exist_ok=True)
+        if p.name == 'vip_gate.html':
+            continue
+        if p.suffix == '.html':
+            out.write_text(patch_page(p.read_text(encoding='utf-8'), len(rel.parts)), encoding='utf-8')
+            n += 1
+        elif p.suffix == '.js':
+            out.write_text(patch_js(p.read_text(encoding='utf-8')), encoding='utf-8')
+        else:
+            shutil.copy2(p, out)
+    log('webapp pages patched:', n)
+
+
+def build_bot_zip():
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+        for top in ('system', 'commands'):
+            for p in sorted((SRC / top).rglob('*')):
+                rel = p.relative_to(SRC)
+                if p.is_dir() or set(rel.parts) & PY_SKIP_DIRS or p.suffix in ('.pyc',):
+                    continue
+                z.write(p, 'bot/' + rel.as_posix())
+        for p in sorted((SRC / 'webapp' / 'vocab6000' / 'data').rglob('*')):
+            if p.is_file():
+                z.write(p, 'bot/' + p.relative_to(SRC).as_posix())
+        env = (SRC / '.env.example').read_text(encoding='utf-8') if (SRC / '.env.example').exists() else ''
+        z.writestr('bot/.env', env)
+        for p in sorted((APP / 'pyshims').rglob('*')):
+            rel = p.relative_to(APP / 'pyshims')
+            if p.is_file() and '__pycache__' not in rel.parts:
+                z.write(p, 'shims/' + rel.as_posix())
+    data = buf.getvalue()
+    (WWW / 'bot.zip').write_bytes(data)
+    log(f'bot.zip {len(data) / 1e6:.1f} MB')
+    return hashlib.sha1(data).hexdigest()[:10]
+
+
+def write_ads_config():
+    """AdMob ad units come from the environment (GitHub secrets/vars). Without real units the app uses
+    Google's official test units, which never generate invalid traffic."""
+    import json
+    env = os.environ.get
+    units = {'banner': env('ADMOB_BANNER_ID', '').strip(), 'interstitial': env('ADMOB_INTERSTITIAL_ID', '').strip(),
+             'rewarded': env('ADMOB_REWARDED_ID', '').strip()}
+    real = bool(env('ADMOB_APP_ID', '').strip()) and any(units.values())
+    cfg = {'enabled': env('ADS_ENABLED', 'true').strip().lower() not in ('0', 'false', 'off', 'no'), 'testing': not real}
+    if real:
+        cfg.update(units)
+    for key, name, cast in (('interstitialMinGapSec', 'ADS_INTERSTITIAL_GAP_SEC', int), ('maxInterstitialsPerDay', 'ADS_MAX_PER_DAY', int),
+                            ('rewardAdFreeHours', 'ADS_REWARD_HOURS', float), ('maxAdContentRating', 'ADS_MAX_RATING', str)):
+        if env(name):
+            cfg[key] = cast(env(name))
+    devices = [d.strip() for d in env('ADMOB_TEST_DEVICES', '').split(',') if d.strip()]
+    if devices:
+        cfg['testDevices'] = devices
+    (WWW / 'ads.config.json').write_text(json.dumps(cfg, ensure_ascii=False, indent=1), encoding='utf-8')
+    log('ads:', 'REAL ad units' if real else 'Google TEST ad units', '| enabled' if cfg['enabled'] else '| disabled')
+
+
+def main():
+    if not (SRC / 'system' / 'learner.py').exists():
+        sys.exit(f'BOT_SRC không đúng: {SRC} (thiếu system/learner.py)')
+    if WWW.exists():
+        shutil.rmtree(WWW)
+    WWW.mkdir(parents=True)
+    (WWW / 'vendor' / 'pyodide').mkdir(parents=True)
+    for f in PYODIDE_FILES:
+        shutil.copy2(PYO / f, WWW / 'vendor' / 'pyodide' / f)
+    build_webapp()
+    h = build_bot_zip()
+    build = time.strftime('%Y%m%d.%H%M') + '-' + h
+    write_ads_config()
+    for f in ('index.html', 'app.css', 'app.js', 'ads.js', 'worker.js', 'inpage.js'):
+        t = (APP / 'src' / f).read_text(encoding='utf-8').replace('__BUILD__', build)
+        (WWW / f).write_text(t, encoding='utf-8')
+    for extra in (APP / 'src' / 'assets').glob('*') if (APP / 'src' / 'assets').exists() else []:
+        shutil.copy2(extra, WWW / extra.name)
+    size = sum(p.stat().st_size for p in WWW.rglob('*') if p.is_file())
+    log(f'www ready: build {build}, {size / 1e6:.1f} MB')
+
+
+if __name__ == '__main__':
+    main()

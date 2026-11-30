@@ -1,0 +1,26 @@
+// Loads the bot + runtime into Pyodide under Node for fast backend tests.
+import { loadPyodide } from '../vendor/pyodide/pyodide.mjs';
+import fs from 'fs'; import path from 'path';
+export const BOT_SRC = process.env.BOT_SRC || new URL('../bot', import.meta.url).pathname;
+const SKIP = new Set(['__pycache__', 'tests', 'data', 'tools', 'logs', 'temp', 'webapp', '.git']);
+export async function boot({ onPost = () => {}, onRequest = async () => ({ json: '{}', bytes: null }) } = {}) {
+  const py = await loadPyodide({ indexURL: new URL('../vendor/pyodide/', import.meta.url).pathname });
+  await py.loadPackage(['sqlite3', 'ssl', 'requests', 'pillow'], { messageCallback: () => {} });
+  const copy = (src, dst) => { py.FS.mkdirTree(dst); for (const e of fs.readdirSync(src, { withFileTypes: true })) { if (SKIP.has(e.name)) continue; const s = path.join(src, e.name), d = dst + '/' + e.name; e.isDirectory() ? copy(s, d) : py.FS.writeFile(d, fs.readFileSync(s)); } };
+  copy(BOT_SRC, '/app/bot');
+  // vocab6000 data is read from webapp/vocab6000/data by the bot
+  const v6 = path.join(BOT_SRC, 'webapp/vocab6000/data');
+  const copyAll = (src, dst) => { py.FS.mkdirTree(dst); for (const e of fs.readdirSync(src, { withFileTypes: true })) { const s = path.join(src, e.name), d = dst + '/' + e.name; e.isDirectory() ? copyAll(s, d) : py.FS.writeFile(d, fs.readFileSync(s)); } };
+  copyAll(v6, '/app/bot/webapp/vocab6000/data');
+  py.FS.mkdirTree('/app/bot/data');
+  copy(new URL('../pyshims', import.meta.url).pathname, '/app/shims');
+  py.FS.writeFile('/app/bot/.env', fs.readFileSync(path.join(BOT_SRC, '.env.example')));
+  py.registerJsModule('appbridge', {
+    post: (kind, json, bytes) => onPost(kind, JSON.parse(json), bytes ? bytes.toJs() : null),
+    request: (op, json, bytes) => onRequest(op, JSON.parse(json), bytes ? bytes.toJs() : null),
+  });
+  py.runPython("import sys; sys.path[:0]=['/app/shims','/app/bot']");
+  const rt = py.pyimport('app_runtime');
+  console.log('boot:', rt.boot(JSON.stringify({ tz_offset: 7 })));
+  return { py, rt };
+}
