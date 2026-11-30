@@ -453,6 +453,25 @@ def _app_router():
         await m.answer('📝 <b>TẠO BÀI & HÌNH ẢNH</b>', parse_mode='HTML', reply_markup=InlineKeyboardMarkup(inline_keyboard=[
             [InlineKeyboardButton(text='📝 Mở Tạo bài & hình ảnh', web_app=WebAppInfo(url=f'{base}/webapp/taobai'))]]))
 
+    @r.message(Command('clean', 'stop'))
+    async def cmd_admin_only(m):
+        await m.answer('ℹ️ Lệnh này dùng để quản trị máy chủ của bot Telegram (kho bài chung, bộ tạo bài tự động).\n\n'
+                       'Bản ứng dụng chạy ngay trên điện thoại nên không cần: bài học được tạo trực tiếp bằng Gemini API key của bạn.',
+                       parse_mode=None, reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text='🏠 Menu chính', callback_data='menu:home')]]))
+
+    def _unknown_command(m):
+        t = (getattr(m, 'text', None) or '').strip()
+        if not t.startswith('/') or len(t) < 2 or not KNOWN_COMMANDS:
+            return False
+        word = t[1:].split(maxsplit=1)[0].split('@', 1)[0].lower()
+        return word not in KNOWN_COMMANDS
+
+    @r.message(_unknown_command)
+    async def cmd_unknown(m):
+        word = (m.text or '').split(maxsplit=1)[0]
+        await m.answer(f'🤔 Không có lệnh {word} trong ứng dụng.\n\nGõ /help để xem hướng dẫn, hoặc chọn bài ở Trang chủ.', parse_mode=None,
+                       reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text='🏠 Menu chính', callback_data='menu:home')]]))
+
     @r.message(Command('backup'))
     async def cmd_backup(m):
         from system import backup
@@ -461,6 +480,7 @@ def _app_router():
     return r
 
 
+KNOWN_COMMANDS = set()
 DP = None
 TRANSPORT = None
 BOT = None
@@ -483,6 +503,13 @@ def _build_dispatcher():
     dp.include_router(review.router)
     dp.include_router(chat.router)
     dp.update.outer_middleware(ChatContextMiddleware())
+    from aiogram.filters import Command as _Cmd
+    KNOWN_COMMANDS.clear()
+    KNOWN_COMMANDS.update({'start', 'menu'})
+    for _fn, _filters in dp.iter_handlers('message'):
+        for _f in _filters:
+            if isinstance(_f, _Cmd):
+                KNOWN_COMMANDS.update(_f.commands)
     DP = dp
     BOT = aiogram.Bot('local')
 

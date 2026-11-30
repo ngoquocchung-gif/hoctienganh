@@ -96,7 +96,14 @@
         if (items.every(Boolean)) { blocks.push(last = { t: 'stats', items }); continue; }
       }
       const k = kv(L.html, L.plain);
-      if (k && !/^\d+\./.test(L.plain)) { blocks.push(last = { t: 'kv', emo: L.emo, ...k }); continue; }
+      if (k && !/^\d+\./.test(L.plain)) {
+        const vp = text(k.value).trim();
+        if (vp.length > 34 || /\?\s*$/.test(vp) || /_{3,}/.test(vp)) {
+          // "Tự kiểm tra: Have you ever ___ (see) snow?" → tiêu đề nhỏ + câu hỏi lớn
+          blocks.push({ t: 'head', emo: L.emo, html: esc(k.label) }); blocks.push(last = { t: /\?\s*$|_{3,}/.test(vp) ? 'q' : 'p', html: k.value });
+        } else blocks.push(last = { t: 'kv', emo: L.emo, ...k });
+        continue;
+      }
       if (/^\d+[.)]\s/.test(L.plain) && /^<b>/.test(L.html)) { blocks.push(last = { t: 'num', emo: L.emo, html: L.html }); continue; }
       if (L.emo) { blocks.push(last = { t: 'row', emo: L.emo, emos: L.emos, html: L.html, plain: L.plain }); continue; }
       blocks.push(last = { t: 'p', html: raw.trim() });
@@ -164,7 +171,8 @@
   }
 
   // ------------------------------------------------------------------ nút
-  const isNav = (b) => b.callback_data === 'menu:home' || /^(◀️|🏠|❌|⬅️|🔙|↩️)/u.test(b.text) || /quay lại|menu chính|thoát bài|^❌|trở về/i.test(b.text);
+  const isNav = (b) => b.callback_data === 'menu:home' || /^(◀️|◀|⬅️|🔙|↩️)/u.test(b.text) || /quay lại|menu chính|thoát bài|trở về/i.test(b.text)
+    || (/^(🏠|❌)/u.test(b.text) && /^menu:/.test(b.callback_data || ''));
   const isChoice = (b) => /^[A-F]$/.test(b.text.trim()) || /^[A-F][.)]\s+\S/.test(b.text.trim());
   function splitBtn(t) { const m = String(t).match(LEAD); return m ? { ic: m[0].trim(), label: t.slice(m[0].length).trim() || t } : { ic: '', label: t.trim() }; }
 
@@ -187,6 +195,8 @@
         // Dòng đầu là kết quả (Đúng/Sai): làm banner, lấy tiêu đề thật ở dòng sau
         const idx = lines.findIndex((x, i) => i > 0 && titleLike(x));
         if (idx > 0) { T = parseTitle(lines[idx]); lines = lines.slice(0, idx).concat(lines.slice(idx + 1)); }
+      } else if (/^[^:]{1,32}:\s+\S/.test(L0.plain) && !titleLike(lines[0])) {
+        // Dòng đầu là "Nhãn: nội dung" → không làm tiêu đề lớn, để phần thân hiển thị
       } else { T = parseTitle(lines[0]); lines = lines.slice(1); }
     }
     const theme = themeOf((T.title || '') + ' ' + ((m.reply_markup && m.reply_markup.inline_keyboard) || []).flat().map((b) => b.callback_data || '').join(' '));
@@ -275,6 +285,7 @@
   function wantsInput(plain, nChoices, nActs, title) {
     if (nChoices) return false;
     if (/(ket qua|result|feedback|nhan xet|thong ke|tien do|bao cao|huong dan|cai dat)/.test(fold(title))) return false;
+    if (/tu kiem tra|tu nho|tu tra loi trong dau/.test(fold(plain))) return false;
     const f = fold(plain);
     return /(hay (tra loi|viet|noi|go|nhap|dat (mot )?cau)|tra loi bang|gui (cau|bai|doan|tin|voice|giong|ban ghi)|go (cau|tu|dap an)|viet (bang|mot|hai|lai|bai|doan|cau)|ghi am|bam (nut )?🎙|giu (nut )?mic|writing task|your turn|reply in english|tell me about|send me)/.test(f)
       || (nActs === 0 && /\?\s*$/.test(plain.trim()));

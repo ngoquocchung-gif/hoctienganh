@@ -54,26 +54,53 @@ def text_reply(obj):
     return {'candidates': [{'content': {'parts': [{'text': txt}], 'role': 'model'}, 'finishReason': 'STOP'}]}
 
 
+import itertools
+_SEQ = {}
+
+
+def _n(kind):
+    _SEQ.setdefault(kind, itertools.count())
+    return next(_SEQ[kind])
+
+
+WORDS = [('reservation', 'sự đặt chỗ'), ('itinerary', 'lịch trình'), ('receipt', 'hóa đơn'), ('deadline', 'hạn chót'), ('colleague', 'đồng nghiệp'),
+         ('neighbor', 'hàng xóm'), ('discount', 'giảm giá'), ('luggage', 'hành lý'), ('appointment', 'cuộc hẹn'), ('invoice', 'hóa đơn bán hàng'),
+         ('refund', 'hoàn tiền'), ('commute', 'đi làm'), ('budget', 'ngân sách'), ('recipe', 'công thức nấu ăn'), ('weather', 'thời tiết')]
+
+
 def fake_gemini(prompt):
     p = prompt
     if 'vocabulary learning set' in p:
-        return text_reply({'candidates': [{'word': 'reservation', 'meaning_vi': 'sự đặt chỗ', 'pronunciation_hint': '/ˌrezəˈveɪʃn/', 'example': 'I have a reservation for two.', 'mini_quiz': 'What do you need before visiting a busy restaurant?'}]})
+        i = _n('vocab')
+        return text_reply({'candidates': [{'word': w, 'meaning_vi': vi, 'pronunciation_hint': '/ˈtest/', 'example': f'I need a {w} today.', 'mini_quiz': f'Use "{w}" in a sentence.'}
+                                          for w, vi in (WORDS[(i + k) % len(WORDS)] for k in range(3))] if i else
+                           [{'word': 'reservation', 'meaning_vi': 'sự đặt chỗ', 'pronunciation_hint': '/ˌrezəˈveɪʃn/', 'example': 'I have a reservation for two.', 'mini_quiz': 'What do you need before visiting a busy restaurant?'}]})
     if 'grammar learning material' in p:
+        i = _n('grammar')
+        if i:
+            return text_reply({'candidates': [{'topic_key': f'grammar topic {i}-{k}', 'title': f'Chủ điểm {i}-{k}', 'explanation': 'Giải thích ngắn.', 'structure': 'S + V', 'examples': 'I go.\nShe goes.', 'common_mistake': 'She go → She goes', 'quiz': 'He ___ (go) to school.'} for k in range(3)]})
         return text_reply({'candidates': [{'topic_key': 'present perfect for experience', 'title': 'Present perfect – kinh nghiệm', 'explanation': 'Dùng để nói trải nghiệm.', 'structure': 'have/has + V3', 'examples': 'I have been to Hanoi.\nShe has tried pho.', 'common_mistake': 'I have went → I have gone', 'quiz': 'Have you ever ___ (see) snow?'}]})
     if 'multiple-choice questions' in p:
         qs = [{'question': f'Question {i}: choose the correct word', 'options': ['go', 'goes', 'went', 'gone'], 'answer': i % 4, 'explanation': 'Giải thích.'} for i in range(24)]
         return text_reply(qs)
     if 'listening comprehension lesson' in p:
-        return text_reply({'title': 'At the bakery', 'topic': 'shopping', 'situation': 'buying bread',
+        i = _n('listen')
+        return text_reply({'title': 'At the bakery' + (f' {i}' if i else ''), 'topic': 'shopping', 'situation': 'buying bread',
                            'transcript': 'Good morning. I would like two loaves of brown bread and one croissant please. How much is that? That is five dollars. Here you are. Thank you, have a nice day. You too, see you tomorrow morning.',
                            'questions': [{'question': f'Q{i}?', 'options': ['A1', 'B1', 'C1', 'D1'], 'answer': 'ABCD'[i], 'explanation': 'Vì...'} for i in range(4)],
                            'vocabulary': [{'word': 'loaf', 'meaning': 'ổ bánh'}]})
     if 'writing challenge' in p:
-        return text_reply({'title': 'Email to a friend', 'prompt_en': 'Write an email inviting a friend to dinner.', 'prompt_vi': 'Viết email mời bạn ăn tối.', 'requirements': ['60-80 words'], 'vocabulary': ['invite'], 'grammar_focus': 'would like'})
+        i = _n('writing')
+        return text_reply({'title': 'Email to a friend' + (f' {i}' if i else ''), 'prompt_en': 'Write an email inviting a friend to dinner.', 'prompt_vi': 'Viết email mời bạn ăn tối.', 'requirements': ['60-80 words'], 'vocabulary': ['invite'], 'grammar_focus': 'would like'})
     if 'writing coach' in p:
         return text_reply({'corrected': 'I would like to invite you.', 'natural_version': "I'd love to invite you.", 'grammar_feedback': 'Tốt.', 'vocabulary_feedback': 'Ổn.', 'structure_feedback': 'Rõ.', 'style_feedback': 'Thân thiện.', 'spelling_feedback': 'Không lỗi.', 'strengths': 'Rõ ràng', 'improvements': 'Thêm chi tiết', 'model_answer': 'Hi Tom, ...', 'next_task': 'Viết lại', 'score_10': 7.5})
     if 'speaking challenge' in p:
-        return text_reply({'title': 'Weekend plans', 'a_prompt_en': 'Tell me about your plans for this weekend.', 'prompt_vi': 'Kể về kế hoạch cuối tuần.', 'followups': ['Who with?'], 'vocabulary': ['plan'], 'grammar_focus': 'going to'})
+        i = _n('speak')
+        topics = [('Weekend plans', 'Tell me about your plans for this weekend.'), ('Favourite food', 'Describe a dish you love and explain how it is cooked.'),
+                  ('Dream job', 'What job would you like to have in ten years and why?'), ('A trip', 'Talk about the best trip you have ever taken.'),
+                  ('Morning routine', 'Explain what you usually do before nine o’clock in the morning.'), ('Hometown', 'Describe your hometown to a foreign visitor.')]
+        t, q = topics[i % len(topics)]
+        return text_reply({'title': t, 'a_prompt_en': q, 'prompt_vi': 'Kể về kế hoạch cuối tuần.', 'followups': ['Who with?'], 'vocabulary': ['plan'], 'grammar_focus': 'going to'})
     if 'speaking coach' in p:
         return text_reply({'transcript': 'I go to beach yesterday', 'corrected': 'I went to the beach yesterday', 'natural_version': 'I went to the beach yesterday.', 'grammar_feedback': 'Dùng quá khứ.', 'vocabulary_feedback': 'Ổn', 'pronunciation_feedback': 'Rõ', 'fluency_feedback': 'Khá', 'encouragement': 'Tốt lắm!', 'retry_sentence': 'I went to the beach yesterday.', 'score_10': 6, 'cefr_estimate': 'A2', 'mistakes': [{'learner_said': 'I go to beach yesterday', 'corrected': 'I went to the beach yesterday', 'error_type': 'tense', 'pattern': 'past simple', 'explanation': 'Quá khứ', 'impact': 'noticeable'}], 'pronunciation_issues': []})
     if 'sentence' in p.lower() and 'verdict' in p.lower():

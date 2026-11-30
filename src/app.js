@@ -75,7 +75,12 @@
       if (m.type === 'progress') { $('bootBar').style.width = (m.step * 18) + '%'; $('bootText').textContent = m.text; if (!Server.ready) UI.status(m.text.toLowerCase()); return; }
       if (m.type === 'ready') { this.ready = true; onReady(m); return; }
       if (m.type === 'fatal') { bootError(m.error); return; }
-      if (m.type === 'log') { (m.level === 'error' ? console.error : console.log)('[py]', m.text); return; }
+      if (m.type === 'log') {
+        (m.level === 'error' ? console.error : console.log)('[py]', m.text);
+        const e = String(m.text || '').match(/ - (?:ERROR|CRITICAL) - (.+)$/);
+        if (e) Chat.noteError(e[1]);
+        return;
+      }
       if (m.type === 'tg') { Chat.fromBot(m); return; }
       if (m.type === 'bridge') { Bridge.handle(m); return; }
       const w = this.waits.get(m.id);
@@ -205,7 +210,11 @@
   };
 
   const Chat = {
-    msgs: [], byId: new Map(), screen: [], awaiting: 0, cbWait: new Map(), unseen: [], edited: new Set(),
+    msgs: [], byId: new Map(), screen: [], awaiting: 0, cbWait: new Map(), unseen: [], edited: new Set(), seq: 0, outputs: 0, errs: [], lastUpdate: null,
+    noteError(text) {
+      if (!this.awaiting) return;
+      this.errs.push(String(text).replace(/^\[[^\]]+\]\s*/, '').replace(/^[\w -]*(callback )?failed[^:]*:\s*/i, ''));
+    },
     async load() {
       this.msgs = await Store.all();
       this.msgs.sort((a, b) => (a.date - b.date) || (String(a.id) < String(b.id) ? -1 : 1));
@@ -231,8 +240,9 @@
       }
     },
     async fromBot(ev) {
+      if (ev.op === 'send' || ev.op === 'edit') { this.outputs++; Lesson.error = null; }
       if (ev.op === 'send' || (ev.op === 'edit' && !this.byId.has(ev.msg.id))) {
-        const msg = { ...ev.msg, from: 'bot' };
+        const msg = { ...ev.msg, from: 'bot', run: this.awaiting ? this.seq : undefined };
         if (ev.bytes && ev.bytes.length) msg.blob = new Blob([ev.bytes], { type: ev.msg.mime || 'application/octet-stream' });
         await this.add(msg);
         if (ads()) ads().observe(msg);
@@ -240,7 +250,7 @@
         this.place(msg);
       } else if (ev.op === 'edit') {
         const old = this.byId.get(ev.msg.id) || {};
-        const msg = { ...old, ...ev.msg, from: 'bot', blob: old.blob };
+        const msg = { ...old, ...ev.msg, from: 'bot', blob: old.blob, run: this.awaiting ? this.seq : old.run };
         this.edited.add(msg.id);
         this.byId.set(msg.id, msg); const i = this.msgs.findIndex((x) => x.id === msg.id); if (i >= 0) this.msgs[i] = msg;
         await Store.put(msg);
@@ -254,17 +264,38 @@
         const el = document.querySelector(`[data-id="${ev.id}"]`); if (el) el.remove();
       } else if (ev.op === 'cb_answer') {
         const btn = this.cbWait.get(ev.cb_id); if (btn) btn.classList.remove('busy');
-        if (ev.text) { if (ev.alert) alertBox(ev.text); else UI.flash(ev.text); }
+        if (ev.alert && ev.text) this.outputs++;
+        if (ev.text) { (window.__cbTexts = window.__cbTexts || []).push(ev.text); if (ev.alert) alertBox(ev.text); else UI.flash(ev.text); }
       }
     },
     toHome() { if (this.awaiting || UI.view === 'lesson') UI.show('home'); Home.refresh(); },
     async run(update, opts = {}) {
+      if (!this.awaiting) { this.seq++; this.outputs = 0; this.errs = []; }
+      this.lastUpdate = { update, bytes: opts.bytes ? opts.bytes.slice() : null };
+      Lesson.error = null;
       this.awaiting++; Lesson.render(); UI.status('Gia sư đang soạn bài…');
       try {
         const r = await Server.update(update, opts.bytes);
-        if (r && r.ok === false) toast('⚠️ ' + (r.error || 'Lỗi xử lý'));
-      } catch (e) { toast('⚠️ ' + e.message); }
-      finally { this.awaiting = Math.max(0, this.awaiting - 1); if (!this.awaiting) UI.status(''); Lesson.render(); }
+        window.__lastRun = r;
+        if (r && r.ok === false) this.errs.push(r.error || 'Lỗi xử lý');
+      } catch (e) { this.errs.push(e.message || String(e)); }
+      finally {
+        this.awaiting = Math.max(0, this.awaiting - 1);
+        if (!this.awaiting) {
+          UI.status('');
+          // Bot gặp lỗi mà không gửi gì: hiện thẻ lỗi dễ hiểu + nút Thử lại (trên Telegram người học chỉ thấy im lặng)
+          if (!this.outputs && this.errs.length) { Lesson.error = { text: this.errs[this.errs.length - 1], last: this.lastUpdate }; if (UI.view !== 'lesson') UI.show('lesson'); }
+          else if (!this.outputs && (update.kind === 'message' || update.kind === 'voice') && !String(update.text || '').startsWith('/')) Lesson.error = { info: true, voice: update.kind === 'voice' };
+          if (/lichtu|guitu|v6:p|notif/.test(update.data || update.text || '')) Notify.refresh();
+        }
+        Lesson.render();
+      }
+    },
+    retry(last) {
+      if (!last) return;
+      const u = { ...last.update };
+      if (u.cb_id) u.cb_id = 'cb' + Date.now();
+      return this.run(u, { bytes: last.bytes });
     },
     /** Home tile = the bot's main-menu button. */
     async tile(data) {
@@ -356,6 +387,9 @@
       let focus = -1;
       items.forEach((m, i) => { if (m.from !== 'me' && !Pretty.isCaptionOnly(m) && ((m.kind === 'text' ? m.text : m.caption) || m.kind === 'photo')) focus = i; });
       let info = null;
+      const lastBot = [...items].reverse().find((m) => m.from !== 'me');
+      const curRun = lastBot && lastBot.run;
+      let title = '';
       items.forEach((m, i) => {
         let node;
         if (i > focus && info && m.from !== 'me' && Pretty.isCaptionOnly(m) && m.blob) {
@@ -366,19 +400,24 @@
           return;
         }
         if (m.from === 'me') node = this.meChip(m);
-        else if (i === focus) { info = Pretty.full(m, this.context()); node = info.el; node.dataset.id = m.id; node.classList.add('focus'); }
+        else if (i === focus) { info = Pretty.full(m, this.context()); node = info.el; node.dataset.id = m.id; node.classList.add('focus'); if (info.title) title = info.title; }
+        else if (curRun != null && m.run === curRun && !Pretty.isCaptionOnly(m)) {
+          // Cùng một lượt trả lời của gia sư (vd. nội dung bài + câu tự kiểm tra): hiện đầy đủ, không thu gọn
+          const f = Pretty.full(m, this.context()); node = f.el; node.dataset.id = m.id; if (f.title) title = f.title;
+        }
         else if (Pretty.isCaptionOnly(m) && m.blob) node = this.audioCard(m);
         else node = this.collapsed(m);
         box.appendChild(node);
       });
+      if (this.error && !Chat.awaiting) box.appendChild(this.errorCard(this.error));
       if (Chat.awaiting) {
         const sk = document.createElement('div'); sk.className = 'thinking';
         sk.innerHTML = `<div class="orb"><i></i><i></i><i></i></div><b>${esc($('status').textContent || 'Gia sư đang chuẩn bị…')}</b><span class="muted">${esc(TIPS[Math.floor(Date.now() / 7000) % TIPS.length])}</span>`;
         box.appendChild(sk);
       }
-      $('empty').hidden = !!(items.length || Chat.awaiting);
+      $('empty').hidden = !!(items.length || Chat.awaiting || this.error);
       if (UI.view === 'lesson') {
-        $('viewTitle').textContent = info && info.title ? info.title : 'Bài học';
+        $('viewTitle').textContent = title || (this.error ? (this.error.info ? 'Bài học' : 'Chưa làm được') : 'Bài học');
         const pr = $('topProg'); pr.hidden = !(info && info.prog);
         if (info && info.prog) pr.firstElementChild.style.width = Math.round(info.prog.cur / Math.max(1, info.prog.total) * 100) + '%';
       }
@@ -386,11 +425,41 @@
       this.quiet = !!(info && (info.menu || info.choices));
       Answer.sync();
       const target = focusId != null ? box.querySelector(`[data-id="${CSS.escape(String(focusId))}"]`) : null;
-      const goal = (info && info.el) || target;
+      const errEl = box.querySelector('.perr');
+      const goal = errEl || (info && info.el) || target;
       if (Chat.awaiting && !focusId) requestAnimationFrame(() => { const v = $('vLesson'); v.scrollTo({ top: v.scrollHeight, behavior: 'smooth' }); });
       else if (goal) requestAnimationFrame(() => { const v = $('vLesson'); v.scrollTo({ top: Math.max(0, goal.offsetTop - 8), behavior: 'smooth' }); });
     },
     replace(m) { this.render(m.id); },
+    error: null,
+    infoCard(err) {
+      // Bước hiện tại không nhận câu trả lời gõ/nói (trên Telegram bot cũng im lặng): giải thích và chỉ đường
+      const focus = document.querySelector('#screen .pscreen.focus');
+      const speak = focus && focus.dataset.theme === 'pink';
+      const d = document.createElement('div'); d.className = 'perr info';
+      d.innerHTML = `<div class="pe-ico">💡</div><b>Gia sư không chấm câu trả lời ở bước này</b>
+        <p>${speak && !err.voice ? 'Bài nói được chấm bằng giọng: bấm ✍️ rồi giữ nút 🎙️ để ghi âm câu trả lời.' : 'Hãy chọn một nút trong bài. Muốn trò chuyện tự do bằng tiếng Anh, mở Chat với gia sư hoặc Hội thoại Live.'}</p>
+        <div class="pe-act"><button class="pbtn primary pe-chat"><span class="bi">💬</span><span>Chat với gia sư</span></button><button class="pbtn pe-live"><span class="bi">🎙️</span><span class="bl">Hội thoại Live</span></button></div>`;
+      d.querySelector('.pe-chat').onclick = () => { this.error = null; Chat.tile('menu:chat'); };
+      d.querySelector('.pe-live').onclick = () => { this.error = null; WebApp.open('/webapp/voice', 'Hội thoại Live'); };
+      return d;
+    },
+    errorCard(err) {
+      if (err.info) return this.infoCard(err);
+      const t = String(err.text || '');
+      let why = 'Gia sư gặp lỗi khi xử lý. Bấm Thử lại; nếu vẫn lỗi, hãy chụp màn hình này gửi người phát triển.';
+      let key = false;
+      if (/429|quota|RESOURCE_EXHAUSTED|rate.?limit|hết lượt|quá tải|overloaded|503|UNAVAILABLE/i.test(t)) why = 'Gemini đang quá tải hoặc API key đã hết lượt miễn phí. Đợi 1–2 phút rồi thử lại, hoặc thêm một key khác.';
+      else if (/api.?key|API_KEY|401|403|PERMISSION|not valid|invalid.*key|chưa có key|thiếu key/i.test(t)) { why = 'Gemini API key chưa đúng hoặc chưa được nhập.'; key = true; }
+      else if (/fetch|network|mạng|timed? ?out|timeout|ECONN|offline|connection/i.test(t)) why = 'Không kết nối được tới Google. Kiểm tra Internet rồi thử lại.';
+      else if (/không tìm được|no unique|unique|empty|rỗng|json|parse|trùng/i.test(t)) why = 'Gemini trả về nội dung chưa dùng được (có thể trùng bài cũ). Bấm Thử lại để tạo bài khác.';
+      const d = document.createElement('div'); d.className = 'perr';
+      d.innerHTML = `<div class="pe-ico">😕</div><b>Chưa làm được việc này</b><p>${esc(why)}</p><details><summary>Chi tiết lỗi</summary><code>${esc(t.slice(0, 400))}</code></details>
+        <div class="pe-act"><button class="pbtn primary pe-retry"><span class="bi">↻</span><span>Thử lại</span></button>${key ? '<button class="pbtn pe-key"><span class="bi">🔑</span><span class="bl">Nhập API key</span></button>' : ''}</div>`;
+      d.querySelector('.pe-retry').onclick = () => { this.error = null; Chat.retry(err.last); };
+      const k = d.querySelector('.pe-key'); if (k) k.onclick = () => WebApp.open('/webapp/api-key', 'Gemini API key');
+      return d;
+    },
   };
 
   // Ô trả lời: không có thanh chat cố định. Tự mở khi bài cần bạn viết/nói; còn lại là nút nổi.
@@ -402,7 +471,10 @@
       $('composer').hidden = !show;
       $('fab').hidden = !inLesson || show || Chat.awaiting || Lesson.quiet;
       document.body.classList.toggle('answering', show);
-      $('ansLabel').textContent = Lesson.wants ? 'Đến lượt bạn: viết hoặc giữ 🎙️ để nói' : 'Trả lời gia sư, hoặc gõ lệnh như /quiz';
+      const f = document.querySelector('#screen .pscreen.focus');
+      const speak = !!(f && f.dataset.theme === 'pink');
+      $('ansLabel').textContent = Lesson.wants ? (speak ? 'Đến lượt bạn nói: giữ 🎙️ để ghi âm câu trả lời' : 'Đến lượt bạn: viết hoặc giữ 🎙️ để nói') : 'Trả lời gia sư, hoặc gõ lệnh như /quiz';
+      $('composer').classList.toggle('speak', speak && Lesson.wants);
     },
     show() { this.open = true; this.sync(); setTimeout(() => $('input').focus(), 50); },
     hide() { this.open = false; Lesson.wants = false; $('input').blur(); this.sync(); },
@@ -416,6 +488,7 @@
       $('hello').textContent = `${h < 11 ? 'Chào buổi sáng' : h < 18 ? 'Chào buổi chiều' : 'Chào buổi tối'}, ${name} 👋`;
       $('today').textContent = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' });
       this.renderInbox(); this.renderResume();
+      $('keyWarn').hidden = appKeys().gemini.length > 0;
       if (!Server.ready) return;
       try {
         const { result: d } = await Server.call('dashboard');
@@ -535,6 +608,7 @@
       else if (el.dataset.webapp) { (async () => { if (ads()) await ads().beforeAction('nav'); WebApp.open(el.dataset.webapp, ((el.querySelector('.cta-txt b, b, span') || el).textContent || '').trim()); })(); }
     });
     $('ctaResume').onclick = () => UI.show('lesson');
+    $('keyWarn').onclick = () => WebApp.open('/webapp/api-key', 'Gemini API key');
   }
 
   // -------------------------------------------------------------- composer
@@ -542,8 +616,8 @@
     const input = $('input');
     const sync = () => { const has = input.value.trim().length > 0; $('btnSend').hidden = !has; $('btnMic').hidden = has; input.style.height = 'auto'; input.style.height = Math.min(140, input.scrollHeight) + 'px'; };
     input.oninput = sync;
-    input.addEventListener('focus', () => ads() && ads().block('typing', true));
-    input.addEventListener('blur', () => setTimeout(() => ads() && ads().block('typing', false), 250));
+    input.addEventListener('focus', () => { document.body.classList.add('typing'); if (ads()) ads().block('typing', true); });
+    input.addEventListener('blur', () => setTimeout(() => { document.body.classList.remove('typing'); if (ads()) ads().block('typing', false); }, 250));
     input.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !isNative) { e.preventDefault(); send(); } };
     const send = () => { const v = input.value; if (!v.trim()) return; input.value = ''; sync(); input.blur(); Answer.open = false; Chat.sendText(v); };
     $('fab').onclick = () => Answer.show();
@@ -641,6 +715,7 @@
       $('webapp').hidden = true; $('waFrame').src = 'about:blank';
       if (ads()) ads().onWebApp(false);
       if (UI.view === 'home') Home.refresh();
+      if (UI.view === 'settings') { pushKeys(); renderSettings(); }
       Server.call('flush').catch(() => {});
       Notify.refresh();
     },
@@ -773,7 +848,7 @@
       <h3>💾 Dữ liệu học tập</h3>
       <div class="group"><div class="note">Tiến độ, từ vựng, lỗi, lịch ôn và bài đã tạo nằm trong CSDL trên máy. Sao lưu để chuyển sang máy khác.</div>
       <button class="btn" id="fExport">⬇️ Xuất bản sao lưu</button><button class="btn" id="fImport">⬆️ Khôi phục</button>
-      <input type="file" id="fFile" accept=".db,.sqlite,application/octet-stream" hidden>
+      <input type="file" id="fFile" hidden>
       <button class="btn danger" id="fClearChat">🧹 Xóa kho bài đã lưu (không xóa tiến độ)</button></div>
       <div class="note" style="text-align:center;margin:18px 0">English AI Tutor ${esc(BUILD)}<br>Chạy mã gia sư V15 SMART MINDMAP ngay trên máy</div>`;
     const c = $('settingsBody');
@@ -813,8 +888,11 @@
   }
   async function importDb(file) {
     if (!file) return;
+    const data = new Uint8Array(await file.arrayBuffer());
+    // Android không nhận đuôi .db trong bộ chọn tệp nên cho chọn mọi tệp, rồi kiểm tra đúng là CSDL SQLite
+    if (data.length < 100 || new TextDecoder().decode(data.subarray(0, 15)) !== 'SQLite format 3') { toast('Tệp này không phải bản sao lưu của English AI Tutor (.db).'); $('fFile') && ($('fFile').value = ''); return; }
     if (!confirm('Khôi phục sẽ thay toàn bộ dữ liệu học tập hiện tại bằng bản sao lưu. Tiếp tục?')) return;
-    try { await Server.call('import_db', new Uint8Array(await file.arrayBuffer())); toast('Đã khôi phục. Ứng dụng sẽ khởi động lại.'); setTimeout(() => location.reload(), 1200); }
+    try { await Server.call('import_db', data); toast('Đã khôi phục. Ứng dụng sẽ khởi động lại.'); setTimeout(() => location.reload(), 1200); }
     catch (e) { toast('Không khôi phục được: ' + e.message); }
   }
 
@@ -854,6 +932,8 @@
     if (App && App.addListener) {
       App.addListener('backButton', () => {
         if (!$('sheet').hidden) { closeSheet(); return; }
+        if (!$('recBar').hidden) { Recorder.stop(true); return; }
+        if (!$('composer').hidden && UI.view === 'lesson' && !WebApp.isOpen()) { Answer.hide(); return; }
         if (document.querySelector('.zoom')) { document.querySelector('.zoom').remove(); return; }
         if (WebApp.isOpen()) { WebApp.close(); return; }
         if (UI.view !== 'home') { UI.show('home'); return; }
@@ -867,6 +947,13 @@
   // ------------------------------------------------------------------- boot
   async function main() {
     setupNav(); setupComposer(); Library.setup();
+    const LN = plugin('LocalNotifications');
+    if (isNative && LN && LN.addListener) {
+      LN.addListener('localNotificationActionPerformed', (a) => {
+        const id = a && a.notification && a.notification.id;
+        waitReady().then(() => { if (id === 1001) Chat.command('/tumoi'); else if (id === 1002) Chat.command('/ontap'); });
+      });
+    }
     try { await Store.open(); await Chat.load(); } catch (e) { console.warn('chat store', e); }
     UI.show('home');
     // Returning learner: show the app at once, the Python tutor boots in the background
