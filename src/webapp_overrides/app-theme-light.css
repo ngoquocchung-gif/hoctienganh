@@ -1,8 +1,39 @@
-/* English AI Tutor app: đồng bộ màu các trang Tạo bài / Học hôm nay với giao diện app */
-body{background:#f3f4fa!important;color:#151a2d;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important}
+/* English AI Tutor app: theme cho các trang Tạo bài / Học hôm nay / API key.
+   Các trang gốc thiết kế nền sáng (thẻ trắng) và không có chế độ tối.
+   Trước đây chỉ đổi nền body + màu chữ khi máy bật chế độ tối → chữ sáng nằm trên thẻ trắng, gần như không đọc được.
+   Bây giờ: chế độ sáng giữ chữ đậm, rõ; chế độ tối đổi ĐỒNG BỘ cả nền thẻ, ô con và màu chữ. */
+:root{color-scheme:light dark}
+body{background:#f3f4fa!important;color:#151a2d!important;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;-webkit-font-smoothing:antialiased}
+.card{color:#151a2d;background:#fff}
+h1,h2,h3,h4,.word,.label,.title,.lesson-tile .title{color:#10152a}
+.intro,.vocab-item,.situation,.audio-box,.lib-item,.lesson-tile,.turn,.dialogue,.section,.status,.guide,.banner{color:#1c2238}
+.muted,.note,.audio-status,.meta,.steps .detail,.empty,.heroEmpty{color:#5b6378!important}
+.lesson-tile .desc{color:#3d455c}
+.intro,.vocab-item,.situation,.guide,.status{font-size:15.5px;line-height:1.65}
 button.primary,.tabs button.active{background:linear-gradient(135deg,#4f46e5,#7c3aed)!important;color:#fff!important;border-color:transparent!important;border-radius:14px;box-shadow:0 8px 18px rgba(79,70,229,.25)}
+button.secondary,.back{background:#eceffa;color:#1f2547}
 .bar{background:linear-gradient(90deg,#4f46e5,#7c3aed)!important}
-input,textarea,select{font-size:16px}
+input,textarea,select{font-size:16px;color:#151a2d;background:#fff}
+
 @media (prefers-color-scheme: dark){
   body{background:#0d1020!important;color:#eef0f8!important}
+  .card{background:#171b2f!important;color:#eef0f8!important;box-shadow:0 1px 2px rgba(0,0,0,.4),0 8px 20px rgba(0,0,0,.25)!important}
+  h1,h2,h3,h4,.word,.label,.title,.lesson-tile .title,b,strong{color:#fff}
+  .intro,.vocab-item,.situation,.audio-box,.lib-item,.lesson-tile,.empty,.heroEmpty,.key{background:#21263f!important;color:#e7e9f5!important;border-color:#2f3555!important}
+  .turn,.dialogue,.section,.status,.steps li,.txt{color:#e7e9f5!important}
+  .section,.steps li{border-color:#2a3050!important}
+  .guide,.banner{background:#33290f!important;color:#fbe7b0!important;border-color:#5a4718!important}
+  .section.personal{background:rgba(85,214,190,.10)!important;border-color:rgba(85,214,190,.45)!important}
+  .muted,.note,.audio-status,.meta,.steps .detail,.empty,.heroEmpty,.steps li.pending{color:#a6adc6!important}
+  .lesson-tile .desc{color:#c3c8dc!important}
+  .pill{background:#2a2f5a!important;color:#c7cbff!important}
+  .progress{background:#2a3050!important}
+  .ok{color:#86efac!important}
+  .danger,.steps li.fail .detail{color:#fca5a5!important}
+  .warn,.steps li.warn .detail{color:#fcd34d!important}
+  button.danger{background:#3b1d24!important;color:#fca5a5!important}
+  button.secondary,.back,.tabs button:not(.active),.pager button,.tile-actions button:not(.primary){background:#262b45!important;color:#dfe2ff!important}
+  input,textarea,select{background:#11152a!important;color:#eef0f8!important;border-color:#343a5c!important}
+  input::placeholder,textarea::placeholder{color:#7d84a0}
+  a{color:#a5b4fc}
 }
