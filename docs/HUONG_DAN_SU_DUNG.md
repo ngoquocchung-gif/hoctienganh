@@ -1,0 +1,259 @@
+# Hướng dẫn sử dụng English AI Tutor
+
+_English AI Tutor – gia sư tiếng Anh chạy ngay trên điện thoại của bạn. Nội dung giống mục **Hướng dẫn** trong app._
+
+## Mục lục
+
+1. [🔑 Lấy Gemini API key (miễn phí)](#1-key)
+2. [🚀 Bắt đầu trong 5 phút](#2-start)
+3. [🏠 Trang chủ có gì](#3-home)
+4. [📖 Cách học trên màn Bài học](#4-lesson)
+5. [📚 Bài học hôm nay](#5-today)
+6. [🗺️ Lộ trình 6000 từ vựng](#6-v6)
+7. [🎯 Luyện kỹ năng](#7-skills)
+8. [👩‍🏫 Giáo viên AI và Hội thoại Live](#8-ai)
+9. [📊 Tiến độ và hồ sơ học](#9-progress)
+10. [⏰ Nhắc học mỗi ngày](#10-remind)
+11. [🗂️ Kho bài](#11-library)
+12. [💾 Sao lưu và chuyển sang máy mới](#12-backup)
+13. [📣 Quảng cáo](#13-ads)
+14. [🔒 Dữ liệu và quyền riêng tư](#14-privacy)
+15. [🛠️ Khắc phục sự cố](#15-faq)
+
+<a id="1-key"></a>
+## 1. 🔑 Lấy Gemini API key (miễn phí)
+
+_Bắt buộc để gia sư hoạt động · khoảng 3 phút_
+
+**Gemini API key** là một mã khóa do Google cấp miễn phí. Có key, app mới dùng được trí tuệ nhân tạo Gemini để tạo bài, chấm bài, đọc mẫu và nói chuyện với bạn. App chạy ngay trên điện thoại của bạn nên mỗi người dùng **một key riêng của mình**. Không cần thẻ ngân hàng, không mất phí.
+
+> ℹ️ Cần chuẩn bị: một **tài khoản Google (Gmail) cá nhân**, bạn **từ 18 tuổi trở lên** (yêu cầu của Google) và có Internet.
+
+[🌐 Mở trang lấy key](https://aistudio.google.com/apikey)
+
+1. **Mở trang lấy key** – Bấm nút **🌐 Mở trang lấy key** ở trên. Hoặc mở trình duyệt Chrome và gõ địa chỉ `aistudio.google.com/apikey`.
+2. **Đăng nhập Google** – Chọn tài khoản Gmail của bạn. Nên dùng Gmail cá nhân, không dùng tài khoản do trường học hay công ty cấp (thường bị khóa quyền tạo key).
+3. **Đồng ý điều khoản (chỉ lần đầu)** – Google hiện bảng điều khoản của Google AI Studio: đánh dấu đồng ý rồi bấm **Continue** (Tiếp tục). Với tài khoản mới, Google thường **tự tạo sẵn một dự án và một key**. Nếu danh sách đã có key, bạn chuyển thẳng sang bước 5.
+4. **Tạo key** – Bấm **Create API key** (Tạo khóa API). Nếu Google hỏi chọn dự án (project), chọn dự án có sẵn trong danh sách hoặc chọn tạo dự án mới, rồi bấm **Create key**.
+5. **Sao chép key** – Key là một chuỗi dài khoảng 40–60 ký tự, bắt đầu bằng **AQ.** (key kiểu mới) hoặc **AIza** (key kiểu cũ), cả hai đều dùng được. Bấm biểu tượng sao chép ⧉ cạnh key. Nếu key đang bị che, bấm vào tên key để xem đầy đủ rồi sao chép.
+6. **Dán key vào app** – Quay lại English AI Tutor → tab **Cài đặt** → **Quản lý Gemini API key**. Chạm và giữ vào ô "Nhập Gemini API key", chọn **Dán**, rồi bấm **➕ Thêm key**.
+7. **Kiểm tra key** – Bấm **🩺 Kiểm tra key**. Thấy dòng **✅ dùng được** là xong. Quay về Trang chủ và bắt đầu học!
+
+> 💡 Trên điện thoại, nếu không thấy menu bên trái của AI Studio, bấm biểu tượng ☰ ở góc trên rồi chọn **Get API key** hoặc **API Keys**. Cũng có thể mở menu ⋮ của Chrome và bật **Trang web cho máy tính**.
+
+### Muốn dùng được nhiều hơn mỗi ngày
+
+Bản miễn phí giới hạn số lần dùng mỗi phút và mỗi ngày. Lượt theo ngày được làm mới lúc nửa đêm giờ Thái Bình Dương (Mỹ), tức khoảng **14–15 giờ chiều theo giờ Việt Nam**.
+
+Giới hạn được tính **theo dự án (project), không theo key**: nhiều key trong cùng một dự án vẫn dùng chung lượt. Muốn có thêm lượt, khi bấm **Create API key** hãy chọn **tạo dự án mới**, rồi thêm tất cả key vào app (mỗi dòng một key). Khi một key hết lượt, app tự chuyển sang key khác.
+
+> ⚠️ Giữ key như mật khẩu: không gửi cho người khác, không đăng lên mạng xã hội hay nhóm chat. Key chỉ lưu trên điện thoại của bạn và được gửi thẳng tới Google. Nếu lỡ để lộ: vào `aistudio.google.com/apikey`, xóa key cũ, tạo key mới rồi thay trong app.
+
+> ℹ️ Với bản miễn phí, Google có thể dùng nội dung bạn gửi để cải thiện dịch vụ. Đừng gõ thông tin nhạy cảm (mật khẩu, số tài khoản, giấy tờ tùy thân…) vào bài học.
+
+### Gặp lỗi với key
+
+- **Kiểm tra key báo "❌ không hợp lệ hoặc bị khóa"**  
+  Thường do sao chép thiếu ký tự hoặc thừa dấu cách. Xóa key đó trong app, sao chép lại toàn bộ key rồi dán. Nếu vẫn lỗi, tạo key mới ở một dự án mới.
+- **Báo "⚠️ hết lượt (429)" hoặc thẻ lỗi nói Gemini quá tải**  
+  Bạn đã dùng hết lượt miễn phí trong phút hoặc trong ngày. Đợi vài phút (lượt theo ngày làm mới khoảng 14–15 giờ chiều), hoặc thêm key ở một dự án khác.
+- **Nút Create API key bị mờ hoặc báo "không có quyền"**  
+  Tài khoản đang thuộc trường học/công ty. Hãy đăng nhập bằng Gmail cá nhân.
+- **Không mở được trang AI Studio**  
+  Kiểm tra mạng, thử bằng Chrome, tắt VPN nếu đang bật, rồi mở lại `aistudio.google.com/apikey`.
+
+### Ảnh minh họa cho bài tự tạo (không bắt buộc)
+
+Mục **Tạo bài** và **Bài học hôm nay → Tạo bài mới** có thể kèm ảnh minh họa, dùng tài khoản **Cloudflare** miễn phí. Không có Cloudflare thì bài học vẫn đầy đủ, chỉ không có ảnh.
+
+1. **Mở Cloudflare** – Đăng ký hoặc đăng nhập tại `dash.cloudflare.com`.
+2. **Lấy token và Account ID** – Vào mục **AI → Workers AI** → **Use REST API** → **Create a Workers AI API Token** → **Create API Token** → **Copy API Token**. Trên cùng trang, sao chép giá trị **Account ID**.
+3. **Dán vào app** – Tab **Cài đặt** → **Tùy chọn nâng cao**: dán vào ô Cloudflare API token và Cloudflare Account ID, rồi bấm **💾 Lưu cài đặt**.
+
+<a id="2-start"></a>
+## 2. 🚀 Bắt đầu trong 5 phút
+
+_Những việc nên làm ngay lần đầu_
+
+1. **Mở app lần đầu** – Nhập tên bạn muốn giáo viên gọi và dán Gemini API key (chưa có thì để trống, thêm sau ở **Cài đặt**), bấm **Bắt đầu học**. Lần mở đầu tiên app cần **10–40 giây** để nạp "bộ não" gia sư; những lần sau nhanh hơn.
+2. **Đặt trình độ và mục tiêu** – Trang chủ → **Hồ sơ học** → **🇬🇧 Trình độ** và **🎯 Mục tiêu**. Gia sư dựa vào đây để chọn độ khó của bài.
+3. **Học bài đầu tiên** – Trang chủ → **Bài học hôm nay**: mở kho bài chung hoặc tạo bài mới theo chủ đề bạn thích.
+4. **Bắt đầu lộ trình 6000 từ** – Trang chủ → **Học 6000 từ** → **▶ Bắt đầu học**. Mỗi ngày học một nhóm từ mới và ôn lại từ cũ.
+5. **Hẹn giờ học mỗi ngày** – Trang chủ → **Hẹn giờ học** → chọn giờ và số từ → **▶️ Bật lịch gửi**. Khi điện thoại hỏi quyền thông báo, chọn **Cho phép**.
+
+<a id="3-home"></a>
+## 3. 🏠 Trang chủ có gì
+
+_Bản đồ nhanh của app_
+
+- **Thẻ chào màu tím**: trình độ hiện tại → mục tiêu, số ngày học liên tiếp 🔥, số từ đã học, số mục cần ôn.
+- **Gia sư vừa gửi cho bạn**: tin gia sư gửi tự động (từ mới hằng ngày, nhắc ôn). Chạm để mở.
+- **Bài học hôm nay**: bài theo trình độ, có hội thoại, audio, từ vựng, quiz.
+- **Học 6000 từ**: lộ trình 300 ngày, thanh tiến độ cho biết hôm nay đã học bao nhiêu từ.
+- **Ôn tập ngay**: chỉ hiện khi có từ hoặc lỗi đến hạn ôn.
+- **Tiếp tục bài đang học**: quay lại đúng màn bạn đang làm dở.
+- **Luyện kỹ năng**: Từ vựng, Ngữ pháp, Luyện nghe, Luyện nói, Luyện viết, Kiểm tra.
+- **Giáo viên AI**: Gặp giáo viên, Hội thoại Live, Phiên dịch, IELTS & SAT, Chat với gia sư, Tạo bài.
+- **Của bạn**: Tiến độ, Báo cáo tuần, Hồ sơ học, Từ hôm nay, Hẹn giờ học, Hướng dẫn.
+- Thanh dưới cùng: **Trang chủ** · **Bài học** (màn đang học, chấm đỏ = có nội dung mới) · **Kho bài** · **Cài đặt**.
+
+<a id="4-lesson"></a>
+## 4. 📖 Cách học trên màn Bài học
+
+_Trả lời, nghe, nói, xem lại_
+
+Mỗi khi bạn chọn một mục, gia sư mở một **màn học**. Thẻ tiêu đề màu cho biết bạn đang học gì: tím = từ vựng, xanh dương = ngữ pháp, xanh ngọc = nghe, hồng = nói, cam = viết, vàng = kiểm tra. Bài nhiều câu có thanh tiến độ "Câu 2/4".
+
+- **Trắc nghiệm**: chạm thẳng vào thẻ đáp án A, B, C, D. Kết quả hiện ngay bằng dải xanh "Đúng" hoặc dải đỏ "Sai" kèm giải thích.
+- **Nút to có màu** là bước nên làm tiếp theo. Các nút trắng là lựa chọn khác. Dòng chữ nhỏ cuối màn (‹ Quay lại, ⌂ Menu chính) để quay về.
+- **Trả lời bằng chữ**: khi gia sư cần bạn viết, bảng trả lời tự mở. Lúc khác, bấm nút tròn ✍️ ở góc dưới. Gõ xong bấm ➤.
+- **Trả lời bằng giọng nói**: giữ nút 🎙️ trong lúc nói, thả tay để gửi. Có thể bấm **Gửi** trên thanh ghi âm, hoặc **Hủy** để bỏ. Lần đầu app hỏi quyền micro → chọn **Cho phép**.
+- **Nghe**: bấm ▶ trên trình phát. Chạm vào dải sóng âm để tua, bấm **1x** để đổi tốc độ (0.75x – 1.25x – 1.5x).
+- **Phần trước**: các bước đã làm thu gọn thành dòng "Xem lại ▾", chạm để mở lại.
+- **Khi có lỗi**: thẻ "Chưa làm được việc này" cho biết lý do (key, mạng, Gemini quá tải…) và có nút **↻ Thử lại**.
+- Bạn cũng có thể gõ lệnh vào ô trả lời, ví dụ `/quiz`, `/ontap`, `/tumoi`. Gõ `/help` để xem danh sách lệnh của gia sư.
+
+> 💡 Bài luyện nói được chấm bằng giọng nói. Hãy nói rõ ràng ở nơi yên tĩnh, cách micro khoảng một gang tay.
+
+<a id="5-today"></a>
+## 5. 📚 Bài học hôm nay
+
+_Kho bài chung, bài của bạn, tạo bài mới_
+
+Trang chủ → **Bài học hôm nay** → **📚 Mở Học hôm nay VIP**. Trang này có 3 tab:
+
+- **📚 Học hôm nay**: chọn bài có sẵn phù hợp trình độ.
+- **📦 Bài học của tôi**: các bài bạn đã tạo, lưu trên điện thoại.
+- **✨ Tạo bài mới**: gõ chủ đề muốn học (ví dụ "gọi món ở quán cà phê"), hoặc để trống để gia sư tự chọn, rồi bấm **🚀 Tạo bài mới**. Mất khoảng 30–90 giây.
+
+Mỗi bài gồm giới thiệu bằng tiếng Việt và tiếng Anh, từ vựng, các tình huống hội thoại có audio, điểm ngữ pháp, câu hỏi kiểm tra, luyện nói và luyện viết.
+
+> 💡 Bài tạo mới dùng lượt Gemini của key bạn. Nếu báo lỗi chất lượng, chỉ cần bấm tạo lại.
+
+<a id="6-v6"></a>
+## 6. 🗺️ Lộ trình 6000 từ vựng
+
+_300 ngày · 30 chủ đề · trình độ A1–C1_
+
+Trang chủ → **Học 6000 từ**. Thanh dưới của trang này có 5 tab: **Hôm nay · Chủ đề · Mindmap · Luyện tập · Tiến độ**.
+
+1. **Hôm nay** – Vòng tròn cho biết số từ mới đã học so với mục tiêu ngày. Bấm **▶ Bắt đầu học** để học lần lượt: từ cần ôn trước, từ mới sau. **🔁 Ôn tập** và **✨ Từ mới** để học riêng từng loại.
+2. **Học một từ mới** – Màn hiện đủ từ, phiên âm, nghe giọng Anh-Anh / Anh-Mỹ, nghĩa và câu ví dụ. Đọc to vài lần rồi chọn **Chưa nhớ**, **Hơi khó**, **Nhớ rồi** hoặc **Quá dễ**.
+3. **Ôn một từ cũ** – Chỉ hiện từ tiếng Anh. Tự nhớ nghĩa (có thể gõ thử vào ô), bấm **👁 Xem đáp án** rồi chấm **Quên**, **Khó**, **Nhớ** hoặc **Dễ**.
+4. **App tự hẹn lần ôn** – Bạn chấm càng "dễ", lần ôn sau càng xa (ví dụ 1 → 3 → 7 → 14 → 30 ngày). Từ hay quên sẽ quay lại sớm hơn.
+
+- **Chủ đề**: 30 chủ đề, mỗi chủ đề 200 từ chia theo nhánh. Bấm **▶ Học từ mới chủ đề này** để học riêng một chủ đề.
+- **Mindmap**: bản đồ tư duy của toàn bộ từ. Kéo để di chuyển, chụm hai ngón để phóng to, chạm vào ô để mở nhánh hoặc xem từ.
+- **Luyện tập**: thẻ từ, kiểm tra, nghe, nói, giao tiếp, tự nhớ lại, phân biệt từ dễ nhầm, thử thách 60 giây…
+- **Tiến độ**: thống kê, báo cáo tuần, bản đồ kiến thức.
+- Nút 🔎 ở trên để tìm từ (gõ tiếng Anh hoặc tiếng Việt), nút 🌓 để đổi nền sáng/tối, ✕ để đóng.
+
+<a id="7-skills"></a>
+## 7. 🎯 Luyện kỹ năng
+
+_Từ vựng, ngữ pháp, nghe, nói, viết, kiểm tra_
+
+- 🧠 **Từ vựng**: học từ mới theo chủ đề, nghe phát âm, ôn từ đã học, luyện riêng những từ hay quên.
+- 📖 **Ngữ pháp**: chọn nhóm (cơ bản, các thì, câu hỏi, câu điều kiện, giới từ…). Mỗi chủ điểm có cấu trúc, ví dụ có audio, lỗi thường gặp và câu tự kiểm tra.
+- 🎧 **Luyện nghe**: bấm **▶️ Bài nghe mới**, nghe ít nhất một lần, rồi **📝 Bắt đầu câu hỏi**. Có thể xem transcript sau khi làm.
+- 🎤 **Luyện nói**: nhận đề nói, giữ 🎙️ để trả lời. Gia sư chấm phát âm, độ trôi chảy, ngữ pháp và gợi ý câu tự nhiên hơn.
+- ✍️ **Luyện viết**: chọn dạng bài (đoạn văn, email, nêu quan điểm…), viết trong bảng trả lời, gửi để nhận điểm và bài sửa.
+- 📝 **Kiểm tra**: quiz từ vựng, ngữ pháp, nghe hiểu, nhìn hình đoán từ, nói hoặc tổng hợp.
+
+<a id="8-ai"></a>
+## 8. 👩‍🏫 Giáo viên AI và Hội thoại Live
+
+_Nói chuyện trực tiếp bằng giọng nói_
+
+- 👩‍🏫 **Gặp giáo viên**: buổi học nói trực tiếp với giáo viên AI, được sửa lỗi ngay khi nói.
+- 🎙️ **Hội thoại Live**: trò chuyện tự nhiên bằng giọng nói. Giáo viên nhớ lỗi bạn hay gặp và từ bạn đã học; có thể bật phụ đề Anh ⇄ Việt, cuối buổi có tổng kết lỗi và từ mới.
+- 🌐 **Phiên dịch**: chọn hai ngôn ngữ (ví dụ Việt ⇄ Anh) rồi bấm **🎙️ Bắt đầu phiên dịch**; mỗi người nói ngôn ngữ của mình, app đọc bản dịch ngay. Nên dùng tai nghe.
+- 🎓 **IELTS & SAT**: luyện đề nói và viết theo dạng bài thi.
+- 💬 **Chat với gia sư**: nhắn tin tự do bằng tiếng Anh, gia sư sửa lỗi vừa đủ.
+- 🖼️ **Tạo bài**: tạo bài học kèm ảnh minh họa theo chủ đề bạn muốn.
+
+> 💡 Lần đầu dùng, cho phép quyền **micro**. Đeo tai nghe để tránh tiếng vọng, ngồi nơi yên tĩnh và dùng Wi-Fi hoặc 4G ổn định. Các trang này mở toàn màn hình; bấm ✕ ở góc trên để đóng.
+
+> ℹ️ Hội thoại bằng giọng nói tốn lượt Gemini nhanh hơn học bằng chữ. Nếu hay hết lượt, xem mục "Muốn dùng được nhiều hơn mỗi ngày" ở phần lấy key.
+
+<a id="9-progress"></a>
+## 9. 📊 Tiến độ và hồ sơ học
+
+_Xem mình tiến bộ đến đâu_
+
+- **Tiến độ**: điểm từng kỹ năng (nói, nghe, ngữ pháp, từ vựng, viết), số từ đã lưu, số lỗi gia sư ghi nhớ, chuỗi ngày học.
+- **Báo cáo tuần**: tổng kết 7 ngày qua và so sánh với tuần trước.
+- **Hồ sơ học**: trình độ, mục tiêu, chế độ sửa lỗi, giọng đọc, ngôn ngữ giải thích, phong cách giáo viên, mục tiêu mỗi ngày.
+- **Từ hôm nay**: danh sách từ mới của ngày trong lộ trình 6000 từ.
+
+<a id="10-remind"></a>
+## 10. ⏰ Nhắc học mỗi ngày
+
+_Thông báo đúng giờ, kể cả khi đóng app_
+
+1. **Mở lịch** – Trang chủ → **Hẹn giờ học**, hoặc **Cài đặt** → **⏰ Hẹn giờ học từ mỗi ngày**.
+2. **Chọn giờ và số từ** – Bấm một giờ có sẵn (06:30, 12:00, 20:00…) hoặc gõ `/lichtu 20:45`. Chọn số từ mới mỗi ngày (10–30).
+3. **Bật lịch** – Bấm **▶️ Bật lịch gửi**. Đến giờ, điện thoại báo thông báo; chạm vào để mở ngay danh sách từ.
+
+> 💡 Không thấy thông báo? Vào **Cài đặt điện thoại → Ứng dụng → English AI Tutor**: bật **Thông báo**, chọn Pin **Không hạn chế**. Một số máy (Xiaomi, OPPO, vivo, Samsung…) cần bật thêm **Tự khởi chạy**. Muốn tắt lịch, gõ `/lichtu tat`.
+
+<a id="11-library"></a>
+## 11. 🗂️ Kho bài
+
+_Mọi màn học đã qua_
+
+Tab **Kho bài** lưu lại các màn học bạn đã làm, xếp theo ngày. Gõ vào ô tìm kiếm để tìm theo từ, chủ đề hoặc nội dung; bấm các nhãn (Từ vựng, Ngữ pháp, Nghe…) để lọc. Chạm vào một bài để mở lại.
+
+> ℹ️ Muốn dọn bớt: **Cài đặt** → **🧹 Xóa kho bài đã lưu**. Việc này không xóa tiến độ, từ vựng hay lịch ôn.
+
+<a id="12-backup"></a>
+## 12. 💾 Sao lưu và chuyển sang máy mới
+
+_Đừng để mất tiến độ_
+
+> ⚠️ Mọi tiến độ học nằm trên điện thoại. **Gỡ app hoặc xóa dữ liệu app là mất tiến độ**, nên hãy sao lưu định kỳ.
+
+1. **Sao lưu** – **Cài đặt** → **⬇️ Xuất bản sao lưu** → chọn nơi lưu tệp `english_ai_tutor_….db`: Google Drive, Gmail, hoặc Zalo "Cloud của tôi".
+2. **Khôi phục trên máy mới** – Cài app → **Cài đặt** → **⬆️ Khôi phục** → chọn tệp .db đã lưu. App khởi động lại với tiến độ cũ.
+3. **Nhập lại key** – Gemini API key và Kho bài không nằm trong bản sao lưu: nhập lại key theo mục "Lấy Gemini API key".
+
+<a id="13-ads"></a>
+## 13. 📣 Quảng cáo
+
+_Vì sao có quảng cáo và cách tắt tạm thời_
+
+- App miễn phí nhờ quảng cáo. Thường chỉ có một dải quảng cáo nhỏ ở cuối màn hình.
+- Quảng cáo toàn màn hình chỉ xuất hiện khi bạn **vừa học xong** một phần và chuyển sang việc khác, có giới hạn số lần mỗi ngày.
+- Không có quảng cáo khi bạn đang làm bài, đang gõ, đang ghi âm, đang dùng Giáo viên AI, Hội thoại Live hay Phiên dịch.
+- Muốn học liền mạch: **Cài đặt** → **🎁 Xem 1 video → tắt quảng cáo 2 giờ**.
+
+<a id="14-privacy"></a>
+## 14. 🔒 Dữ liệu và quyền riêng tư
+
+_App lưu gì, gửi đi đâu_
+
+- Tiến độ, từ vựng, lỗi, lịch ôn và bài đã tạo lưu **trên điện thoại của bạn**, không có máy chủ riêng nào giữ dữ liệu học.
+- Nội dung cần AI xử lý (câu trả lời, bài viết, giọng nói khi chấm bài) được gửi thẳng tới **Google Gemini** bằng key của bạn.
+- Quảng cáo do Google AdMob cung cấp. Nếu có nút **🔒 Quyền riêng tư quảng cáo** trong Cài đặt, bạn có thể đổi lựa chọn bất cứ lúc nào.
+- Quyền app xin: **Micro** (luyện nói, giáo viên AI, phiên dịch) và **Thông báo** (nhắc học). Có thể tắt trong Cài đặt điện thoại.
+
+<a id="15-faq"></a>
+## 15. 🛠️ Khắc phục sự cố
+
+_Câu hỏi thường gặp_
+
+- **App đứng lâu ở màn "Đang khởi tạo"**  
+  Lần đầu cần 10–40 giây (máy yếu có thể lâu hơn). Hãy để máy còn trống ít nhất 300 MB bộ nhớ và giữ app mở. Nếu quá 2 phút, đóng hẳn app rồi mở lại.
+- **Bấm vào bài mà không ra gì, hoặc hiện thẻ "Chưa làm được việc này"**  
+  Đọc dòng lý do trên thẻ: thường do chưa có key, key sai, hết lượt hoặc mất mạng. Sửa theo hướng dẫn rồi bấm **↻ Thử lại**.
+- **Không ghi âm được**  
+  Cấp quyền micro: Cài đặt điện thoại → Ứng dụng → English AI Tutor → Quyền → Micro → Cho phép. Đóng các app khác đang dùng micro (gọi điện, ghi âm).
+- **Không nghe thấy tiếng đọc**  
+  Tăng âm lượng phương tiện, tắt chế độ im lặng. Phần 6000 từ dùng giọng đọc của điện thoại: cài "Dịch vụ lời nói của Google" (Speech Services by Google) và tải dữ liệu giọng tiếng Anh.
+- **Gõ tiếng Việt nhưng chữ không hiện**  
+  Cập nhật app lên bản mới nhất. Nếu vẫn lỗi, thử bàn phím Gboard hoặc Laban Key.
+- **Gõ trả lời mà gia sư không chấm**  
+  Ở một số bước gia sư không cần câu trả lời gõ tay (ví dụ bài nói chấm bằng giọng). Làm theo gợi ý trên thẻ màu xanh hiện ra.
+- **Đổi điện thoại có mất tiến độ không?**  
+  Có, nếu chưa sao lưu. Xem mục "Sao lưu và chuyển sang máy mới".
+

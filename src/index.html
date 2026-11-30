@@ -41,7 +41,7 @@
       </div>
       <div class="hc-deco" aria-hidden="true"><i></i><i></i><i></i></div>
     </div>
-    <button class="keywarn" id="keyWarn" hidden><span class="kw-ico">🔑</span><span class="kw-tx"><b>Thêm Gemini API key để bắt đầu</b><small>Miễn phí tại aistudio.google.com · gia sư cần key để tạo bài</small></span><span class="cta-go">›</span></button>
+    <button class="keywarn" id="keyWarn" hidden><span class="kw-ico">🔑</span><span class="kw-tx"><b>Thêm Gemini API key để bắt đầu</b><small>Miễn phí, khoảng 3 phút · chạm để xem hướng dẫn từng bước</small></span><span class="cta-go">›</span></button>
     <div id="inbox"></div>
     <button class="cta" id="ctaToday" data-tile="menu:lesson">
       <span class="cta-ico">📚</span>
@@ -93,7 +93,7 @@
       <button class="tile" data-tile="menu:settings" style="--c:#9333ea"><i>🎯</i><span>Hồ sơ học</span></button>
       <button class="tile" data-cmd="/tumoi" style="--c:#e11d48"><i>📨</i><span>Từ hôm nay</span></button>
       <button class="tile" data-cmd="/lichtu" style="--c:#ca8a04"><i>⏰</i><span>Hẹn giờ học</span></button>
-      <button class="tile" data-cmd="/help" style="--c:#64748b"><i>❓</i><span>Hướng dẫn</span></button>
+      <button class="tile" data-guide="start" style="--c:#64748b"><i>❓</i><span>Hướng dẫn</span></button>
     </div>
     <div class="foot muted small">🔒 Mọi dữ liệu học tập lưu trên máy của bạn.</div>
   </section>
@@ -115,6 +115,9 @@
     <div class="chips" id="libChips"></div>
     <div id="libList"></div>
   </section>
+
+  <!-- GUIDE -->
+  <section id="vGuide" class="view" hidden><div id="guideBody" class="guide"></div></section>
 
   <!-- SETTINGS -->
   <section id="vSettings" class="view" hidden><div id="settingsBody" class="page"></div></section>
@@ -145,6 +148,7 @@
 </div>
 <div id="toast" class="toast" hidden></div>
 <script src="ads.js"></script>
+<script src="guide.js"></script>
 <script src="pretty.js"></script>
 <script src="app.js"></script>
 </body>

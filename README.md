@@ -139,5 +139,11 @@ Toàn bộ chỗ cần đổi nằm trong `pyshims/app_runtime.py`:
 ## 8. Quảng cáo (AdMob)
 App có sẵn quảng cáo AdMob: banner dưới khung chat, quảng cáo xen kẽ chỉ ở điểm dừng tự nhiên, video thưởng để tắt quảng cáo 2 giờ, có biểu mẫu đồng ý của Google. Chưa đặt mã AdMob thì app dùng mã thử nghiệm của Google. Xem **docs/QUANG_CAO_ADMOB.md** để thiết lập kiếm thu nhập. Chính sách quyền riêng tư mẫu: `docs/privacy-policy.md`.
 
-## 9. Giấy phép dữ liệu
+## 9. Hướng dẫn sử dụng cho người dùng
+
+- Trong app: Trang chủ → ô **Hướng dẫn**, hoặc Cài đặt → **Hướng dẫn sử dụng** (15 mục: lấy Gemini API key từng bước, cách học, 6000 từ, giáo viên AI, nhắc học, sao lưu, quảng cáo, quyền riêng tư, khắc phục sự cố).
+- Bản tài liệu: `docs/HUONG_DAN_SU_DUNG.md` (dùng để đăng web, gửi người dùng hoặc làm mô tả Google Play).
+- Nội dung nằm ở **một chỗ**: `src/guide.js`. Sửa xong chạy `node tools/gen_guide.mjs` để cập nhật lại tệp .md.
+
+## 10. Giấy phép dữ liệu
 Dữ liệu 6000 từ dùng CEFR-J / Octanove (CC BY-SA 4.0), Britfone (MIT), CMUdict (BSD), WikiPron (CC BY-SA), WordNet. Khi phát hành lại bộ dữ liệu, giữ ghi công và giấy phép như tài liệu V14 trong `bot/`.

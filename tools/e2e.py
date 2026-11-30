@@ -288,6 +288,17 @@ def main():
         tap('◀️ Quay lại')
         page.wait_for_selector('#vHome:not([hidden])', timeout=30000)
         check('Nút Quay lại của bot đưa về Trang chủ của app', True)
+        # Hướng dẫn sử dụng: mở từ ô "Hướng dẫn" ở Trang chủ, đủ mục, mục lấy key có 7 bước và mở được trang quản lý key
+        page.locator('#vHome .tile', has_text='Hướng dẫn').click()
+        page.wait_for_selector('#vGuide:not([hidden]) .gsec', timeout=10000)
+        n_sec = page.locator('#guideBody .gsec').count()
+        n_steps = page.locator('#g-key .gsteps').first.locator(':scope > li').count()
+        page.click('#guideBody [data-go=key]'); page.wait_for_timeout(400)
+        page.locator('#g-key [data-act=keys]').first.click()
+        page.wait_for_selector('#webapp:not([hidden])', timeout=10000); page.wait_for_timeout(1500)
+        kf = next((f for f in page.frames if 'api-key' in f.url), None)
+        check('Hướng dẫn sử dụng: 15 mục, 7 bước lấy key, mở được trang nhập key', n_sec == 15 and n_steps == 7 and kf is not None, f'{n_sec} mục, {n_steps} bước')
+        page.click('#waClose'); page.wait_for_timeout(500)
         browser.close()
     srv.shutdown()
     real_err = [e for e in errors if 'favicon' not in e]

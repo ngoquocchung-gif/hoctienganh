@@ -271,6 +271,21 @@ def _apply_patches():
     import subprocess
     subprocess.run = _fake_run
 
+    # Thông báo thiếu Cloudflare của bot viết cho máy chủ ("báo quản trị viên"); trong app người dùng tự thêm ở Cài đặt
+    try:
+        from system import vip_lesson as _vl
+        _orig_update_job = _vl.update_job
+
+        def update_job(user_id, job_id, **kw):
+            err = kw.get('image_error')
+            if err and 'Cloudflare' in err and 'quản trị' in err:
+                kw['image_error'] = ('Chưa có ảnh minh họa: thêm Cloudflare API token và Account ID trong Cài đặt → Tùy chọn nâng cao '
+                                     '(không bắt buộc, bài học vẫn dùng đầy đủ). Xem Hướng dẫn → Lấy Gemini API key → Ảnh minh họa.')
+            return _orig_update_job(user_id, job_id, **kw)
+        _vl.update_job = update_job
+    except Exception as e:  # pragma: no cover
+        print('[app] patch vip_lesson.update_job failed:', e)
+
     async def to_thread(func, *args, **kwargs):
         override = _ASYNC_OVERRIDES.get(func)
         if override is not None:

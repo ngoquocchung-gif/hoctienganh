@@ -75,7 +75,16 @@ JS_PATCHES = {
 THEMED = {'vip.html': 'dark', 'voice.html': 'dark', 'translator.html': 'dark', 'taobai.html': 'light', 'hoc_homnay.html': 'light', 'api-key.html': 'light'}
 
 
+# Trang quản lý key: thêm lối tắt tới hướng dẫn lấy key trong app, ẩn nút "Quay lại VIP" (app đã có nút ✕)
+KEY_PAGE_HELP = ('<div class="card" style="border:1.5px dashed #f59e0b;background:#fffbeb"><b>📖 Chưa có key?</b>'
+                 '<div class="muted">Lấy miễn phí trong khoảng 3 phút tại aistudio.google.com/apikey.</div>'
+                 '<button class="primary" style="margin-top:10px" onclick="try{parent.AppGuide(\'key\')}catch(e){location.href=\'https://aistudio.google.com/apikey\'}">'
+                 'Xem hướng dẫn từng bước</button></div><style>.card:has(#back){display:none}</style>')
+
+
 def add_theme(text, rel):
+    if rel.as_posix() == 'api-key.html' and '<main>' in text:
+        text = text.replace('<main>', '<main>' + KEY_PAGE_HELP, 1)
     kind = THEMED.get(rel.as_posix())
     if not kind:
         return text
@@ -192,7 +201,7 @@ def main():
     h = build_bot_zip()
     build = time.strftime('%Y%m%d.%H%M') + '-' + h
     write_ads_config()
-    for f in ('index.html', 'app.css', 'app.js', 'pretty.js', 'ads.js', 'worker.js', 'inpage.js'):
+    for f in ('index.html', 'app.css', 'app.js', 'pretty.js', 'guide.js', 'ads.js', 'worker.js', 'inpage.js'):
         t = (APP / 'src' / f).read_text(encoding='utf-8').replace('__BUILD__', build)
         (WWW / f).write_text(t, encoding='utf-8')
     for extra in (APP / 'src' / 'assets').glob('*') if (APP / 'src' / 'assets').exists() else []:

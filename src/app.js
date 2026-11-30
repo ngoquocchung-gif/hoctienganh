@@ -446,7 +446,7 @@
     },
     errorCard(err) {
       if (err.info) return this.infoCard(err);
-      const t = String(err.text || '');
+      const t = String(err.text || '').replace(/(AIza[0-9A-Za-z_\-]{8,}|AQ\.[0-9A-Za-z_\-.]{8,})/g, '[API key]').replace(/([?&]key=)[^&\s"']+/g, '$1[API key]');
       let why = 'Gia sư gặp lỗi khi xử lý. Bấm Thử lại; nếu vẫn lỗi, hãy chụp màn hình này gửi người phát triển.';
       let key = false;
       if (/429|quota|RESOURCE_EXHAUSTED|rate.?limit|hết lượt|quá tải|overloaded|503|UNAVAILABLE/i.test(t)) why = 'Gemini đang quá tải hoặc API key đã hết lượt miễn phí. Đợi 1–2 phút rồi thử lại, hoặc thêm một key khác.';
@@ -455,9 +455,10 @@
       else if (/không tìm được|no unique|unique|empty|rỗng|json|parse|trùng/i.test(t)) why = 'Gemini trả về nội dung chưa dùng được (có thể trùng bài cũ). Bấm Thử lại để tạo bài khác.';
       const d = document.createElement('div'); d.className = 'perr';
       d.innerHTML = `<div class="pe-ico">😕</div><b>Chưa làm được việc này</b><p>${esc(why)}</p><details><summary>Chi tiết lỗi</summary><code>${esc(t.slice(0, 400))}</code></details>
-        <div class="pe-act"><button class="pbtn primary pe-retry"><span class="bi">↻</span><span>Thử lại</span></button>${key ? '<button class="pbtn pe-key"><span class="bi">🔑</span><span class="bl">Nhập API key</span></button>' : ''}</div>`;
+        <div class="pe-act"><button class="pbtn primary pe-retry"><span class="bi">↻</span><span>Thử lại</span></button>${key ? '<button class="pbtn pe-key"><span class="bi">🔑</span><span class="bl">Nhập API key</span></button><button class="pbtn pe-how"><span class="bi">📖</span><span class="bl">Cách lấy key</span></button>' : ''}</div>`;
       d.querySelector('.pe-retry').onclick = () => { this.error = null; Chat.retry(err.last); };
-      const k = d.querySelector('.pe-key'); if (k) k.onclick = () => WebApp.open('/webapp/api-key', 'Gemini API key');
+      const k = d.querySelector('.pe-key'); if (k) k.onclick = () => WebApp.open('/webapp/api-key', '🔑 Gemini API Key');
+      const h = d.querySelector('.pe-how'); if (h) h.onclick = () => openGuide('key');
       return d;
     },
   };
@@ -572,12 +573,13 @@
   };
 
   // ------------------------------------------------------------------ views
-  const TITLES = { home: 'English AI Tutor', lesson: 'Bài học', library: 'Kho bài đã học', settings: 'Cài đặt' };
+  const TITLES = { home: 'English AI Tutor', lesson: 'Bài học', library: 'Kho bài đã học', settings: 'Cài đặt', guide: 'Hướng dẫn sử dụng' };
   const UI = {
-    view: 'home',
+    view: 'home', backTo: 'home',
     show(view) {
+      if (view === 'guide' && this.view !== 'guide') this.backTo = this.view;
       this.view = view;
-      for (const [v, id] of [['home', 'vHome'], ['lesson', 'vLesson'], ['library', 'vLibrary'], ['settings', 'vSettings']]) $(id).hidden = v !== view;
+      for (const [v, id] of [['home', 'vHome'], ['lesson', 'vLesson'], ['library', 'vLibrary'], ['settings', 'vSettings'], ['guide', 'vGuide']]) $(id).hidden = v !== view;
       document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
       $('btnBack').hidden = view === 'home';
       $('viewTitle').textContent = TITLES[view];
@@ -587,6 +589,7 @@
       Answer.sync();
       if (view === 'library') Library.render();
       if (view === 'settings') renderSettings();
+      if (view === 'guide') renderGuide();
     },
     status(t) { $('status').textContent = t || ''; },
     flash(t) { const s = $('status'); s.textContent = t; s.classList.add('flash'); clearTimeout(this._ft); this._ft = setTimeout(() => { if (s.textContent === t) s.textContent = Chat.awaiting ? 'Gia sư đang soạn bài…' : ''; s.classList.remove('flash'); }, 2800); },
@@ -596,19 +599,45 @@
   function zoom(src) { const z = document.createElement('div'); z.className = 'zoom'; z.innerHTML = `<img src="${src}">`; z.onclick = () => z.remove(); document.body.appendChild(z); }
   function openExternal(url) { try { window.open(url, '_blank'); } catch (_) { location.href = url; } }
 
+  // ------------------------------------------------------------------ guide
+  let guideSection = null;
+  function openGuide(section) { guideSection = section || null; if (WebApp.isOpen()) WebApp.close(); UI.show('guide'); }
+  window.AppGuide = (section) => openGuide(section);
+  async function copyText(t) {
+    try { await navigator.clipboard.writeText(t); toast('Đã chép: ' + t); return; } catch (_) {}
+    const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select();
+    try { document.execCommand('copy'); toast('Đã chép: ' + t); } catch (_) { toast(t); } a.remove();
+  }
+  function guideAct(act) {
+    const [kind, ...rest] = act.split(':'); const arg = rest.join(':');
+    if (kind === 'url') openExternal(arg);
+    else if (kind === 'copy') copyText(arg);
+    else if (kind === 'keys') WebApp.open('/webapp/api-key', '🔑 Gemini API Key');
+    else if (kind === 'tile') Chat.tile(arg);
+    else if (kind === 'cmd') Chat.command(arg);
+    else if (kind === 'webapp') WebApp.open(arg);
+    else if (kind === 'settings') UI.show('settings');
+  }
+  function renderGuide() {
+    const open = guideSection; guideSection = null;
+    Guide.render($('guideBody'), { open, keyCount: () => appKeys().gemini.length, act: guideAct });
+    if (!open) $('vGuide').scrollTop = 0;
+  }
+
   function setupNav() {
     $('tabbar').onclick = (e) => { const b = e.target.closest('button'); if (b) UI.show(b.dataset.view); };
-    $('btnBack').onclick = () => UI.show('home');
+    $('btnBack').onclick = () => UI.show(UI.view === 'guide' ? (UI.backTo || 'home') : 'home');
     $('emptyHome').onclick = () => UI.show('home');
     $('vHome').addEventListener('click', (e) => {
-      const el = e.target.closest('[data-tile],[data-cmd],[data-webapp]'); if (!el) return;
+      const el = e.target.closest('[data-tile],[data-cmd],[data-webapp],[data-guide]'); if (!el) return;
       if (el.id === 'ctaResume') return;
+      if (el.dataset.guide !== undefined) { openGuide(el.dataset.guide || null); return; }
       if (el.dataset.tile) Chat.tile(el.dataset.tile);
       else if (el.dataset.cmd) Chat.command(el.dataset.cmd);
       else if (el.dataset.webapp) { (async () => { if (ads()) await ads().beforeAction('nav'); WebApp.open(el.dataset.webapp, ((el.querySelector('.cta-txt b, b, span') || el).textContent || '').trim()); })(); }
     });
     $('ctaResume').onclick = () => UI.show('lesson');
-    $('keyWarn').onclick = () => WebApp.open('/webapp/api-key', 'Gemini API key');
+    $('keyWarn').onclick = () => openGuide('key');
   }
 
   // -------------------------------------------------------------- composer
@@ -716,6 +745,7 @@
       if (ads()) ads().onWebApp(false);
       if (UI.view === 'home') Home.refresh();
       if (UI.view === 'settings') { pushKeys(); renderSettings(); }
+      if (UI.view === 'guide') { pushKeys(); const st = document.querySelector('#guideBody .gstat'); if (st) { const n = appKeys().gemini.length; st.className = 'gstat ' + (n ? 'ok' : 'no'); st.innerHTML = n ? `✅ Bạn đang có <b>${n}</b> key trên máy. Gia sư đã sẵn sàng.` : '⛔ Bạn chưa nhập key nào. Làm theo các bước dưới đây (khoảng 3 phút).'; } }
       Server.call('flush').catch(() => {});
       Notify.refresh();
     },
@@ -824,16 +854,16 @@
     const cf = (k.cloudflare && k.cloudflare[0]) || {};
     const A = window.Ads;
     $('settingsBody').innerHTML = `
+      <button class="guidecta" id="fGuide"><span>📖</span><span><b>Hướng dẫn sử dụng</b><small>Cách lấy API key, cách học, sao lưu, xử lý lỗi</small></span><span class="cta-go">›</span></button>
       <h3>👤 Bạn</h3>
       <div class="group"><label class="field"><span>Tên của bạn (giáo viên AI sẽ gọi bạn bằng tên này)</span><input id="fName" value="${esc(k.first_name || '')}" maxlength="40"></label>
       <button class="btn" id="fProfile">🎯 Trình độ, mục tiêu, cách sửa lỗi…</button></div>
       <h3>🔑 Gemini API key</h3>
       <div class="group"><div class="note">Đang lưu <b>${k.gemini.length}</b> key trên máy. Mọi tính năng AI gọi thẳng tới Google bằng key này. Lấy key miễn phí tại <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a>.</div>
-      <button class="btn pri" id="fKeys">Quản lý Gemini API key</button></div>
+      <button class="btn pri" id="fKeys">Quản lý Gemini API key</button><button class="btn" id="fKeyHow">📖 Cách lấy key từng bước</button></div>
       <h3>⚙️ Tùy chọn nâng cao</h3>
       <div class="group">
-        <label class="field"><span>Groq API key (dự phòng, không bắt buộc)</span><input id="fGroq" value="${esc((k.groq || [])[0] || '')}" placeholder="gsk_…"></label>
-        <div class="note">Ảnh minh họa cho "Tạo bài" (Cloudflare FLUX, không bắt buộc):</div>
+        <div class="note">Ảnh minh họa cho "Tạo bài" và "Bài học hôm nay" (Cloudflare Workers AI, không bắt buộc). <a href="#" id="fCfHow">Cách lấy</a></div>
         <label class="field"><span>Cloudflare API token</span><input id="fCfTok" value="${esc(cf.token || '')}"></label>
         <label class="field"><span>Cloudflare Account ID</span><input id="fCfAcc" value="${esc(cf.account || '')}"></label>
       </div>
@@ -852,12 +882,14 @@
       <button class="btn danger" id="fClearChat">🧹 Xóa kho bài đã lưu (không xóa tiến độ)</button></div>
       <div class="note" style="text-align:center;margin:18px 0">English AI Tutor ${esc(BUILD)}<br>Chạy mã gia sư V15 SMART MINDMAP ngay trên máy</div>`;
     const c = $('settingsBody');
-    c.querySelector('#fKeys').onclick = () => WebApp.open('/webapp/api-key');
+    c.querySelector('#fKeys').onclick = () => WebApp.open('/webapp/api-key', '🔑 Gemini API Key');
+    c.querySelector('#fKeyHow').onclick = () => openGuide('key');
+    c.querySelector('#fGuide').onclick = () => openGuide(null);
+    c.querySelector('#fCfHow').onclick = (e) => { e.preventDefault(); openGuide('key'); setTimeout(() => { const h = [...document.querySelectorAll('#g-key .gh')].pop(); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 450); };
     c.querySelector('#fProfile').onclick = () => Chat.tile('menu:settings');
     c.querySelector('#fRemind').onclick = () => Chat.command('/lichtu');
     c.querySelector('#fSave').onclick = () => {
       LS.set('app_name', c.querySelector('#fName').value.trim() || 'Bạn');
-      const g = c.querySelector('#fGroq').value.trim(); LS.set('app_groq_keys', g ? [g] : []);
       const t = c.querySelector('#fCfTok').value.trim(), a = c.querySelector('#fCfAcc').value.trim();
       LS.set('app_cloudflare', t && a ? [{ token: t, account: a }] : []);
       pushKeys(true); toast('Đã lưu cài đặt.');
@@ -902,9 +934,11 @@
     sheet(`<h2>👋 Chào mừng đến English AI Tutor</h2>
       <div class="note">Gia sư tiếng Anh cá nhân chạy hoàn toàn trên điện thoại: bài học hằng ngày, 6000 từ Mindmap, luyện nghe – nói – viết, giáo viên AI nói chuyện trực tiếp. Tiến độ học lưu trên máy của bạn.</div>
       <label class="field"><span>Bạn muốn giáo viên gọi bạn là gì?</span><input id="oName" placeholder="Ví dụ: Chung" maxlength="40"></label>
-      <label class="field"><span>Gemini API key (miễn phí tại aistudio.google.com/apikey)</span><textarea id="oKey" rows="2" placeholder="AIza…"></textarea></label>
-      <div class="note">Key chỉ lưu trên máy này và gọi thẳng tới Google. Có thể thêm sau trong Cài đặt.</div>
+      <label class="field"><span>Gemini API key (miễn phí)</span><textarea id="oKey" rows="2" placeholder="Dán key bắt đầu bằng AQ. hoặc AIza…"></textarea></label>
+      <button class="btn" id="oHow" style="width:100%">📖 Chưa có key? Xem cách lấy miễn phí (3 phút)</button>
+      <div class="note">Key chỉ lưu trên máy này và gọi thẳng tới Google. Có thể bỏ trống và thêm sau trong Cài đặt.</div>
       <button class="btn pri" id="oGo" style="width:100%;margin-top:10px">Bắt đầu học</button>`, (c) => {
+      c.querySelector('#oHow').onclick = () => { c.querySelector('#oGo').click(); setTimeout(() => openGuide('key'), 50); };
       c.querySelector('#oGo').onclick = () => {
         const name = c.querySelector('#oName').value.trim(); if (name) LS.set('app_name', name);
         const keys = c.querySelector('#oKey').value.split(/[\s,;]+/).map((x) => x.trim()).filter((x) => x.length >= 20);
@@ -936,6 +970,7 @@
         if (!$('composer').hidden && UI.view === 'lesson' && !WebApp.isOpen()) { Answer.hide(); return; }
         if (document.querySelector('.zoom')) { document.querySelector('.zoom').remove(); return; }
         if (WebApp.isOpen()) { WebApp.close(); return; }
+        if (UI.view === 'guide') { UI.show(UI.backTo || 'home'); return; }
         if (UI.view !== 'home') { UI.show('home'); return; }
         App.minimizeApp ? App.minimizeApp() : App.exitApp();
       });

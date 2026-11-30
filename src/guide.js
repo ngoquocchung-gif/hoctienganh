@@ -1,0 +1,346 @@
+/* English AI Tutor – Hướng dẫn sử dụng (một nguồn nội dung cho màn hình trong app và tài liệu docs/HUONG_DAN_SU_DUNG.md).
+ * Ký hiệu trong chuỗi: **đậm**, [[Tên nút]] = nút/mục trên màn hình, `mã` = địa chỉ hoặc lệnh.
+ * Chạy `node tools/gen_guide.mjs` để sinh lại docs/HUONG_DAN_SU_DUNG.md sau khi sửa nội dung.
+ */
+'use strict';
+(function (root) {
+  const AISTUDIO = 'https://aistudio.google.com/apikey';
+
+  const SECTIONS = [
+    {
+      id: 'key', ic: '🔑', c: '#d97706', t: 'Lấy Gemini API key (miễn phí)', s: 'Bắt buộc để gia sư hoạt động · khoảng 3 phút',
+      blocks: [
+        { dyn: 'keystatus' },
+        { p: '**Gemini API key** là một mã khóa do Google cấp miễn phí. Có key, app mới dùng được trí tuệ nhân tạo Gemini để tạo bài, chấm bài, đọc mẫu và nói chuyện với bạn. App chạy ngay trên điện thoại của bạn nên mỗi người dùng **một key riêng của mình**. Không cần thẻ ngân hàng, không mất phí.' },
+        { note: 'Cần chuẩn bị: một **tài khoản Google (Gmail) cá nhân**, bạn **từ 18 tuổi trở lên** (yêu cầu của Google) và có Internet.' },
+        { acts: [['🌐 Mở trang lấy key', 'url:' + AISTUDIO], ['📋 Chép địa chỉ', 'copy:' + AISTUDIO]] },
+        {
+          steps: [
+            { t: 'Mở trang lấy key', d: 'Bấm nút [[🌐 Mở trang lấy key]] ở trên. Hoặc mở trình duyệt Chrome và gõ địa chỉ `aistudio.google.com/apikey`.' },
+            { t: 'Đăng nhập Google', d: 'Chọn tài khoản Gmail của bạn. Nên dùng Gmail cá nhân, không dùng tài khoản do trường học hay công ty cấp (thường bị khóa quyền tạo key).' },
+            { t: 'Đồng ý điều khoản (chỉ lần đầu)', d: 'Google hiện bảng điều khoản của Google AI Studio: đánh dấu đồng ý rồi bấm [[Continue]] (Tiếp tục). Với tài khoản mới, Google thường **tự tạo sẵn một dự án và một key**. Nếu danh sách đã có key, bạn chuyển thẳng sang bước 5.' },
+            { t: 'Tạo key', d: 'Bấm [[Create API key]] (Tạo khóa API). Nếu Google hỏi chọn dự án (project), chọn dự án có sẵn trong danh sách hoặc chọn tạo dự án mới, rồi bấm [[Create key]].', mock: 'aistudio' },
+            { t: 'Sao chép key', d: 'Key là một chuỗi dài khoảng 40–60 ký tự, bắt đầu bằng **AQ.** (key kiểu mới) hoặc **AIza** (key kiểu cũ), cả hai đều dùng được. Bấm biểu tượng sao chép ⧉ cạnh key. Nếu key đang bị che, bấm vào tên key để xem đầy đủ rồi sao chép.' },
+            { t: 'Dán key vào app', d: 'Quay lại English AI Tutor → tab [[Cài đặt]] → [[Quản lý Gemini API key]]. Chạm và giữ vào ô "Nhập Gemini API key", chọn **Dán**, rồi bấm [[➕ Thêm key]].' },
+            { t: 'Kiểm tra key', d: 'Bấm [[🩺 Kiểm tra key]]. Thấy dòng **✅ dùng được** là xong. Quay về Trang chủ và bắt đầu học!' },
+          ],
+        },
+        { acts: [['🔑 Mở Quản lý Gemini API key', 'keys']] },
+        { tip: 'Trên điện thoại, nếu không thấy menu bên trái của AI Studio, bấm biểu tượng ☰ ở góc trên rồi chọn [[Get API key]] hoặc [[API Keys]]. Cũng có thể mở menu ⋮ của Chrome và bật **Trang web cho máy tính**.' },
+        { h: 'Muốn dùng được nhiều hơn mỗi ngày' },
+        { p: 'Bản miễn phí giới hạn số lần dùng mỗi phút và mỗi ngày. Lượt theo ngày được làm mới lúc nửa đêm giờ Thái Bình Dương (Mỹ), tức khoảng **14–15 giờ chiều theo giờ Việt Nam**.' },
+        { p: 'Giới hạn được tính **theo dự án (project), không theo key**: nhiều key trong cùng một dự án vẫn dùng chung lượt. Muốn có thêm lượt, khi bấm [[Create API key]] hãy chọn **tạo dự án mới**, rồi thêm tất cả key vào app (mỗi dòng một key). Khi một key hết lượt, app tự chuyển sang key khác.' },
+        { warn: 'Giữ key như mật khẩu: không gửi cho người khác, không đăng lên mạng xã hội hay nhóm chat. Key chỉ lưu trên điện thoại của bạn và được gửi thẳng tới Google. Nếu lỡ để lộ: vào `aistudio.google.com/apikey`, xóa key cũ, tạo key mới rồi thay trong app.' },
+        { note: 'Với bản miễn phí, Google có thể dùng nội dung bạn gửi để cải thiện dịch vụ. Đừng gõ thông tin nhạy cảm (mật khẩu, số tài khoản, giấy tờ tùy thân…) vào bài học.' },
+        { h: 'Gặp lỗi với key' },
+        {
+          qa: [
+            ['Kiểm tra key báo "❌ không hợp lệ hoặc bị khóa"', 'Thường do sao chép thiếu ký tự hoặc thừa dấu cách. Xóa key đó trong app, sao chép lại toàn bộ key rồi dán. Nếu vẫn lỗi, tạo key mới ở một dự án mới.'],
+            ['Báo "⚠️ hết lượt (429)" hoặc thẻ lỗi nói Gemini quá tải', 'Bạn đã dùng hết lượt miễn phí trong phút hoặc trong ngày. Đợi vài phút (lượt theo ngày làm mới khoảng 14–15 giờ chiều), hoặc thêm key ở một dự án khác.'],
+            ['Nút Create API key bị mờ hoặc báo "không có quyền"', 'Tài khoản đang thuộc trường học/công ty. Hãy đăng nhập bằng Gmail cá nhân.'],
+            ['Không mở được trang AI Studio', 'Kiểm tra mạng, thử bằng Chrome, tắt VPN nếu đang bật, rồi mở lại `aistudio.google.com/apikey`.'],
+          ],
+        },
+        { h: 'Ảnh minh họa cho bài tự tạo (không bắt buộc)' },
+        { p: 'Mục [[Tạo bài]] và [[Bài học hôm nay → Tạo bài mới]] có thể kèm ảnh minh họa, dùng tài khoản **Cloudflare** miễn phí. Không có Cloudflare thì bài học vẫn đầy đủ, chỉ không có ảnh.' },
+        {
+          steps: [
+            { t: 'Mở Cloudflare', d: 'Đăng ký hoặc đăng nhập tại `dash.cloudflare.com`.' },
+            { t: 'Lấy token và Account ID', d: 'Vào mục **AI → Workers AI** → [[Use REST API]] → [[Create a Workers AI API Token]] → [[Create API Token]] → [[Copy API Token]]. Trên cùng trang, sao chép giá trị **Account ID**.' },
+            { t: 'Dán vào app', d: 'Tab [[Cài đặt]] → **Tùy chọn nâng cao**: dán vào ô Cloudflare API token và Cloudflare Account ID, rồi bấm [[💾 Lưu cài đặt]].' },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'start', ic: '🚀', c: '#4f46e5', t: 'Bắt đầu trong 5 phút', s: 'Những việc nên làm ngay lần đầu',
+      blocks: [
+        {
+          steps: [
+            { t: 'Mở app lần đầu', d: 'Nhập tên bạn muốn giáo viên gọi và dán Gemini API key (chưa có thì để trống, thêm sau ở [[Cài đặt]]), bấm [[Bắt đầu học]]. Lần mở đầu tiên app cần **10–40 giây** để nạp "bộ não" gia sư; những lần sau nhanh hơn.' },
+            { t: 'Đặt trình độ và mục tiêu', d: 'Trang chủ → [[Hồ sơ học]] → [[🇬🇧 Trình độ]] và [[🎯 Mục tiêu]]. Gia sư dựa vào đây để chọn độ khó của bài.' },
+            { t: 'Học bài đầu tiên', d: 'Trang chủ → [[Bài học hôm nay]]: mở kho bài chung hoặc tạo bài mới theo chủ đề bạn thích.' },
+            { t: 'Bắt đầu lộ trình 6000 từ', d: 'Trang chủ → [[Học 6000 từ]] → [[▶ Bắt đầu học]]. Mỗi ngày học một nhóm từ mới và ôn lại từ cũ.' },
+            { t: 'Hẹn giờ học mỗi ngày', d: 'Trang chủ → [[Hẹn giờ học]] → chọn giờ và số từ → [[▶️ Bật lịch gửi]]. Khi điện thoại hỏi quyền thông báo, chọn **Cho phép**.' },
+          ],
+        },
+        { acts: [['🎯 Mở Hồ sơ học', 'tile:menu:settings'], ['⏰ Hẹn giờ học', 'cmd:/lichtu']] },
+      ],
+    },
+    {
+      id: 'home', ic: '🏠', c: '#7c3aed', t: 'Trang chủ có gì', s: 'Bản đồ nhanh của app',
+      blocks: [
+        {
+          list: [
+            '**Thẻ chào màu tím**: trình độ hiện tại → mục tiêu, số ngày học liên tiếp 🔥, số từ đã học, số mục cần ôn.',
+            '**Gia sư vừa gửi cho bạn**: tin gia sư gửi tự động (từ mới hằng ngày, nhắc ôn). Chạm để mở.',
+            '[[Bài học hôm nay]]: bài theo trình độ, có hội thoại, audio, từ vựng, quiz.',
+            '[[Học 6000 từ]]: lộ trình 300 ngày, thanh tiến độ cho biết hôm nay đã học bao nhiêu từ.',
+            '[[Ôn tập ngay]]: chỉ hiện khi có từ hoặc lỗi đến hạn ôn.',
+            '[[Tiếp tục bài đang học]]: quay lại đúng màn bạn đang làm dở.',
+            '**Luyện kỹ năng**: Từ vựng, Ngữ pháp, Luyện nghe, Luyện nói, Luyện viết, Kiểm tra.',
+            '**Giáo viên AI**: Gặp giáo viên, Hội thoại Live, Phiên dịch, IELTS & SAT, Chat với gia sư, Tạo bài.',
+            '**Của bạn**: Tiến độ, Báo cáo tuần, Hồ sơ học, Từ hôm nay, Hẹn giờ học, Hướng dẫn.',
+            'Thanh dưới cùng: [[Trang chủ]] · [[Bài học]] (màn đang học, chấm đỏ = có nội dung mới) · [[Kho bài]] · [[Cài đặt]].',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'lesson', ic: '📖', c: '#2563eb', t: 'Cách học trên màn Bài học', s: 'Trả lời, nghe, nói, xem lại',
+      blocks: [
+        { p: 'Mỗi khi bạn chọn một mục, gia sư mở một **màn học**. Thẻ tiêu đề màu cho biết bạn đang học gì: tím = từ vựng, xanh dương = ngữ pháp, xanh ngọc = nghe, hồng = nói, cam = viết, vàng = kiểm tra. Bài nhiều câu có thanh tiến độ "Câu 2/4".' },
+        {
+          list: [
+            '**Trắc nghiệm**: chạm thẳng vào thẻ đáp án A, B, C, D. Kết quả hiện ngay bằng dải xanh "Đúng" hoặc dải đỏ "Sai" kèm giải thích.',
+            '**Nút to có màu** là bước nên làm tiếp theo. Các nút trắng là lựa chọn khác. Dòng chữ nhỏ cuối màn (‹ Quay lại, ⌂ Menu chính) để quay về.',
+            '**Trả lời bằng chữ**: khi gia sư cần bạn viết, bảng trả lời tự mở. Lúc khác, bấm nút tròn ✍️ ở góc dưới. Gõ xong bấm ➤.',
+            '**Trả lời bằng giọng nói**: giữ nút 🎙️ trong lúc nói, thả tay để gửi. Có thể bấm [[Gửi]] trên thanh ghi âm, hoặc [[Hủy]] để bỏ. Lần đầu app hỏi quyền micro → chọn **Cho phép**.',
+            '**Nghe**: bấm ▶ trên trình phát. Chạm vào dải sóng âm để tua, bấm **1x** để đổi tốc độ (0.75x – 1.25x – 1.5x).',
+            '**Phần trước**: các bước đã làm thu gọn thành dòng "Xem lại ▾", chạm để mở lại.',
+            '**Khi có lỗi**: thẻ "Chưa làm được việc này" cho biết lý do (key, mạng, Gemini quá tải…) và có nút [[↻ Thử lại]].',
+            'Bạn cũng có thể gõ lệnh vào ô trả lời, ví dụ `/quiz`, `/ontap`, `/tumoi`. Gõ `/help` để xem danh sách lệnh của gia sư.',
+          ],
+        },
+        { tip: 'Bài luyện nói được chấm bằng giọng nói. Hãy nói rõ ràng ở nơi yên tĩnh, cách micro khoảng một gang tay.' },
+      ],
+    },
+    {
+      id: 'today', ic: '📚', c: '#ea580c', t: 'Bài học hôm nay', s: 'Kho bài chung, bài của bạn, tạo bài mới',
+      blocks: [
+        { p: 'Trang chủ → [[Bài học hôm nay]] → [[📚 Mở Học hôm nay VIP]]. Trang này có 3 tab:' },
+        {
+          list: [
+            '[[📚 Học hôm nay]]: chọn bài có sẵn phù hợp trình độ.',
+            '[[📦 Bài học của tôi]]: các bài bạn đã tạo, lưu trên điện thoại.',
+            '[[✨ Tạo bài mới]]: gõ chủ đề muốn học (ví dụ "gọi món ở quán cà phê"), hoặc để trống để gia sư tự chọn, rồi bấm [[🚀 Tạo bài mới]]. Mất khoảng 30–90 giây.',
+          ],
+        },
+        { p: 'Mỗi bài gồm giới thiệu bằng tiếng Việt và tiếng Anh, từ vựng, các tình huống hội thoại có audio, điểm ngữ pháp, câu hỏi kiểm tra, luyện nói và luyện viết.' },
+        { tip: 'Bài tạo mới dùng lượt Gemini của key bạn. Nếu báo lỗi chất lượng, chỉ cần bấm tạo lại.' },
+        { acts: [['📚 Mở Bài học hôm nay', 'tile:menu:lesson']] },
+      ],
+    },
+    {
+      id: 'v6', ic: '🗺️', c: '#7c3aed', t: 'Lộ trình 6000 từ vựng', s: '300 ngày · 30 chủ đề · trình độ A1–C1',
+      blocks: [
+        { p: 'Trang chủ → [[Học 6000 từ]]. Thanh dưới của trang này có 5 tab: **Hôm nay · Chủ đề · Mindmap · Luyện tập · Tiến độ**.' },
+        {
+          steps: [
+            { t: 'Hôm nay', d: 'Vòng tròn cho biết số từ mới đã học so với mục tiêu ngày. Bấm [[▶ Bắt đầu học]] để học lần lượt: từ cần ôn trước, từ mới sau. [[🔁 Ôn tập]] và [[✨ Từ mới]] để học riêng từng loại.' },
+            { t: 'Học một từ mới', d: 'Màn hiện đủ từ, phiên âm, nghe giọng Anh-Anh / Anh-Mỹ, nghĩa và câu ví dụ. Đọc to vài lần rồi chọn [[Chưa nhớ]], [[Hơi khó]], [[Nhớ rồi]] hoặc [[Quá dễ]].' },
+            { t: 'Ôn một từ cũ', d: 'Chỉ hiện từ tiếng Anh. Tự nhớ nghĩa (có thể gõ thử vào ô), bấm [[👁 Xem đáp án]] rồi chấm [[Quên]], [[Khó]], [[Nhớ]] hoặc [[Dễ]].' },
+            { t: 'App tự hẹn lần ôn', d: 'Bạn chấm càng "dễ", lần ôn sau càng xa (ví dụ 1 → 3 → 7 → 14 → 30 ngày). Từ hay quên sẽ quay lại sớm hơn.' },
+          ],
+        },
+        {
+          list: [
+            '**Chủ đề**: 30 chủ đề, mỗi chủ đề 200 từ chia theo nhánh. Bấm [[▶ Học từ mới chủ đề này]] để học riêng một chủ đề.',
+            '**Mindmap**: bản đồ tư duy của toàn bộ từ. Kéo để di chuyển, chụm hai ngón để phóng to, chạm vào ô để mở nhánh hoặc xem từ.',
+            '**Luyện tập**: thẻ từ, kiểm tra, nghe, nói, giao tiếp, tự nhớ lại, phân biệt từ dễ nhầm, thử thách 60 giây…',
+            '**Tiến độ**: thống kê, báo cáo tuần, bản đồ kiến thức.',
+            'Nút 🔎 ở trên để tìm từ (gõ tiếng Anh hoặc tiếng Việt), nút 🌓 để đổi nền sáng/tối, ✕ để đóng.',
+          ],
+        },
+        { acts: [['🗺️ Mở Học 6000 từ', 'webapp:/webapp/tu6000/']] },
+      ],
+    },
+    {
+      id: 'skills', ic: '🎯', c: '#0d9488', t: 'Luyện kỹ năng', s: 'Từ vựng, ngữ pháp, nghe, nói, viết, kiểm tra',
+      blocks: [
+        {
+          list: [
+            '🧠 **Từ vựng**: học từ mới theo chủ đề, nghe phát âm, ôn từ đã học, luyện riêng những từ hay quên.',
+            '📖 **Ngữ pháp**: chọn nhóm (cơ bản, các thì, câu hỏi, câu điều kiện, giới từ…). Mỗi chủ điểm có cấu trúc, ví dụ có audio, lỗi thường gặp và câu tự kiểm tra.',
+            '🎧 **Luyện nghe**: bấm [[▶️ Bài nghe mới]], nghe ít nhất một lần, rồi [[📝 Bắt đầu câu hỏi]]. Có thể xem transcript sau khi làm.',
+            '🎤 **Luyện nói**: nhận đề nói, giữ 🎙️ để trả lời. Gia sư chấm phát âm, độ trôi chảy, ngữ pháp và gợi ý câu tự nhiên hơn.',
+            '✍️ **Luyện viết**: chọn dạng bài (đoạn văn, email, nêu quan điểm…), viết trong bảng trả lời, gửi để nhận điểm và bài sửa.',
+            '📝 **Kiểm tra**: quiz từ vựng, ngữ pháp, nghe hiểu, nhìn hình đoán từ, nói hoặc tổng hợp.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'ai', ic: '👩‍🏫', c: '#db2777', t: 'Giáo viên AI và Hội thoại Live', s: 'Nói chuyện trực tiếp bằng giọng nói',
+      blocks: [
+        {
+          list: [
+            '👩‍🏫 **Gặp giáo viên**: buổi học nói trực tiếp với giáo viên AI, được sửa lỗi ngay khi nói.',
+            '🎙️ **Hội thoại Live**: trò chuyện tự nhiên bằng giọng nói. Giáo viên nhớ lỗi bạn hay gặp và từ bạn đã học; có thể bật phụ đề Anh ⇄ Việt, cuối buổi có tổng kết lỗi và từ mới.',
+            '🌐 **Phiên dịch**: chọn hai ngôn ngữ (ví dụ Việt ⇄ Anh) rồi bấm [[🎙️ Bắt đầu phiên dịch]]; mỗi người nói ngôn ngữ của mình, app đọc bản dịch ngay. Nên dùng tai nghe.',
+            '🎓 **IELTS & SAT**: luyện đề nói và viết theo dạng bài thi.',
+            '💬 **Chat với gia sư**: nhắn tin tự do bằng tiếng Anh, gia sư sửa lỗi vừa đủ.',
+            '🖼️ **Tạo bài**: tạo bài học kèm ảnh minh họa theo chủ đề bạn muốn.',
+          ],
+        },
+        { tip: 'Lần đầu dùng, cho phép quyền **micro**. Đeo tai nghe để tránh tiếng vọng, ngồi nơi yên tĩnh và dùng Wi-Fi hoặc 4G ổn định. Các trang này mở toàn màn hình; bấm ✕ ở góc trên để đóng.' },
+        { note: 'Hội thoại bằng giọng nói tốn lượt Gemini nhanh hơn học bằng chữ. Nếu hay hết lượt, xem mục "Muốn dùng được nhiều hơn mỗi ngày" ở phần lấy key.' },
+      ],
+    },
+    {
+      id: 'progress', ic: '📊', c: '#16a34a', t: 'Tiến độ và hồ sơ học', s: 'Xem mình tiến bộ đến đâu',
+      blocks: [
+        {
+          list: [
+            '[[Tiến độ]]: điểm từng kỹ năng (nói, nghe, ngữ pháp, từ vựng, viết), số từ đã lưu, số lỗi gia sư ghi nhớ, chuỗi ngày học.',
+            '[[Báo cáo tuần]]: tổng kết 7 ngày qua và so sánh với tuần trước.',
+            '[[Hồ sơ học]]: trình độ, mục tiêu, chế độ sửa lỗi, giọng đọc, ngôn ngữ giải thích, phong cách giáo viên, mục tiêu mỗi ngày.',
+            '[[Từ hôm nay]]: danh sách từ mới của ngày trong lộ trình 6000 từ.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'remind', ic: '⏰', c: '#ca8a04', t: 'Nhắc học mỗi ngày', s: 'Thông báo đúng giờ, kể cả khi đóng app',
+      blocks: [
+        {
+          steps: [
+            { t: 'Mở lịch', d: 'Trang chủ → [[Hẹn giờ học]], hoặc [[Cài đặt]] → [[⏰ Hẹn giờ học từ mỗi ngày]].' },
+            { t: 'Chọn giờ và số từ', d: 'Bấm một giờ có sẵn (06:30, 12:00, 20:00…) hoặc gõ `/lichtu 20:45`. Chọn số từ mới mỗi ngày (10–30).' },
+            { t: 'Bật lịch', d: 'Bấm [[▶️ Bật lịch gửi]]. Đến giờ, điện thoại báo thông báo; chạm vào để mở ngay danh sách từ.' },
+          ],
+        },
+        { tip: 'Không thấy thông báo? Vào **Cài đặt điện thoại → Ứng dụng → English AI Tutor**: bật **Thông báo**, chọn Pin **Không hạn chế**. Một số máy (Xiaomi, OPPO, vivo, Samsung…) cần bật thêm **Tự khởi chạy**. Muốn tắt lịch, gõ `/lichtu tat`.' },
+      ],
+    },
+    {
+      id: 'library', ic: '🗂️', c: '#0284c7', t: 'Kho bài', s: 'Mọi màn học đã qua',
+      blocks: [
+        { p: 'Tab [[Kho bài]] lưu lại các màn học bạn đã làm, xếp theo ngày. Gõ vào ô tìm kiếm để tìm theo từ, chủ đề hoặc nội dung; bấm các nhãn (Từ vựng, Ngữ pháp, Nghe…) để lọc. Chạm vào một bài để mở lại.' },
+        { note: 'Muốn dọn bớt: [[Cài đặt]] → [[🧹 Xóa kho bài đã lưu]]. Việc này không xóa tiến độ, từ vựng hay lịch ôn.' },
+      ],
+    },
+    {
+      id: 'backup', ic: '💾', c: '#475569', t: 'Sao lưu và chuyển sang máy mới', s: 'Đừng để mất tiến độ',
+      blocks: [
+        { warn: 'Mọi tiến độ học nằm trên điện thoại. **Gỡ app hoặc xóa dữ liệu app là mất tiến độ**, nên hãy sao lưu định kỳ.' },
+        {
+          steps: [
+            { t: 'Sao lưu', d: '[[Cài đặt]] → [[⬇️ Xuất bản sao lưu]] → chọn nơi lưu tệp `english_ai_tutor_….db`: Google Drive, Gmail, hoặc Zalo "Cloud của tôi".' },
+            { t: 'Khôi phục trên máy mới', d: 'Cài app → [[Cài đặt]] → [[⬆️ Khôi phục]] → chọn tệp .db đã lưu. App khởi động lại với tiến độ cũ.' },
+            { t: 'Nhập lại key', d: 'Gemini API key và Kho bài không nằm trong bản sao lưu: nhập lại key theo mục "Lấy Gemini API key".' },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'ads', ic: '📣', c: '#64748b', t: 'Quảng cáo', s: 'Vì sao có quảng cáo và cách tắt tạm thời',
+      blocks: [
+        {
+          list: [
+            'App miễn phí nhờ quảng cáo. Thường chỉ có một dải quảng cáo nhỏ ở cuối màn hình.',
+            'Quảng cáo toàn màn hình chỉ xuất hiện khi bạn **vừa học xong** một phần và chuyển sang việc khác, có giới hạn số lần mỗi ngày.',
+            'Không có quảng cáo khi bạn đang làm bài, đang gõ, đang ghi âm, đang dùng Giáo viên AI, Hội thoại Live hay Phiên dịch.',
+            'Muốn học liền mạch: [[Cài đặt]] → [[🎁 Xem 1 video → tắt quảng cáo 2 giờ]].',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'privacy', ic: '🔒', c: '#334155', t: 'Dữ liệu và quyền riêng tư', s: 'App lưu gì, gửi đi đâu',
+      blocks: [
+        {
+          list: [
+            'Tiến độ, từ vựng, lỗi, lịch ôn và bài đã tạo lưu **trên điện thoại của bạn**, không có máy chủ riêng nào giữ dữ liệu học.',
+            'Nội dung cần AI xử lý (câu trả lời, bài viết, giọng nói khi chấm bài) được gửi thẳng tới **Google Gemini** bằng key của bạn.',
+            'Quảng cáo do Google AdMob cung cấp. Nếu có nút [[🔒 Quyền riêng tư quảng cáo]] trong Cài đặt, bạn có thể đổi lựa chọn bất cứ lúc nào.',
+            'Quyền app xin: **Micro** (luyện nói, giáo viên AI, phiên dịch) và **Thông báo** (nhắc học). Có thể tắt trong Cài đặt điện thoại.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'faq', ic: '🛠️', c: '#b91c1c', t: 'Khắc phục sự cố', s: 'Câu hỏi thường gặp',
+      blocks: [
+        {
+          qa: [
+            ['App đứng lâu ở màn "Đang khởi tạo"', 'Lần đầu cần 10–40 giây (máy yếu có thể lâu hơn). Hãy để máy còn trống ít nhất 300 MB bộ nhớ và giữ app mở. Nếu quá 2 phút, đóng hẳn app rồi mở lại.'],
+            ['Bấm vào bài mà không ra gì, hoặc hiện thẻ "Chưa làm được việc này"', 'Đọc dòng lý do trên thẻ: thường do chưa có key, key sai, hết lượt hoặc mất mạng. Sửa theo hướng dẫn rồi bấm [[↻ Thử lại]].'],
+            ['Không ghi âm được', 'Cấp quyền micro: Cài đặt điện thoại → Ứng dụng → English AI Tutor → Quyền → Micro → Cho phép. Đóng các app khác đang dùng micro (gọi điện, ghi âm).'],
+            ['Không nghe thấy tiếng đọc', 'Tăng âm lượng phương tiện, tắt chế độ im lặng. Phần 6000 từ dùng giọng đọc của điện thoại: cài "Dịch vụ lời nói của Google" (Speech Services by Google) và tải dữ liệu giọng tiếng Anh.'],
+            ['Gõ tiếng Việt nhưng chữ không hiện', 'Cập nhật app lên bản mới nhất. Nếu vẫn lỗi, thử bàn phím Gboard hoặc Laban Key.'],
+            ['Gõ trả lời mà gia sư không chấm', 'Ở một số bước gia sư không cần câu trả lời gõ tay (ví dụ bài nói chấm bằng giọng). Làm theo gợi ý trên thẻ màu xanh hiện ra.'],
+            ['Đổi điện thoại có mất tiến độ không?', 'Có, nếu chưa sao lưu. Xem mục "Sao lưu và chuyển sang máy mới".'],
+          ],
+        },
+        { acts: [['📋 Danh sách lệnh của gia sư (/help)', 'cmd:/help']] },
+      ],
+    },
+  ];
+
+  // ------------------------------------------------------------------ hiển thị
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  const inline = (s) => esc(s)
+    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+    .replace(/\[\[(.+?)\]\]/g, '<span class="ui">$1</span>')
+    .replace(/`(.+?)`/g, '<code>$1</code>');
+
+  const MOCKS = {
+    aistudio: `<div class="gmock" aria-hidden="true"><div class="gm-bar"><span>☰</span><b>API Keys</b><span class="gm-btn">Create API key</span></div>
+      <div class="gm-row"><div><b>Gemini API Key</b><small>Default Gemini Project</small></div><code>AQ.Ab8R••••••3xQ</code><span class="gm-copy">⧉</span></div>
+      <div class="gm-cap">Minh họa đơn giản. Giao diện thật của Google có thể khác một chút và thường bằng tiếng Anh.</div></div>`,
+  };
+
+  function block(b, ctx) {
+    if (b.p) return `<p class="gp">${inline(b.p)}</p>`;
+    if (b.h) return `<h4 class="gh">${inline(b.h)}</h4>`;
+    if (b.tip) return `<div class="gbox tip"><span>💡</span><div>${inline(b.tip)}</div></div>`;
+    if (b.warn) return `<div class="gbox warn"><span>⚠️</span><div>${inline(b.warn)}</div></div>`;
+    if (b.note) return `<div class="gbox note"><span>ℹ️</span><div>${inline(b.note)}</div></div>`;
+    if (b.list) return `<ul class="glist">${b.list.map((x) => `<li>${inline(x)}</li>`).join('')}</ul>`;
+    if (b.steps) return `<ol class="gsteps">${b.steps.map((st, i) => `<li><span class="gn">${i + 1}</span><div><b>${inline(st.t)}</b><p>${inline(st.d)}</p>${st.mock ? MOCKS[st.mock] || '' : ''}</div></li>`).join('')}</ol>`;
+    if (b.qa) return `<div class="gqa">${b.qa.map(([q, a]) => `<details><summary>${inline(q)}</summary><p>${inline(a)}</p></details>`).join('')}</div>`;
+    if (b.acts) return `<div class="gacts">${b.acts.map(([l, a], i) => `<button class="gbtn${i === 0 ? ' pri' : ''}" data-act="${esc(a)}">${esc(l)}</button>`).join('')}</div>`;
+    if (b.dyn === 'keystatus') {
+      const n = ctx && ctx.keyCount ? ctx.keyCount() : 0;
+      return n ? `<div class="gstat ok">✅ Bạn đang có <b>${n}</b> key trên máy. Gia sư đã sẵn sàng.</div>` : '<div class="gstat no">⛔ Bạn chưa nhập key nào. Làm theo các bước dưới đây (khoảng 3 phút).</div>';
+    }
+    return '';
+  }
+
+  function render(el, ctx = {}) {
+    const open = ctx.open || ((ctx.keyCount && ctx.keyCount() === 0) ? 'key' : null);
+    el.innerHTML = `<div class="ghero"><div class="ghi">📘</div><div><h2>Hướng dẫn sử dụng</h2><p>English AI Tutor – gia sư tiếng Anh chạy ngay trên điện thoại của bạn.</p></div></div>
+      <div class="gchips">${SECTIONS.map((s) => `<button data-go="${s.id}">${s.ic} ${esc(s.t.split(' (')[0])}</button>`).join('')}</div>
+      ${SECTIONS.map((s) => `<details class="gsec" id="g-${s.id}" style="--gc:${s.c}"${s.id === open ? ' open' : ''}>
+        <summary><span class="gi">${s.ic}</span><span class="gt"><b>${esc(s.t)}</b><small>${esc(s.s)}</small></span><span class="gx">⌄</span></summary>
+        <div class="gbody">${s.blocks.map((b) => block(b, ctx)).join('')}</div></details>`).join('')}
+      <p class="gfoot">Cần hỗ trợ thêm? Chụp màn hình chỗ chưa rõ hoặc thẻ lỗi và gửi cho người phát triển app.</p>`;
+    el.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => go(el, b.dataset.go); });
+    el.querySelectorAll('[data-act]').forEach((b) => { b.onclick = () => ctx.act && ctx.act(b.dataset.act, b); });
+    if (open && ctx.scroll !== false) setTimeout(() => go(el, open), 60);
+  }
+
+  function go(el, id) {
+    const d = el.querySelector('#g-' + id); if (!d) return;
+    d.open = true;
+    const sc = el.closest('.view') || el.parentElement;
+    sc.scrollTo({ top: Math.max(0, d.offsetTop - 8), behavior: 'smooth' });
+  }
+
+  // ------------------------------------------------------------- markdown (docs)
+  const md = (s) => String(s).replace(/\[\[(.+?)\]\]/g, '**$1**');
+  function toMarkdown() {
+    const out = ['# Hướng dẫn sử dụng English AI Tutor', '', '_English AI Tutor – gia sư tiếng Anh chạy ngay trên điện thoại của bạn. Nội dung giống mục **Hướng dẫn** trong app._', ''];
+    out.push('## Mục lục', '', ...SECTIONS.map((s, i) => `${i + 1}. [${s.ic} ${s.t}](#${i + 1}-${s.id})`), '');
+    SECTIONS.forEach((s, i) => {
+      out.push(`<a id="${i + 1}-${s.id}"></a>`, `## ${i + 1}. ${s.ic} ${s.t}`, '', `_${s.s}_`, '');
+      for (const b of s.blocks) {
+        if (b.p) out.push(md(b.p), '');
+        else if (b.h) out.push(`### ${md(b.h)}`, '');
+        else if (b.tip) out.push(`> 💡 ${md(b.tip)}`, '');
+        else if (b.warn) out.push(`> ⚠️ ${md(b.warn)}`, '');
+        else if (b.note) out.push(`> ℹ️ ${md(b.note)}`, '');
+        else if (b.list) out.push(...b.list.map((x) => `- ${md(x)}`), '');
+        else if (b.steps) out.push(...b.steps.map((st, k) => `${k + 1}. **${md(st.t)}** – ${md(st.d)}`), '');
+        else if (b.qa) out.push(...b.qa.map(([q, a]) => `- **${md(q)}**  \n  ${md(a)}`), '');
+        else if (b.acts) { const links = b.acts.filter(([, a]) => a.startsWith('url:')).map(([l, a]) => `[${l}](${a.slice(4)})`); if (links.length) out.push(links.join(' · '), ''); }
+      }
+    });
+    return out.join('\n');
+  }
+
+  const Guide = { SECTIONS, AISTUDIO, render, go, toMarkdown };
+  if (typeof module !== 'undefined' && module.exports) module.exports = Guide;
+  else root.Guide = Guide;
+})(typeof window !== 'undefined' ? window : globalThis);
