@@ -105,6 +105,13 @@ Khi bot có bản mới (V16…), thay thư mục `bot/` bằng mã bot mới (g
 
 Chạy `python3 tools/e2e.py` để kiểm tra lại trước khi phát hành.
 
+### Model Gemini trong app
+
+Danh sách model lấy từ `bot/env.example` (đóng vào APK thành `bot/.env`), rồi app chỉnh lại khi khởi động (`_tune_gemini_models()` trong `pyshims/app_runtime.py`):
+- **Văn bản** (chat, chấm bài, tạo bài): thử `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` trước, sau đó các model còn lại theo thứ tự ngẫu nhiên. Bỏ `gemini-3.5-flash` và `gemini-3.7-flash` vì Google tự chuyển chúng sang `gemini-3.6-flash` / `gemini-3.8-flash` (gọi trùng).
+- **Giọng đọc**: luôn thử `gemini-3.8-flash-lite-tts` / `gemini-3.8-flash-tts` trước; `gemini-3.1-flash-tts-preview` và `gemini-2.5-flash-preview-tts` chỉ là dự phòng tới 18/12/2026 (ngày Google tắt sớm nhất), sau đó app tự bỏ. Hai trang WebApp có danh sách viết cứng (`vip.html`, `hoc_homnay.html`) được vá cùng quy tắc qua `HTML_PATCHES` trong `tools/build.py`.
+- Khi Google công bố lịch tắt model mới: sửa `GEMINI_ROUTED_TEXT`, `GEMINI_TTS_LEGACY_UNTIL` (Python) và `APP_TTS_ORDER_JS` (build.py), rồi chạy `python3 tools/test_models.py`.
+
 ---
 
 ## 5. Kiểm thử đã chạy

@@ -83,8 +83,21 @@ KEY_PAGE_HELP = ('<div class="card" style="border:1.5px dashed #f59e0b;backgroun
 
 
 # Trang Học hôm nay: bot luôn báo "✅ Bài học + ảnh…" kể cả khi ảnh lỗi → nói rõ lý do chưa có ảnh
+# Giọng đọc: bot gốc xáo trộn 4 model TTS, trong đó 2 model Google tắt từ 18/12/2026.
+# App: luôn thử 2 model 3.8 trước (xáo trộn giữa hai model này), model cũ chỉ dự phòng tới ngày tắt rồi bỏ hẳn.
+# Giữ đồng bộ với GEMINI_TTS_LEGACY_UNTIL trong pyshims/app_runtime.py.
+APP_TTS_ORDER_JS = ("function appTtsOrder(list){const LEG={'gemini-3.1-flash-tts-preview':'2026-12-18','gemini-2.5-flash-preview-tts':'2026-12-18'};"
+                    "const today=new Date().toISOString().slice(0,10);const modern=shuffle(list.filter(m=>!LEG[m]));"
+                    "const legacy=list.filter(m=>LEG[m]&&today<LEG[m]);return modern.length?modern.concat(legacy):legacy}\n")
+
 HTML_PATCHES = {
+    'vip.html': [
+        ("async function tts(text,lang='en-US',", APP_TTS_ORDER_JS + "async function tts(text,lang='en-US',"),
+        ("for(const model of shuffle(TTS_MODELS))", "for(const model of appTtsOrder(TTS_MODELS))"),
+    ],
     'hoc_homnay.html': [
+        ("function buildVipTtsModelOrder(){return shuffle(VIP_TTS_MODELS.filter(m=>!ttsModelUnavailable(m)))}",
+         APP_TTS_ORDER_JS + "function buildVipTtsModelOrder(){return appTtsOrder(VIP_TTS_MODELS.filter(m=>!ttsModelUnavailable(m)))}"),
         ("renderLesson(result.lesson,result.image_data||'');",
          "renderLesson(result.lesson,result.image_data||'');window.__imgErr=result.image_data?'':(result.image_error||result.message||'Chưa tạo được ảnh');"),
         ("setStatus('✅ Bài học + ảnh + audio tiếng Anh + hướng dẫn tiếng Việt đã sẵn sàng trên WebApp.','ok')",

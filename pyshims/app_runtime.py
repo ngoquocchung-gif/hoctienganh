@@ -391,8 +391,65 @@ def _apply_patches():
     _ASYNC_OVERRIDES[image.generate_image] = generate_image_async
     _ASYNC_OVERRIDES[image.lesson_image] = lesson_image_async
 
+    _tune_gemini_models()
+
 
 _ASYNC_OVERRIDES = {}
+
+# ---- Danh sách model Gemini (đối chiếu trang Deprecations của Google, 01/12/2026) ----
+# Google tự chuyển model cũ sang model mới: gọi model cũ = gọi model mới → bỏ khỏi vòng thử để không gọi trùng.
+GEMINI_ROUTED_TEXT = {'gemini-3.5-flash': 'gemini-3.6-flash', 'gemini-3.7-flash': 'gemini-3.8-flash'}
+# Giọng đọc thế hệ 3.8 (bản chính thức) luôn được thử trước.
+GEMINI_TTS_PREFERRED = ('gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts')
+# Model đọc cũ Google tắt từ ngày này (sớm nhất): trước đó chỉ dùng khi 3.8 lỗi, sau đó bỏ hẳn.
+GEMINI_TTS_LEGACY_UNTIL = {'gemini-3.1-flash-tts-preview': '2026-12-18', 'gemini-2.5-flash-preview-tts': '2026-12-18'}
+
+
+def _today():
+    return time.strftime('%Y-%m-%d')
+
+
+def tune_text_models(models):
+    models = list(dict.fromkeys(m.strip() for m in models if m and m.strip()))
+    return [m for m in models if not (m in GEMINI_ROUTED_TEXT and GEMINI_ROUTED_TEXT[m] in models)]
+
+
+def tune_tts_models(models, today=None):
+    today = today or _today()
+    models = list(dict.fromkeys(m.strip() for m in models if m and m.strip()))
+    modern = [m for m in GEMINI_TTS_PREFERRED if m in models] + [m for m in models if m not in GEMINI_TTS_PREFERRED and m not in GEMINI_TTS_LEGACY_UNTIL]
+    legacy = [m for m in models if m in GEMINI_TTS_LEGACY_UNTIL and today < GEMINI_TTS_LEGACY_UNTIL[m]]
+    return (modern + legacy) if modern else (legacy or models)
+
+
+def _tune_gemini_models():
+    """Bot gốc trộn ngẫu nhiên 4 model đọc (2 model sắp bị tắt) và giữ 2 tên model đã được Google chuyển hướng.
+    Trong app: giọng 3.8 luôn trước, model cũ chỉ là dự phòng tới ngày tắt; bỏ tên model bị chuyển hướng."""
+    from system import config, tts
+    config.GEMINI_TEXT_MODELS[:] = tune_text_models(config.GEMINI_TEXT_MODELS) or list(config.GEMINI_TEXT_MODELS)
+    config.GEMINI_TTS_MODELS[:] = tune_tts_models(config.GEMINI_TTS_MODELS)
+    orig = getattr(tts.synthesize, '__wrapped_app__', tts.synthesize)
+
+    def synthesize(text, language='en-US', style=None):
+        # tts.synthesize gốc xáo trộn thứ tự model → chạy 2 lượt: lượt 1 chỉ model 3.8, lượt 2 (nếu cần) model cũ.
+        full = tune_tts_models(config.GEMINI_TTS_MODELS)
+        modern = [m for m in full if m not in GEMINI_TTS_LEGACY_UNTIL]
+        legacy = [m for m in full if m in GEMINI_TTS_LEGACY_UNTIL]
+        if not modern or not legacy:
+            config.GEMINI_TTS_MODELS[:] = full
+            return orig(text, language, style)
+        try:
+            config.GEMINI_TTS_MODELS[:] = modern
+            try:
+                return orig(text, language, style)
+            except tts.TTSExhaustedError:
+                config.GEMINI_TTS_MODELS[:] = legacy
+                return orig(text, language, style)
+        finally:
+            config.GEMINI_TTS_MODELS[:] = full
+    synthesize.__wrapped_app__ = orig
+    tts.synthesize = synthesize
+    _log('Gemini text models:', ','.join(config.GEMINI_TEXT_MODELS), '| TTS:', ','.join(config.GEMINI_TTS_MODELS))
 
 
 def _cf_error(meta):
