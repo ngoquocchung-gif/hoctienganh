@@ -26,7 +26,7 @@ CH Play chỉ nhận file **`.aab`** đã ký. Repo đã có sẵn 2 workflow:
 | `CONTACT_EMAIL` | email liên hệ (sẽ hiện trên CH Play và trong chính sách) |
 | `DEVELOPER_NAME` | tên nhà phát triển như trong Play Console |
 | `REPORT_FORM_ID`, `REPORT_FORM_ENTRY` | xem mục C |
-| `ADMOB_APP_ID`, `ADMOB_BANNER_ID`, `ADMOB_INTERSTITIAL_ID`, `ADMOB_REWARDED_ID` | mã AdMob thật (xem `docs/QUANG_CAO_ADMOB.md`) |
+| `ADMOB_APP_ID`, `ADMOB_BANNER_ID`, `ADMOB_INTERSTITIAL_ID`, `ADMOB_REWARDED_ID`, `ADMOB_APP_OPEN_ID`, `ADMOB_NATIVE_ID` | mã AdMob thật (xem `docs/QUANG_CAO_ADMOB.md`) |
 
 6. **Actions → Build Android APK + AAB (Google Play) → Run workflow**. Artifact sẽ có `EnglishAITutor-1.0.N-versionCodeN.aab` (để tải lên CH Play) và file `.apk` (để cài thử).
 

@@ -595,6 +595,7 @@
       if (view === 'library') Library.render();
       if (view === 'settings') renderSettings();
       if (view === 'guide') renderGuide();
+      if (ads() && ads().onView) ads().onView(view);
     },
     status(t) { $('status').textContent = t || ''; },
     flash(t) { const s = $('status'); s.textContent = t; s.classList.add('flash'); clearTimeout(this._ft); this._ft = setTimeout(() => { if (s.textContent === t) s.textContent = Chat.awaiting ? 'Gia sư đang soạn bài…' : ''; s.classList.remove('flash'); }, 2800); },
@@ -602,7 +603,7 @@
   const dayShort = (d) => new Date((d || Date.now() / 1000) * 1000).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
 
   function zoom(src) { const z = document.createElement('div'); z.className = 'zoom'; z.innerHTML = `<img src="${src}">`; z.onclick = () => z.remove(); document.body.appendChild(z); }
-  function openExternal(url) { try { window.open(url, '_blank'); } catch (_) { location.href = url; } }
+  function openExternal(url) { if (ads() && ads().noteExternal) ads().noteExternal(); try { window.open(url, '_blank'); } catch (_) { location.href = url; } }
 
   // ------------------------------------------------------------------ guide
   let guideSection = null;
@@ -1009,8 +1010,8 @@
     if (c.querySelector('#fPrivacy')) c.querySelector('#fPrivacy').onclick = () => A.privacyOptions();
     c.querySelector('#fReport').onclick = () => Report.open('lesson');
     c.querySelector('#fPolicy').onclick = () => WebApp.open('privacy.html', '🔒 Chính sách quyền riêng tư');
-    c.querySelector('#fExport').onclick = exportDb;
-    c.querySelector('#fImport').onclick = () => c.querySelector('#fFile').click();
+    c.querySelector('#fExport').onclick = () => { if (ads() && ads().noteExternal) ads().noteExternal(); exportDb(); };
+    c.querySelector('#fImport').onclick = () => { if (ads() && ads().noteExternal) ads().noteExternal(); c.querySelector('#fFile').click(); };
     c.querySelector('#fFile').onchange = (e) => importDb(e.target.files[0]);
     c.querySelector('#fClearChat').onclick = async () => {
       if (!confirm('Xóa toàn bộ bài đã lưu trong Kho bài? Tiến độ học, từ vựng và lịch ôn vẫn giữ nguyên.')) return;

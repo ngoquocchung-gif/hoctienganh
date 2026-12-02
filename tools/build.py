@@ -220,11 +220,21 @@ def write_ads_config():
     import json
     env = os.environ.get
     units = {'banner': env('ADMOB_BANNER_ID', '').strip(), 'interstitial': env('ADMOB_INTERSTITIAL_ID', '').strip(),
-             'rewarded': env('ADMOB_REWARDED_ID', '').strip()}
+             'rewarded': env('ADMOB_REWARDED_ID', '').strip(), 'appOpen': env('ADMOB_APP_OPEN_ID', '').strip(),
+             'native': env('ADMOB_NATIVE_ID', '').strip()}
+    # ADMOB_COLLAPSIBLE_ID: plugin chưa hỗ trợ banner thu gọn → dùng banner thích ứng thường với mã banner.
+    if not units['banner'] and env('ADMOB_COLLAPSIBLE_ID', '').strip():
+        units['banner'] = env('ADMOB_COLLAPSIBLE_ID', '').strip()
     real = bool(env('ADMOB_APP_ID', '').strip()) and any(units.values())
     cfg = {'enabled': env('ADS_ENABLED', 'true').strip().lower() not in ('0', 'false', 'off', 'no'), 'testing': not real}
     if real:
         cfg.update(units)
+        bad = [k for k, v in units.items() if v and not re.match(r'^ca-app-pub-\d{16}/\d{10}$', v)]
+        if bad:
+            log('CẢNH BÁO: mã quảng cáo sai định dạng (cần ca-app-pub-<16 số>/<10 số>):', ', '.join(bad))
+    for flag, key in (('ADS_APP_OPEN', 'appOpen'), ('ADS_NATIVE', 'nativeHome')):
+        if env(flag, '').strip().lower() in ('0', 'false', 'off', 'no'):
+            cfg[key] = '' if key == 'appOpen' else False
     for key, name, cast in (('interstitialMinGapSec', 'ADS_INTERSTITIAL_GAP_SEC', int), ('maxInterstitialsPerDay', 'ADS_MAX_PER_DAY', int),
                             ('rewardAdFreeHours', 'ADS_REWARD_HOURS', float), ('maxAdContentRating', 'ADS_MAX_RATING', str)):
         if env(name):
@@ -233,7 +243,8 @@ def write_ads_config():
     if devices:
         cfg['testDevices'] = devices
     (WWW / 'ads.config.json').write_text(json.dumps(cfg, ensure_ascii=False, indent=1), encoding='utf-8')
-    log('ads:', 'REAL ad units' if real else 'Google TEST ad units', '| enabled' if cfg['enabled'] else '| disabled')
+    log('ads:', 'REAL ad units' if real else 'Google TEST ad units', '| enabled' if cfg['enabled'] else '| disabled',
+        '| formats:', ', '.join(k for k in ('banner', 'interstitial', 'rewarded', 'appOpen', 'native') if (cfg.get(k) if real else True)))
 
 
 def write_app_config(build):
@@ -274,6 +285,11 @@ def main():
     for f in ('index.html', 'app.css', 'app.js', 'pretty.js', 'guide.js', 'ads.js', 'worker.js', 'inpage.js'):
         t = (APP / 'src' / f).read_text(encoding='utf-8').replace('__BUILD__', build)
         (WWW / f).write_text(t, encoding='utf-8')
+    admob_js = APP / 'node_modules' / '@capacitor-community' / 'admob' / 'dist' / 'plugin.js'
+    if admob_js.exists():  # NativeAdFeed (quảng cáo gốc) chỉ có trong gói JS của plugin
+        shutil.copy2(admob_js, WWW / 'vendor' / 'admob-plugin.js')
+    else:
+        log('CẢNH BÁO: thiếu node_modules/@capacitor-community/admob → không có quảng cáo gốc (chạy npm ci trước)')
     for extra in (APP / 'src' / 'assets').glob('*') if (APP / 'src' / 'assets').exists() else []:
         shutil.copy2(extra, WWW / extra.name)
     size = sum(p.stat().st_size for p in WWW.rglob('*') if p.is_file())
