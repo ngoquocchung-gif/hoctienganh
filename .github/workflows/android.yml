@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Android APK + AAB (Google Play)
 
 on:
   push:
@@ -22,6 +22,12 @@ jobs:
       ADMOB_REWARDED_ID: ${{ vars.ADMOB_REWARDED_ID }}
       ADMOB_TEST_DEVICES: ${{ vars.ADMOB_TEST_DEVICES }}
       ADS_ENABLED: ${{ vars.ADS_ENABLED || 'true' }}
+      # CH Play (Settings → Secrets and variables → Actions → Variables): email liên hệ, tên nhà phát triển,
+      # Google Form nhận báo cáo nội dung AI (xem docs/play/HUONG_DAN_CH_PLAY.md)
+      CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
+      DEVELOPER_NAME: ${{ vars.DEVELOPER_NAME }}
+      REPORT_FORM_ID: ${{ vars.REPORT_FORM_ID }}
+      REPORT_FORM_ENTRY: ${{ vars.REPORT_FORM_ENTRY }}
       APP_VERSION_NAME: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('1.0.{0}', github.run_number) }}
     steps:
       - uses: actions/checkout@v5
@@ -61,9 +67,9 @@ jobs:
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
             echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
-            echo "Release APK will be signed."
+            echo "Release APK + AAB (Google Play) will be signed."
           else
-            echo "No ANDROID_KEYSTORE_BASE64 secret: only the debug APK is installable."
+            echo "::warning::Chưa có secret ANDROID_KEYSTORE_BASE64 → chỉ có APK debug, KHÔNG có file .aab để đưa lên CH Play. Chạy workflow 'Tạo khóa ký (1 lần)' rồi thêm 4 secret."
           fi
 
       - name: Gradle build
@@ -75,7 +81,7 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug
-          if [ -n "$ANDROID_KEYSTORE_PATH" ]; then ./gradlew --no-daemon assembleRelease; fi
+          if [ -n "$ANDROID_KEYSTORE_PATH" ]; then ./gradlew --no-daemon assembleRelease bundleRelease; fi
 
       - name: Collect APKs
         run: |
@@ -84,15 +90,22 @@ jobs:
           if [ -f android/app/build/outputs/apk/release/app-release.apk ]; then
             cp android/app/build/outputs/apk/release/app-release.apk "dist/EnglishAITutor-${APP_VERSION_NAME}.apk"
           fi
+          if [ -f android/app/build/outputs/bundle/release/app-release.aab ]; then
+            cp android/app/build/outputs/bundle/release/app-release.aab "dist/EnglishAITutor-${APP_VERSION_NAME}-versionCode${APP_VERSION_CODE}.aab"
+          fi
           ls -la dist
 
       - uses: actions/upload-artifact@v5
         with:
           name: EnglishAITutor-apk-${{ env.APP_VERSION_NAME }}
-          path: dist/*.apk
+          path: |
+            dist/*.apk
+            dist/*.aab
 
       - name: Publish GitHub release (tags v*)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/*.apk
+          files: |
+            dist/*.apk
+            dist/*.aab
