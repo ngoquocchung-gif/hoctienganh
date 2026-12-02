@@ -66,21 +66,48 @@ jobs:
       - name: Prepare signing key (optional)
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS_RAW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS_RAW: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS_RAW: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
-            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            # Dán secret trên web hay dính dấu cách, xuống dòng, ký tự ẩn (BOM, khoảng trắng không ngắt…) → bỏ hết ký tự
+            # không phải ASCII in được. Đây là nguyên nhân lỗi "Password is not ASCII".
+            clean() { printf '%s' "$1" | LC_ALL=C tr -cd '\041-\176'; }
+            KS_PASS=$(clean "$KS_PASS_RAW"); KEY_ALIAS=$(clean "$KEY_ALIAS_RAW"); KEY_PASS=$(clean "$KEY_PASS_RAW")
+            [ -n "$KEY_ALIAS" ] || KEY_ALIAS=upload
+            printf '%s' "$KEYSTORE_B64" | tr -d ' \r\n\t' | base64 -d > "$RUNNER_TEMP/release.jks"
+            if ! keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass "$KS_PASS" -alias "$KEY_ALIAS" >/dev/null 2>&1; then
+              echo "::error::Không mở được khóa ký: kiểm tra secret ANDROID_KEYSTORE_BASE64 (dán đủ cả dòng), ANDROID_KEYSTORE_PASSWORD và ANDROID_KEY_ALIAS."
+              { echo "## ❌ Khóa ký sai"; echo "Không mở được file khóa với mật khẩu/alias trong Secrets. Dán lại 3 secret ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS (gõ lại bằng bàn phím tiếng Anh, không có dấu cách)."; } >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+            # Khóa PKCS12 (keytool mặc định) dùng chung một mật khẩu cho kho và cho khóa → dùng mật khẩu kho cho chắc.
+            if keytool -list -v -keystore "$RUNNER_TEMP/release.jks" -storepass "$KS_PASS" 2>/dev/null | grep -qi "Keystore type: PKCS12"; then KEY_PASS="$KS_PASS"; fi
+            [ -n "$KEY_PASS" ] || KEY_PASS="$KS_PASS"
+            echo "::add-mask::$KS_PASS"; echo "::add-mask::$KEY_PASS"
+            {
+              echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks"
+              echo "ANDROID_KEYSTORE_PASSWORD=$KS_PASS"
+              echo "ANDROID_KEY_ALIAS=$KEY_ALIAS"
+              echo "ANDROID_KEY_PASSWORD=$KEY_PASS"
+            } >> "$GITHUB_ENV"
             echo "Release APK + AAB (Google Play) will be signed."
           else
             echo "::warning::Chưa có secret ANDROID_KEYSTORE_BASE64 → chỉ có APK debug, KHÔNG có file .aab để đưa lên CH Play. Chạy workflow 'Tạo khóa ký (1 lần)' rồi thêm 4 secret."
+            {
+              echo "## ⚠️ Không có file .aab cho CH Play"
+              echo "Repo chưa có secret **ANDROID_KEYSTORE_BASE64** nên bản build này chỉ có APK debug để cài thử."
+              echo ""
+              echo "1. Actions → **Tạo khóa ký (1 lần)** → Run workflow → gõ \`TAO-KHOA\`."
+              echo "2. Tải artifact **khoa-ky-ENGLISH-AI-TUTOR**, mở HUONG_DAN.txt."
+              echo "3. Settings → Secrets and variables → Actions → **Secrets** → thêm 4 secret: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD."
+              echo "4. Chạy lại workflow này."
+            } >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Gradle build
         working-directory: android
-        env:
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug
@@ -97,6 +124,11 @@ jobs:
             cp android/app/build/outputs/bundle/release/app-release.aab "dist/EnglishAITutor-${APP_VERSION_NAME}-versionCode${APP_VERSION_CODE}.aab"
           fi
           ls -la dist
+          {
+            echo "## 📦 File đã build"
+            for f in dist/*; do echo "- \`$(basename "$f")\` ($(du -h "$f" | cut -f1))"; done
+            if ls dist/*.aab >/dev/null 2>&1; then echo ""; echo "✅ Tải artifact ở cuối trang này, giải nén, lấy file **.aab** để tải lên Play Console."; fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v5
         with:
