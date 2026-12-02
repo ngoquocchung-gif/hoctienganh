@@ -797,6 +797,17 @@
       return { status: res.meta.status, headers: res.meta.headers || {}, body: res.body };
     },
     openWebApp: (u) => WebApp.open(u), closeWebApp: () => WebApp.close(), openExternal, toast,
+    // Nút "bật ảnh minh họa" trong trang Tạo bài / Học hôm nay
+    cloudflareHelp(where) {
+      if (WebApp.isOpen()) WebApp.close();
+      if (where === 'settings') {
+        UI.show('settings');
+        setTimeout(() => { const t = $('fCfTok'); if (t) { t.scrollIntoView({ behavior: 'smooth', block: 'center' }); t.focus({ preventScroll: true }); } }, 350);
+        return;
+      }
+      openGuide('key');
+      setTimeout(() => { const h = [...document.querySelectorAll('#g-key .gh')].find((x) => /Cloudflare|ảnh minh họa/i.test(x.textContent)) || [...document.querySelectorAll('#g-key .gh')].pop(); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 450);
+    },
     plugin,
     isNative,
   };

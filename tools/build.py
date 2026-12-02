@@ -68,6 +68,11 @@ JS_PATCHES = {
         "    if (rect.width < 700 && k < 0.8) { k = 0.8; const r0 = st.nodes && st.nodes.get('root'); st.k = k; st.tx = 12 - bb.x * k; st.ty = rect.height / 2 - (r0 ? r0.y : bb.y + bb.height / 2) * k; apply(); return; }\n"
         "    st.k = k;",
     )],
+    # Lời báo của bot viết cho máy chủ ("báo quản trị viên") → trong app người học tự xử lý
+    'vip_lesson_core.js': [(
+        "no_model: 'Không còn model Gemini nào dùng được. Hãy báo quản trị viên kiểm tra GEMINI_TEXT_MODELS.',",
+        "no_model: 'Chưa gọi được model Gemini nào. Kiểm tra Gemini API key (Cài đặt → Quản lý Gemini API key) hoặc đợi vài phút rồi thử lại.',",
+    )],
 }
 
 
@@ -101,7 +106,7 @@ HTML_PATCHES = {
         ("renderLesson(result.lesson,result.image_data||'');",
          "renderLesson(result.lesson,result.image_data||'');window.__imgErr=result.image_data?'':(result.image_error||result.message||'Chưa tạo được ảnh');"),
         ("setStatus('✅ Bài học + ảnh + audio tiếng Anh + hướng dẫn tiếng Việt đã sẵn sàng trên WebApp.','ok')",
-         "setStatus(window.__imgErr?'✅ Bài học + audio đã sẵn sàng. 🖼️ Chưa có ảnh minh họa: '+window.__imgErr:'✅ Bài học + ảnh + audio tiếng Anh + hướng dẫn tiếng Việt đã sẵn sàng trên WebApp.','ok')"),
+         "setStatus(window.__imgErr?'✅ Bài học + audio đã sẵn sàng. 🖼️ '+(/^Chưa bật ảnh/.test(window.__imgErr)?'':'Chưa có ảnh minh họa: ')+window.__imgErr:'✅ Bài học + ảnh + audio tiếng Anh + hướng dẫn tiếng Việt đã sẵn sàng trên WebApp.','ok')"),
     ],
 }
 

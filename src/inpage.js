@@ -158,4 +158,36 @@
     const href = a.getAttribute('href') || '';
     if (/^https?:/i.test(href) && !href.startsWith(location.origin)) { e.preventDefault(); host ? host.openExternal(href) : window.open(href, '_blank'); }
   }, true);
+
+  // Lỗi "chưa bật ảnh minh họa (Cloudflare)" trong Tạo bài / Học hôm nay: thêm 2 nút dẫn tới Hướng dẫn và Cài đặt.
+  (function cloudflareHelpButtons() {
+    if (!host || !host.cloudflareHelp) return;
+    const RX = /Cloudflare/i, NEED = /(chưa|cần thêm|thiếu|token|Account ID)/i;
+    const css = document.createElement('style');
+    css.textContent = '.app-cfhelp{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}.app-cfhelp button{flex:1 1 150px;min-height:42px;border-radius:12px;border:0;font:600 14.5px system-ui,sans-serif;cursor:pointer;padding:9px 12px}.app-cfhelp .g{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff}.app-cfhelp .s{background:#eceffa;color:#1f2547}@media (prefers-color-scheme:dark){.app-cfhelp .s{background:#262b45;color:#dfe2ff}}';
+    const scan = () => {
+      if (!document.body) return;
+      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const seen = new Set();
+      while (w.nextNode()) {
+        const t = w.currentNode.nodeValue;
+        if (!t || !RX.test(t) || !NEED.test(t)) continue;
+        const el = w.currentNode.parentElement && w.currentNode.parentElement.closest('div,li,p,section,span');
+        if (!el || seen.has(el) || el.closest('.app-cfhelp') || el.closest('button,script,style,textarea')) continue;
+        seen.add(el);
+        const box = el.closest('li,.step,.status,.heroEmpty,.banner,.card,div') || el;
+        if (box.querySelector(':scope > .app-cfhelp') || (box.nextElementSibling && box.nextElementSibling.classList.contains('app-cfhelp'))) continue;
+        if (!css.isConnected) document.head.appendChild(css);
+        const bar = document.createElement('div'); bar.className = 'app-cfhelp';
+        bar.innerHTML = '<button type="button" class="g">📖 Cách bật ảnh minh họa</button><button type="button" class="s">⚙️ Nhập Cloudflare token</button>';
+        bar.children[0].onclick = (e) => { e.preventDefault(); e.stopPropagation(); host.cloudflareHelp('guide'); };
+        bar.children[1].onclick = (e) => { e.preventDefault(); e.stopPropagation(); host.cloudflareHelp('settings'); };
+        box.appendChild(bar);
+      }
+    };
+    let t = null;
+    const kick = () => { clearTimeout(t); t = setTimeout(scan, 250); };
+    const start = () => { scan(); new MutationObserver(kick).observe(document.body, { childList: true, subtree: true, characterData: true }); };
+    if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+  })();
 })();

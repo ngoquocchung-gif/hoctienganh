@@ -266,6 +266,11 @@ def _image_mime(data):
     return 'application/octet-stream'
 
 
+# Bot gốc chạy trên máy chủ nên báo "Hãy báo quản trị viên". Trong app, người học tự thêm token (không bắt buộc).
+CF_HELP_MSG = ('Chưa bật ảnh minh họa: cần thêm Cloudflare API token và Account ID (miễn phí, khoảng 5 phút) '
+               'trong Cài đặt → Tùy chọn nâng cao. Bài học vẫn dùng đầy đủ, không cần ảnh.')
+
+
 # ------------------------------------------------------------------ patches
 def _apply_patches():
     import subprocess
@@ -279,8 +284,7 @@ def _apply_patches():
         def update_job(user_id, job_id, **kw):
             err = kw.get('image_error')
             if err and 'Cloudflare' in err and 'quản trị' in err:
-                kw['image_error'] = ('cần thêm Cloudflare API token và Account ID trong Cài đặt → Tùy chọn nâng cao '
-                                     '(không bắt buộc, bài học vẫn dùng đầy đủ). Xem Hướng dẫn → Lấy Gemini API key → Ảnh minh họa.')
+                kw['image_error'] = CF_HELP_MSG
             return _orig_update_job(user_id, job_id, **kw)
         _vl.update_job = update_job
     except Exception as e:  # pragma: no cover
@@ -390,6 +394,20 @@ def _apply_patches():
 
     _ASYNC_OVERRIDES[image.generate_image] = generate_image_async
     _ASYNC_OVERRIDES[image.lesson_image] = lesson_image_async
+
+    # Lời báo lỗi ảnh trả thẳng về trang Tạo bài / Học hôm nay
+    try:
+        from system import live_webapp as _lw
+        _orig_gen = _lw._vip_generate_image
+
+        async def _vip_generate_image(user_id, job_id, prompt):
+            ok, msg = await _orig_gen(user_id, job_id, prompt)
+            if not ok and msg and 'Cloudflare' in msg and 'quản trị' in msg:
+                msg = CF_HELP_MSG
+            return ok, msg
+        _lw._vip_generate_image = _vip_generate_image
+    except Exception as e:  # pragma: no cover
+        print('[app] patch _vip_generate_image failed:', e)
 
     _tune_gemini_models()
 
