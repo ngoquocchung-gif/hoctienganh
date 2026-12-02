@@ -154,3 +154,7 @@ App có sẵn quảng cáo AdMob: banner dưới khung chat, quảng cáo xen k�
 
 ## 10. Giấy phép dữ liệu
 Dữ liệu 6000 từ dùng CEFR-J / Octanove (CC BY-SA 4.0), Britfone (MIT), CMUdict (BSD), WikiPron (CC BY-SA), WordNet. Khi phát hành lại bộ dữ liệu, giữ ghi công và giấy phép như tài liệu V14 trong `bot/`.
+
+## 10. Phát hành lên CH Play
+
+Xem **`docs/play/HUONG_DAN_CH_PLAY.md`**: tạo khóa ký bằng workflow *Tạo khóa ký (1 lần)*, build ra file `.aab`, chính sách quyền riêng tư (`docs/play/website/`), Google Form nhận báo cáo nội dung AI, cách điền An toàn dữ liệu / Xếp hạng nội dung / Đối tượng, và thử nghiệm kín 12 người × 14 ngày. Chữ và hình cho trang cửa hàng: `docs/play/NOI_DUNG_TRANG_CUA_HANG.md`, `docs/play/assets/` (tạo lại bằng `python3 tools/make_store_assets.py`). Kiểm thử: `python3 tools/e2e_play.py`.

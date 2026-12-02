@@ -363,3 +363,14 @@ body.typing .rec{bottom:calc(120px + env(safe-area-inset-bottom))}
 .cfres.ok{background:color-mix(in srgb,#16a34a 12%,var(--card));color:#15803d}.cfres.no{background:color-mix(in srgb,#dc2626 10%,var(--card));color:#b91c1c}
 @media (prefers-color-scheme: dark){.cfres.ok{color:#86efac}.cfres.no{color:#fca5a5}}
 .cfimg{display:block;width:160px;height:160px;object-fit:cover;border-radius:14px;margin-top:10px;box-shadow:var(--shadow)}
+
+/* Báo cáo nội dung AI */
+.sheet.top{z-index:30}
+.repline{display:block;margin:14px auto 6px;background:none;border:0;color:var(--muted);font-size:13.5px;text-decoration:underline;padding:8px}
+.rep h2{margin:4px 0 6px}.rep .note{margin:0 0 10px}
+.rep-reasons{display:flex;flex-direction:column;gap:6px;margin:6px 0 12px}
+.rep-reasons label{display:flex;gap:10px;align-items:center;padding:11px 12px;border:1px solid var(--line);border-radius:14px;font-size:15.5px}
+.rep-reasons input{width:20px;height:20px;accent-color:var(--pri)}
+.rep textarea{width:100%;box-sizing:border-box}
+.rep-prev{margin:10px 0 4px;font-size:14px}.rep-prev pre{white-space:pre-wrap;max-height:160px;overflow:auto;background:var(--bg);padding:10px;border-radius:12px;font-size:12.5px}
+.rep-act{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:12px}.rep-act .btn{margin:0}

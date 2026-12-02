@@ -410,6 +410,10 @@
         box.appendChild(node);
       });
       if (this.error && !Chat.awaiting) box.appendChild(this.errorCard(this.error));
+      if (info && !Chat.awaiting) {
+        const rl = document.createElement('button'); rl.className = 'repline'; rl.textContent = '🚩 Báo cáo nội dung AI không phù hợp';
+        rl.onclick = () => Report.open('lesson'); box.appendChild(rl);
+      }
       if (Chat.awaiting) {
         const sk = document.createElement('div'); sk.className = 'thinking';
         sk.innerHTML = `<div class="orb"><i></i><i></i><i></i></div><b>${esc($('status').textContent || 'Gia sư đang chuẩn bị…')}</b><span class="muted">${esc(TIPS[Math.floor(Date.now() / 7000) % TIPS.length])}</span>`;
@@ -738,6 +742,7 @@
       const { src, title } = mapWebAppUrl(url);
       $('waTitle').textContent = title !== 'WebApp' ? title : (label || title);
       $('webapp').hidden = false;
+      $('waReport').hidden = /privacy|api-key/.test(src);
       if (ads()) ads().onWebApp(true);
       $('waFrame').src = src + (src.includes('?') ? '&' : '?') + 'v=' + BUILD;
     },
@@ -830,6 +835,86 @@
     return { status: res.status, body: await res.text() };
   }
 
+  // ------------------------------------------- báo cáo nội dung AI (chính sách AI-Generated Content của Google Play)
+  // Người học báo cáo nội dung AI xúc phạm / không phù hợp / sai mà KHÔNG phải rời app. Báo cáo luôn được lưu trên máy;
+  // nếu bản build có REPORT_FORM_* thì gửi ngay vào Google Form của nhà phát triển (gửi lại khi có mạng).
+  const AppCfg = {
+    data: null,
+    async get() {
+      if (this.data) return this.data;
+      try { this.data = await (await fetch('app.config.json?v=' + BUILD)).json(); } catch (_) { this.data = {}; }
+      return this.data;
+    },
+  };
+  const redact = (t) => String(t || '').replace(/(AIza[0-9A-Za-z_\-]{8,}|AQ\.[0-9A-Za-z_\-.]{8,})/g, '[API key]').replace(/([?&]key=)[^&\s"']+/g, '$1[API key]');
+  const Report = {
+    REASONS: [['offensive', '🤬 Xúc phạm, thù ghét, quấy rối'], ['sexual', '🔞 Tình dục hoặc không phù hợp'], ['danger', '⚠️ Bạo lực, nguy hiểm, phạm pháp'],
+      ['wrong', '❌ Sai kiến thức nghiêm trọng'], ['other', '💬 Lý do khác']],
+    list() { return LS.get('app_reports', []); },
+    capture(where) {
+      let title = '', text = '';
+      if (where === 'webapp') {
+        title = $('waTitle').textContent;
+        try { const d = $('waFrame').contentDocument; text = d && d.body ? d.body.innerText : ''; } catch (_) {}
+      } else {
+        title = $('viewTitle').textContent;
+        const f = $('screen').querySelector('.focus') || $('screen');
+        text = f ? f.innerText : '';
+      }
+      return { title: title.trim().slice(0, 120), excerpt: redact(text).replace(/\n{3,}/g, '\n\n').trim().slice(0, 1500) };
+    },
+    open(where) {
+      const cap = this.capture(where);
+      sheet(`<div class="rep"><h2>🚩 Báo cáo nội dung AI</h2>
+        <p class="note">Nội dung trong app do AI (Google Gemini) tạo ra và có thể sai hoặc không phù hợp. Hãy cho chúng tôi biết để cải thiện bộ lọc.</p>
+        <div class="rep-reasons">${this.REASONS.map(([k, t], i) => `<label><input type="radio" name="rr" value="${k}"${i ? '' : ' checked'}><span>${esc(t)}</span></label>`).join('')}</div>
+        <label class="field"><span>Mô tả thêm (không bắt buộc)</span><textarea id="repNote" rows="3" maxlength="600" placeholder="Ví dụ: câu trả lời có từ ngữ thô tục…"></textarea></label>
+        <details class="rep-prev"><summary>Nội dung sẽ được gửi kèm (${esc(cap.title || 'màn hiện tại')})</summary><pre>${esc(cap.excerpt || '(không đọc được nội dung màn hình)')}</pre></details>
+        <p class="tiny muted">Không gửi API key, tên hay dữ liệu học tập khác của bạn.</p>
+        <div class="rep-act"><button class="btn" id="repCancel">Hủy</button><button class="btn pri" id="repSend">Gửi báo cáo</button></div></div>`, (c) => {
+        $('sheet').classList.add('top');
+        c.querySelector('#repCancel').onclick = () => { $('sheet').classList.remove('top'); closeSheet(); };
+        c.querySelector('#repSend').onclick = async () => {
+          const reason = (c.querySelector('input[name=rr]:checked') || {}).value || 'other';
+          const rep = { id: Date.now().toString(36), at: new Date().toISOString(), where, reason, note: redact(c.querySelector('#repNote').value.trim()).slice(0, 600), ...cap, build: BUILD, sent: false };
+          const all = this.list(); all.unshift(rep); LS.set('app_reports', all.slice(0, 50));
+          $('sheet').classList.remove('top'); closeSheet();
+          const ok = await this.send(rep);
+          const cfg = await AppCfg.get();
+          if (ok) toast('✅ Đã gửi báo cáo. Cảm ơn bạn!');
+          else if (cfg.reportEmail) sheet(`<h2>🚩 Đã lưu báo cáo</h2><p class="note">Báo cáo đã được ghi lại trong app${cfg.reportForm ? ' và sẽ tự gửi lại khi có mạng' : ''}. Bạn cũng có thể gửi ngay qua email cho nhà phát triển.</p><button class="btn pri" id="repMail">✉️ Gửi qua email</button><button class="btn" id="repOk">Xong</button>`, (c2) => {
+            c2.querySelector('#repOk').onclick = closeSheet;
+            c2.querySelector('#repMail').onclick = () => { closeSheet(); openExternal(`mailto:${cfg.reportEmail}?subject=${encodeURIComponent('[English AI Tutor] Báo cáo nội dung AI')}&body=${encodeURIComponent(this.format(rep))}`); };
+          });
+          else toast('✅ Đã ghi nhận báo cáo. Cảm ơn bạn!');
+        };
+      });
+    },
+    format(r) {
+      const label = (this.REASONS.find(([k]) => k === r.reason) || ['', r.reason])[1];
+      return `🚩 Báo cáo nội dung AI\nLý do: ${label}\nMàn: ${r.where} · ${r.title}\nThời gian: ${r.at}\nBản: ${r.build}\n${r.note ? 'Ghi chú: ' + r.note + '\n' : ''}\n--- Nội dung ---\n${r.excerpt}`.slice(0, 3900);
+    },
+    async send(r) {
+      // Gửi vào Google Form của nhà phát triển (địa chỉ gửi công khai, không cần khóa bí mật trong app).
+      const cfg = await AppCfg.get(); const f = cfg.reportForm;
+      if (!f || !f.id || !f.entry) return false;
+      try {
+        const body = `${encodeURIComponent(f.entry)}=${encodeURIComponent(this.format(r))}`;
+        const url = `https://docs.google.com/forms/d/e/${encodeURIComponent(f.id)}/formResponse`;
+        const Http = plugin('CapacitorHttp');
+        let status = 0;
+        if (isNative && Http) status = (await Http.request({ url, method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, data: body, connectTimeout: 20000, readTimeout: 20000 })).status;
+        else { await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body }); status = 200; }
+        if (status < 200 || status >= 400) return false;
+        const all = this.list(); const it = all.find((x) => x.id === r.id); if (it) { it.sent = true; LS.set('app_reports', all); }
+        return true;
+      } catch (_) { return false; }
+    },
+    async retry() { for (const r of this.list().filter((x) => !x.sent).slice(0, 5)) await this.send(r); },
+  };
+  window.__report = Report;
+  $('waReport').onclick = () => Report.open('webapp');
+
   // ---------------------------------------------------------- notifications
   const Notify = {
     async refresh() {
@@ -845,10 +930,10 @@
         const list = [];
         if (plan && plan.push && plan.push.time) {
           const [h, mm] = String(plan.push.time).split(':').map(Number);
-          list.push({ id: 1001, title: '🗺️ Từ mới hôm nay đã sẵn sàng', body: 'Mở English AI Tutor để nhận danh sách 6000 từ của hôm nay.', schedule: { on: toLocal(h, mm || 0, plan.push.tz_offset ?? 7), allowWhileIdle: true } });
+          list.push({ id: 1001, title: '🗺️ Từ mới hôm nay đã sẵn sàng', body: 'Mở English AI Tutor để nhận danh sách 6000 từ của hôm nay.', schedule: { on: toLocal(h, mm || 0, plan.push.tz_offset ?? 7), allowWhileIdle: true }, isExactNotification: false });
         }
         if (plan && plan.review && plan.review.hour != null) {
-          list.push({ id: 1002, title: '🔁 Đến giờ ôn tập', body: 'Các lỗi và từ đang đến hạn ôn chờ bạn. Mở app để ôn nhanh 5 phút.', schedule: { on: toLocal(plan.review.hour, 5, plan.review.tz_offset ?? 7), allowWhileIdle: true } });
+          list.push({ id: 1002, title: '🔁 Đến giờ ôn tập', body: 'Các lỗi và từ đang đến hạn ôn chờ bạn. Mở app để ôn nhanh 5 phút.', schedule: { on: toLocal(plan.review.hour, 5, plan.review.tz_offset ?? 7), allowWhileIdle: true }, isExactNotification: false });
         }
         if (list.length) await LN.schedule({ notifications: list });
       } catch (e) { console.warn('notifications', e); }
@@ -884,6 +969,9 @@
       <div class="group"><div class="note">Ứng dụng miễn phí nhờ quảng cáo. Quảng cáo không bao giờ chen vào giữa bài học, phiên Live hay phiên dịch. ${esc(A.adFreeLabel())}</div>
       <button class="btn pri" id="fAdFree">🎁 Xem 1 video → tắt quảng cáo ${esc(String(A.cfg.rewardAdFreeHours || 2))} giờ</button>
       ${A.privacyRequired ? '<button class="btn" id="fPrivacy">🔒 Quyền riêng tư quảng cáo</button>' : ''}</div>` : ''}
+      <h3>🛡️ An toàn & quyền riêng tư</h3>
+      <div class="group"><div class="note">Bài học, hội thoại và chấm điểm do AI (Google Gemini) tạo, có thể chưa chính xác. Gặp nội dung xúc phạm, không phù hợp hoặc sai nghiêm trọng, hãy bấm 🚩 ngay trên màn đó.${Report.list().length ? ` Bạn đã gửi <b>${Report.list().length}</b> báo cáo.` : ''}</div>
+      <button class="btn" id="fReport">🚩 Báo cáo nội dung AI</button><button class="btn" id="fPolicy">🔒 Chính sách quyền riêng tư</button></div>
       <h3>💾 Dữ liệu học tập</h3>
       <div class="group"><div class="note">Tiến độ, từ vựng, lỗi, lịch ôn và bài đã tạo nằm trong CSDL trên máy. Sao lưu để chuyển sang máy khác.</div>
       <button class="btn" id="fExport">⬇️ Xuất bản sao lưu</button><button class="btn" id="fImport">⬆️ Khôi phục</button>
@@ -919,6 +1007,8 @@
     };
     if (c.querySelector('#fAdFree')) c.querySelector('#fAdFree').onclick = async () => { await A.watchForAdFree(); renderSettings(); };
     if (c.querySelector('#fPrivacy')) c.querySelector('#fPrivacy').onclick = () => A.privacyOptions();
+    c.querySelector('#fReport').onclick = () => Report.open('lesson');
+    c.querySelector('#fPolicy').onclick = () => WebApp.open('privacy.html', '🔒 Chính sách quyền riêng tư');
     c.querySelector('#fExport').onclick = exportDb;
     c.querySelector('#fImport').onclick = () => c.querySelector('#fFile').click();
     c.querySelector('#fFile').onchange = (e) => importDb(e.target.files[0]);
@@ -979,6 +1069,7 @@
     $('boot').hidden = true;
     console.log('runtime ready', m.info, m.ms + 'ms');
     readyResolvers.forEach((r) => r()); readyResolvers = [];
+    setTimeout(() => Report.retry().catch(() => {}), 8000);
     UI.status('');
     pushKeys(true);
     if (!onboarding() && !Chat.msgs.length) Server.update({ kind: 'message', text: '/start' }).then(() => Home.refresh()).catch(() => {});

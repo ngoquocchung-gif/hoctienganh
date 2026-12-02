@@ -167,6 +167,22 @@ def build_webapp():
     log('app UI overrides:', m)
 
 
+# Biến chứa bí mật của bot trên VPS: không bao giờ được đóng vào APK (ai cũng giải nén được APK từ CH Play).
+# Người dùng app tự nhập Gemini key / Cloudflare token trong app.
+SECRET_ENV = re.compile(r'^(BOT_TOKEN|GEMINI_KEY|GEMINI_API_KEY|GOOGLE_API_KEY|GROQ_API_KEY|CLOUDFLARE_API_TOKEN|CLOUDFLARE_ACCOUNT_ID|PAYOS_|ADMIN_CHAT_IDS|WEBHOOK_SECRET|SECRET|.*_(TOKEN|SECRET|PASSWORD|API_KEY|CHECKSUM_KEY)(_\d+)?$)', re.I)
+
+
+def scrub_env(text):
+    out, gone = [], []
+    for line in text.splitlines():
+        m = re.match(r'^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$', line)
+        if m and SECRET_ENV.match(m.group(1)) and m.group(2).strip().strip('"\''):
+            gone.append(m.group(1))
+            line = f'{m.group(1)}='
+        out.append(line)
+    return '\n'.join(out) + '\n', gone
+
+
 def build_bot_zip():
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
@@ -184,6 +200,9 @@ def build_bot_zip():
         env = env_src.read_text(encoding='utf-8') if env_src else ''
         if not env:
             log('CẢNH BÁO: thiếu bot/env.example → dùng cấu hình mặc định trong code')
+        env, scrubbed = scrub_env(env)
+        if scrubbed:
+            log('ĐÃ XÓA giá trị bí mật khỏi bot/.env trong APK (app phát hành công khai):', ', '.join(scrubbed))
         z.writestr('bot/.env', env)
         for p in sorted((APP / 'pyshims').rglob('*')):
             rel = p.relative_to(APP / 'pyshims')
@@ -217,6 +236,27 @@ def write_ads_config():
     log('ads:', 'REAL ad units' if real else 'Google TEST ad units', '| enabled' if cfg['enabled'] else '| disabled')
 
 
+def write_app_config(build):
+    """Cấu hình phát hành CH Play: nơi nhận báo cáo nội dung AI (Google Form, không có khóa bí mật) + email liên hệ."""
+    import json
+    env = lambda k: os.environ.get(k, '').strip()
+    cfg = {'reportEmail': env('CONTACT_EMAIL')}
+    form_id, entry = env('REPORT_FORM_ID'), env('REPORT_FORM_ENTRY')
+    if form_id and entry:
+        cfg['reportForm'] = {'id': form_id, 'entry': entry if entry.startswith('entry.') else 'entry.' + entry}
+    (WWW / 'app.config.json').write_text(json.dumps(cfg, ensure_ascii=False), encoding='utf-8')
+    (WWW / 'privacy.html').write_text(render_privacy(env('DEVELOPER_NAME'), env('CONTACT_EMAIL')), encoding='utf-8')
+    log('báo cáo AI:', 'gửi vào Google Form' if 'reportForm' in cfg else ('lưu trên máy + email' if cfg['reportEmail'] else 'CHỈ lưu trên máy (nên đặt REPORT_FORM_ID/REPORT_FORM_ENTRY)'))
+    if not env('CONTACT_EMAIL'):
+        log('CẢNH BÁO: chưa đặt CONTACT_EMAIL → chính sách quyền riêng tư trong app thiếu email liên hệ (CH Play yêu cầu).')
+
+
+def render_privacy(developer='', email=''):
+    t = (APP / 'src' / 'privacy.html').read_text(encoding='utf-8')
+    return (t.replace('__DEVELOPER__', developer or '[TÊN NHÀ PHÁT TRIỂN]').replace('__CONTACT_EMAIL__', email or '[EMAIL LIÊN HỆ]')
+             .replace('__UPDATED__', time.strftime('%d/%m/%Y')))
+
+
 def main():
     if not (SRC / 'system' / 'learner.py').exists():
         sys.exit(f'BOT_SRC không đúng: {SRC} (thiếu system/learner.py)')
@@ -230,6 +270,7 @@ def main():
     h = build_bot_zip()
     build = time.strftime('%Y%m%d.%H%M') + '-' + h
     write_ads_config()
+    write_app_config(build)
     for f in ('index.html', 'app.css', 'app.js', 'pretty.js', 'guide.js', 'ads.js', 'worker.js', 'inpage.js'):
         t = (APP / 'src' / f).read_text(encoding='utf-8').replace('__BUILD__', build)
         (WWW / f).write_text(t, encoding='utf-8')
