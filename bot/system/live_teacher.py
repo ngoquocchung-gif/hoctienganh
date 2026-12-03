@@ -516,8 +516,9 @@ def _is_background(kind: str, caps: dict) -> bool:
     return caps['all_background'] or (caps['background'] and kind == 'write')
 
 
-def tool_declarations(model: str = LIVE_MODEL, mode: str | None = None) -> list:
-    caps = model_caps(model, mode)
+def tool_declarations(model: str | None = None, mode: str | None = None) -> list:
+    # Resolve the model at call time; do not reference a removed module-level LIVE_MODEL.
+    caps = model_caps(model or LIVE_MODEL_FALLBACK, mode)
     out = []
     for decl in _declarations():
         if caps['behavior']:
@@ -526,8 +527,9 @@ def tool_declarations(model: str = LIVE_MODEL, mode: str | None = None) -> list:
     return out
 
 
-def tool_policy(model: str = LIVE_MODEL, mode: str | None = None) -> dict:
-    caps = model_caps(model, mode)
+def tool_policy(model: str | None = None, mode: str | None = None) -> dict:
+    # Resolve the model at call time; do not reference a removed module-level LIVE_MODEL.
+    caps = model_caps(model or LIVE_MODEL_FALLBACK, mode)
     policy = {}
     for name, kind in TOOL_KIND.items():
         background = _is_background(kind, caps)
