@@ -325,9 +325,12 @@ async def vip_teacher_live_setup(request):
         channel = str(data.get('channel') or 'teacher_live').strip()[:30]
         focus = str(data.get('focus') or '').strip()[:20]
         client_context = data.get('client_context') if isinstance(data.get('client_context'), dict) else None
+        model_candidates = data.get('model_candidates') if isinstance(data.get('model_candidates'), list) else []
+        model_candidates = [str(item)[:120] for item in model_candidates[:30]]
         payload = await asyncio.to_thread(
             live_teacher.build_live_setup, user_id, channel,
             first_name=str(user.get('first_name') or ''), client_context=client_context, focus=focus,
+            model_candidates=model_candidates,
         )
         return web.json_response({'ok': True, **payload}, headers=_NO_CACHE)
     except web.HTTPException as exc:

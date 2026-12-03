@@ -59,6 +59,46 @@
 
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
+  // Discover Live model IDs with the same API keys that the browser will use
+  // for its WebSocket. This avoids depending only on server-side API keys.
+  async function discoverLiveModels(keys) {
+    var found = new Set();
+    var usableKeys = (keys || []).slice(0, 3);
+    for (var k = 0; k < usableKeys.length; k++) {
+      var pageToken = '';
+      for (var page = 0; page < 3; page++) {
+        var url = 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key=' + encodeURIComponent(usableKeys[k]);
+        if (pageToken) url += '&pageToken=' + encodeURIComponent(pageToken);
+        try {
+          var response = await Promise.race([
+            fetch(url, { method: 'GET', cache: 'no-store' }),
+            new Promise(function (_, reject) { setTimeout(function () { reject(new Error('model discovery timeout')); }, 5000); })
+          ]);
+          if (!response.ok) break;
+          var payload = await response.json();
+          (payload.models || []).forEach(function (model) {
+            var id = String(model.name || '').replace(/^models\//, '').trim();
+            var methods = model.supportedGenerationMethods || [];
+            if (!/^gemini-\d+(?:\.\d+)?-[a-z0-9-]*live[a-z0-9-]*$/i.test(id)) return;
+            if (/translate|transcribe|\btts\b|extended-thinking/i.test(id)) return;
+            if (methods.length && !methods.some(function (m) { return /bidiGenerateContent/i.test(String(m)); })) return;
+            found.add(id);
+          });
+          pageToken = payload.nextPageToken || '';
+          if (!pageToken) break;
+        } catch (e) {
+          console.warn('[LiveTeacher] model discovery unavailable:', e && e.message || e);
+          break;
+        }
+      }
+    }
+    return Array.from(found).sort(function (a, b) {
+      var av = (a.match(/^gemini-(\d+)(?:\.(\d+))?/i) || []).slice(1).map(Number);
+      var bv = (b.match(/^gemini-(\d+)(?:\.(\d+))?/i) || []).slice(1).map(Number);
+      return (bv[0] || 0) - (av[0] || 0) || (bv[1] || 0) - (av[1] || 0) || a.localeCompare(b);
+    });
+  }
+
   function parseDurationMs(value) {
     var m = /^([\d.]+)s$/.exec(String(value || '').trim());
     return m ? Math.round(parseFloat(m[1]) * 1000) : 0;
@@ -234,9 +274,13 @@
       this.createAudioContext();
       var ctxBody = this.opts.clientContext ? this.opts.clientContext() : null;
       var focus = typeof this.opts.focus === 'function' ? this.opts.focus() : (this.opts.focus || '');
-      var d = await this.api('/api/vip/teacher/live/setup', { channel: this.channel, client_context: ctxBody, focus: focus || '' }, false, SETUP_TIMEOUT_MS);
+      var discoveredModels = await discoverLiveModels(this.keys);
+      var d = await this.api('/api/vip/teacher/live/setup', { channel: this.channel, client_context: ctxBody, focus: focus || '', model_candidates: discoveredModels }, false, SETUP_TIMEOUT_MS);
       this.sessionId = d.session_id;
       this.setupMsg = d.setup;
+      this.modelCandidates = Array.isArray(d.model_candidates) && d.model_candidates.length ? d.model_candidates.slice() : [String(d.model || d.setup.model || '').replace(/^models\//, '')];
+      this.modelIndex = 0;
+      this.activeModel = this.modelCandidates[0] || String(d.model || '').replace(/^models\//, '');
       this.toolPolicy = d.tool_policy || {};
       this.toolAliases = d.tool_aliases || {};
       this.schedulingField = d.scheduling_field || 'response';
@@ -351,7 +395,19 @@
             self.connect(false).then(resolve, reject);
             return;
           }
-          reject(new Error(closeReason(ev)));
+          // All available keys failed on this model: try the next model
+          // discovered from Google's live model catalog before giving up.
+          if (!self.userStopped && !resume && self.modelCandidates && self.modelIndex + 1 < self.modelCandidates.length) {
+            self.modelIndex++;
+            self.activeModel = self.modelCandidates[self.modelIndex];
+            self.setupMsg.model = 'models/' + self.activeModel;
+            self.keyIndex = 0;
+            self.handle = null;
+            console.warn('[LiveTeacher] falling back to model:', self.activeModel);
+            self.connect(false).then(resolve, reject);
+            return;
+          }
+          reject(new Error(closeReason(ev) + ' (model: ' + (self.activeModel || 'unknown') + ')'));
           return;
         }
         self.onClose(ev);
@@ -392,6 +448,7 @@
       this.setupDone = true;
       var first = !this.everLive;
       this.everLive = true;
+      console.info('[LiveTeacher] connected model:', this.activeModel || 'unknown');
       if (this._resolveSetup) this._resolveSetup();
       if (this.state !== 'ending') this.setState('live', first ? 'Giáo viên đã sẵn sàng. Bạn cứ nói tự nhiên.' : 'Đã nối lại. Tiếp tục nhé.');
       if (first) this.sendText(this.openingText);
@@ -407,7 +464,16 @@
       var ids = msg.toolCallCancellation.ids || [];
       for (var i = 0; i < ids.length; i++) this.cancelled.add(ids[i]);
     }
-    if (msg.error) this.emit('notice', 'Gemini Live: ' + String(msg.error.message || JSON.stringify(msg.error)).slice(0, 200));
+    if (msg.error) {
+      var liveError = String(msg.error.message || JSON.stringify(msg.error)).slice(0, 200);
+      this.emit('notice', 'Gemini Live: ' + liveError);
+      // A model can be listed but still reject Live setup for a particular
+      // project. Closing during setup lets connect() rotate keys/models.
+      if (!this.setupDone && ws && ws.readyState === 1) {
+        try { ws.close(1011, liveError.slice(0, 120)); } catch (e) {}
+        return;
+      }
+    }
 
     var sc = msg.serverContent;
     if (!sc) return;

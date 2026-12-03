@@ -8,9 +8,10 @@ from datetime import datetime
 from pathlib import Path
 
 from system import config, learner, teacher, teacher_memory as tm
+from system.live_model_registry import discover_live_models
 
 PROMPT_PATH = Path(os.getenv('LIVE_TEACHER_PROMPT_FILE', '').strip() or (config.ROOT / 'system' / 'prompts' / 'live_teacher_master.txt'))
-LIVE_MODEL = (os.getenv('LIVE_TEACHER_MODEL', '').strip() or 'gemini-3.8-live')
+LIVE_MODEL_FALLBACK = 'gemini-3.8-live'
 LIVE_VOICE = os.getenv('LIVE_TEACHER_VOICE', '').strip()
 SCHEDULING_FIELD = os.getenv('LIVE_TOOL_SCHEDULING_FIELD', 'response').strip().lower()
 if SCHEDULING_FIELD not in {'both', 'top', 'response'}:
@@ -506,7 +507,7 @@ def model_caps(model: str, mode: str | None = None) -> dict:
         return {'behavior': False, 'background': True, 'all_background': True, 'scheduling': False}
     if mode in {'0', 'off', 'false', 'no'}:
         return {'behavior': True, 'background': False, 'all_background': False, 'scheduling': False}
-    if mode in {'1', 'on', 'true', 'yes'} or m.startswith('gemini-3.8-live'):
+    if mode in {'1', 'on', 'true', 'yes'} or (m.startswith('gemini-') and '-live' in m and 'extended-thinking' not in m):
         return {'behavior': True, 'background': True, 'all_background': False, 'scheduling': True}
     return {'behavior': False, 'background': False, 'all_background': False, 'scheduling': False}
 
@@ -561,7 +562,7 @@ def _speaking_level(snap: dict) -> str:
     return s.get('level') or (snap.get('profile') or {}).get('level') or 'A1'
 
 
-def build_live_setup(chat_id: int, channel: str, *, first_name: str = '', client_context: dict | None = None, focus: str = '') -> dict:
+def build_live_setup(chat_id: int, channel: str, *, first_name: str = '', client_context: dict | None = None, focus: str = '', model_candidates: list[str] | None = None) -> dict:
     channel = channel if channel in LIVE_CHANNELS else 'teacher_live'
     focus = focus if focus in FOCUS_VALUES else ''
     session_id = tm.start_session(chat_id, channel, focus)
@@ -571,11 +572,13 @@ def build_live_setup(chat_id: int, channel: str, *, first_name: str = '', client
     generation = {'responseModalities': ['AUDIO']}
     if LIVE_VOICE:
         generation['speechConfig'] = {'voiceConfig': {'prebuiltVoiceConfig': {'voiceName': LIVE_VOICE}}}
+    model_candidates = discover_live_models(config.GEMINI_KEYS, extra_candidates=model_candidates or []) or [LIVE_MODEL_FALLBACK]
+    selected_model = model_candidates[0]
     setup = {
-        'model': f'models/{LIVE_MODEL}',
+        'model': f'models/{selected_model}',
         'generationConfig': generation,
         'systemInstruction': {'parts': [{'text': instruction}]},
-        'tools': [{'functionDeclarations': tool_declarations(LIVE_MODEL)}],
+        'tools': [{'functionDeclarations': tool_declarations(selected_model)}],
         'realtimeInputConfig': vad_config(_speaking_level(snap)),
         'inputAudioTranscription': {},
         'outputAudioTranscription': {},
@@ -591,9 +594,10 @@ def build_live_setup(chat_id: int, channel: str, *, first_name: str = '', client
         'session_id': session_id,
         'channel': channel,
         'focus': focus,
-        'model': LIVE_MODEL,
+        'model': selected_model,
+        'model_candidates': model_candidates,
         'setup': setup,
-        'tool_policy': tool_policy(LIVE_MODEL),
+        'tool_policy': tool_policy(selected_model),
         'tool_aliases': dict(ALIASES),
         'scheduling_field': SCHEDULING_FIELD,
         'opening_text': OPENING_TEXT,
