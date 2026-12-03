@@ -11,7 +11,7 @@ from system import config, learner, teacher, teacher_memory as tm
 from system.live_model_registry import discover_live_models
 
 PROMPT_PATH = Path(os.getenv('LIVE_TEACHER_PROMPT_FILE', '').strip() or (config.ROOT / 'system' / 'prompts' / 'live_teacher_master.txt'))
-LIVE_MODEL_FALLBACK = 'gemini-3.8-live'
+LIVE_MODEL_FALLBACK = os.getenv('LIVE_TEACHER_MODEL', '').strip()
 LIVE_VOICE = os.getenv('LIVE_TEACHER_VOICE', '').strip()
 SCHEDULING_FIELD = os.getenv('LIVE_TOOL_SCHEDULING_FIELD', 'response').strip().lower()
 if SCHEDULING_FIELD not in {'both', 'top', 'response'}:
@@ -507,7 +507,9 @@ def model_caps(model: str, mode: str | None = None) -> dict:
         return {'behavior': False, 'background': True, 'all_background': True, 'scheduling': False}
     if mode in {'0', 'off', 'false', 'no'}:
         return {'behavior': True, 'background': False, 'all_background': False, 'scheduling': False}
-    if mode in {'1', 'on', 'true', 'yes'} or (m.startswith('gemini-') and '-live' in m and 'extended-thinking' not in m):
+    # build_live_setup passes only a model verified by Models API to support
+    # BidiGenerateContent; do not infer capabilities from an ID containing '-live'.
+    if mode in {'1', 'on', 'true', 'yes'} or (m.startswith('gemini-') and 'extended-thinking' not in m):
         return {'behavior': True, 'background': True, 'all_background': False, 'scheduling': True}
     return {'behavior': False, 'background': False, 'all_background': False, 'scheduling': False}
 
@@ -567,6 +569,18 @@ def _speaking_level(snap: dict) -> str:
 def build_live_setup(chat_id: int, channel: str, *, first_name: str = '', client_context: dict | None = None, focus: str = '', model_candidates: list[str] | None = None) -> dict:
     channel = channel if channel in LIVE_CHANNELS else 'teacher_live'
     focus = focus if focus in FOCUS_VALUES else ''
+    # Discover and verify the exact model before opening a learner session.
+    # Gemini Search finds candidates; Models API must confirm Live bidi support.
+    model_candidates = discover_live_models(
+        config.GEMINI_KEYS,
+        extra_candidates=model_candidates or [],
+    )
+    if not model_candidates:
+        raise RuntimeError(
+            'Không tìm thấy model Gemini Live nào đã được Google xác minh '
+            'có hỗ trợ BidiGenerateContent. Hãy kiểm tra API key/quyền truy cập '
+            'Gemini Live và thử lại.'
+        )
     session_id = tm.start_session(chat_id, channel, focus)
     snap = tm.learner_snapshot(chat_id, first_name, exclude_session_id=session_id)
     instruction = build_system_instruction(chat_id, channel, first_name=first_name, client_context=client_context,
@@ -574,7 +588,6 @@ def build_live_setup(chat_id: int, channel: str, *, first_name: str = '', client
     generation = {'responseModalities': ['AUDIO']}
     if LIVE_VOICE:
         generation['speechConfig'] = {'voiceConfig': {'prebuiltVoiceConfig': {'voiceName': LIVE_VOICE}}}
-    model_candidates = discover_live_models(config.GEMINI_KEYS, extra_candidates=model_candidates or []) or [LIVE_MODEL_FALLBACK]
     selected_model = model_candidates[0]
     setup = {
         'model': f'models/{selected_model}',

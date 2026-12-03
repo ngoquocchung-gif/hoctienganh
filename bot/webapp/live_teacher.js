@@ -59,46 +59,6 @@
 
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
-  // Discover Live model IDs with the same API keys that the browser will use
-  // for its WebSocket. This avoids depending only on server-side API keys.
-  async function discoverLiveModels(keys) {
-    var found = new Set();
-    var usableKeys = (keys || []).slice(0, 3);
-    for (var k = 0; k < usableKeys.length; k++) {
-      var pageToken = '';
-      for (var page = 0; page < 3; page++) {
-        var url = 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key=' + encodeURIComponent(usableKeys[k]);
-        if (pageToken) url += '&pageToken=' + encodeURIComponent(pageToken);
-        try {
-          var response = await Promise.race([
-            fetch(url, { method: 'GET', cache: 'no-store' }),
-            new Promise(function (_, reject) { setTimeout(function () { reject(new Error('model discovery timeout')); }, 5000); })
-          ]);
-          if (!response.ok) break;
-          var payload = await response.json();
-          (payload.models || []).forEach(function (model) {
-            var id = String(model.name || '').replace(/^models\//, '').trim();
-            var methods = model.supportedGenerationMethods || [];
-            if (!/^gemini-\d+(?:\.\d+)?-[a-z0-9-]*live[a-z0-9-]*$/i.test(id)) return;
-            if (/translate|transcribe|\btts\b|extended-thinking/i.test(id)) return;
-            if (methods.length && !methods.some(function (m) { return /bidiGenerateContent/i.test(String(m)); })) return;
-            found.add(id);
-          });
-          pageToken = payload.nextPageToken || '';
-          if (!pageToken) break;
-        } catch (e) {
-          console.warn('[LiveTeacher] model discovery unavailable:', e && e.message || e);
-          break;
-        }
-      }
-    }
-    return Array.from(found).sort(function (a, b) {
-      var av = (a.match(/^gemini-(\d+)(?:\.(\d+))?/i) || []).slice(1).map(Number);
-      var bv = (b.match(/^gemini-(\d+)(?:\.(\d+))?/i) || []).slice(1).map(Number);
-      return (bv[0] || 0) - (av[0] || 0) || (bv[1] || 0) - (av[1] || 0) || a.localeCompare(b);
-    });
-  }
-
   function parseDurationMs(value) {
     var m = /^([\d.]+)s$/.exec(String(value || '').trim());
     return m ? Math.round(parseFloat(m[1]) * 1000) : 0;
@@ -274,8 +234,9 @@
       this.createAudioContext();
       var ctxBody = this.opts.clientContext ? this.opts.clientContext() : null;
       var focus = typeof this.opts.focus === 'function' ? this.opts.focus() : (this.opts.focus || '');
-      var discoveredModels = await discoverLiveModels(this.keys);
-      var d = await this.api('/api/vip/teacher/live/setup', { channel: this.channel, client_context: ctxBody, focus: focus || '', model_candidates: discoveredModels }, false, SETUP_TIMEOUT_MS);
+      // The server performs Gemini Search discovery and verifies exact model IDs
+      // against the authenticated Models API before returning candidates.
+      var d = await this.api('/api/vip/teacher/live/setup', { channel: this.channel, client_context: ctxBody, focus: focus || '' }, false, SETUP_TIMEOUT_MS);
       this.sessionId = d.session_id;
       this.setupMsg = d.setup;
       this.modelCandidates = Array.isArray(d.model_candidates) && d.model_candidates.length ? d.model_candidates.slice() : [String(d.model || d.setup.model || '').replace(/^models\//, '')];
