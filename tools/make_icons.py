@@ -1,53 +1,60 @@
-"""Generate English AI Tutor Android launcher icons from the approved master logo.
-
-Run from any directory: python tools/make_icons.py
-Requires Pillow. Does not generate or overwrite splash screens.
+"""Generate English AI Tutor launcher icons and native splash screens.
+Uses src/assets/ai-tutor-logo.png as the single brand source.
 """
 from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
-RES = ROOT / "android" / "app" / "src" / "main" / "res"
-MASTER = ROOT / "docs" / "play" / "assets" / "icon_512.png"
-SIZES = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
+RES = ROOT / 'android' / 'app' / 'src' / 'main' / 'res'
+BRAND = ROOT / 'src' / 'assets' / 'ai-tutor-logo.png'
 
-if not MASTER.is_file():
-    raise SystemExit(f"Missing master app icon: {MASTER}")
+logo = Image.open(BRAND).convert('RGBA')
+SIZES = {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}
 
-with Image.open(MASTER) as im:
-    master = im.convert("RGBA")
-    w, h = master.size
-    side = min(w, h)
-    left, top = (w - side) // 2, (h - side) // 2
-    master = master.crop((left, top, left + side, top + side)).resize((512, 512), Image.Resampling.LANCZOS)
+def contain(im, size, scale=0.90):
+    box = int(size * scale)
+    im = im.copy()
+    im.thumbnail((box, box), Image.Resampling.LANCZOS)
+    out = Image.new('RGBA', (size, size), (43, 108, 176, 255))
+    out.alpha_composite(im, ((size-im.width)//2, (size-im.height)//2))
+    return out
 
-for density, px in SIZES.items():
-    out_dir = RES / f"mipmap-{density}"
-    out_dir.mkdir(parents=True, exist_ok=True)
-    icon = master.resize((px, px), Image.Resampling.LANCZOS)
-    icon.save(out_dir / "ic_launcher.png", optimize=True)
+for dpi, px in SIZES.items():
+    folder = RES / f'mipmap-{dpi}'
+    folder.mkdir(parents=True, exist_ok=True)
+    square = contain(logo, px, 0.96)
+    square.save(folder / 'ic_launcher.png')
+    mask = Image.new('L', (px, px), 0)
+    ImageDraw.Draw(mask).ellipse((0, 0, px-1, px-1), fill=255)
+    rounded = Image.new('RGBA', (px, px), (0,0,0,0))
+    rounded.paste(square, (0,0), mask)
+    rounded.save(folder / 'ic_launcher_round.png')
+    fg_size = int(px * 108 / 48)
+    contain(logo, fg_size, 0.78).save(folder / 'ic_launcher_foreground.png')
 
-    round_icon = icon.copy()
-    circle = Image.new("L", (px, px), 0)
-    ImageDraw.Draw(circle).ellipse((0, 0, px - 1, px - 1), fill=255)
-    round_icon.putalpha(circle)
-    round_icon.save(out_dir / "ic_launcher_round.png", optimize=True)
+(RES / 'values').mkdir(parents=True, exist_ok=True)
+(RES / 'values' / 'ic_launcher_background.xml').write_text(
+    '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#1769D2</color>\n</resources>\n', encoding='utf-8')
 
-    fg_px = px * 108 // 48
-    foreground = Image.new("RGBA", (fg_px, fg_px), (0, 0, 0, 0))
-    mark_px = int(fg_px * 0.70)
-    mark = master.resize((mark_px, mark_px), Image.Resampling.LANCZOS)
-    mark_mask = Image.new("L", (mark_px, mark_px), 0)
-    ImageDraw.Draw(mark_mask).ellipse((0, 0, mark_px - 1, mark_px - 1), fill=255)
-    mark.putalpha(mark_mask)
-    foreground.alpha_composite(mark, ((fg_px - mark_px) // 2, (fg_px - mark_px) // 2))
-    foreground.save(out_dir / "ic_launcher_foreground.png", optimize=True)
-
-values = RES / "values"
-values.mkdir(parents=True, exist_ok=True)
-(values / "ic_launcher_background.xml").write_text(
-    '<?xml version="1.0" encoding="utf-8"?>\n'
-    '<resources>\n    <color name="ic_launcher_background">#F3F6FA</color>\n</resources>\n',
-    encoding="utf-8",
-)
-print("English AI Tutor launcher icons generated from docs/play/assets/icon_512.png")
+# Native Android splash drawables: purple gradient + centered brand image + app name.
+for path in RES.glob('drawable*/splash.png'):
+    w, h = Image.open(path).size
+    bg = Image.new('RGB', (w, h))
+    pix = bg.load()
+    top = (67, 56, 202)
+    bottom = (124, 58, 237)
+    for y in range(h):
+        t = y / max(1, h-1)
+        c = tuple(round(top[i]*(1-t)+bottom[i]*t) for i in range(3))
+        for x in range(w): pix[x,y] = c
+    canvas = bg.convert('RGBA')
+    side = int(min(w, h) * 0.40)
+    mark = logo.copy()
+    mark.thumbnail((side, side), Image.Resampling.LANCZOS)
+    # Keep the complete square artwork visible and centered slightly above midpoint.
+    x = (w-mark.width)//2
+    y = int(h*0.34 - mark.height/2)
+    canvas.alpha_composite(mark, (x, max(0,y)))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    canvas.convert('RGB').save(path, quality=95)
+print('English AI Tutor launcher icons and splash screens generated from ai-tutor-logo.png')

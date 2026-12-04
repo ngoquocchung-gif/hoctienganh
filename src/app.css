@@ -280,8 +280,7 @@ button.choice.busy{border-color:var(--tc);background:color-mix(in srgb,var(--tc)
 .boot{position:fixed;inset:0;z-index:50;background:radial-gradient(120% 90% at 100% 0%,#a855f7,transparent 60%),linear-gradient(160deg,#4338ca,#7c3aed);color:#fff;display:grid;place-items:center;padding:20px}
 .boot .muted{color:#e0e2ff}
 .boot-card{text-align:center;width:min(92vw,420px)}
-.logo{display:inline-grid;place-items:center;width:96px;height:96px;border-radius:30px;background:#fff;color:#4f46e5;font-size:36px;font-weight:900;position:relative;box-shadow:0 14px 34px #0003}
-.logo span{position:absolute;top:-8px;right:-10px;background:#fbbf24;color:#222;font-size:13px;border-radius:12px;padding:2px 7px}
+.boot-logo{display:block;width:min(46vw,192px);height:auto;aspect-ratio:1/1;object-fit:contain;margin:0 auto 18px;border-radius:26px;box-shadow:0 16px 38px #10104a55}
 .boot h1{margin:16px 0 4px}
 .bar{height:6px;background:#ffffff33;border-radius:3px;margin:24px 0 10px;overflow:hidden}.bar i{display:block;height:100%;width:5%;background:#fff;transition:width .4s}
 .err{text-align:left;white-space:pre-wrap;color:#ffd5d5;background:#0005;border-radius:10px;padding:10px;font-size:12px;max-height:40vh;overflow:auto}
