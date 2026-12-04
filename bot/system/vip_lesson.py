@@ -127,7 +127,7 @@ def recent_lessons(user_id, limit=20):
         c.close()
 
 
-def list_jobs(user_id, limit=60):
+def list_jobs(user_id, limit=1000):
     c = db()
     try:
         rows = c.execute('SELECT * FROM vip_lesson_jobs WHERE user_id=? ORDER BY created_at DESC LIMIT ?', (int(user_id), int(limit))).fetchall()
@@ -187,7 +187,18 @@ def build_prompt(d, user_id=None, brief=None, prior=None, personal_block=''):
                'situations[].dialogue; do not write the dialogue lines twice.\n'
                '- It must be a genuinely new lesson for this learner. Do not reuse the titles, sub-situations, vocabulary sets or '
                'grammar focus listed under PREVIOUS LESSON MEMORY.\n'
-               '- Every listed key must be present and filled in. Keep explanations compact.\n')
+               '- Every listed key must be present and filled in. Keep explanations compact.\n'
+               '- ALSO add one extra key "study_guide_vi": a Vietnamese study guide written ONLY for this lesson, as an object with\n'
+               '  "approach" (2-6 Vietnamese words naming the teaching angle you chose for THIS lesson, e.g. a story, a role-play mission, '
+               'a detective game, a 3-minute challenge, shadowing, a mistake hunt, a mind map, teach-a-friend),\n'
+               '  "hook" (1-2 lively Vietnamese sentences that open the lesson with a concrete detail of its place, people or problem),\n'
+               '  "steps" (3-5 objects with "title" and "action": short Vietnamese instructions that tell the learner exactly what to do, '
+               'each naming real words, sentences or characters from this lesson; the steps follow the chosen approach),\n'
+               '  "speaking_coach" (3-5 Vietnamese sentences that a teacher would SAY ALOUD to coach the speaking practice; quote 1-2 '
+               'English sentences from the lesson the learner should say; adapt the amount of Vietnamese support to the level),\n'
+               '  "challenge" (one Vietnamese sentence: a small final challenge that proves mastery).\n'
+               '  Choose a different approach and different wording every time. Never open with "Bây giờ chúng ta", never reuse a '
+               'fixed template, never write generic advice that would fit any lesson.\n')
     if personal_block:
         prompt += '\n\n' + personal_block + '\n'
     return prompt
@@ -502,6 +513,22 @@ def repair_and_validate(data: Any, d: dict[str, Any]) -> tuple[bool, str, dict, 
         repaired.append('image_scene')
     if not _s(data.get('lesson_tip')):
         data['lesson_tip'] = ''
+    guide = data.get('study_guide_vi')
+    if isinstance(guide, dict):
+        steps = []
+        for st in guide.get('steps') if isinstance(guide.get('steps'), list) else []:
+            if isinstance(st, dict) and (_s(st.get('title')) or _s(st.get('action'))):
+                steps.append({'title': _s(st.get('title'))[:80], 'action': _s(st.get('action'))[:400]})
+            elif isinstance(st, str) and st.strip():
+                steps.append({'title': '', 'action': st.strip()[:400]})
+        guide = {'approach': _s(guide.get('approach'))[:60], 'hook': _s(guide.get('hook'))[:400], 'steps': steps[:5],
+                 'speaking_coach': _s(guide.get('speaking_coach'))[:1200], 'challenge': _s(guide.get('challenge'))[:300]}
+        if guide['hook'] or guide['steps'] or guide['speaking_coach']:
+            data['study_guide_vi'] = guide
+        else:
+            data.pop('study_guide_vi', None)
+    else:
+        data.pop('study_guide_vi', None)
     if 'personal_plan' in data and not isinstance(data.get('personal_plan'), dict):
         data.pop('personal_plan', None)
 
@@ -639,13 +666,19 @@ def cleanup(force=False, now=None) -> dict:
                         "image_error=CASE WHEN image_status='READY' THEN image_error ELSE 'interrupted' END "
                         "WHERE status IN ('VALIDATING','GENERATING_IMAGE') AND lesson_json<>'' AND updated_at<?", (stale,))
         out['unstuck'] += cur.rowcount
-        doomed = c.execute("SELECT * FROM vip_lesson_jobs WHERE ((lesson_json IS NULL OR lesson_json='') AND updated_at<?) OR (lesson_json<>'' AND created_at<?)",
-                           (now - config.VIP_LESSON_FAILED_KEEP_HOURS * 3600, now - config.VIP_LESSON_KEEP_DAYS * 86400)).fetchall()
+        # Chỉ dọn các job hỏng (chưa có nội dung bài). Bài học đã tạo xong được giữ vĩnh viễn,
+        # trừ khi cấu hình đặt hạn giữ (VIP_LESSON_KEEP_DAYS > 0) hoặc giới hạn số bài (VIP_LESSON_MAX_PER_USER > 0).
+        doomed = c.execute("SELECT * FROM vip_lesson_jobs WHERE (lesson_json IS NULL OR lesson_json='') AND updated_at<?",
+                           (now - config.VIP_LESSON_FAILED_KEEP_HOURS * 3600,)).fetchall()
         doomed = [dict(r) for r in doomed]
-        for (uid,) in c.execute("SELECT user_id FROM vip_lesson_jobs WHERE lesson_json<>'' GROUP BY user_id HAVING COUNT(*)>?", (config.VIP_LESSON_MAX_PER_USER,)).fetchall():
-            extra = c.execute("SELECT * FROM vip_lesson_jobs WHERE user_id=? AND lesson_json<>'' ORDER BY created_at DESC LIMIT -1 OFFSET ?",
-                              (uid, config.VIP_LESSON_MAX_PER_USER)).fetchall()
-            doomed += [dict(r) for r in extra]
+        if config.VIP_LESSON_KEEP_DAYS > 0:
+            doomed += [dict(r) for r in c.execute("SELECT * FROM vip_lesson_jobs WHERE lesson_json<>'' AND created_at<?",
+                                                  (now - config.VIP_LESSON_KEEP_DAYS * 86400,)).fetchall()]
+        if config.VIP_LESSON_MAX_PER_USER > 0:
+            for (uid,) in c.execute("SELECT user_id FROM vip_lesson_jobs WHERE lesson_json<>'' GROUP BY user_id HAVING COUNT(*)>?", (config.VIP_LESSON_MAX_PER_USER,)).fetchall():
+                extra = c.execute("SELECT * FROM vip_lesson_jobs WHERE user_id=? AND lesson_json<>'' ORDER BY created_at DESC LIMIT -1 OFFSET ?",
+                                  (uid, config.VIP_LESSON_MAX_PER_USER)).fetchall()
+                doomed += [dict(r) for r in extra]
         seen = set()
         for row in doomed:
             if row['job_id'] in seen:

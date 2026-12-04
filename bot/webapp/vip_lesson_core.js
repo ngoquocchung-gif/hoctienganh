@@ -395,17 +395,194 @@
     if (!lines.length) ((lesson && lesson.situations) || []).forEach(function (s) { ((s && s.dialogue) || []).forEach(function (t) { if (t && t.text) lines.push(String(t.text).trim()); }); });
     return lines.join('\n\n');
   }
-  function lessonGuidanceVi(lesson) {
+  // ------------------------------------------------------------------ hướng dẫn học tiếng Việt (mỗi bài một kiểu)
+  // Ưu tiên study_guide_vi do Gemini viết riêng cho bài; bài cũ/bài kho không có thì tự soạn từ chính nội dung bài,
+  // chọn 1 trong nhiều "cách dạy" theo mã băm của bài nên mỗi bài một lộ trình, một lời dẫn khác nhau.
+  function gs(v) { return v == null ? '' : String(v).replace(/\s+/g, ' ').trim(); }
+  function gHash(s) { var h = 2166136261; s = String(s || ''); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul ? Math.imul(h, 16777619) : (h * 16777619) | 0; } return h >>> 0; }
+  function gPick(arr, seed, salt) { return arr.length ? arr[gHash(String(seed) + '|' + (salt || '')) % arr.length] : ''; }
+  function gQuote(t) { t = gs(t).replace(/^["“”']+|["“”']+$/g, ''); return t ? '“' + t + '”' : ''; }
+  function gDot(t) { t = gs(t); return t && !/[.!?…:]["”')]?$/.test(t) ? t + '.' : t; }
+  function gFacts(lesson) {
     lesson = lesson || {};
-    var title = String(lesson.title || 'bài học hôm nay').trim() || 'bài học hôm nay';
-    var sp = lesson.speaking_prompt || {}, isObj = sp && typeof sp === 'object';
-    var instruction = isObj ? String(sp.instruction_vi || '').trim() : String(sp || '').trim();
-    var p1 = isObj ? String(sp.prompt_1 || '').trim() : '';
-    var gp = lesson.grammar_point || {}, g = gp && typeof gp === 'object' ? String(gp.title || '').trim() : '';
-    var level = String(lesson.level || 'A2').toUpperCase();
-    if (level === 'C1' || level === 'C2') return 'Đây là phần luyện nói của bài ' + title + '. Bạn hãy cố gắng nói trực tiếp bằng tiếng Anh, không cần dịch từng câu trong đầu. ' + (g ? 'Điểm ngữ pháp cần chú ý là ' + g + '. ' : '') + 'Hãy nói một lần, nghe lại câu mẫu nếu có, rồi thử nói lại tự nhiên hơn.';
-    if (level === 'B1' || level === 'B2') return 'Bây giờ chúng ta luyện nói với chủ đề ' + title + '. ' + (g ? 'Điểm cần chú ý là ' + g + '. ' : '') + (instruction ? instruction + ' ' : '') + (p1 ? 'Bạn có thể bắt đầu bằng ý: ' + p1 + '. ' : '') + 'Hãy ưu tiên nói bằng tiếng Anh; nếu bí, hãy nói những gì bạn biết trước.';
-    return 'Bây giờ chúng ta luyện nói với chủ đề ' + title + '. ' + (g ? 'Điểm ngữ pháp cần nhớ là ' + g + '. ' : '') + (instruction ? instruction + ' ' : '') + (p1 ? 'Bạn có thể bắt đầu với gợi ý: ' + p1 + '. ' : '') + 'Hãy nói chậm và rõ ở lần đầu. Sau đó tôi sẽ giúp bạn sửa lỗi và nói lại tự nhiên hơn.';
+    var level = gs(lesson.level || 'A2').toUpperCase();
+    var mode = (level === 'C1' || level === 'C2') ? 'immersion' : (level === 'B1' || level === 'B2') ? 'balanced' : 'support';
+    var vocab = (Array.isArray(lesson.vocabulary) ? lesson.vocabulary : []).filter(function (v) { return v && gs(v.word); });
+    var sits = (Array.isArray(lesson.situations) ? lesson.situations : []).filter(function (s) { return s && typeof s === 'object'; });
+    var lines = [];
+    sits.forEach(function (s) { (Array.isArray(s.dialogue) ? s.dialogue : []).forEach(function (t) { if (t && gs(t.text)) lines.push({ speaker: gs(t.speaker), text: gs(t.text) }); }); });
+    if (!lines.length) (Array.isArray(lesson.dialogue) ? lesson.dialogue : []).forEach(function (t) { if (t && gs(t.text)) lines.push({ speaker: gs(t.speaker), text: gs(t.text) }); });
+    var speakers = []; lines.forEach(function (l) { if (l.speaker && speakers.indexOf(l.speaker) < 0) speakers.push(l.speaker); });
+    var gp = lesson.grammar_point && typeof lesson.grammar_point === 'object' ? lesson.grammar_point : {};
+    var pr = lesson.pronunciation && typeof lesson.pronunciation === 'object' ? lesson.pronunciation : {};
+    var sp = lesson.speaking && typeof lesson.speaking === 'object' ? lesson.speaking : {};
+    var spp = lesson.speaking_prompt, prompts = [];
+    (Array.isArray(sp.prompts) ? sp.prompts : []).forEach(function (p) { p = gs(typeof p === 'object' && p ? (p.question || p.prompt) : p); if (p) prompts.push(p); });
+    if (spp && typeof spp === 'object') [spp.prompt_1, spp.prompt_2].forEach(function (p) { p = gs(p); if (p && prompts.indexOf(p) < 0) prompts.push(p); });
+    else if (gs(spp) && prompts.indexOf(gs(spp)) < 0) prompts.push(gs(spp));
+    var words = vocab.map(function (v) { return gs(v.word); });
+    var good = lines.filter(function (l) { return l.text.length >= 12 && l.text.length <= 95; });
+    var w0 = (words[0] || '').toLowerCase();
+    var keyLine = (good.filter(function (l) { return w0 && l.text.toLowerCase().indexOf(w0) >= 0; })[0] || good[1] || good[0] || lines[0] || {}).text || '';
+    var mistakes = vocab.filter(function (v) { return gs(v.common_mistake); });
+    return {
+      seed: gs(lesson.title) + '|' + gs(lesson.place) + '|' + gs(lesson.situation) + '|' + words.slice(0, 3).join(','),
+      title: gs(lesson.title) || 'bài học này', place: gs(lesson.place), situation: gs(lesson.situation), level: level, mode: mode,
+      minutes: parseInt(lesson.estimated_time, 10) || 0,
+      vocab: vocab, words: words, sits: sits, sit1: sits[0] ? gs(sits[0].title) : '', sitCount: sits.length,
+      lines: lines, speakers: speakers, keyLine: keyLine, firstLine: (lines[0] || {}).text || '',
+      gTitle: gs(gp.title), gStruct: gs(gp.structure), gMistake: gs(gp.common_mistake), gExample: gs((Array.isArray(gp.examples) ? gp.examples : [])[0]),
+      prTarget: gs(pr.target), prTip: gs(pr.mouth_tip), prDrill: gs((Array.isArray(pr.drill_sentences) ? pr.drill_sentences : [])[0]),
+      pairs: (Array.isArray(pr.minimal_pairs) ? pr.minimal_pairs : []).map(gs).filter(Boolean),
+      prompts: prompts, p1: prompts[0] || '', mistakes: mistakes,
+      instr: gs(sp.instruction_vi) || gs(spp && typeof spp === 'object' ? spp.instruction_vi : ''),
+      tip: gs(lesson.lesson_tip),
+    };
+  }
+  function gWords(f, n) { return f.words.slice(0, n).map(function (w) { return '“' + w + '”'; }).join(', '); }
+  function gWhere(f) { return f.place ? (f.situation ? f.place + ' (' + f.situation + ')' : f.place) : (f.situation || f.title); }
+  function gModeLine(f, seed) {
+    if (f.mode === 'immersion') return gPick(['Cố gắng nghĩ thẳng bằng tiếng Anh, đừng dịch từng câu trong đầu.', 'Nếu quên từ, hãy diễn đạt vòng bằng tiếng Anh thay vì dừng lại.', 'Hãy nói liền mạch như đang trò chuyện thật, chấp nhận vài lỗi nhỏ.'], seed, 'm');
+    if (f.mode === 'balanced') return gPick(['Ưu tiên nói bằng tiếng Anh; bí ý thì nói những gì bạn chắc trước rồi thêm dần.', 'Đừng chờ câu hoàn hảo, nói ra trước rồi tự sửa lại cho tự nhiên hơn.', 'Hãy cố gắng nói cả câu, nếu vấp thì nói lại từ đầu cụm từ đó.'], seed, 'm');
+    return gPick(['Lần đầu cứ nói chậm và rõ từng cụm, sai cũng không sao.', 'Hãy tách câu thành từng cụm ngắn, nói chắc từng cụm rồi mới ghép lại.', 'Nghe mẫu một lần, nhẩm theo khẽ, rồi mới nói to cả câu.'], seed, 'm');
+  }
+  var G_APPROACHES = [
+    { id: 'mission', icon: '🎭', name: 'Nhiệm vụ nhập vai', ok: function (f) { return f.lines.length >= 2; }, build: function (f, s) {
+      var YOU = /^(you|me|i|learner|student|bạn|tôi)$/i;
+      var you = f.speakers.filter(function (x) { return YOU.test(x); })[0];
+      var me = you || f.speakers[1] || f.speakers[0] || 'nhân vật chính';
+      var other = f.speakers.filter(function (x) { return x !== me; })[0] || 'người đối diện';
+      var meName = YOU.test(me) ? 'bạn (vai “' + me + '”)' : me;
+      return {
+        hook: gPick([YOU.test(me) ? 'Hôm nay bạn không chỉ học: bạn là người trực tiếp lên tiếng ở ' + gWhere(f) + '.' : 'Hôm nay bạn không chỉ học, bạn sẽ "vào vai" ' + me + ' ở ' + gWhere(f) + '.', 'Tưởng tượng bạn đang đứng ở ' + gWhere(f) + ' và người cần lên tiếng chính là bạn.', 'Nhiệm vụ của bạn: xử lý trọn vẹn tình huống ở ' + gWhere(f) + ' bằng tiếng Anh.'], s, 'h'),
+        steps: [
+          { title: 'Quan sát cảnh', action: 'Đọc tình huống' + (f.sit1 ? ' “' + f.sit1 + '”' : '') + ' và nghe hội thoại một lượt, chỉ để nắm ai cần gì.' },
+          { title: 'Nhặt "vũ khí"', action: 'Thuộc ' + (f.words.length ? gWords(f, 3) : 'các từ khóa của bài') + ' — đây là những từ ' + meName + ' dùng nhiều nhất.' },
+          { title: 'Tập lời thoại', action: 'Đọc to phần của ' + meName + ', chú ý câu ' + (gQuote(f.keyLine) || 'quan trọng nhất') + '.' },
+          { title: 'Diễn thật', action: 'Che lời thoại, tự nói phần của ' + meName + ' khi ' + other + ' hỏi. Ghi âm lại nếu được.' },
+        ],
+        coach: (YOU.test(me) ? 'Bạn sẽ nói phần của chính mình trong hội thoại. ' : 'Bạn sẽ đóng vai ' + me + '. ') + (f.keyLine ? 'Câu quan trọng nhất cần nói được là: ' + gDot(f.keyLine) + ' ' : '') + gModeLine(f, s) + ' Khi đã trôi chảy, hãy thử đổi một chi tiết nhỏ như tên, giờ hay số lượng rồi nói lại.',
+        challenge: 'Đóng vai trọn tình huống một lần mà không nhìn lời thoại.',
+      };
+    } },
+    { id: 'detective', icon: '🕵️', name: 'Thám tử săn lỗi sai', ok: function (f) { return f.mistakes.length >= 1 || !!f.gMistake; }, build: function (f, s) {
+      var m = f.mistakes[0], mtxt = m ? gs(m.common_mistake) : f.gMistake;
+      return {
+        hook: gPick(['Người Việt hay "vấp" ở vài chỗ trong bài này. Hôm nay bạn là thám tử đi tìm chúng trước khi chúng tìm ra bạn.', 'Bài này giấu vài cái bẫy quen thuộc với người Việt. Tìm ra bẫy là bạn đã giỏi hơn một nửa.'], s, 'h'),
+        steps: [
+          { title: 'Đọc hồ sơ vụ án', action: 'Lướt từ vựng và ngữ pháp, để ý các dòng ⚠️ lỗi thường gặp.' },
+          { title: 'Manh mối số 1', action: (m ? '“' + gs(m.word) + '”: ' : '') + gDot(mtxt) },
+          f.gTitle ? { title: 'Manh mối số 2', action: 'Điểm ngữ pháp “' + f.gTitle + '”' + (f.gStruct ? ' theo khuôn ' + f.gStruct : '') + '. Tìm nó trong hội thoại.' } : { title: 'Truy vết', action: 'Tìm các từ mới trong hội thoại và xem chúng được dùng thế nào.' },
+          { title: 'Phá án', action: 'Làm phần Luyện tập và Mini quiz, câu nào sai thì quay lại đúng "manh mối" đó.' },
+        ],
+        coach: 'Trong bài này có một lỗi người Việt rất hay mắc: ' + gDot(mtxt) + ' ' + (f.keyLine ? 'Hãy nói thật chuẩn câu: ' + gDot(f.keyLine) + ' ' : '') + gModeLine(f, s) + ' Nghe lại bản ghi của mình và tự bắt lỗi trước khi xem đáp án.',
+        challenge: 'Tự đặt 2 câu mới dùng đúng chỗ dễ sai nhất của bài.',
+      };
+    } },
+    { id: 'shadow', icon: '🎧', name: 'Nghe và nói đuổi', ok: function (f) { return f.lines.length >= 3; }, build: function (f, s) {
+      return {
+        hook: gPick(['Cách người bản xứ học nói rất đơn giản: nghe thật nhiều và nói đuổi theo. Bài ' + f.title + ' rất hợp để thử cách này.', 'Hôm nay tai sẽ dẫn đường cho miệng: nghe kỹ hội thoại rồi nói đuổi theo từng câu.'], s, 'h'),
+        steps: [
+          { title: 'Nghe không nhìn chữ', action: 'Bật audio hội thoại, đoán xem ' + (f.speakers.length ? f.speakers.slice(0, 2).join(' và ') : 'hai người') + ' đang giải quyết chuyện gì.' },
+          { title: 'Nghe có chữ', action: 'Đọc theo lời thoại, gạch chân ' + (f.words.length ? gWords(f, 3) : 'các từ mới') + '.' },
+          { title: 'Nói đuổi', action: 'Bấm 🔊 từng câu, nói lặp lại ngay sau mẫu, bắt chước cả ngữ điệu.' },
+          { title: 'Nói đè', action: 'Bật lại audio và nói cùng lúc với người đọc, không nhìn chữ.' },
+        ],
+        coach: 'Hãy nghe hội thoại một lần mà không nhìn chữ. Sau đó nói đuổi theo từng câu, bắt chước cả nhịp và ngữ điệu. ' + (f.firstLine ? 'Bắt đầu với câu: ' + gDot(f.firstLine) + ' ' : '') + gModeLine(f, s),
+        challenge: 'Nói đè trọn đoạn hội thoại cùng audio mà không bị bỏ lại phía sau.',
+      };
+    } },
+    { id: 'story', icon: '📖', name: 'Kể lại câu chuyện', ok: function (f) { return f.sitCount >= 1 && f.words.length >= 3; }, build: function (f, s) {
+      return {
+        hook: gPick(['Mỗi tình huống trong bài là một câu chuyện nhỏ ở ' + gWhere(f) + '. Hiểu câu chuyện thì nhớ từ rất lâu.', 'Thay vì học thuộc từng từ, hôm nay bạn sẽ biến bài học thành một câu chuyện của chính mình.'], s, 'h'),
+        steps: [
+          { title: 'Đọc truyện', action: 'Đọc ' + (f.sitCount > 1 ? f.sitCount + ' tình huống' : 'tình huống') + ' và hội thoại; tóm tắt bằng tiếng Việt trong 1 câu.' },
+          { title: 'Chọn 3 từ', action: 'Chọn ' + gWords(f, 3) + ' làm "xương sống" của câu chuyện.' },
+          { title: 'Kể lại', action: 'Kể lại chuyện bằng tiếng Anh trong 3–4 câu, dùng đủ 3 từ đã chọn.' },
+          { title: 'Đổi góc nhìn', action: 'Kể lại lần nữa nhưng từ góc nhìn ' + (f.speakers[0] ? 'của ' + f.speakers[0] : 'nhân vật còn lại') + '.' },
+        ],
+        coach: 'Sau khi đọc xong hội thoại, hãy kể lại câu chuyện bằng tiếng Anh trong ba, bốn câu. Cố gắng dùng các từ ' + f.words.slice(0, 3).join(', ') + '. ' + gModeLine(f, s) + ' Kể lần hai sẽ luôn tự nhiên hơn lần một.',
+        challenge: 'Kể lại câu chuyện trong 45 giây, dùng ít nhất 4 từ mới.',
+      };
+    } },
+    { id: 'sprint', icon: '⏱️', name: 'Thử thách tốc độ', ok: function (f) { return f.words.length >= 4; }, build: function (f, s) {
+      var mins = f.minutes || 15;
+      return {
+        hook: gPick(['Bài này chia thành các "hiệp" ngắn. Đặt đồng hồ và xem bạn chinh phục ' + f.title + ' nhanh đến đâu.', 'Không cần ngồi lâu: khoảng ' + mins + ' phút tập trung là đủ để làm chủ bài này.'], s, 'h'),
+        steps: [
+          { title: 'Hiệp 1 · 3 phút', action: 'Lướt ' + f.words.length + ' từ vựng, che nghĩa và tự đoán, lật lại kiểm tra.' },
+          { title: 'Hiệp 2 · 4 phút', action: 'Nghe và đọc hội thoại, tìm nhanh các từ vừa học.' },
+          { title: 'Hiệp 3 · 3 phút', action: f.gTitle ? 'Nắm khuôn “' + f.gTitle + '” và đặt ngay 2 câu.' : 'Đặt 2 câu với từ mới.' },
+          { title: 'Hiệp chót', action: 'Làm Mini quiz, đặt mục tiêu đúng từ 80% trở lên.' },
+        ],
+        coach: 'Hãy tự bấm giờ một phút và trả lời gợi ý' + (f.p1 ? ': ' + gDot(f.p1) : ' trong bài.') + ' ' + gModeLine(f, s) + ' Hết giờ, nghe lại và nói thêm một lần nữa, lần này cố gắng không ngắt quãng.',
+        challenge: 'Trong 1 phút nói được ít nhất 5 câu về chủ đề, dùng 3 từ mới.',
+      };
+    } },
+    { id: 'teach', icon: '👩‍🏫', name: 'Dạy lại cho người khác', ok: function (f) { return !!f.gTitle; }, build: function (f, s) {
+      return {
+        hook: gPick(['Cách nhớ lâu nhất là dạy lại cho người khác. Học xong bài này, bạn sẽ là "giáo viên" giải thích “' + f.gTitle + '”.', 'Hôm nay bạn học để có thể giảng lại cho một người bạn, đó là cách hiểu sâu nhất.'], s, 'h'),
+        steps: [
+          { title: 'Hiểu khuôn câu', action: 'Đọc kỹ “' + f.gTitle + '”' + (f.gStruct ? ': ' + f.gStruct : '') + '.' },
+          { title: 'Tìm ví dụ thật', action: 'Tìm 2 câu trong hội thoại dùng đúng khuôn này' + (f.gExample ? ', ví dụ ' + gQuote(f.gExample) : '') + '.' },
+          { title: 'Giảng thử', action: 'Giải thích bằng tiếng Việt trong 3 câu: dùng khi nào, ghép ra sao, hay sai ở đâu.' },
+          { title: 'Ra đề', action: 'Tự đặt 2 câu đố cho "học trò" rồi tự trả lời bằng tiếng Anh.' },
+        ],
+        coach: 'Điểm ngữ pháp trọng tâm hôm nay là ' + f.gTitle + '. ' + (f.gExample ? 'Ví dụ: ' + gDot(f.gExample) + ' ' : '') + 'Hãy nói một câu của riêng bạn theo đúng khuôn này. ' + gModeLine(f, s),
+        challenge: 'Giải thích “' + f.gTitle + '” cho một người bạn và đưa 2 ví dụ của riêng bạn.',
+      };
+    } },
+    { id: 'wordmap', icon: '🗺️', name: 'Bản đồ từ vựng', ok: function (f) { return f.words.length >= 5; }, build: function (f, s) {
+      return {
+        hook: gPick(['Từ vựng hôm nay sẽ không nằm rời rạc: bạn sẽ xếp chúng thành một tấm bản đồ quanh ' + gWhere(f) + '.', f.words.length + ' từ mới của bài là ' + f.words.length + ' "địa điểm" trên bản đồ. Hãy vẽ đường nối chúng lại.'], s, 'h'),
+        steps: [
+          { title: 'Đặt tâm bản đồ', action: 'Viết “' + (f.place || f.title) + '” ở giữa giấy hoặc trong đầu.' },
+          { title: 'Chia nhánh', action: 'Xếp các từ ' + gWords(f, 5) + ' vào 2–3 nhóm: người, việc làm, đồ vật…' },
+          { title: 'Gắn câu', action: 'Mỗi nhóm chọn 1 câu ví dụ từ bài để "neo" lại.' },
+          { title: 'Đi một vòng', action: 'Nhìn bản đồ, nói một đoạn ngắn đi qua mọi nhánh.' },
+        ],
+        coach: 'Hãy nhìn danh sách từ và nói một câu cho mỗi nhóm từ. Ví dụ, bắt đầu với từ ' + gDot(f.words[0]) + ' ' + gModeLine(f, s) + ' Sau đó ghép các câu lại thành một đoạn ngắn.',
+        challenge: 'Che danh sách từ, tự nhớ lại ít nhất ' + Math.min(f.words.length, 6) + ' từ và đặt câu với từng từ.',
+      };
+    } },
+    { id: 'sound', icon: '👄', name: 'Chuẩn âm trước, nói sau', ok: function (f) { return !!f.prTarget; }, build: function (f, s) {
+      return {
+        hook: gPick(['Nói đúng nhưng phát âm lệch thì người nghe vẫn khó hiểu. Bài này bắt đầu từ âm “' + f.prTarget + '”.', 'Hôm nay ta "sửa miệng" trước: âm “' + f.prTarget + '” sẽ xuất hiện khắp bài ' + f.title + '.'], s, 'h'),
+        steps: [
+          { title: 'Làm quen âm', action: 'Đọc phần Phát âm, ' + (f.prTip ? 'chú ý: ' + gDot(f.prTip) : 'quan sát khẩu hình.') },
+          f.pairs.length ? { title: 'Phân biệt cặp âm', action: 'Đọc to: ' + f.pairs.slice(0, 3).join(' · ') + '.' } : { title: 'Luyện chậm', action: 'Nói từng từ mới thật chậm, rõ âm cuối.' },
+          { title: 'Đưa âm vào câu', action: 'Nói câu ' + (gQuote(f.prDrill || f.keyLine) || 'luyện tập') + ' ba lần, nhanh dần.' },
+          { title: 'Vào hội thoại', action: 'Đọc to hội thoại, giữ đúng âm vừa luyện.' },
+        ],
+        coach: 'Trọng tâm phát âm của bài là ' + gDot(f.prTarget) + ' ' + (f.prTip ? gDot(f.prTip) + ' ' : '') + ((f.prDrill || f.keyLine) ? 'Hãy nói câu: ' + gDot((f.prDrill || f.keyLine)) + ' ' : '') + gModeLine(f, s),
+        challenge: 'Ghi âm cả đoạn hội thoại và nghe lại xem âm “' + f.prTarget + '” đã chuẩn chưa.',
+      };
+    } },
+  ];
+  function lessonGuide(lesson) {
+    lesson = lesson || {};
+    var ai = lesson.study_guide_vi;
+    if (ai && typeof ai === 'object' && (gs(ai.hook) || gs(ai.speaking_coach) || (Array.isArray(ai.steps) && ai.steps.length))) {
+      var steps = (Array.isArray(ai.steps) ? ai.steps : []).map(function (x) { return typeof x === 'object' && x ? { title: gs(x.title), action: gs(x.action) } : { title: '', action: gs(x) }; }).filter(function (x) { return x.title || x.action; });
+      return { source: 'ai', icon: '🧭', approach: gs(ai.approach) || 'Lộ trình riêng cho bài này', hook: gs(ai.hook), steps: steps, coach: gs(ai.speaking_coach), challenge: gs(ai.challenge) };
+    }
+    var f = gFacts(lesson), seed = f.seed;
+    var pool = G_APPROACHES.filter(function (a) { try { return a.ok(f); } catch (e) { return false; } });
+    if (!pool.length) {
+      return { source: 'auto', icon: '🧭', approach: 'Học từng bước', hook: (f.title === 'bài học này' ? 'Bài học này' : 'Bài ' + f.title) + ' giúp bạn xử lý một tình huống thật bằng tiếng Anh.',
+        steps: [{ title: 'Đọc', action: 'Đọc phần giới thiệu và hội thoại.' }, { title: 'Học từ', action: 'Học các từ mới và câu mẫu.' }, { title: 'Nói', action: 'Nói lại các câu mẫu thật rõ.' }],
+        coach: (f.instr ? gDot(f.instr) + ' ' : '') + (f.p1 ? 'Gợi ý để bắt đầu: ' + gDot(f.p1) + ' ' : '') + gModeLine(f, seed), challenge: 'Tự nói lại 3 câu quan trọng nhất của bài mà không nhìn.' };
+    }
+    var a = pool[gHash(seed) % pool.length], g = a.build(f, seed);
+    if (f.tip && gHash(seed + 'tip') % 2 === 0) g.challenge = g.challenge + ' Mẹo: ' + gDot(f.tip);
+    var fix = function (t) { return gs(t).replace(/([.!?…])”\./g, '$1”').replace(/([.!?…])\./g, '$1'); };
+    return { source: 'auto', icon: a.icon, approach: a.name, hook: fix(g.hook), steps: g.steps.filter(Boolean).map(function (x) { return { title: x.title, action: fix(x.action) }; }), coach: fix(g.coach), challenge: fix(g.challenge) };
+  }
+  function lessonGuidanceVi(lesson) {
+    var g = lessonGuide(lesson);
+    var parts = [g.hook, g.coach || '', g.challenge ? 'Thử thách cuối bài: ' + gDot(g.challenge) : ''];
+    if (!g.coach) parts.splice(1, 0, g.steps.map(function (s, i) { return 'Bước ' + (i + 1) + (s.title ? ', ' + s.title : '') + ': ' + gDot(s.action); }).join(' '));
+    return parts.map(gDot).filter(Boolean).join(' ');
   }
   function imagePromptRequest(lesson) {
     var compact = JSON.stringify({ title: lesson.title, place: lesson.place, situation: lesson.situation, introduction_en: lesson.introduction_en,
@@ -526,8 +703,8 @@
     catch (e) { result.image = 'fail'; result.imageError = apiErrorVi(e, 'Tạo ảnh'); ui.step('image', 'warn', result.imageError.replace(/[.\s]*$/, '.') + ' Bài học vẫn được giữ; bạn có thể tạo lại ảnh.'); }
 
     ui.step('save', 'run');
-    try { await deps.store.saveLesson(jobId, lesson, imageBlob); result.saved = true; ui.step('save', 'ok', 'Đã lưu trên thiết bị và trên máy chủ.'); }
-    catch (e) { result.saved = false; ui.step('save', 'warn', 'Trình duyệt không lưu được bài (bộ nhớ đầy hoặc bị chặn). Bài vẫn được lưu trên máy chủ và sẽ tự khôi phục khi bạn mở lại.'); }
+    try { await deps.store.saveLesson(jobId, lesson, imageBlob); result.saved = true; ui.step('save', 'ok', 'Đã lưu vĩnh viễn trên máy này.'); }
+    catch (e) { result.saved = false; ui.step('save', 'warn', 'Chưa ghi được bài vào bộ nhớ máy (có thể bộ nhớ đầy). Bài vẫn còn bản sao trong dữ liệu app và sẽ tự khôi phục khi bạn mở lại.'); }
 
     ui.step('audio', 'run', 'Đang tạo hướng dẫn tiếng Việt...');
     result.audio.vi = await makeAudio(deps, jobId, lesson, gemini, 'vi') ? 'ok' : 'fail';
@@ -576,7 +753,7 @@
   var api = {
     STEPS: STEPS, redact: redact, uid: uid, LessonError: LessonError, classifyHttp: classifyHttp, explain: explain, KIND_VI: KIND_VI,
     parseLessonJson: parseLessonJson, createGemini: createGemini, splitForTts: splitForTts, decodeAudio: decodeAudio, pcmToWav: pcmToWav,
-    joinAudio: joinAudio, extractAudio: extractAudio, lessonAudioText: lessonAudioText, lessonGuidanceVi: lessonGuidanceVi,
+    joinAudio: joinAudio, extractAudio: extractAudio, lessonAudioText: lessonAudioText, lessonGuidanceVi: lessonGuidanceVi, lessonGuide: lessonGuide,
     imagePromptRequest: imagePromptRequest, createLesson: createLesson, finishLesson: finishLesson, makeImage: makeImage, makeAudio: makeAudio,
     apiErrorVi: apiErrorVi,
   };

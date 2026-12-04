@@ -35,6 +35,7 @@ ROUTE_MAP = {
     'hoc-homnay': 'hoc_homnay.html', 'vip-content': 'vip.html', 'vip': 'vip.html', 'tu6000/': 'vocab6000/index.html',
     'tu6000': 'vocab6000/index.html', 'live-translator.js': 'live_translator.js', 'live-interpreter.js': 'live_interpreter.js',
     'live-teacher.js': 'live_teacher.js', 'vip-lesson-core.js': 'vip_lesson_core.js',
+    'lesson-view.js': 'lesson_view.js', 'lesson-view.css': 'lesson_view.css',
 }
 ROUTE_RX = re.compile(r"(['\"`])/webapp/(" + '|'.join(sorted((re.escape(k) for k in ROUTE_MAP), key=len, reverse=True)) + r")(?=['\"`?#])")
 
@@ -86,7 +87,6 @@ KEY_PAGE_HELP = ('<div class="card app-keyhelp"><b>📖 Chưa có key?</b>'
                  '.card.app-keyhelp{border:1.5px dashed color-mix(in srgb,var(--c-warning-fill) 60%,transparent)!important;background:var(--c-warning-soft)!important}</style>')
 
 
-# Trang Học hôm nay: bot luôn báo "✅ Bài học + ảnh…" kể cả khi ảnh lỗi → nói rõ lý do chưa có ảnh
 # Giọng đọc: bot gốc xáo trộn 4 model TTS, trong đó 2 model Google tắt từ 18/12/2026.
 # App: luôn thử 2 model 3.8 trước (xáo trộn giữa hai model này), model cũ chỉ dự phòng tới ngày tắt rồi bỏ hẳn.
 # Giữ đồng bộ với GEMINI_TTS_LEGACY_UNTIL trong pyshims/app_runtime.py.
@@ -98,14 +98,6 @@ HTML_PATCHES = {
     'vip.html': [
         ("async function tts(text,lang='en-US',", APP_TTS_ORDER_JS + "async function tts(text,lang='en-US',"),
         ("for(const model of shuffle(TTS_MODELS))", "for(const model of appTtsOrder(TTS_MODELS))"),
-    ],
-    'hoc_homnay.html': [
-        ("function buildVipTtsModelOrder(){return shuffle(VIP_TTS_MODELS.filter(m=>!ttsModelUnavailable(m)))}",
-         APP_TTS_ORDER_JS + "function buildVipTtsModelOrder(){return appTtsOrder(VIP_TTS_MODELS.filter(m=>!ttsModelUnavailable(m)))}"),
-        ("renderLesson(result.lesson,result.image_data||'');",
-         "renderLesson(result.lesson,result.image_data||'');window.__imgErr=result.image_data?'':(result.image_error||result.message||'Chưa tạo được ảnh');"),
-        ("setStatus('✅ Bài học + ảnh + audio tiếng Anh + hướng dẫn tiếng Việt đã sẵn sàng trên WebApp.','ok')",
-         "setStatus(window.__imgErr?'✅ Bài học + audio đã sẵn sàng. 🖼️ '+(/^Chưa bật ảnh/.test(window.__imgErr)?'':'Chưa có ảnh minh họa: ')+window.__imgErr:'✅ Bài học + ảnh + audio tiếng Anh + hướng dẫn tiếng Việt đã sẵn sàng trên WebApp.','ok')"),
     ],
 }
 

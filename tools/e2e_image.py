@@ -96,10 +96,10 @@ def main():
         fr = e2e_lesson.create_lesson(page)
         st = fr.inner_text('#status')
         for _ in range(20):
-            if fr.query_selector('#lessonContent img.hero'):
+            if fr.query_selector('#lessonContent img#lvHeroImg:not([hidden])'):
                 break
             page.wait_for_timeout(1000)
-        has_img = fr.evaluate("(() => { const i = document.querySelector('#lessonContent img.hero'); return !!(i && i.complete && i.naturalWidth >= 256); })()")
+        has_img = fr.evaluate("(() => { const i = document.querySelector('#lessonContent img#lvHeroImg:not([hidden])'); return !!(i && i.complete && i.naturalWidth >= 256); })()")
         page.screenshot(path=str(e2e.SHOTS / 'image_test_lesson.png'))
         check('Tạo bài mới có ảnh minh họa (tạo trên máy, lưu và hiển thị)', has_img, st[:120].replace('\n', ' '))
         check('Không có lỗi JavaScript', not errs, '; '.join(errs)[:200])

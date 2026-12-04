@@ -75,7 +75,7 @@
         {
           list: [
             '🏠 **Trang chủ** – hôm nay cần làm gì: **Kế hoạch học hôm nay** (bài học, từ mới 6000 từ, ôn tập; vòng tròn cho biết đã xong mấy việc) và nút [[BẮT ĐẦU HỌC]]. Bên dưới: [[Tiếp tục học]] khi có bài dở, [[Ôn tập ngay]] khi có mục đến hạn, tin gia sư gửi, 4 số liệu nhanh, 4 lối tắt và bài học gần đây.',
-            '📘 **Học tập** – học có cấu trúc: bài theo trình độ, **Bài học AI** (Học hôm nay · Bài học của tôi · Tạo bài mới), **Lộ trình 6000 từ**, **Luyện kỹ năng** (Từ vựng, Ngữ pháp, Nghe, Nói, Viết, Kiểm tra) và **Kho bài đã học**. Chấm đỏ trên tab = gia sư vừa gửi nội dung mới.',
+            '📘 **Học tập** – học có cấu trúc: bài theo trình độ, **Bài học AI** (Kho bài · Bài của tôi · Tạo bài), **Lộ trình 6000 từ**, **Luyện kỹ năng** (Từ vựng, Ngữ pháp, Nghe, Nói, Viết, Kiểm tra) và **Kho bài đã học**. Chấm đỏ trên tab = gia sư vừa gửi nội dung mới.',
             '💬 **Gia sư AI** – mọi hoạt động với AI: **Gặp giáo viên** (cô Lily), **Hội thoại Live**, **Chat với gia sư**, **Đóng vai tình huống**, **Luyện thi IELTS & SAT**, **Phiên dịch Live**, **Tạo bài học bằng AI**.',
             '📈 **Tiến độ** – tổng quan, điểm từng kỹ năng, 7 ngày qua so với tuần trước, lộ trình 6000 từ và **điểm cần cải thiện** (lỗi hay lặp, từ hay quên, ngữ pháp thường sai). Chỉ hiện số liệu thật đã ghi nhận.',
             '👤 **Cá nhân** – hồ sơ học viên, cài đặt học tập, dịch vụ AI (Gemini key, ảnh minh họa), nhắc học, quảng cáo, sao lưu – khôi phục, quyền riêng tư và trợ giúp.',
@@ -108,12 +108,13 @@
         { p: 'Tab [[Học tập]] → **Bài học AI**. Trang này có 3 tab (bấm thẳng mục tương ứng ở Học tập để mở đúng tab):' },
         {
           list: [
-            '[[📚 Học hôm nay]]: chọn bài có sẵn phù hợp trình độ.',
-            '[[📦 Bài học của tôi]]: các bài bạn đã tạo, lưu trên điện thoại.',
-            '[[✨ Tạo bài mới]]: gõ chủ đề muốn học (ví dụ "gọi món ở quán cà phê"), hoặc để trống để gia sư tự chọn, rồi bấm [[🚀 Tạo bài mới]]. Mất khoảng 30–90 giây.',
+            '[[📚 Kho bài]]: chọn bài có sẵn, lọc theo trình độ; nút [[▶️ Học tiếp]] mở lại bài bạn đang học dở.',
+            '[[📦 Bài của tôi]]: các bài bạn đã tạo (cả trong Xưởng tạo bài), lưu vĩnh viễn trên điện thoại cho đến khi bạn tự xóa hoặc gỡ app.',
+            '[[✨ Tạo bài]]: gõ chủ đề muốn học (ví dụ "gọi món ở quán cà phê"), hoặc để trống để gia sư tự chọn, rồi bấm [[🚀 Tạo bài mới]]. Mất khoảng 30–90 giây.',
           ],
         },
-        { p: 'Mỗi bài gồm giới thiệu bằng tiếng Việt và tiếng Anh, từ vựng, các tình huống hội thoại có audio, điểm ngữ pháp, câu hỏi kiểm tra, luyện nói và luyện viết.' },
+        { p: 'Mỗi bài được chia thành lộ trình nhiều phần đánh số: Cách học bài này → Hội thoại → Từ vựng → Ngữ pháp → Phát âm → Luyện tập → Nói → Viết → Mini quiz → Ôn tập. Học xong phần nào bấm [[✓ Xong phần này]], app tự mở phần tiếp theo và lưu tiến độ.' },
+        { p: 'Phần **Cách học bài này** là hướng dẫn tiếng Việt riêng cho từng bài (nhập vai, săn lỗi sai, nói đuổi, kể chuyện, thử thách tốc độ…), kèm audio lời dẫn. Bấm vào câu hội thoại hoặc nút 🔊 để nghe lại; bật [[Che nghĩa]] / [[Che lời thoại]] để tự kiểm tra; Mini quiz chấm điểm ngay.' },
         { tip: 'Bài tạo mới dùng lượt Gemini của key bạn. Nếu báo lỗi chất lượng, chỉ cần bấm tạo lại.' },
         { acts: [['📚 Mở Bài học AI', 'webapp:/webapp/hoc-homnay?tab=today'], ['✨ Tạo bài mới', 'webapp:/webapp/hoc-homnay?tab=create']] },
       ],

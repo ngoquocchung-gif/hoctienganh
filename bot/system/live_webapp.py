@@ -515,7 +515,7 @@ async def vip_lesson_library(request):
         level = str(request.query.get('level') or '').strip().upper()
         q = str(request.query.get('q') or '').strip().lower()
         page = max(1, int(request.query.get('page') or 1))
-        page_size = min(30, max(1, int(request.query.get('page_size') or 20)))
+        page_size = min(1000, max(1, int(request.query.get('page_size') or 20)))
         with learner.LOCK:
             c = learner.db()
             if level:
@@ -1042,6 +1042,8 @@ def add_routes(app):
     app.router.add_post('/api/vip/lesson/submit', vip_lesson_submit)
     app.router.add_get('/api/vip/lesson/status', vip_lesson_status)
     app.router.add_get('/webapp/vip-lesson-core.js', vip_lesson_core_script)
+    app.router.add_get('/webapp/lesson-view.js', lambda request: web.FileResponse(WEBAPP_ROOT/'lesson_view.js',headers={'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'no-store, no-cache, must-revalidate, max-age=0'}))
+    app.router.add_get('/webapp/lesson-view.css', lambda request: web.FileResponse(WEBAPP_ROOT/'lesson_view.css',headers={'Content-Type':'text/css; charset=utf-8','Cache-Control':'no-store, no-cache, must-revalidate, max-age=0'}))
     app.router.add_post('/api/vip/lesson/stage', vip_lesson_stage)
     app.router.add_post('/api/vip/lesson/image', vip_lesson_image_create)
     app.router.add_get('/api/vip/lesson/image', vip_lesson_image_get)
