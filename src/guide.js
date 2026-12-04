@@ -80,7 +80,8 @@
             '[[Ôn tập ngay]]: chỉ hiện khi có từ hoặc lỗi đến hạn ôn.',
             '[[Tiếp tục bài đang học]]: quay lại đúng màn bạn đang làm dở.',
             '**Luyện kỹ năng**: Từ vựng, Ngữ pháp, Luyện nghe, Luyện nói, Luyện viết, Kiểm tra.',
-            '**Giáo viên AI**: Gặp giáo viên, Hội thoại Live, Phiên dịch, IELTS & SAT, Chat với gia sư, Tạo bài.',
+            '**Giáo viên AI**: Gặp giáo viên, Hội thoại Live, Chat với gia sư, Phiên dịch, Kho bài AI, Tạo bài.',
+            '**Luyện thi**: [[Luyện thi IELTS & SAT]] — chọn kỳ thi rồi luyện từng kỹ năng.',
             '**Của bạn**: Tiến độ, Báo cáo tuần, Hồ sơ học, Từ hôm nay, Hẹn giờ học, Hướng dẫn.',
             'Thanh dưới cùng: [[Trang chủ]] · [[Bài học]] (màn đang học, chấm đỏ = có nội dung mới) · [[Kho bài]] · [[Cài đặt]].',
           ],
@@ -166,10 +167,11 @@
       blocks: [
         {
           list: [
-            '👩‍🏫 **Gặp giáo viên**: buổi học nói trực tiếp với giáo viên AI, được sửa lỗi ngay khi nói.',
+            '👩‍🏫 **Gặp giáo viên**: buổi học 1–1 với giáo viên AI, được sửa lỗi ngay. Thanh trên cùng chuyển nhanh giữa Buổi học, Hỏi gia sư, Tình huống, Nói, Phát âm, Chat và Kế hoạch.',
             '🎙️ **Hội thoại Live**: trò chuyện tự nhiên bằng giọng nói. Giáo viên nhớ lỗi bạn hay gặp và từ bạn đã học; có thể bật phụ đề Anh ⇄ Việt, cuối buổi có tổng kết lỗi và từ mới.',
             '🌐 **Phiên dịch**: chọn hai ngôn ngữ (ví dụ Việt ⇄ Anh) rồi bấm [[🎙️ Bắt đầu phiên dịch]]; mỗi người nói ngôn ngữ của mình, app đọc bản dịch ngay. Nên dùng tai nghe.',
-            '🎓 **IELTS & SAT**: luyện đề nói và viết theo dạng bài thi.',
+            '🎓 **Luyện thi IELTS & SAT** (mục Luyện thi ở Trang chủ): chọn IELTS hoặc Digital SAT, luyện từng kỹ năng hoặc thi thử, có chấm điểm ước tính.',
+            '📚 **Kho bài AI**: bài học có ảnh minh họa và audio, xem lại bài đã tạo hoặc tạo bài mới.',
             '💬 **Chat với gia sư**: nhắn tin tự do bằng tiếng Anh, gia sư sửa lỗi vừa đủ.',
             '🖼️ **Tạo bài**: tạo bài học kèm ảnh minh họa theo chủ đề bạn muốn.',
           ],

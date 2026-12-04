@@ -46,6 +46,7 @@ body.answering #vLesson{padding-bottom:170px}
 #ctaToday .cta-ico{background:#ffffff30}
 .cta.warn{background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;box-shadow:0 10px 24px rgba(239,68,68,.22)}
 .cta.warn .cta-ico{background:#ffffff30}
+.cta.exam{background:linear-gradient(135deg,#6366f1,#2563eb);color:#fff;box-shadow:0 10px 24px rgba(79,70,229,.25)}.cta.exam .cta-ico{background:#ffffff2b}
 .cta.resume{background:var(--priSoft);box-shadow:none;border:1.5px dashed var(--pri)}
 .cta-ico{font-size:27px;width:52px;height:52px;display:grid;place-items:center;border-radius:16px;background:var(--priSoft);flex:none}
 .cta.v6 .cta-ico{background:linear-gradient(135deg,#ede9fe,#e0e7ff)}

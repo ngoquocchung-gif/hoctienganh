@@ -727,14 +727,14 @@
     [/^\/webapp\/voice\/?$/, '/webapp/voice.html', '🎙️ Hội thoại AI Live'],
     [/^\/webapp\/translator\/?$/, '/webapp/translator.html', '🌐 Phiên dịch giọng nói Live'],
     [/^\/webapp\/taobai\/?$/, '/webapp/taobai.html', '📝 Tạo bài & hình ảnh'],
-    [/^\/webapp\/hoc-homnay\/?$/, '/webapp/hoc_homnay.html', '📚 Học hôm nay'],
-    [/^\/webapp\/vip(-content)?\/?$/, '/webapp/vip.html', '🎓 IELTS & SAT · Giáo viên'],
+    [/^\/webapp\/hoc-homnay\/?$/, '/webapp/hoc_homnay.html', '📚 Kho bài AI'],
+    [/^\/webapp\/vip(-content)?\/?$/, '/webapp/vip.html', (u) => (u.searchParams.get('teacher') === '1' || u.searchParams.get('mode') === 'teacher') ? '👩‍🏫 Gặp giáo viên' : '🎓 Luyện thi IELTS & SAT'],
     [/^\/webapp\/tu6000\/?(index\.html)?$/, '/webapp/vocab6000/index.html', '📚 Học 6000 từ'],
     [/^\/webapp\/app-settings\/?$/, '/webapp/app_settings.html', '⚙️ Cài đặt ứng dụng'],
   ];
   function mapWebAppUrl(url) {
     let u; try { u = new URL(url, location.href); } catch (_) { return { src: url, title: 'WebApp' }; }
-    for (const [rx, file, title] of ROUTES) if (rx.test(u.pathname)) return { src: file + u.search + u.hash, title };
+    for (const [rx, file, title] of ROUTES) if (rx.test(u.pathname)) return { src: file + u.search + u.hash, title: typeof title === 'function' ? title(u) : title };
     return { src: u.pathname + u.search + u.hash, title: 'WebApp' };
   }
   const WebApp = {
