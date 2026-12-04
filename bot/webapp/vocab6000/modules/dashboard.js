@@ -12,7 +12,7 @@ export async function renderDashboard(view) {
   const qa = quizAverage();
   clear(view).append(
     h('div', { class: 'card' }, h('div', { class: 'row between' }, h('div', {}, h('h2', { style: { margin: 0 } }, '🗺️ 6.000 English Vocabulary · Mindmap'),
-      h('div', { class: 'muted small' }, `Ngày ${s.planDay}/300 · Giai đoạn ${s.phase}/4 · Mục tiêu ${s.goal} từ/ngày · ${Store.mode === 'server' ? 'Đồng bộ với bot Telegram' : 'Lưu trên thiết bị này'}`)),
+      h('div', { class: 'muted small' }, `Ngày ${s.planDay}/300 · Giai đoạn ${s.phase}/4 · Mục tiêu ${s.goal} từ/ngày · ${Store.mode === 'server' ? 'Đồng bộ với dữ liệu học trên máy' : 'Lưu trên thiết bị này'}`)),
     h('div', { class: 'row' }, h('a', { class: 'btn pri', href: '#/review' }, `📅 Học hôm nay (${s.due.length} ôn · ${s.fresh.length} mới)`), h('a', { class: 'btn', href: '#/mindmap' }, 'Mở Mindmap'))),
       s.reason ? h('p', { class: 'small', style: { color: 'var(--warn)' } }, '⚠️ ', s.reason) : null),
     h('div', { class: 'grid g4', style: { marginTop: '12px' } },

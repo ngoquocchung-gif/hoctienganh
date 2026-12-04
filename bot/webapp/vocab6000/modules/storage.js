@@ -53,7 +53,7 @@ export const Store = {
   setPref(k, v) { this.prefs[k] = v; lsSet('v6_prefs', this.prefs); this.emit(); },
 
   async api(path, opts = {}) {
-    const res = await fetch(path, { ...opts, headers: { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': this.initData, ...(opts.headers || {}) } });
+    const res = await fetch(path, { ...opts, headers: { 'Content-Type': 'application/json', 'X-App-Session': this.initData, ...(opts.headers || {}) } });
     let data = null;
     try { data = await res.json(); } catch {}
     if (!res.ok || (data && data.ok === false)) throw new Error((data && data.message) || `HTTP ${res.status}`);

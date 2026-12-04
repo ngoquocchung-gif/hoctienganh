@@ -26,7 +26,7 @@ function reportView(r) {
 export async function renderChat(view, params = {}, go) {
   if (!(Store.mode === 'server' && Store.ai)) {
     clear(view).append(h('div', { class: 'card' }, h('h2', {}, '🤖 AI Conversation Partner'),
-      h('p', {}, Store.mode === 'server' ? 'Máy chủ chưa bật AI hội thoại (cần Gemini).' : 'Hội thoại AI cần mở WebApp trong Telegram và cho phép đồng bộ với bot (API key chỉ nằm trên máy chủ).'),
+      h('p', {}, Store.mode === 'server' ? 'Máy chủ chưa bật AI hội thoại (cần Gemini).' : 'Hội thoại AI cần bật đồng bộ với dữ liệu học trên máy (API key chỉ nằm trên máy chủ).'),
       h('p', { class: 'small muted' }, 'Trong lúc chờ, bạn có thể luyện hội thoại theo kịch bản có sẵn cho 30 chủ đề – có đóng vai, gợi ý và ghi âm.'),
       h('a', { class: 'btn pri', href: '#/communication' }, '🎭 Hội thoại theo kịch bản')));
     return;

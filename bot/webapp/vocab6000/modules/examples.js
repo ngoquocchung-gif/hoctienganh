@@ -45,7 +45,7 @@ export async function checkSentence(w, text, { mode = 'example', question = null
       return { node: h('p', { class: 'small', style: { color: 'var(--bad)' } }, `Không chấm được: ${e.message}`), verified: false };
     }
   }
-  return fallback(w, text, Store.mode === 'server' ? 'Máy chủ chưa bật AI chấm câu.' : 'Chấm câu bằng AI cần mở trong Telegram và bật đồng bộ.');
+  return fallback(w, text, Store.mode === 'server' ? 'Máy chủ chưa bật AI chấm câu.' : 'Chấm câu bằng AI cần bật đồng bộ với dữ liệu học trên máy.');
 }
 
 function fallback(w, text, why) {
