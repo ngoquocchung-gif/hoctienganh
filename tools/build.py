@@ -69,7 +69,7 @@ JS_PATCHES = {
     # Lời báo của bot viết cho máy chủ ("báo quản trị viên") → trong app người học tự xử lý
     'vip_lesson_core.js': [(
         "no_model: 'Không còn model Gemini nào dùng được. Hãy báo quản trị viên kiểm tra GEMINI_TEXT_MODELS.',",
-        "no_model: 'Chưa gọi được model Gemini nào. Kiểm tra Gemini API key (Cài đặt → Quản lý Gemini API key) hoặc đợi vài phút rồi thử lại.',",
+        "no_model: 'Chưa gọi được model Gemini nào. Kiểm tra Gemini API key (Cá nhân → Quản lý Gemini API key) hoặc đợi vài phút rồi thử lại.',",
     )],
 }
 
@@ -79,10 +79,11 @@ THEMED = {'vip.html': 'dark', 'voice.html': 'dark', 'translator.html': 'dark', '
 
 
 # Trang quản lý key: thêm lối tắt tới hướng dẫn lấy key trong app, ẩn nút "Quay lại VIP" (app đã có nút ✕)
-KEY_PAGE_HELP = ('<div class="card" style="border:1.5px dashed #f59e0b;background:#fffbeb"><b>📖 Chưa có key?</b>'
+KEY_PAGE_HELP = ('<div class="card app-keyhelp"><b>📖 Chưa có key?</b>'
                  '<div class="muted">Lấy miễn phí trong khoảng 3 phút tại aistudio.google.com/apikey.</div>'
                  '<button class="primary" style="margin-top:10px" onclick="try{parent.AppGuide(\'key\')}catch(e){location.href=\'https://aistudio.google.com/apikey\'}">'
-                 'Xem hướng dẫn từng bước</button></div><style>.card:has(#back){display:none}</style>')
+                 'Xem hướng dẫn từng bước</button></div><style>.card:has(#back){display:none}'
+                 '.card.app-keyhelp{border:1.5px dashed color-mix(in srgb,var(--c-warning-fill) 60%,transparent)!important;background:var(--c-warning-soft)!important}</style>')
 
 
 # Trang Học hôm nay: bot luôn báo "✅ Bài học + ảnh…" kể cả khi ảnh lỗi → nói rõ lý do chưa có ảnh
@@ -120,7 +121,9 @@ def add_theme(text, rel):
     kind = THEMED.get(rel.as_posix())
     if not kind:
         return text
-    link = f'<link rel="stylesheet" href="{"../" * (len(rel.parts) - 1)}app-theme-{kind}.css">'
+    # tokens.css (biến màu/chữ dùng chung của app, ở gốc www/) rồi lớp phủ giao diện của từng nhóm trang
+    link = (f'<link rel="stylesheet" href="{"../" * len(rel.parts)}tokens.css">'
+            f'<link rel="stylesheet" href="{"../" * (len(rel.parts) - 1)}app-theme-{kind}.css">')
     i = text.lower().rfind('</head>')
     return text[:i] + link + text[i:] if i >= 0 else text + link
 
@@ -285,7 +288,7 @@ def main():
     build = time.strftime('%Y%m%d.%H%M') + '-' + h
     write_ads_config()
     write_app_config(build)
-    for f in ('index.html', 'app.css', 'app.js', 'pretty.js', 'guide.js', 'ads.js', 'worker.js', 'inpage.js'):
+    for f in ('index.html', 'tokens.css', 'app.css', 'app.js', 'pretty.js', 'guide.js', 'ads.js', 'worker.js', 'inpage.js'):
         t = (APP / 'src' / f).read_text(encoding='utf-8').replace('__BUILD__', build)
         (WWW / f).write_text(t, encoding='utf-8')
     admob_js = APP / 'node_modules' / '@capacitor-community' / 'admob' / 'dist' / 'plugin.js'

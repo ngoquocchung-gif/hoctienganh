@@ -12,7 +12,9 @@ Toàn bộ mã gia sư viết bằng Python (thư mục `bot/`: `system/` và `c
 
 ```
 ┌──────────────── Ứng dụng Android (Capacitor WebView) ─────────────────┐
-│ index.html + app.js  — Trang chủ, màn Bài học, Kho bài, Cài đặt         │
+│ index.html + app.js  — 5 khu vực: Trang chủ · Học tập · Gia sư AI ·     │
+│                        Tiến độ · Cá nhân (+ màn Bài học, Kho bài)      │
+│ tokens.css + app.css — Design System chung (sáng/tối) cho mọi màn      │
 │   • hiển thị tin của gia sư (chữ định dạng, nút bấm, voice, audio, ảnh)│
 │   • lưu lịch sử bài (IndexedDB): bài học không bao giờ mất, tìm lại   │
 │   • khung WebApp (iframe): Mindmap, Giáo viên Live, Phiên dịch, VIP…  │
@@ -43,6 +45,8 @@ Toàn bộ mã gia sư viết bằng Python (thư mục `bot/`: `system/` và `c
 
 ---
 
+Giao diện: xem `docs/UI_REDESIGN_AUDIT.md` (hiện trạng, kiến trúc mới) và `docs/UI_REDESIGN_REPORT.md` (bản đồ điều hướng, đối chiếu chức năng cũ → vị trí mới).
+
 ## 2. Cấu trúc thư mục
 
 ```
@@ -56,7 +60,7 @@ pyshims/
   appchat/               Lớp hội thoại nội bộ (Router, Dispatcher, bộ lọc F, đối tượng tin nhắn)
   aiohttp/web.py         Đủ API aiohttp.web để handler WebApp chạy không cần máy chủ
   dotenv/, imageio_ffmpeg/   Bản thay thế nhỏ cho thư viện không chạy được trong Pyodide
-src/                     Giao diện app: index.html, app.css, app.js, pretty.js, guide.js, ads.js, worker.js, inpage.js
+src/                     Giao diện app: index.html, tokens.css (Design System), app.css, app.js, pretty.js, guide.js, ads.js, worker.js, inpage.js
   webapp_overrides/      Giao diện riêng của app phủ lên trang WebApp (màu sáng/tối, 6000 từ)
 vendor/pyodide/          Runtime Pyodide 0.29.5 + sqlite3, ssl, requests, pillow (~16 MB)
 tools/
@@ -128,11 +132,11 @@ Chromium headless, Gemini được giả lập (`PLAYWRIGHT_BROWSERS_PATH` trỏ
 
 | Lệnh | Nội dung |
 |---|---|
-| `python3 tools/e2e.py` | Luồng học chính: khởi động, onboarding, từ vựng + TTS, ngữ pháp, quiz, viết, nghe, 6000 từ, Mindmap, VIP, gửi voice, kho bài, CSDL bền vững, hướng dẫn |
+| `python3 tools/e2e.py` | Luồng học chính: khởi động, onboarding, từ vựng + TTS, ngữ pháp, quiz, viết, nghe, 6000 từ, Mindmap, VIP, gửi voice, kho bài, CSDL bền vững, hướng dẫn, điều hướng 5 khu vực, Tiến độ dữ liệu thật, lọc kho theo ngày, nút Back |
 | `python3 tools/e2e_lesson.py`, `e2e_image.py` | Học hôm nay, tạo bài + ảnh Cloudflare |
 | `python3 tools/e2e_play.py` | Yêu cầu CH Play (build với `CONTACT_EMAIL`, `REPORT_FORM_ID`, `REPORT_FORM_ENTRY`) |
 | `python3 tools/e2e_ads.py`, `e2e_ads_open.py` | Quảng cáo |
-| `python3 tools/e2e_contrast.py` | Độ tương phản chữ (sáng/tối) |
+| `python3 tools/e2e_contrast.py` | Độ tương phản chữ (sáng/tối) và kích thước nút ở 6 màn chính + các trang WebApp nền sáng |
 | `python3 tools/webcheck.py` | Mọi trang WebApp và 34 màn 6000 từ |
 | `python3 tools/e2e_noauth.py` | WebApp không còn đòi xác thực Telegram (Gặp giáo viên, Hội thoại Live, Phiên dịch, Tạo bài, Học hôm nay) |
 | `python3 tools/test_models.py` | Thứ tự model Gemini / giọng đọc |
@@ -147,7 +151,7 @@ Chromium headless, Gemini được giả lập (`PLAYWRIGHT_BROWSERS_PATH` trỏ
 - **Tác vụ nền**: Android không cho app web chạy liên tục khi đã đóng. Danh sách từ hằng ngày và nhắc ôn được báo bằng **thông báo Android** đúng giờ; khi mở app, gia sư gửi bù.
 - **Không có kho bài học chung**: mỗi người tự tạo bài bằng "Tạo bài & hình ảnh"/"Học hôm nay" với key của mình.
 - **Âm thanh**: giữ định dạng WAV (không có ffmpeg). Người học chỉnh tốc độ 0,75×–1,5× ngay trên trình phát.
-- **Ảnh minh họa** cần Cloudflare token + Account ID của người dùng (Cài đặt → Tùy chọn nâng cao). Không có thì bài học vẫn tạo, chỉ thiếu ảnh.
+- **Ảnh minh họa** cần Cloudflare token + Account ID của người dùng (tab Cá nhân → Dịch vụ AI). Không có thì bài học vẫn tạo, chỉ thiếu ảnh.
 - **Nhận dạng giọng nói** dùng dịch vụ của Android (Google). Không có sự kiện ranh giới từ nên phụ đề tô sáng theo cả dòng.
 - Tên cột CSDL `users.telegram_id`, `vip_lessons.telegram_sent_at` và giá trị nguồn `telegram_voice` / `telegram_review` là tên cũ, **giữ nguyên để dữ liệu và bản sao lưu đã có vẫn mở được**; người dùng không nhìn thấy chúng.
 
@@ -165,7 +169,7 @@ App có sẵn quảng cáo AdMob: banner, quảng cáo xen kẽ chỉ ở điể
 
 ## 9. Hướng dẫn sử dụng cho người dùng
 
-- Trong app: Trang chủ → ô **Hướng dẫn**, hoặc Cài đặt → **Hướng dẫn sử dụng** (15 mục: lấy Gemini API key từng bước, cách học, 6000 từ, giáo viên AI, nhắc học, sao lưu, quảng cáo, quyền riêng tư, khắc phục sự cố).
+- Trong app: tab **Cá nhân** → **Trợ giúp** → **Hướng dẫn sử dụng** (15 mục: lấy Gemini API key từng bước, cách học, 6000 từ, giáo viên AI, nhắc học, sao lưu, quảng cáo, quyền riêng tư, khắc phục sự cố).
 - Bản tài liệu: `docs/HUONG_DAN_SU_DUNG.md` (dùng để đăng web, gửi người dùng hoặc làm mô tả Google Play).
 - Nội dung nằm ở **một chỗ**: `src/guide.js`. Sửa xong chạy `node tools/gen_guide.mjs` để cập nhật lại tệp .md.
 

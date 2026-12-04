@@ -486,30 +486,75 @@
   };
 
   // ----------------------------------------------------------------- home view
+  // Số liệu thật từ CSDL trên máy (Server.call('dashboard') + Server.call('insights')), giữ bản gần nhất cho các màn khác.
+  const Data = {
+    dash: null, ins: null,
+    async load() {
+      if (!Server.ready) return this;
+      const [d, i] = await Promise.all([Server.call('dashboard').then((r) => r.result).catch(() => null), Server.call('insights').then((r) => r.result).catch(() => null)]);
+      if (d) this.dash = d; if (i) this.ins = i;
+      return this;
+    },
+  };
+  const nf = (n) => (Number(n) || 0).toLocaleString('vi-VN');
+  const firstLetter = (s) => (String(s || 'B').trim()[0] || 'B').toUpperCase();
+
   const Home = {
     async refresh() {
       const name = appKeys().first_name || 'bạn';
       const h = new Date().getHours();
-      $('hello').textContent = `${h < 11 ? 'Chào buổi sáng' : h < 18 ? 'Chào buổi chiều' : 'Chào buổi tối'}, ${name} 👋`;
+      $('hello').textContent = `${h < 11 ? 'Chào buổi sáng' : h < 18 ? 'Chào buổi chiều' : 'Chào buổi tối'}, ${name}`;
+      $('avatarInitial').textContent = firstLetter(name);
       $('today').textContent = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' });
-      this.renderInbox(); this.renderResume();
+      this.renderInbox(); this.renderResume(); this.renderRecent();
       $('keyWarn').hidden = appKeys().gemini.length > 0;
       if (!Server.ready) return;
       try {
-        const { result: d } = await Server.call('dashboard');
-        if (!d) return;
-        $('levelBadge').textContent = `${d.level || 'A1'} → ${d.target_level || 'B1'}`;
+        await Data.load();
+        const d = Data.dash; if (!d) return;
+        const lvl = d.level || 'A1', tgt = d.target_level || 'B1';
+        $('levelBadge').textContent = `${lvl} → ${tgt}`;
+        $('stLevel').textContent = lvl;
         $('stStreak').textContent = d.streak || 0;
         const v6 = d.v6 || {};
-        $('stWords').textContent = (d.vocab_count || 0) + (v6.started || 0);
+        $('stWords').textContent = nf((d.vocab_count || 0) + (v6.started || 0));
         const due = ((d.due && d.due.total) || 0) + (v6.due || 0);
-        $('stDue').textContent = due;
+        $('stDue').textContent = nf(due);
         const quota = v6.quota || v6.goal || 20; const learned = v6.learned_today || 0;
         $('v6Sub').textContent = `Ngày ${v6.plan_day || 1}/300 · hôm nay ${learned}/${quota} từ mới` + (v6.due ? ` · ${v6.due} từ cần ôn` : '');
         $('v6Bar').style.width = Math.min(100, Math.round(learned / Math.max(1, quota) * 100)) + '%';
         const rv = (d.due && d.due.total) || 0;
         $('ctaReview').hidden = !rv; $('reviewTitle').textContent = `Ôn tập ngay · ${rv} mục đến hạn`;
+        this.renderPlan(d, Data.ins);
       } catch (e) { console.warn('dashboard', e); }
+    },
+    // Kế hoạch hôm nay = 3 việc có trạng thái thật: bài học hôm nay (lesson_history), từ mới 6000 từ (quota), ôn tập đến hạn.
+    renderPlan(d, ins) {
+      $('planTitle').textContent = `Mục tiêu: ${d.goal || 'Giao tiếp tiếng Anh'}`;
+      const v6 = d.v6 || {};
+      const quota = v6.quota || v6.goal || 20, learned = v6.learned_today || 0;
+      const dueAll = ((d.due && d.due.total) || 0) + (v6.due || 0);
+      const tl = ins && ins.today_lesson;
+      const items = [
+        ['pLesson', tl && tl.status === 'completed', tl ? (tl.status === 'completed' ? `Đã hoàn thành · ${tl.title || ''}` : `Đang học · ${tl.title || 'bài hôm nay'}`) : 'Chưa học hôm nay', tl && tl.status !== 'completed' ? 50 : 0],
+        ['pWords', learned >= quota, `${learned}/${quota} từ mới hôm nay`, Math.round(learned / Math.max(1, quota) * 100)],
+        ['pReview', dueAll === 0, dueAll ? `${nf(dueAll)} mục đang đến hạn` : 'Không còn mục nào đến hạn', 0],
+      ];
+      let done = 0;
+      for (const [id, ok, sub, part] of items) {
+        const li = $(id); li.classList.toggle('done', !!ok); li.classList.toggle('part', !ok && part > 0); li.style.setProperty('--p', Math.min(99, part) + '%');
+        $(id + 'Sub').textContent = sub; if (ok) done++;
+      }
+      $('planDone').textContent = done; $('planTotal').textContent = items.length;
+      $('planArc').setAttribute('stroke-dasharray', `${Math.round(done / items.length * 100)} 100`);
+      $('planRing').setAttribute('aria-label', `Đã hoàn thành ${done} trên ${items.length} việc hôm nay`);
+      $('ctaToday').querySelector('span').textContent = done === items.length ? 'HỌC THÊM' : (tl && tl.status !== 'completed' ? 'TIẾP TỤC HỌC' : 'BẮT ĐẦU HỌC');
+    },
+    renderRecent() {
+      const list = $('recentList'); list.innerHTML = '';
+      const items = Library.items({ limit: 3 });
+      $('recentHead').hidden = !items.length;
+      for (const it of items) list.appendChild(Library.row(it));
     },
     renderInbox() {
       const box = $('inbox');
@@ -528,8 +573,91 @@
     renderResume() {
       const cards = Chat.screen.map((id) => Chat.byId.get(id)).filter((m) => m && m.from !== 'me');
       const head = cards.find((m) => m.kind === 'text') || cards[0];
-      $('ctaResume').hidden = !head;
-      if (head) $('resumeSub').textContent = niceTitle(head).title;
+      const t = head ? niceTitle(head) : null;
+      for (const [btn, sub] of [['ctaResume', 'resumeSub'], ['learnResume', 'learnResumeSub']]) {
+        $(btn).hidden = !head;
+        if (t) $(sub).textContent = (t.emo ? t.emo + ' ' : '') + t.title;
+      }
+    },
+  };
+
+  // -------------------------------------------------------------- hubs
+  const Hubs = {
+    async refreshLearn() {
+      Home.renderResume();
+      const n = Library.items({ limit: 9999 }).length;
+      $('libCountSub').textContent = n ? `${nf(n)} màn học đã lưu · tìm, lọc theo kỹ năng và ngày` : 'Mọi màn học đã qua sẽ được lưu ở đây để học lại';
+      if (!Server.ready) return;
+      await Data.load(); const d = Data.dash; if (!d) return;
+      const v6 = d.v6 || {}; const quota = v6.quota || v6.goal || 20; const learned = v6.learned_today || 0;
+      $('lv6Day').textContent = v6.plan_day || 1; $('lv6New').textContent = `${learned}/${quota}`; $('lv6Due').textContent = nf(v6.due || 0);
+      $('lv6Bar').style.width = Math.min(100, Math.round((v6.plan_day || 1) / 300 * 100)) + '%';
+      const lvl = String(d.level || '').slice(0, 2);
+      document.querySelectorAll('#vLearn .levels span').forEach((s) => s.classList.toggle('on', s.textContent === lvl));
+    },
+  };
+
+  // -------------------------------------------------------------- progress view (dữ liệu thật, không tự chế điểm)
+  const SKILLS = [['speaking', 'Nói', 'i-mic', '--k-speak'], ['listening', 'Nghe', 'i-headphones', '--k-listen'], ['grammar', 'Ngữ pháp', 'i-grammar', '--k-grammar'],
+    ['vocabulary', 'Từ vựng', 'i-brain', '--k-vocab'], ['writing', 'Viết', 'i-pen', '--k-write']];
+  const ACT_LABEL = { lessons: 'Bài học', vocabulary: 'Lượt ôn từ vựng', grammar: 'Lượt ôn ngữ pháp', listening: 'Bài nghe hoàn thành', speaking: 'Lượt nói được chấm', writing: 'Bài viết được chấm', mistakes: 'Lỗi mới ghi nhận' };
+  const SKILL_VI = { grammar: 'Ngữ pháp', grammar_accuracy: 'Ngữ pháp', vocabulary: 'Từ vựng', pronunciation: 'Phát âm', listening: 'Nghe', speaking: 'Nói', fluency: 'Lưu loát', writing: 'Viết', spelling: 'Chính tả', other: 'Khác' };
+  const ico = (id, cls) => `<svg class="ic${cls ? ' ' + cls : ''}"><use href="#${id}"/></svg>`;
+  const Progress = {
+    async render() {
+      const box = $('progressBody');
+      if (!Server.ready) { box.innerHTML = `<div class="empty"><div class="empty-ico">${ico('i-progress')}</div><b>Đang khởi động gia sư…</b><div class="muted">Số liệu sẽ hiện sau vài giây.</div></div>`; setTimeout(() => { if (UI.view === 'progress') this.render(); }, 1500); return; }
+      await Data.load();
+      const d = Data.dash || {}; const ins = Data.ins || {}; const v6 = d.v6 || {};
+      const due = ((d.due && d.due.total) || 0) + (v6.due || 0);
+      const words = (d.vocab_count || 0) + (v6.started || 0);
+      let html = `<section class="pg-card"><h3>${ico('i-trend')}Tổng quan</h3>
+        <div class="pg-grid">
+          <div><b>${nf(d.streak)}</b><span>ngày học liên tiếp</span></div>
+          <div><b>${nf(d.sessions)}</b><span>buổi học</span></div>
+          <div><b>${nf(words)}</b><span>từ vựng đã học</span></div>
+          <div><b>${nf(d.mistakes)}</b><span>lỗi AI ghi nhớ</span></div>
+          <div><b>${nf(due)}</b><span>mục cần ôn</span></div>
+          <div><b>${nf(ins.week && ins.week.active_days)}</b><span>ngày học / 7 ngày</span></div>
+        </div>
+        <div class="lvl-line"><span class="muted small">Trình độ</span><span class="lv">${esc(d.level || 'A1')}</span><span class="arrow"></span><span class="muted small">Mục tiêu</span><span class="lv">${esc(d.target_level || 'B1')}</span></div>
+      </section>`;
+      // B. Năng lực theo kỹ năng (thang 0–10 của gia sư)
+      const scored = SKILLS.filter(([k]) => Number(d[k]) > 0);
+      html += `<section class="pg-card"><h3>${ico('i-target')}Năng lực theo kỹ năng</h3>`;
+      if (scored.length) {
+        html += SKILLS.map(([k, label, ic, kv]) => { const v = Math.max(0, Math.min(10, Number(d[k]) || 0)); return `<div class="skbar" style="--k:var(${kv})"><span class="nm">${ico(ic)}${label}</span><span class="tr"><i style="width:${v * 10}%"></i></span><span class="vl">${v ? v.toFixed(1) : '–'}</span></div>`; }).join('');
+        html += `<p class="pg-note">Điểm trên thang 10 do gia sư chấm sau các bài nói, nghe, viết, quiz. Kỹ năng có dấu – chưa có bài nào được chấm.</p>`;
+      } else html += `<div class="pg-empty">${ico('i-info')}<span>Chưa có điểm kỹ năng. Làm một bài Luyện nói, Luyện nghe hoặc Luyện viết để gia sư bắt đầu đánh giá.</span></div>`;
+      html += `</section>`;
+      // C. Báo cáo tuần (đếm hoạt động thật: 7 ngày qua so với 7 ngày trước đó)
+      const acts = (ins.week && ins.week.activity) || {};
+      const rows = Object.entries(ACT_LABEL).filter(([k]) => acts[k] && (acts[k].this || acts[k].last));
+      html += `<section class="pg-card"><h3>${ico('i-calendar')}7 ngày qua</h3>`;
+      if (rows.length) {
+        html += rows.map(([k, label]) => { const a = acts[k]; const diff = a.this - a.last; const bad = k === 'mistakes'; const cls = !diff ? '' : ((diff > 0) !== bad ? 'up' : 'down');
+          return `<div class="wk-row"><span class="nm">${label}</span><b>${nf(a.this)}</b><span class="delta ${cls}" title="So với 7 ngày trước">${diff > 0 ? '+' : ''}${diff || '='}</span></div>`; }).join('');
+        const up = rows.filter(([k]) => k !== 'mistakes' && acts[k].this > acts[k].last).map(([k]) => ACT_LABEL[k].toLowerCase());
+        const low = SKILLS.filter(([k]) => Number(d[k]) > 0).sort((a, b) => d[a[0]] - d[b[0]])[0];
+        html += `<p class="pg-note">${up.length ? `Tăng so với tuần trước: ${esc(up.join(', '))}. ` : ''}${low ? `Kỹ năng điểm thấp nhất: <b>${low[1]}</b> – nên ưu tiên tuần tới.` : ''}</p>`;
+      } else html += `<div class="pg-empty">${ico('i-info')}<span>Chưa có hoạt động được ghi nhận trong 14 ngày qua (bài học hôm nay, ôn từ vựng/ngữ pháp, bài nghe, lượt nói, bài viết).</span></div>`;
+      html += `<div class="pg-acts"><button class="btn" data-cmd="/tuan">${ico('i-calendar', 'sm')}Báo cáo tuần chi tiết</button><button class="btn" data-tile="menu:progress">${ico('i-progress', 'sm')}Tiến độ của gia sư</button></div></section>`;
+      // D. Tiến độ 6000 từ
+      if (!v6.error) {
+        const quota = v6.quota || v6.goal || 20;
+        html += `<section class="pg-card"><h3>${ico('i-map')}Lộ trình 6000 từ</h3>
+          <div class="pg-grid"><div><b>${nf(v6.plan_day || 1)}</b><span>ngày / 300</span></div><div><b>${nf(v6.started)}</b><span>từ đã bắt đầu</span></div><div><b>${nf(v6.learned_today)}/${nf(quota)}</b><span>từ mới hôm nay</span></div></div>
+          <div class="pg-acts"><button class="btn btn-soft" data-webapp="/webapp/tu6000/#/analytics">Thống kê chuyên sâu 6000 từ</button></div></section>`;
+      }
+      // E. Điểm yếu (chỉ hiện khi thật sự có dữ liệu)
+      const wk = ins.weak || {};
+      const parts = [];
+      if ((wk.patterns || []).length) parts.push(`<h4 class="eyebrow" style="margin:4px 0 2px">Lỗi hay lặp lại</h4>` + wk.patterns.map((p) => `<div class="weak-item"><b>${esc(p.label)}</b><span class="tagx">${esc(SKILL_VI[p.skill] || SKILL_VI[p.error_type] || p.skill || '')}</span><span class="tagx">${nf(p.occurrences)} lần</span>${p.example_wrong ? `<span class="ex"><s>${esc(p.example_wrong)}</s> → <ins>${esc(p.example_correct || '')}</ins></span>` : ''}</div>`).join(''));
+      if ((wk.vocab || []).length) parts.push(`<h4 class="eyebrow" style="margin:12px 0 2px">Từ hay quên</h4>` + wk.vocab.map((v) => `<div class="weak-item"><b>${esc(v.word)}</b> <span class="wv">${esc(v.meaning || '')}</span><span class="tagx">sai ${nf(v.wrong)} · đúng ${nf(v.correct)}</span></div>`).join(''));
+      if ((wk.grammar || []).length) parts.push(`<h4 class="eyebrow" style="margin:12px 0 2px">Ngữ pháp thường sai</h4>` + wk.grammar.map((g) => `<div class="weak-item"><b>${esc(g.title)}</b><span class="tagx">sai ${nf(g.wrong)} · đúng ${nf(g.correct)}</span></div>`).join(''));
+      if (!(wk.patterns || []).length && (wk.mistake_categories || []).length) parts.push(`<h4 class="eyebrow" style="margin:12px 0 2px">Nhóm lỗi đã ghi nhận</h4>` + wk.mistake_categories.map((m) => `<div class="weak-item"><b>${esc(SKILL_VI[m.category] || m.category)}</b><span class="tagx">${nf(m.n)} lỗi</span></div>`).join(''));
+      html += `<section class="pg-card"><h3>${ico('i-alert')}Điểm cần cải thiện</h3>${parts.length ? parts.join('') + `<div class="pg-acts"><button class="btn btn-primary" data-cmd="/ontap">${ico('i-review', 'sm')}Ôn lỗi và từ đến hạn</button></div>` : `<div class="pg-empty">${ico('i-check')}<span>Chưa có điểm yếu nào được ghi nhận. Gia sư sẽ ghi lại khi bạn làm bài nói, viết, quiz và ôn từ.</span></div>`}</section>`;
+      box.innerHTML = html;
     },
   };
 
@@ -539,55 +667,90 @@
     ['grammar', '📖 Ngữ pháp', /ngu phap|grammar/], ['listen', '🎧 Nghe', /\bnghe\b|listening/], ['speak', '🎤 Nói', /speaking|luyen noi|phat am/],
     ['write', '✍️ Viết', /bai viet|luyen viet|writing/], ['review', '🔁 Ôn tập', /on tap|review/], ['quiz', '📝 Quiz', /quiz/], ['lesson', '📚 Bài học', /hoc hom nay|bai hoc/],
   ];
+  const DAYS = [['all', 'Mọi lúc', 0], ['today', 'Hôm nay', 1], ['7', '7 ngày', 7], ['30', '30 ngày', 30]];
   const Library = {
-    chip: 'all',
+    chip: 'all', days: 'all',
     setup() {
       const box = $('libChips');
-      box.innerHTML = CHIPS.map(([k, label]) => `<button data-k="${k}" class="${k === 'all' ? 'on' : ''}">${esc(label)}</button>`).join('');
-      box.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; this.chip = b.dataset.k; box.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); this.render(); };
+      box.innerHTML = CHIPS.map(([k, label]) => `<button data-k="${k}" class="${k === 'all' ? 'on' : ''}" aria-pressed="${k === 'all'}">${esc(label)}</button>`).join('');
+      box.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; this.chip = b.dataset.k; box.querySelectorAll('button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); this.render(); };
+      const dbox = $('libDays');
+      dbox.innerHTML = DAYS.map(([k, label]) => `<button data-k="${k}" class="${k === 'all' ? 'on' : ''}" aria-pressed="${k === 'all'}">${esc(label)}</button>`).join('');
+      dbox.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; this.days = b.dataset.k; dbox.querySelectorAll('button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); this.render(); };
       let t = null; $('libSearch').oninput = () => { clearTimeout(t); t = setTimeout(() => this.render(), 160); };
     },
-    render() {
-      const q = fold($('libSearch').value.trim());
-      const rx = (CHIPS.find((c) => c[0] === this.chip) || [])[2];
-      const list = $('libList'); list.innerHTML = '';
-      let lastDay = ''; let n = 0;
-      for (let i = Chat.msgs.length - 1; i >= 0 && n < 300; i--) {
+    /** Các bài đã lưu (mới nhất trước), lọc theo chữ / kỹ năng / số ngày. */
+    items({ q = '', chip = 'all', days = 'all', limit = 300 } = {}) {
+      const rx = (CHIPS.find((c) => c[0] === chip) || [])[2];
+      const nDays = (DAYS.find((d) => d[0] === days) || [])[2] || 0;
+      const since = nDays ? (new Date().setHours(0, 0, 0, 0) - (nDays - 1) * 86400000) / 1000 : 0;
+      const out = [];
+      for (let i = Chat.msgs.length - 1; i >= 0 && out.length < limit; i--) {
         const m = Chat.msgs[i];
         if (m.from === 'me' || isMainMenu(m)) continue;
+        if (since && (m.date || 0) < since) continue;
         const plain = plainText(m); const f = fold(plain);
         if (!m.blob && plain.trim().length < 30) continue;
         if (rx && !rx.test(f)) continue;
         if (q && !f.includes(q)) continue;
-        const d = dayOf(m.date); if (d !== lastDay) { const h = document.createElement('div'); h.className = 'day'; h.textContent = d; list.appendChild(h); lastDay = d; }
-        const cat = CHIPS.slice(1).find((c) => c[2].test(f));
-        const T = niceTitle(m);
-        const ico = T.emo || { audio: '🎧', voice: '🔊', photo: '🖼️', document: '📎' }[m.kind] || (cat ? cat[1].split(' ')[0] : '📄');
-        const lines = plain.split('\n').filter((x) => x.trim() && !/^[━─═—_=\-]{4,}$|^(#\S+\s*)+$/.test(x.trim())).map((x) => x.replace(/^(?:\p{Extended_Pictographic}\uFE0F?\s*)+/u, '').trim());
-        let snip = lines.slice(1).join(' · ').slice(0, 220);
-        if (q) { const at = fold(snip).indexOf(q); snip = esc(snip).replace(new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'i'), '<mark>$1</mark>'); if (at < 0) snip = esc(lines.slice(1).join(' · ').slice(0, 220)); }
-        else snip = esc(snip);
-        const el = document.createElement('div'); el.className = 'li';
-        el.innerHTML = `<div class="ic">${ico}</div><div class="tx"><b>${esc(T.title)}</b><span>${snip}</span><small>${esc(timeOf(m.date))}</small></div>`;
-        el.onclick = () => Chat.openMessage(m.id);
-        list.appendChild(el); n++;
+        out.push({ m, plain, f });
       }
-      if (!n) list.innerHTML = '<div class="empty"><div class="big-ico">🗂️</div><b>Chưa có bài phù hợp</b><div class="muted">Mọi bài gia sư gửi đều được lưu ở đây để học lại.</div></div>';
+      return out;
+    },
+    row({ m, plain, f }, q = '') {
+      const cat = CHIPS.slice(1).find((c) => c[2].test(f));
+      const T = niceTitle(m);
+      const icon = T.emo || { audio: '🎧', voice: '🔊', photo: '🖼️', document: '📎' }[m.kind] || (cat ? cat[1].split(' ')[0] : '📄');
+      const lines = plain.split('\n').filter((x) => x.trim() && !/^[━─═—_=\-]{4,}$|^(#\S+\s*)+$/.test(x.trim())).map((x) => x.replace(/^(?:\p{Extended_Pictographic}️?\s*)+/u, '').trim());
+      let snip = lines.slice(1).join(' · ').slice(0, 220);
+      if (q) { const at = fold(snip).indexOf(q); snip = esc(snip).replace(new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'i'), '<mark>$1</mark>'); if (at < 0) snip = esc(lines.slice(1).join(' · ').slice(0, 220)); }
+      else snip = esc(snip);
+      const el = document.createElement('div'); el.className = 'li'; el.setAttribute('role', 'button'); el.tabIndex = 0;
+      el.innerHTML = `<div class="ic-b" aria-hidden="true">${icon}</div><div class="tx"><b>${esc(T.title)}</b><span>${snip}</span><small>${esc(dayShort(m.date))} · ${esc(timeOf(m.date))}</small></div>`;
+      el.onclick = () => Chat.openMessage(m.id);
+      el.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } };
+      return el;
+    },
+    render() {
+      const q = fold($('libSearch').value.trim());
+      const list = $('libList'); list.innerHTML = '';
+      const items = this.items({ q, chip: this.chip, days: this.days });
+      let lastDay = '';
+      for (const it of items) {
+        const d = dayOf(it.m.date); if (d !== lastDay) { const h = document.createElement('div'); h.className = 'day'; h.textContent = d; list.appendChild(h); lastDay = d; }
+        list.appendChild(this.row(it, q));
+      }
+      if (!items.length) list.innerHTML = `<div class="empty"><div class="empty-ico"><svg class="ic"><use href="#i-archive"/></svg></div><b>${Chat.msgs.length ? 'Chưa có bài phù hợp' : 'Kho bài đang trống'}</b><div class="muted">${Chat.msgs.length ? 'Thử bỏ bớt bộ lọc hoặc tìm bằng từ khác.' : 'Mọi bài gia sư gửi đều được lưu ở đây để học lại.'}</div></div>`;
     },
   };
 
   // ------------------------------------------------------------------ views
-  const TITLES = { home: 'English AI Tutor', lesson: 'Bài học', library: 'Kho bài đã học', settings: 'Cài đặt', guide: 'Hướng dẫn sử dụng' };
+  // 5 khu vực trên thanh tab + 3 màn con. Màn con nhớ tab đã mở nó (nút ← và nút Back Android quay về đó).
+  const TITLES = { home: 'English AI Tutor', learn: 'Học tập', tutor: 'Gia sư AI', progress: 'Tiến độ', settings: 'Cá nhân',
+    lesson: 'Bài học', library: 'Kho bài đã học', guide: 'Hướng dẫn sử dụng' };
+  const VIEW_IDS = { home: 'vHome', learn: 'vLearn', tutor: 'vTutor', progress: 'vProgress', settings: 'vSettings', lesson: 'vLesson', library: 'vLibrary', guide: 'vGuide' };
+  const ROOTS = ['home', 'learn', 'tutor', 'progress', 'settings'];
+  const SUB_OF = { lesson: 'learn', library: 'learn', guide: 'settings' };
   const UI = {
     view: 'home', backTo: 'home',
+    isRoot(v) { return ROOTS.includes(v); },
     show(view) {
-      if (view === 'guide' && this.view !== 'guide') this.backTo = this.view;
+      if (!VIEW_IDS[view]) view = 'home';
+      if (!this.isRoot(view) && this.isRoot(this.view)) this.backTo = this.view;
+      if (this.isRoot(view)) this.backTo = view;
+      const changed = this.view !== view;
       this.view = view;
-      for (const [v, id] of [['home', 'vHome'], ['lesson', 'vLesson'], ['library', 'vLibrary'], ['settings', 'vSettings'], ['guide', 'vGuide']]) $(id).hidden = v !== view;
-      document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
-      $('btnBack').hidden = view === 'home';
+      for (const [v, id] of Object.entries(VIEW_IDS)) $(id).hidden = v !== view;
+      const tab = this.isRoot(view) ? view : (this.backTo || SUB_OF[view]);
+      document.querySelectorAll('#tabbar button').forEach((b) => { const on = b.dataset.view === tab; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+      $('btnBack').hidden = this.isRoot(view);
+      $('appLogo').hidden = view !== 'home';
+      $('btnProfile').hidden = view !== 'home';
       $('viewTitle').textContent = TITLES[view];
+      if (changed) { const el = $(VIEW_IDS[view]); if (view !== 'lesson') el.scrollTop = 0; }
       if (view === 'home') Home.refresh();
+      if (view === 'learn') Hubs.refreshLearn();
+      if (view === 'progress') Progress.render();
       if (view === 'lesson') { Chat.unseen = Chat.unseen.filter((id) => !Chat.screen.includes(id)); Chat.save(); $('lessonDot').hidden = !Chat.unseen.length; Lesson.render(); }
       if (view !== 'lesson') $('topProg').hidden = true;
       Answer.sync();
@@ -596,6 +759,7 @@
       if (view === 'guide') renderGuide();
       if (ads() && ads().onView) ads().onView(view);
     },
+    back() { if (this.isRoot(this.view)) { if (this.view !== 'home') this.show('home'); return; } this.show(this.backTo || SUB_OF[this.view] || 'home'); },
     status(t) { $('status').textContent = t || ''; },
     flash(t) { const s = $('status'); s.textContent = t; s.classList.add('flash'); clearTimeout(this._ft); this._ft = setTimeout(() => { if (s.textContent === t) s.textContent = Chat.awaiting ? 'Gia sư đang soạn bài…' : ''; s.classList.remove('flash'); }, 2800); },
   };
@@ -631,19 +795,22 @@
 
   function setupNav() {
     $('tabbar').onclick = (e) => { const b = e.target.closest('button'); if (b) UI.show(b.dataset.view); };
-    $('btnBack').onclick = () => UI.show(UI.view === 'guide' ? (UI.backTo || 'home') : 'home');
+    $('btnBack').onclick = () => UI.back();
+    $('btnProfile').onclick = () => UI.show('settings');
     $('emptyHome').onclick = () => UI.show('home');
-    $('vHome').addEventListener('click', (e) => {
-      const el = e.target.closest('[data-tile],[data-cmd],[data-webapp],[data-guide]'); if (!el) return;
-      if (el.id === 'ctaResume') return;
+    // Một bộ event delegation cho mọi màn (Trang chủ, Học tập, Gia sư AI, Tiến độ, Cá nhân…).
+    // Nội dung bài học (#screen) do pretty.js vẽ, có handler riêng nên bỏ qua.
+    $('views').addEventListener('click', (e) => {
+      const el = e.target.closest('[data-tile],[data-cmd],[data-webapp],[data-guide],[data-view]'); if (!el || el.closest('#screen')) return;
       if (el.dataset.guide !== undefined) { openGuide(el.dataset.guide || null); return; }
       if (el.dataset.tile) Chat.tile(el.dataset.tile);
       else if (el.dataset.cmd) Chat.command(el.dataset.cmd);
-      else if (el.dataset.webapp) { (async () => { if (ads()) await ads().beforeAction('nav'); WebApp.open(el.dataset.webapp, ((el.querySelector('.cta-txt b, b, span') || el).textContent || '').trim()); })(); }
+      else if (el.dataset.webapp) { (async () => { if (ads()) await ads().beforeAction('nav'); WebApp.open(el.dataset.webapp, ((el.querySelector('.rt b, .t-tx b, b, span') || el).textContent || '').trim()); })(); }
+      else if (el.dataset.view) UI.show(el.dataset.view);
     });
-    $('ctaResume').onclick = () => UI.show('lesson');
     $('keyWarn').onclick = () => openGuide('key');
   }
+  window.AppNav = { show: (v) => UI.show(v), back: () => UI.back(), get view() { return UI.view; } };
 
   // -------------------------------------------------------------- composer
   function setupComposer() {
@@ -726,11 +893,13 @@
     [/^\/webapp\/api-key\/?$/, '/webapp/api-key.html', '🔑 Gemini API Key'],
     [/^\/webapp\/voice\/?$/, '/webapp/voice.html', '🎙️ Hội thoại AI Live'],
     [/^\/webapp\/translator\/?$/, '/webapp/translator.html', '🌐 Phiên dịch giọng nói Live'],
-    [/^\/webapp\/taobai\/?$/, '/webapp/taobai.html', '📝 Tạo bài & hình ảnh'],
-    [/^\/webapp\/hoc-homnay\/?$/, '/webapp/hoc_homnay.html', '📚 Kho bài AI'],
+    [/^\/webapp\/taobai\/?$/, '/webapp/taobai.html', '🖼️ Xưởng tạo bài từng bước'],
+    [/^\/webapp\/hoc-homnay\/?$/, '/webapp/hoc_homnay.html', '📚 Bài học AI'],
     [/^\/webapp\/vip(-content)?\/?$/, '/webapp/vip.html', (u) => (u.searchParams.get('teacher') === '1' || u.searchParams.get('mode') === 'teacher') ? '👩‍🏫 Gặp giáo viên' : '🎓 Luyện thi IELTS & SAT'],
     [/^\/webapp\/tu6000\/?(index\.html)?$/, '/webapp/vocab6000/index.html', '📚 Học 6000 từ'],
     [/^\/webapp\/app-settings\/?$/, '/webapp/app_settings.html', '⚙️ Cài đặt ứng dụng'],
+    [/^\/webapp\/taobai\.html$/, '/webapp/taobai.html', '🖼️ Xưởng tạo bài từng bước'],
+    [/^\/webapp\/hoc_homnay\.html$/, '/webapp/hoc_homnay.html', '📚 Bài học AI'],
   ];
   function mapWebAppUrl(url) {
     let u; try { u = new URL(url, location.href); } catch (_) { return { src: url, title: 'WebApp' }; }
@@ -744,12 +913,16 @@
       $('webapp').hidden = false;
       $('waReport').hidden = /privacy|api-key/.test(src);
       if (ads()) ads().onWebApp(true);
-      $('waFrame').src = src + (src.includes('?') ? '&' : '?') + 'v=' + BUILD;
+      // tham số chống cache phải đứng TRƯỚC #hash (vd. /webapp/tu6000/#/learn)
+      const hi = src.indexOf('#'); const base = hi >= 0 ? src.slice(0, hi) : src; const hash = hi >= 0 ? src.slice(hi) : '';
+      $('waFrame').src = base + (base.includes('?') ? '&' : '?') + 'v=' + BUILD + hash;
     },
     close() {
       $('webapp').hidden = true; $('waFrame').src = 'about:blank';
       if (ads()) ads().onWebApp(false);
       if (UI.view === 'home') Home.refresh();
+      if (UI.view === 'learn') Hubs.refreshLearn();
+      if (UI.view === 'progress') Progress.render();
       if (UI.view === 'settings') { pushKeys(); renderSettings(); }
       if (UI.view === 'guide') { pushKeys(); const st = document.querySelector('#guideBody .gstat'); if (st) { const n = appKeys().gemini.length; st.className = 'gstat ' + (n ? 'ok' : 'no'); st.innerHTML = n ? `✅ Bạn đang có <b>${n}</b> key trên máy. Gia sư đã sẵn sàng.` : '⛔ Bạn chưa nhập key nào. Làm theo các bước dưới đây (khoảng 3 phút).'; } }
       Server.call('flush').catch(() => {});
@@ -795,7 +968,7 @@
       const res = await Server.http({ method: req.method || 'GET', url: req.url, headers: req.headers || {} }, body);
       return { status: res.meta.status, headers: res.meta.headers || {}, body: res.body };
     },
-    openWebApp: (u) => WebApp.open(u), closeWebApp: () => WebApp.close(), openExternal, toast,
+    openWebApp: (u, label) => WebApp.open(u, label), closeWebApp: () => WebApp.close(), openExternal, toast,
     // Nút "bật ảnh minh họa" trong trang Tạo bài / Học hôm nay
     cloudflareHelp(where) {
       if (WebApp.isOpen()) WebApp.close();
@@ -951,57 +1124,104 @@
     },
   };
 
-  // ------------------------------------------------------------- settings
+  // ------------------------------------------------------------- cá nhân (hồ sơ + cài đặt)
+  const LANG_VI = { vi: 'Tiếng Việt', en: 'Tiếng Anh', both: 'Song ngữ' };
+  const SUPPORT_VI = { support: 'Có hỗ trợ tiếng Việt', english: 'Chỉ tiếng Anh', english_only: 'Chỉ tiếng Anh', bilingual: 'Song ngữ', none: 'Không hỗ trợ' };
+  const maskKey = (k) => (k && k.length > 8 ? '•••• ' + k.slice(-4) : '••••');
+  const setRow = (id, icon, k, title, sub, extra = '') => `<button class="set-row${extra}" id="${id}"><span class="ri" style="--k:${k}">${ico(icon)}</span><span class="rt"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span><svg class="ic chev"><use href="#i-chev"/></svg></button>`;
   function renderSettings() {
     const k = appKeys();
     const cf = (k.cloudflare && k.cloudflare[0]) || {};
     const A = window.Ads;
+    const p = (Data.ins && Data.ins.profile) || {};
+    const d = Data.dash || {};
+    const val = (v, map) => esc((map && map[v]) || v || '–');
     $('settingsBody').innerHTML = `
-      <button class="guidecta" id="fGuide"><span>📖</span><span><b>Hướng dẫn sử dụng</b><small>Cách lấy API key, cách học, sao lưu, xử lý lỗi</small></span><span class="cta-go">›</span></button>
-      <h3>👤 Bạn</h3>
-      <div class="group"><label class="field"><span>Tên của bạn (giáo viên AI sẽ gọi bạn bằng tên này)</span><input id="fName" value="${esc(k.first_name || '')}" maxlength="40"></label>
-      <button class="btn" id="fProfile">🎯 Trình độ, mục tiêu, cách sửa lỗi…</button></div>
-      <h3>🔑 Gemini API key</h3>
-      <div class="group"><div class="note">Đang lưu <b>${k.gemini.length}</b> key trên máy. Mọi tính năng AI gọi thẳng tới Google bằng key này. Lấy key miễn phí tại <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a>.</div>
-      <button class="btn pri" id="fKeys">Quản lý Gemini API key</button><button class="btn" id="fKeyHow">📖 Cách lấy key từng bước</button></div>
-      <h3>⚙️ Tùy chọn nâng cao</h3>
+      <div class="prof-head"><span class="prof-ava" aria-hidden="true">${esc(firstLetter(k.first_name))}</span><span class="tx"><b>${esc(k.first_name || 'Bạn')}</b><small>Trình độ ${val(p.level || d.level)} → mục tiêu ${val(p.target_level || d.target_level)}</small></span></div>
+
+      <h3>${ico('i-user')}Hồ sơ học viên</h3>
       <div class="group">
-        <div class="note">Ảnh minh họa cho "Tạo bài" và "Bài học hôm nay" (Cloudflare Workers AI, không bắt buộc). <a href="#" id="fCfHow">Cách lấy</a></div>
-        <label class="field"><span>Cloudflare API token</span><input id="fCfTok" value="${esc(cf.token || '')}"></label>
-        <label class="field"><span>Cloudflare Account ID</span><input id="fCfAcc" value="${esc(cf.account || '')}"></label>
-        <button class="btn" id="fCfTest">🩺 Thử tạo ảnh</button>
-        <div id="fCfRes"></div>
+        <label class="field"><span>Tên của bạn (giáo viên AI sẽ gọi bạn bằng tên này)</span><input id="fName" value="${esc(k.first_name || '')}" maxlength="40" autocomplete="given-name"></label>
+        <dl class="kvlist">
+          <div><dt>Trình độ hiện tại</dt><dd>${val(p.level || d.level)}</dd></div>
+          <div><dt>Trình độ mục tiêu</dt><dd>${val(p.target_level || d.target_level)}</dd></div>
+          <div><dt>Mục tiêu học tập</dt><dd>${val(p.goal || d.goal)}</dd></div>
+          <div><dt>Phong cách giáo viên</dt><dd>${val(p.teacher_style)}</dd></div>
+          <div><dt>Cách sửa lỗi</dt><dd>${val(p.correction_mode)}</dd></div>
+          <div><dt>Ngôn ngữ giải thích</dt><dd>${val(p.explanation_language, LANG_VI)}</dd></div>
+          <div><dt>Hỗ trợ ngôn ngữ</dt><dd>${val(p.language_support, SUPPORT_VI)}</dd></div>
+        </dl>
+        <div class="btnrow"><button class="btn btn-soft" id="fProfile">${ico('i-sliders', 'sm')}Thay đổi hồ sơ học</button><button class="btn pri" id="fSave">Lưu tên</button></div>
       </div>
-      <button class="btn pri" id="fSave" style="width:100%">💾 Lưu cài đặt</button>
-      <h3>⏰ Nhắc học</h3>
-      <div class="group"><div class="note">Hẹn giờ nhận danh sách từ mới mỗi ngày và nhắc ôn tập. Điện thoại sẽ báo thông báo đúng giờ.</div>
-      <button class="btn" id="fRemind">⏰ Hẹn giờ học từ mỗi ngày</button></div>
-      ${A && A.cfg && A.cfg.enabled ? `<h3>📣 Quảng cáo</h3>
-      <div class="group"><div class="note">Ứng dụng miễn phí nhờ quảng cáo. Quảng cáo không bao giờ chen vào giữa bài học, phiên Live hay phiên dịch. ${esc(A.adFreeLabel())}</div>
-      <button class="btn pri" id="fAdFree">🎁 Xem 1 video → tắt quảng cáo ${esc(String(A.cfg.rewardAdFreeHours || 2))} giờ</button>
-      ${A.privacyRequired ? '<button class="btn" id="fPrivacy">🔒 Quyền riêng tư quảng cáo</button>' : ''}</div>` : ''}
-      <h3>🛡️ An toàn & quyền riêng tư</h3>
-      <div class="group"><div class="note">Bài học, hội thoại và chấm điểm do AI (Google Gemini) tạo, có thể chưa chính xác. Gặp nội dung xúc phạm, không phù hợp hoặc sai nghiêm trọng, hãy bấm 🚩 ngay trên màn đó.${Report.list().length ? ` Bạn đã gửi <b>${Report.list().length}</b> báo cáo.` : ''}</div>
-      <button class="btn" id="fReport">🚩 Báo cáo nội dung AI</button><button class="btn" id="fPolicy">🔒 Chính sách quyền riêng tư</button></div>
-      <h3>💾 Dữ liệu học tập</h3>
-      <div class="group"><div class="note">Tiến độ, từ vựng, lỗi, lịch ôn và bài đã tạo nằm trong CSDL trên máy. Sao lưu để chuyển sang máy khác.</div>
-      <button class="btn" id="fExport">⬇️ Xuất bản sao lưu</button><button class="btn" id="fImport">⬆️ Khôi phục</button>
-      <input type="file" id="fFile" hidden>
-      <button class="btn danger" id="fClearChat">🧹 Xóa kho bài đã lưu (không xóa tiến độ)</button></div>
-      <div class="note" style="text-align:center;margin:18px 0">English AI Tutor ${esc(BUILD)}<br>Chạy mã gia sư V15 SMART MINDMAP ngay trên máy</div>`;
+
+      <h3>${ico('i-sliders')}Cài đặt học tập</h3>
+      <div class="group">
+        ${setRow('fV6Set', 'i-target', 'var(--k-v6)', 'Mục tiêu từ mới, giọng đọc, tốc độ đọc', 'Cài đặt của lộ trình 6000 từ: số từ/ngày, giọng Anh – Mỹ, tốc độ 0.75–1.5x, thuật toán ôn')}
+        ${setRow('fTeach', 'i-tutor', 'var(--k-ai)', 'Cách gia sư dạy bạn', 'Trình độ, mục tiêu, cách sửa lỗi, ngôn ngữ giải thích, mức hỗ trợ tiếng Việt')}
+      </div>
+
+      <h3>${ico('i-key')}Dịch vụ AI</h3>
+      <div class="group">
+        <div class="status-line"><span class="status-dot ${k.gemini.length ? 'ok' : 'no'}"></span><span>Gemini: ${k.gemini.length ? `<b>${k.gemini.length}</b> key trên máy (${esc(maskKey(k.gemini[0]))})` : '<b>chưa có key</b> – gia sư chưa thể soạn bài'}</span></div>
+        <div class="status-line"><span class="status-dot ${cf.token && cf.account ? 'ok' : ''}"></span><span>Ảnh minh họa (Cloudflare): ${cf.token && cf.account ? 'đã cấu hình' : 'chưa bật (không bắt buộc)'}</span></div>
+        <div class="status-line"><span class="status-dot ${Server.ready ? 'ok' : 'no'}"></span><span>Gia sư trên máy: ${Server.ready ? 'sẵn sàng' : 'đang khởi động…'}</span></div>
+        <div class="btnrow"><button class="btn pri" id="fKeys">${ico('i-key', 'sm')}Quản lý Gemini API key</button><button class="btn" id="fKeyHow">Cách lấy key miễn phí</button></div>
+        <div class="cf-box"><div class="set-row" style="border-top:1px solid var(--c-border);margin-top:12px"><span class="ri" style="--k:var(--k-write)">${ico('i-image')}</span><span class="rt"><b>Ảnh minh họa cho bài học AI</b><small>Cloudflare Workers AI · miễn phí, không bắt buộc. Không có thì bài học vẫn đầy đủ, chỉ thiếu ảnh.</small></span></div>
+          <label class="field"><span>Cloudflare API token</span><input id="fCfTok" type="password" autocomplete="off" spellcheck="false" value="${esc(cf.token || '')}"></label>
+          <label class="field"><span>Cloudflare Account ID</span><input id="fCfAcc" autocomplete="off" spellcheck="false" value="${esc(cf.account || '')}"></label>
+          <div class="btnrow"><button class="btn" id="fCfTest">🩺 Thử tạo ảnh</button><button class="btn pri" id="fCfSave">Lưu Cloudflare</button><button class="btn btn-soft" id="fCfHow">Cách lấy token</button></div>
+          <div id="fCfRes"></div>
+        </div>
+      </div>
+
+      <h3>${ico('i-bell')}Nhắc học</h3>
+      <div class="group">
+        <div class="status-line"><span class="status-dot" id="fNotifDot"></span><span id="fNotif">${isNative ? 'Đang kiểm tra quyền thông báo…' : 'Thông báo hoạt động trong app Android.'}</span></div>
+        ${setRow('fRemind', 'i-clock', 'var(--c-warning)', 'Giờ nhận từ mới mỗi ngày', 'Chọn giờ nhận danh sách từ mới; điện thoại báo đúng giờ')}
+        ${setRow('fReviewRemind', 'i-review', 'var(--k-listen)', 'Nhắc ôn tập', 'Bật/tắt nhắc ôn lỗi và từ đến hạn trong hồ sơ học')}
+      </div>
+
+      ${A && A.cfg && A.cfg.enabled ? `<h3>${ico('i-megaphone')}Quảng cáo</h3>
+      <div class="group"><div class="note">Ứng dụng miễn phí nhờ quảng cáo. Quảng cáo không bao giờ chen vào giữa bài học, khi ghi âm, phiên Live hay phiên dịch. ${esc(A.adFreeLabel())}</div>
+      <div class="btnrow"><button class="btn pri" id="fAdFree">🎁 Xem 1 video → tắt quảng cáo ${esc(String(A.cfg.rewardAdFreeHours || 2))} giờ</button>
+      ${A.privacyRequired ? '<button class="btn" id="fPrivacy">Quyền riêng tư quảng cáo</button>' : ''}</div></div>` : ''}
+
+      <h3>${ico('i-shield')}Dữ liệu và quyền riêng tư</h3>
+      <div class="group">
+        <div class="note">Tiến độ, từ vựng, lỗi, lịch ôn và bài đã tạo nằm trong CSDL trên máy. Sao lưu để chuyển sang máy khác.</div>
+        ${setRow('fExport', 'i-download', 'var(--k-grammar)', 'Xuất bản sao lưu', 'Lưu tệp .db chứa toàn bộ tiến độ học')}
+        ${setRow('fImport', 'i-upload', 'var(--k-grammar)', 'Khôi phục dữ liệu', 'Chọn tệp .db đã sao lưu')}
+        <input type="file" id="fFile" hidden>
+        ${setRow('fReport', 'i-flag', 'var(--c-warning)', 'Báo cáo nội dung AI', `Nội dung do AI tạo có thể sai. Gặp nội dung không phù hợp, bấm 🚩 ngay trên màn đó${Report.list().length ? ` · đã gửi ${Report.list().length} báo cáo` : ''}`)}
+        ${setRow('fPolicy', 'i-lock', 'var(--c-muted)', 'Chính sách quyền riêng tư', '')}
+        ${setRow('fClearChat', 'i-trash', 'var(--c-danger)', 'Xóa kho bài đã lưu', 'Không xóa tiến độ, từ vựng và lịch ôn', ' danger')}
+      </div>
+
+      <h3>${ico('i-help')}Trợ giúp</h3>
+      <div class="group">
+        ${setRow('fGuide', 'i-learn', 'var(--c-info)', 'Hướng dẫn sử dụng', 'Cách học, sao lưu, nhắc học, quảng cáo…')}
+        ${setRow('fStart', 'i-play', 'var(--c-success)', 'Bắt đầu trong 5 phút', 'Những việc nên làm ngay lần đầu')}
+        ${setRow('fKeyGuide', 'i-key', 'var(--c-warning)', 'Hướng dẫn lấy API key', '7 bước, khoảng 3 phút')}
+        ${setRow('fFaq', 'i-alert', 'var(--c-danger)', 'Xử lý lỗi thường gặp', 'Hết lượt key, quá tải, không ghi âm được…')}
+      </div>
+      <div class="app-info">English AI Tutor ${esc(BUILD)}<br>Gia sư chạy ngay trên máy · dữ liệu học không rời điện thoại</div>`;
     const c = $('settingsBody');
-    c.querySelector('#fKeys').onclick = () => WebApp.open('/webapp/api-key', '🔑 Gemini API Key');
-    c.querySelector('#fKeyHow').onclick = () => openGuide('key');
-    c.querySelector('#fGuide').onclick = () => openGuide(null);
-    c.querySelector('#fCfHow').onclick = (e) => { e.preventDefault(); openGuide('key'); setTimeout(() => { const h = [...document.querySelectorAll('#g-key .gh')].pop(); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 450); };
-    c.querySelector('#fProfile').onclick = () => Chat.tile('menu:settings');
-    c.querySelector('#fRemind').onclick = () => Chat.command('/lichtu');
-    c.querySelector('#fSave').onclick = () => {
-      LS.set('app_name', c.querySelector('#fName').value.trim() || 'Bạn');
-      const t = c.querySelector('#fCfTok').value.trim(), a = c.querySelector('#fCfAcc').value.trim();
-      LS.set('app_cloudflare', t && a ? [{ token: t, account: a }] : []);
-      pushKeys(true); toast('Đã lưu cài đặt.');
-    };
+    const on = (id, fn) => { const el = c.querySelector('#' + id); if (el) el.onclick = fn; };
+    on('fKeys', () => WebApp.open('/webapp/api-key', '🔑 Gemini API Key'));
+    on('fKeyHow', () => openGuide('key'));
+    on('fKeyGuide', () => openGuide('key'));
+    on('fGuide', () => openGuide(null));
+    on('fStart', () => openGuide('start'));
+    on('fFaq', () => openGuide('faq'));
+    c.querySelector('#fCfHow').onclick = (e) => { e.preventDefault(); e.stopPropagation(); openGuide('key'); setTimeout(() => { const h = [...document.querySelectorAll('#g-key .gh')].pop(); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 450); };
+    on('fProfile', () => Chat.tile('menu:settings'));
+    on('fTeach', () => Chat.tile('menu:settings'));
+    on('fReviewRemind', () => Chat.tile('menu:settings'));
+    on('fV6Set', () => WebApp.open('/webapp/tu6000/#/settings'));
+    on('fRemind', () => Chat.command('/lichtu'));
+    const saveCf = () => { const t = c.querySelector('#fCfTok').value.trim(), a = c.querySelector('#fCfAcc').value.trim(); LS.set('app_cloudflare', t && a ? [{ token: t, account: a }] : []); };
+    on('fSave', () => { LS.set('app_name', c.querySelector('#fName').value.trim() || 'Bạn'); saveCf(); pushKeys(true); toast('Đã lưu.'); renderSettings(); });
+    on('fCfSave', () => { saveCf(); pushKeys(true); toast('Đã lưu cấu hình ảnh minh họa.'); });
     c.querySelector('#fCfTest').onclick = async () => {
       const t = c.querySelector('#fCfTok').value.trim(), a = c.querySelector('#fCfAcc').value.trim();
       const out = c.querySelector('#fCfRes'); const btn = c.querySelector('#fCfTest');
@@ -1018,16 +1238,25 @@
     };
     if (c.querySelector('#fAdFree')) c.querySelector('#fAdFree').onclick = async () => { await A.watchForAdFree(); renderSettings(); };
     if (c.querySelector('#fPrivacy')) c.querySelector('#fPrivacy').onclick = () => A.privacyOptions();
-    c.querySelector('#fReport').onclick = () => Report.open('lesson');
-    c.querySelector('#fPolicy').onclick = () => WebApp.open('privacy.html', '🔒 Chính sách quyền riêng tư');
-    c.querySelector('#fExport').onclick = () => { if (ads() && ads().noteExternal) ads().noteExternal(); exportDb(); };
-    c.querySelector('#fImport').onclick = () => { if (ads() && ads().noteExternal) ads().noteExternal(); c.querySelector('#fFile').click(); };
+    on('fReport', () => Report.open('lesson'));
+    on('fPolicy', () => WebApp.open('privacy.html', '🔒 Chính sách quyền riêng tư'));
+    on('fExport', () => { if (ads() && ads().noteExternal) ads().noteExternal(); exportDb(); });
+    on('fImport', () => { if (ads() && ads().noteExternal) ads().noteExternal(); c.querySelector('#fFile').click(); });
     c.querySelector('#fFile').onchange = (e) => importDb(e.target.files[0]);
-    c.querySelector('#fClearChat').onclick = async () => {
+    on('fClearChat', async () => {
       if (!confirm('Xóa toàn bộ bài đã lưu trong Kho bài? Tiến độ học, từ vựng và lịch ôn vẫn giữ nguyên.')) return;
       const tx = Store.db.transaction('msgs', 'readwrite'); tx.objectStore('msgs').clear();
       tx.oncomplete = () => { Chat.msgs = []; Chat.byId.clear(); Chat.screen = []; Chat.unseen = []; Chat.save(); toast('Đã xóa kho bài.'); };
-    };
+    });
+    // Trạng thái quyền thông báo thật của Android
+    const LN = plugin('LocalNotifications');
+    if (isNative && LN && LN.checkPermissions) LN.checkPermissions().then((pm) => {
+      const ok = pm.display === 'granted'; const el = c.querySelector('#fNotif'); if (!el) return;
+      c.querySelector('#fNotifDot').className = 'status-dot ' + (ok ? 'ok' : 'no');
+      el.textContent = ok ? 'Thông báo Android: đã bật' : 'Thông báo Android: đang tắt – bật trong Cài đặt điện thoại → Ứng dụng → English AI Tutor → Thông báo';
+    }).catch(() => {});
+    // Hồ sơ đọc từ CSDL: lần đầu mở màn khi chưa có số liệu thì tải rồi vẽ lại một lần
+    if (!Data.ins && Server.ready && !renderSettings._loading) { renderSettings._loading = true; Data.load().then(() => { renderSettings._loading = false; if (UI.view === 'settings') renderSettings(); }); }
   }
   async function exportDb() {
     try {
@@ -1060,7 +1289,7 @@
       <label class="field"><span>Bạn muốn giáo viên gọi bạn là gì?</span><input id="oName" placeholder="Ví dụ: Chung" maxlength="40"></label>
       <label class="field"><span>Gemini API key (miễn phí)</span><textarea id="oKey" rows="2" placeholder="Dán key bắt đầu bằng AQ. hoặc AIza…"></textarea></label>
       <button class="btn" id="oHow" style="width:100%">📖 Chưa có key? Xem cách lấy miễn phí (3 phút)</button>
-      <div class="note">Key chỉ lưu trên máy này và gọi thẳng tới Google. Có thể bỏ trống và thêm sau trong Cài đặt.</div>
+      <div class="note">Key chỉ lưu trên máy này và gọi thẳng tới Google. Có thể bỏ trống và thêm sau ở tab Cá nhân.</div>
       <button class="btn pri" id="oGo" style="width:100%;margin-top:10px">Bắt đầu học</button>`, (c) => {
       c.querySelector('#oHow').onclick = () => { c.querySelector('#oGo').click(); setTimeout(() => openGuide('key'), 50); };
       c.querySelector('#oGo').onclick = () => {
@@ -1095,12 +1324,11 @@
         if (!$('composer').hidden && UI.view === 'lesson' && !WebApp.isOpen()) { Answer.hide(); return; }
         if (document.querySelector('.zoom')) { document.querySelector('.zoom').remove(); return; }
         if (WebApp.isOpen()) { WebApp.close(); return; }
-        if (UI.view === 'guide') { UI.show(UI.backTo || 'home'); return; }
-        if (UI.view !== 'home') { UI.show('home'); return; }
+        if (UI.view !== 'home') { UI.back(); return; }
         App.minimizeApp ? App.minimizeApp() : App.exitApp();
       });
       App.addListener('pause', () => Server.call('flush').catch(() => {}));
-      App.addListener('resume', () => { if (UI.view === 'home') Home.refresh(); });
+      App.addListener('resume', () => { if (UI.view === 'home') Home.refresh(); else if (UI.view === 'progress') Progress.render(); });
     }
   }
 

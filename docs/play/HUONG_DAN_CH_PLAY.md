@@ -48,7 +48,7 @@ CH Play bắt buộc có đường link công khai tới chính sách quyền ri
    - Chính sách: `https://ngoquocchung-gif.github.io/privacy-policy.html`
    - Trang web nhà phát triển: `https://ngoquocchung-gif.github.io`
 
-Trong app, chính sách cũng có sẵn ở **Cài đặt → 🔒 Chính sách quyền riêng tư**, tự điền email và tên từ biến `CONTACT_EMAIL` và `DEVELOPER_NAME`.
+Trong app, chính sách cũng có sẵn ở **Cá nhân → Chính sách quyền riêng tư**, tự điền email và tên từ biến `CONTACT_EMAIL` và `DEVELOPER_NAME`.
 
 ## C. Google Form nhận báo cáo nội dung AI
 

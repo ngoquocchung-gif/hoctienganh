@@ -37,13 +37,13 @@ def main():
 
         check('Xin đồng ý (UMP) rồi mới khởi tạo AdMob', any(x.startswith('init:') for x in log()), str(log()[:2]))
         check('Banner hiện dưới khung chat, khung chat được đẩy lên', mock('banner').is_visible() and pad().startswith('56'), pad())
-        p.click('#tabbar [data-view=lesson]'); p.evaluate('window.__answer.show()'); p.click('#input'); p.wait_for_timeout(300)
+        p.evaluate("window.AppNav.show('lesson')"); p.evaluate('window.__answer.show()'); p.click('#input'); p.wait_for_timeout(300)
         check('Ẩn banner khi đang gõ phím', not mock('banner').is_visible())
         p.click('.appbar-title'); p.wait_for_timeout(600)
         check('Hiện lại banner khi thôi gõ', mock('banner').is_visible())
 
         # Listening: answers never trigger an ad; leaving after "HOÀN THÀNH" does.
-        p.click('#tabbar [data-view=lesson]'); p.evaluate('window.__answer.show()'); p.fill('#input', '/listening'); p.click('#btnSend')
+        p.evaluate("window.AppNav.show('lesson')"); p.evaluate('window.__answer.show()'); p.fill('#input', '/listening'); p.click('#btnSend')
         p.locator('#screen button', has_text='Bài nghe mới').last.click()
         p.wait_for_selector('text=At the bakery', timeout=90000)
         p.locator('#screen button', has_text='Bắt đầu câu hỏi').last.click()
@@ -63,10 +63,10 @@ def main():
         check('Đóng quảng cáo → hành động người học bấm vẫn được thực hiện', True)
 
         # Writing graded right after: break, but the 60 s gap blocks a second interstitial.
-        p.click('#tabbar [data-view=lesson]'); p.evaluate('window.__answer.show()'); p.fill('#input', '/writing'); p.click('#btnSend')
+        p.evaluate("window.AppNav.show('lesson')"); p.evaluate('window.__answer.show()'); p.fill('#input', '/writing'); p.click('#btnSend')
         p.locator('#screen button', has_text='Email').last.click()
         p.wait_for_selector('text=Writing task', timeout=60000)
-        p.click('#tabbar [data-view=lesson]'); p.evaluate('window.__answer.show()'); p.fill('#input', 'Hi Tom, I want invite you to dinner on Saturday at my house.'); p.click('#btnSend')
+        p.evaluate("window.AppNav.show('lesson')"); p.evaluate('window.__answer.show()'); p.fill('#input', 'Hi Tom, I want invite you to dinner on Saturday at my house.'); p.click('#btnSend')
         p.wait_for_selector('text=KẾT QUẢ BÀI VIẾT', timeout=60000)
         p.locator('#screen button', has_text='Thống kê').last.click()
         p.wait_for_timeout(1500)
@@ -86,7 +86,7 @@ def main():
         check('Xem video thưởng → bật thời gian không quảng cáo', free)
         check('Trong thời gian không quảng cáo: ẩn banner', not mock('banner').is_visible())
         p.evaluate("Ads.markBreak('test'); localStorage.setItem('ads_last_inter','0')")
-        p.click('#tabbar [data-view=lesson]'); p.evaluate('window.__answer.show()'); p.fill('#input', '/progress'); p.click('#btnSend'); p.wait_for_timeout(1500)
+        p.evaluate("window.AppNav.show('lesson')"); p.evaluate('window.__answer.show()'); p.fill('#input', '/progress'); p.click('#btnSend'); p.wait_for_timeout(1500)
         check('Trong thời gian không quảng cáo: không có quảng cáo xen kẽ', log().count('interstitial:show') == 1)
         p.screenshot(path=str(e2e.SHOTS / '07_ads.png'))
         b.close()

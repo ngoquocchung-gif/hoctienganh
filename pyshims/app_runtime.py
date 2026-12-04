@@ -284,7 +284,7 @@ def _image_mime(data):
 
 # Bot gốc chạy trên máy chủ nên báo "Hãy báo quản trị viên". Trong app, người học tự thêm token (không bắt buộc).
 CF_HELP_MSG = ('Chưa bật ảnh minh họa: cần thêm Cloudflare API token và Account ID (miễn phí, khoảng 5 phút) '
-               'trong Cài đặt → Tùy chọn nâng cao. Bài học vẫn dùng đầy đủ, không cần ảnh.')
+               'trong tab Cá nhân → Dịch vụ AI. Bài học vẫn dùng đầy đủ, không cần ảnh.')
 
 
 # ------------------------------------------------------------------ patches
@@ -375,7 +375,7 @@ def _apply_patches():
         creds = creds or image._available_credentials()
         if not creds:
             # Chuỗi 'CLOUDFLARE_API_TOKEN' để live_webapp dừng thử lại và hiện thông báo thiếu cấu hình
-            raise RuntimeError('Thiếu CLOUDFLARE_API_TOKEN + Account ID (Cài đặt → Tùy chọn nâng cao).')
+            raise RuntimeError('Thiếu CLOUDFLARE_API_TOKEN + Account ID (Cá nhân → Dịch vụ AI).')
         last = None
         for idx, token, account_id in creds:
             url = f'https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/{config.CLOUDFLARE_IMAGE_MODEL}'
@@ -487,7 +487,7 @@ def _cf_error(meta):
 
 
 async def test_image(payload_json='{}'):
-    """Nút "Thử tạo ảnh" trong Cài đặt: tạo một ảnh nhỏ bằng token/Account ID đang nhập, trả về ảnh thu nhỏ."""
+    """Nút "Thử tạo ảnh" trong tab Cá nhân: tạo một ảnh nhỏ bằng token/Account ID đang nhập, trả về ảnh thu nhỏ."""
     d = json.loads(payload_json or '{}')
     tok, acc = str(d.get('token') or '').strip(), str(d.get('account') or '').strip()
     gen = STATE.get('generate_image_async')
@@ -935,6 +935,60 @@ def dashboard():
                      'plan_day': t['plan_day'], 'started': sum(1 for r in rows if r['reviews'])}
     except Exception as exc:
         out['v6'] = {'error': str(exc)}
+    return _json(out)
+
+
+def insights():
+    """Số liệu cho màn Tiến độ / Cá nhân của app (CHỈ ĐỌC các bảng sẵn có của bot, không ghi, không đổi schema).
+    Mỗi khối có try riêng: bảng nào chưa có (người mới) thì khối đó rỗng, màn hình tự ẩn phần tương ứng."""
+    from system import learner
+    uid = LOCAL_USER_ID
+    out = {'profile': {}, 'week': {}, 'weak': {}, 'today_lesson': None}
+    week = 7 * 86400
+    now = time.time()
+    try:
+        s = learner.get_student(uid) or {}
+        out['profile'] = {k: s.get(k) for k in ('level', 'target_level', 'goal', 'teacher_style', 'correction_mode',
+                                                 'explanation_language', 'language_support', 'daily_minutes')}
+    except Exception as exc:
+        out['profile_error'] = str(exc)
+
+    def q(c, sql, args=()):
+        try:
+            return c.execute(sql, args).fetchall()
+        except Exception:
+            return []
+
+    with learner.LOCK:
+        c = learner.db()
+        try:
+            # Hoạt động theo kỹ năng: tuần này (0–7 ngày) và tuần trước (7–14 ngày)
+            sources = {
+                'vocabulary': ('vocab_events', 'created_at', ''),
+                'grammar': ('grammar_events', 'created_at', ''),
+                'listening': ('listening_attempts', 'completed_at', ''),
+                'speaking': ('speaking_turns', 'created_at', ''),
+                'writing': ('writing_attempts', 'submitted_at', ''),
+                'lessons': ('lesson_history', 'created_at', ''),
+                'mistakes': ('mistakes', 'created_at', ''),
+            }
+            acts, days = {}, set()
+            for key, (table, col, _) in sources.items():
+                rows = q(c, f'SELECT {col} AS t FROM {table} WHERE chat_id=? AND {col} IS NOT NULL AND {col}>=?', (uid, now - 2 * week))
+                cur = sum(1 for r in rows if r['t'] >= now - week)
+                acts[key] = {'this': cur, 'last': len(rows) - cur}
+                if key != 'mistakes':
+                    days.update(time.strftime('%Y-%m-%d', time.localtime(r['t'])) for r in rows if r['t'] >= now - week)
+            out['week'] = {'activity': acts, 'active_days': len(days)}
+            # Điểm yếu thật sự được ghi nhận
+            out['weak']['vocab'] = [dict(r) for r in q(c, "SELECT word, meaning, wrong, correct FROM vocab WHERE chat_id=? AND (status='weak' OR wrong>correct) ORDER BY wrong DESC LIMIT 6", (uid,))]
+            out['weak']['grammar'] = [dict(r) for r in q(c, "SELECT title, wrong, correct FROM grammar_topics WHERE chat_id=? AND (status='weak' OR wrong>correct) ORDER BY wrong DESC LIMIT 5", (uid,))]
+            out['weak']['patterns'] = [dict(r) for r in q(c, "SELECT label, skill, error_type, occurrences, example_wrong, example_correct FROM mistake_patterns WHERE chat_id=? AND status NOT IN ('merged','mastered') ORDER BY occurrences DESC, last_seen_at DESC LIMIT 8", (uid,))]
+            out['weak']['mistake_categories'] = [dict(r) for r in q(c, "SELECT COALESCE(NULLIF(category,''),'other') AS category, COUNT(*) AS n FROM mistakes WHERE chat_id=? GROUP BY 1 ORDER BY n DESC LIMIT 6", (uid,))]
+            r = q(c, 'SELECT title, status, category FROM lesson_history WHERE chat_id=? AND lesson_date=? ORDER BY id DESC LIMIT 1', (uid, time.strftime('%Y-%m-%d')))
+            out['today_lesson'] = dict(r[0]) if r else None
+        finally:
+            c.close()
     return _json(out)
 
 

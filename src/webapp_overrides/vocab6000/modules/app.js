@@ -43,15 +43,39 @@ const TITLES = {
   examples: 'Tự đặt câu', pronlab: 'Phòng phát âm', plisten: 'Nghe 5 cấp độ', chat: 'Hội thoại với AI', errors: 'Sửa lỗi hay sai', weekly: 'Báo cáo tuần',
   insights: 'Chỉ số học tập', placement: 'Kiểm tra đầu vào', challenge: 'Thử thách 60 giây', favorites: 'Từ yêu thích', settings: 'Cài đặt',
 };
+// Trang "Luyện tập": mọi công cụ chia theo MỤC ĐÍCH học (tên Việt dễ hiểu + tên tiếng Anh phụ + mô tả lợi ích).
+// [icon, tên Việt, tên Anh, công dụng, đường dẫn] – chỉ là phân nhóm giao diện, thuật toán/route giữ nguyên.
 const MORE = [
-  ['Luyện cơ bản', [['🃏', 'Thẻ từ', 'Lật thẻ theo chủ đề', '#/flashcards'], ['📝', 'Kiểm tra', 'Trắc nghiệm, điền từ', '#/quiz'], ['🎧', 'Luyện nghe', 'Nghe và chọn', '#/listening'],
-    ['🗣️', 'Luyện nói', 'Nghe mẫu, thu âm', '#/speaking'], ['💬', 'Giao tiếp', 'Mẫu câu & hội thoại', '#/communication'], ['📅', 'Từ hôm nay', 'Danh sách & lịch học', '#/review']]],
-  ['Học sâu, nhớ lâu', [['🧠', 'Tự nhớ lại', 'Gõ lại từ đã học', '#/recall?src=mixed'], ['🎚️', 'Nghe 5 cấp', 'Từ dễ đến khó', '#/plisten'], ['🔬', 'Phát âm', 'Chấm phát âm, shadowing', '#/pronlab'],
-    ['✍️', 'Tự đặt câu', 'Viết câu của riêng bạn', '#/examples'], ['⚖️', 'Từ dễ nhầm', 'So sánh cặp từ', '#/contrast'], ['🧯', 'Sửa lỗi', 'Ôn lỗi hay sai', '#/errors'],
-    ['🤖', 'Nói với AI', 'Hội thoại theo chủ đề', '#/chat'], ['🧩', 'Tái tạo mindmap', 'Xếp từ vào nhánh', '#/reverse'], ['🕸️', 'Mạng từ', 'Từ liên quan', '#/semantic'],
-    ['🏛️', 'Cung điện trí nhớ', 'Ghi nhớ bằng hình ảnh', '#/palace'], ['⚡', 'Thử thách', '60 giây', '#/challenge'], ['📆', 'Lộ trình', 'Buổi học 45–60 phút', '#/session']]],
-  ['Theo dõi & cài đặt', [['🗓️', 'Báo cáo tuần', '', '#/weekly'], ['📐', 'Chỉ số học', '', '#/insights'], ['🧭', 'Bản đồ kiến thức', '', '#/mymap'],
-    ['★', 'Yêu thích', '', '#/favorites'], ['🧪', 'Kiểm tra đầu vào', '', '#/placement'], ['⚙️', 'Cài đặt', '', '#/settings']]],
+  ['Luyện hằng ngày', 'Bắt đầu ở đây nếu chỉ có 10–15 phút', [
+    ['🃏', 'Thẻ từ', 'Flashcards', 'Lật thẻ theo chủ đề, tự chấm nhớ/quên', '#/flashcards'],
+    ['📅', 'Ôn từ hôm nay', 'Daily Review', 'Danh sách từ mới và từ đến hạn của ngày', '#/review'],
+    ['📆', 'Buổi học trọn gói', 'Learning Session', 'Lộ trình 45–60 phút: học, ôn, nghe, nói', '#/session'],
+    ['💬', 'Giao tiếp', 'Communication Practice', 'Mẫu câu và hội thoại theo chủ đề', '#/communication']]],
+  ['Ghi nhớ', 'Biến từ mới thành trí nhớ dài hạn', [
+    ['🧠', 'Tự nhớ lại', 'Active Recall', 'Nhìn nghĩa, gõ lại từ – cách nhớ lâu nhất', '#/recall?src=mixed'],
+    ['🏛️', 'Cung điện trí nhớ', 'Memory Palace', 'Gắn từ vào hình ảnh và vị trí quen thuộc', '#/palace'],
+    ['🧩', 'Tái tạo mindmap', 'Reverse Mindmap', 'Tự xếp từ vào đúng nhánh của chủ đề', '#/reverse'],
+    ['⚖️', 'Phân biệt từ dễ nhầm', 'Contrast Learning', 'So sánh từng cặp từ hay dùng sai', '#/contrast']]],
+  ['Nghe và Phát âm', 'Nghe rõ, nói đúng', [
+    ['🎧', 'Phòng nghe', 'Listening Lab', 'Nghe từ và câu, chọn đáp án đúng', '#/listening'],
+    ['🎚️', 'Nghe 5 cấp độ', 'Progressive Listening', 'Từ chậm, rõ đến tốc độ tự nhiên', '#/plisten'],
+    ['🔬', 'Phòng phát âm', 'Pronunciation Lab', 'Chấm phát âm, luyện nhại theo (shadowing)', '#/pronlab'],
+    ['🗣️', 'Luyện nói', 'Speaking Lab', 'Nghe mẫu, thu âm và so sánh', '#/speaking']]],
+  ['Tư duy và Kiến thức', 'Dùng từ trong ngữ cảnh của riêng bạn', [
+    ['🕸️', 'Mạng từ liên quan', 'Semantic Network', 'Đồng nghĩa, trái nghĩa, cụm từ đi kèm', '#/semantic'],
+    ['🧭', 'Bản đồ kiến thức', 'My Knowledge Map', 'Thấy mình đã vững chủ đề nào', '#/mymap'],
+    ['✍️', 'Tự đặt câu', 'Personal Examples', 'Viết câu về cuộc sống của bạn với từ mới', '#/examples'],
+    ['🤖', 'Hội thoại với AI', 'AI Conversation', 'Trò chuyện theo chủ đề, dùng từ vừa học', '#/chat']]],
+  ['Kiểm tra và Phân tích', 'Biết mình đang ở đâu, yếu chỗ nào', [
+    ['📝', 'Kiểm tra', 'Quiz & Tests', 'Trắc nghiệm, điền từ, nghe chọn', '#/quiz'],
+    ['⚡', 'Thử thách 60 giây', 'Challenge', 'Trả lời nhanh nhất có thể', '#/challenge'],
+    ['🧪', 'Kiểm tra đầu vào', 'Placement Test', 'Bỏ qua phần đã biết, học đúng trình độ', '#/placement'],
+    ['🧯', 'Sửa lỗi hay sai', 'Error Intelligence', 'Ôn lại đúng những từ bạn hay nhầm', '#/errors'],
+    ['🗓️', 'Báo cáo tuần', 'Weekly Review', 'Tổng kết 7 ngày và việc nên làm tiếp', '#/weekly'],
+    ['📐', 'Chỉ số học tập', 'Learning Analytics', 'Tốc độ học, độ nhớ, dự báo ôn tập', '#/insights']]],
+  ['Khác', '', [
+    ['★', 'Từ yêu thích', 'Favorites', 'Các từ bạn đã đánh dấu sao', '#/favorites'],
+    ['⚙️', 'Cài đặt', 'Settings', 'Mục tiêu/ngày, giọng đọc, tốc độ, sao lưu', '#/settings']]],
 ];
 
 const wv = window.AppWebView;
@@ -152,8 +176,15 @@ function renderMindmap(params) {
 }
 
 function renderMore() {
-  clear(view);
-  for (const [title, items] of MORE) view.append(h('div', { class: 'group-title' }, title), practiceTiles(items));
+  clear(view).append(h('p', { class: 'muted small more-intro' }, 'Chọn công cụ theo mục đích. Mọi công cụ dùng chung tiến độ và lịch ôn của bạn.'));
+  for (const [title, note, items] of MORE) {
+    view.append(h('div', { class: 'tool-group' },
+      h('div', { class: 'tg-head' }, h('h3', {}, title), note ? h('span', {}, note) : null),
+      h('div', { class: 'tool-list' }, ...items.map(([ic, vi, en, desc, href]) => h('a', { class: 'tool', href },
+        h('span', { class: 'tool-ic', 'aria-hidden': 'true' }, ic),
+        h('span', { class: 'tool-tx' }, h('b', {}, vi, h('small', { class: 'en' }, en)), h('span', {}, desc)),
+        h('span', { class: 'tool-go', 'aria-hidden': 'true' }, '›'))))));
+  }
 }
 
 function renderTopics() {

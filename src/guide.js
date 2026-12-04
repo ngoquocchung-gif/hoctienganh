@@ -21,7 +21,7 @@
             { t: 'Đồng ý điều khoản (chỉ lần đầu)', d: 'Google hiện bảng điều khoản của Google AI Studio: đánh dấu đồng ý rồi bấm [[Continue]] (Tiếp tục). Với tài khoản mới, Google thường **tự tạo sẵn một dự án và một key**. Nếu danh sách đã có key, bạn chuyển thẳng sang bước 5.' },
             { t: 'Tạo key', d: 'Bấm [[Create API key]] (Tạo khóa API). Nếu Google hỏi chọn dự án (project), chọn dự án có sẵn trong danh sách hoặc chọn tạo dự án mới, rồi bấm [[Create key]].', mock: 'aistudio' },
             { t: 'Sao chép key', d: 'Key là một chuỗi dài khoảng 40–60 ký tự, bắt đầu bằng **AQ.** (key kiểu mới) hoặc **AIza** (key kiểu cũ), cả hai đều dùng được. Bấm biểu tượng sao chép ⧉ cạnh key. Nếu key đang bị che, bấm vào tên key để xem đầy đủ rồi sao chép.' },
-            { t: 'Dán key vào app', d: 'Quay lại English AI Tutor → tab [[Cài đặt]] → [[Quản lý Gemini API key]]. Chạm và giữ vào ô "Nhập Gemini API key", chọn **Dán**, rồi bấm [[➕ Thêm key]].' },
+            { t: 'Dán key vào app', d: 'Quay lại English AI Tutor → tab [[Cá nhân]] → **Dịch vụ AI** → [[Quản lý Gemini API key]]. Chạm và giữ vào ô "Nhập Gemini API key", chọn **Dán**, rồi bấm [[➕ Thêm key]].' },
             { t: 'Kiểm tra key', d: 'Bấm [[🩺 Kiểm tra key]]. Thấy dòng **✅ dùng được** là xong. Quay về Trang chủ và bắt đầu học!' },
           ],
         },
@@ -42,12 +42,12 @@
           ],
         },
         { h: 'Ảnh minh họa cho bài tự tạo (không bắt buộc)' },
-        { p: 'Mục [[Tạo bài]] và [[Bài học hôm nay → Tạo bài mới]] có thể kèm ảnh minh họa. Ảnh được tạo ngay trên điện thoại của bạn bằng dịch vụ **Cloudflare Workers AI** (mô hình FLUX.2), dùng tài khoản Cloudflare miễn phí của bạn, có hạn mức miễn phí mỗi ngày. Không có Cloudflare thì bài học vẫn đầy đủ, chỉ không có ảnh.' },
+        { p: '[[Bài học AI → Tạo bài mới]] và [[Xưởng tạo bài từng bước]] (tab Học tập) có thể kèm ảnh minh họa. Ảnh được tạo ngay trên điện thoại của bạn bằng dịch vụ **Cloudflare Workers AI** (mô hình FLUX.2), dùng tài khoản Cloudflare miễn phí của bạn, có hạn mức miễn phí mỗi ngày. Không có Cloudflare thì bài học vẫn đầy đủ, chỉ không có ảnh.' },
         {
           steps: [
             { t: 'Mở Cloudflare', d: 'Đăng ký hoặc đăng nhập tại `dash.cloudflare.com`.' },
             { t: 'Lấy token và Account ID', d: 'Vào mục **AI → Workers AI** → [[Use REST API]] → [[Create a Workers AI API Token]] → [[Create API Token]] → [[Copy API Token]]. Trên cùng trang, sao chép giá trị **Account ID**.' },
-            { t: 'Dán vào app', d: 'Tab [[Cài đặt]] → **Tùy chọn nâng cao**: dán vào ô Cloudflare API token và Cloudflare Account ID.' },
+            { t: 'Dán vào app', d: 'Tab [[Cá nhân]] → **Dịch vụ AI** → **Ảnh minh họa cho bài học AI**: dán vào ô Cloudflare API token và Cloudflare Account ID.' },
             { t: 'Thử tạo ảnh', d: 'Bấm [[🩺 Thử tạo ảnh]]. Sau 10–40 giây thấy dòng **✅ Tạo ảnh được** kèm ảnh nhỏ là xong (token và Account ID được lưu luôn). Nếu báo lỗi, dòng đỏ cho biết sai token, sai Account ID hay hết hạn mức miễn phí trong ngày.' },
           ],
         },
@@ -58,32 +58,27 @@
       blocks: [
         {
           steps: [
-            { t: 'Mở app lần đầu', d: 'Nhập tên bạn muốn giáo viên gọi và dán Gemini API key (chưa có thì để trống, thêm sau ở [[Cài đặt]]), bấm [[Bắt đầu học]]. Lần mở đầu tiên app cần **10–40 giây** để nạp "bộ não" gia sư; những lần sau nhanh hơn.' },
-            { t: 'Đặt trình độ và mục tiêu', d: 'Trang chủ → [[Hồ sơ học]] → [[🇬🇧 Trình độ]] và [[🎯 Mục tiêu]]. Gia sư dựa vào đây để chọn độ khó của bài.' },
-            { t: 'Học bài đầu tiên', d: 'Trang chủ → [[Bài học hôm nay]]: mở kho bài chung hoặc tạo bài mới theo chủ đề bạn thích.' },
-            { t: 'Bắt đầu lộ trình 6000 từ', d: 'Trang chủ → [[Học 6000 từ]] → [[▶ Bắt đầu học]]. Mỗi ngày học một nhóm từ mới và ôn lại từ cũ.' },
-            { t: 'Hẹn giờ học mỗi ngày', d: 'Trang chủ → [[Hẹn giờ học]] → chọn giờ và số từ → [[▶️ Bật lịch gửi]]. Khi điện thoại hỏi quyền thông báo, chọn **Cho phép**.' },
+            { t: 'Mở app lần đầu', d: 'Nhập tên bạn muốn giáo viên gọi và dán Gemini API key (chưa có thì để trống, thêm sau ở tab [[Cá nhân]]), bấm [[Bắt đầu học]]. Lần mở đầu tiên app cần **10–40 giây** để nạp "bộ não" gia sư; những lần sau nhanh hơn.' },
+            { t: 'Đặt trình độ và mục tiêu', d: 'Tab [[Cá nhân]] → [[Thay đổi hồ sơ học]] → [[🇬🇧 Trình độ]] và [[🎯 Mục tiêu]]. Gia sư dựa vào đây để chọn độ khó của bài.' },
+            { t: 'Học bài đầu tiên', d: 'Trang chủ → [[BẮT ĐẦU HỌC]]: gia sư soạn bài theo trình độ. Muốn bài có ảnh và audio theo chủ đề riêng: tab [[Học tập]] → **Bài học AI**.' },
+            { t: 'Bắt đầu lộ trình 6000 từ', d: 'Trang chủ → [[Lộ trình 6000 từ]] (hoặc tab [[Học tập]] → [[Học 6000 từ hôm nay]]). Mỗi ngày học một nhóm từ mới và ôn lại từ cũ.' },
+            { t: 'Hẹn giờ học mỗi ngày', d: 'Tab [[Cá nhân]] → **Nhắc học** → [[Giờ nhận từ mới mỗi ngày]] → chọn giờ và số từ → [[▶️ Bật lịch gửi]]. Khi điện thoại hỏi quyền thông báo, chọn **Cho phép**.' },
           ],
         },
         { acts: [['🎯 Mở Hồ sơ học', 'tile:menu:settings'], ['⏰ Hẹn giờ học', 'cmd:/lichtu']] },
       ],
     },
     {
-      id: 'home', ic: '🏠', c: '#7c3aed', t: 'Trang chủ có gì', s: 'Bản đồ nhanh của app',
+      id: 'home', ic: '🏠', c: '#7c3aed', t: 'App có gì: 5 khu vực', s: 'Bản đồ nhanh của app',
       blocks: [
+        { p: 'Thanh dưới cùng có 5 khu vực. Màn Bài học, Kho bài đã học và Hướng dẫn mở ra từ các khu vực này; nút ← ở góc trên quay lại đúng chỗ bạn vừa ở.' },
         {
           list: [
-            '**Thẻ chào màu tím**: trình độ hiện tại → mục tiêu, số ngày học liên tiếp 🔥, số từ đã học, số mục cần ôn.',
-            '**Gia sư vừa gửi cho bạn**: tin gia sư gửi tự động (từ mới hằng ngày, nhắc ôn). Chạm để mở.',
-            '[[Bài học hôm nay]]: bài theo trình độ, có hội thoại, audio, từ vựng, quiz.',
-            '[[Học 6000 từ]]: lộ trình 300 ngày, thanh tiến độ cho biết hôm nay đã học bao nhiêu từ.',
-            '[[Ôn tập ngay]]: chỉ hiện khi có từ hoặc lỗi đến hạn ôn.',
-            '[[Tiếp tục bài đang học]]: quay lại đúng màn bạn đang làm dở.',
-            '**Luyện kỹ năng**: Từ vựng, Ngữ pháp, Luyện nghe, Luyện nói, Luyện viết, Kiểm tra.',
-            '**Giáo viên AI**: Gặp giáo viên, Hội thoại Live, Chat với gia sư, Phiên dịch, Kho bài AI, Tạo bài.',
-            '**Luyện thi**: [[Luyện thi IELTS & SAT]] — chọn kỳ thi rồi luyện từng kỹ năng.',
-            '**Của bạn**: Tiến độ, Báo cáo tuần, Hồ sơ học, Từ hôm nay, Hẹn giờ học, Hướng dẫn.',
-            'Thanh dưới cùng: [[Trang chủ]] · [[Bài học]] (màn đang học, chấm đỏ = có nội dung mới) · [[Kho bài]] · [[Cài đặt]].',
+            '🏠 **Trang chủ** – hôm nay cần làm gì: **Kế hoạch học hôm nay** (bài học, từ mới 6000 từ, ôn tập; vòng tròn cho biết đã xong mấy việc) và nút [[BẮT ĐẦU HỌC]]. Bên dưới: [[Tiếp tục học]] khi có bài dở, [[Ôn tập ngay]] khi có mục đến hạn, tin gia sư gửi, 4 số liệu nhanh, 4 lối tắt và bài học gần đây.',
+            '📘 **Học tập** – học có cấu trúc: bài theo trình độ, **Bài học AI** (Học hôm nay · Bài học của tôi · Tạo bài mới), **Lộ trình 6000 từ**, **Luyện kỹ năng** (Từ vựng, Ngữ pháp, Nghe, Nói, Viết, Kiểm tra) và **Kho bài đã học**. Chấm đỏ trên tab = gia sư vừa gửi nội dung mới.',
+            '💬 **Gia sư AI** – mọi hoạt động với AI: **Gặp giáo viên** (cô Lily), **Hội thoại Live**, **Chat với gia sư**, **Đóng vai tình huống**, **Luyện thi IELTS & SAT**, **Phiên dịch Live**, **Tạo bài học bằng AI**.',
+            '📈 **Tiến độ** – tổng quan, điểm từng kỹ năng, 7 ngày qua so với tuần trước, lộ trình 6000 từ và **điểm cần cải thiện** (lỗi hay lặp, từ hay quên, ngữ pháp thường sai). Chỉ hiện số liệu thật đã ghi nhận.',
+            '👤 **Cá nhân** – hồ sơ học viên, cài đặt học tập, dịch vụ AI (Gemini key, ảnh minh họa), nhắc học, quảng cáo, sao lưu – khôi phục, quyền riêng tư và trợ giúp.',
           ],
         },
       ],
@@ -108,9 +103,9 @@
       ],
     },
     {
-      id: 'today', ic: '📚', c: '#ea580c', t: 'Bài học hôm nay', s: 'Kho bài chung, bài của bạn, tạo bài mới',
+      id: 'today', ic: '📚', c: '#ea580c', t: 'Bài học AI', s: 'Bài có sẵn, bài của bạn, tạo bài mới',
       blocks: [
-        { p: 'Trang chủ → [[Bài học hôm nay]] → [[📚 Mở Học hôm nay VIP]]. Trang này có 3 tab:' },
+        { p: 'Tab [[Học tập]] → **Bài học AI**. Trang này có 3 tab (bấm thẳng mục tương ứng ở Học tập để mở đúng tab):' },
         {
           list: [
             '[[📚 Học hôm nay]]: chọn bài có sẵn phù hợp trình độ.',
@@ -120,13 +115,13 @@
         },
         { p: 'Mỗi bài gồm giới thiệu bằng tiếng Việt và tiếng Anh, từ vựng, các tình huống hội thoại có audio, điểm ngữ pháp, câu hỏi kiểm tra, luyện nói và luyện viết.' },
         { tip: 'Bài tạo mới dùng lượt Gemini của key bạn. Nếu báo lỗi chất lượng, chỉ cần bấm tạo lại.' },
-        { acts: [['📚 Mở Bài học hôm nay', 'tile:menu:lesson']] },
+        { acts: [['📚 Mở Bài học AI', 'webapp:/webapp/hoc-homnay?tab=today'], ['✨ Tạo bài mới', 'webapp:/webapp/hoc-homnay?tab=create']] },
       ],
     },
     {
       id: 'v6', ic: '🗺️', c: '#7c3aed', t: 'Lộ trình 6000 từ vựng', s: '300 ngày · 30 chủ đề · trình độ A1–C1',
       blocks: [
-        { p: 'Trang chủ → [[Học 6000 từ]]. Thanh dưới của trang này có 5 tab: **Hôm nay · Chủ đề · Mindmap · Luyện tập · Tiến độ**.' },
+        { p: 'Trang chủ → [[Lộ trình 6000 từ]] hoặc tab [[Học tập]] → **Lộ trình 6000 từ**. Thanh dưới của trang này có 5 tab: **Hôm nay · Chủ đề · Mindmap · Luyện tập · Tiến độ**.' },
         {
           steps: [
             { t: 'Hôm nay', d: 'Vòng tròn cho biết số từ mới đã học so với mục tiêu ngày. Bấm [[▶ Bắt đầu học]] để học lần lượt: từ cần ôn trước, từ mới sau. [[🔁 Ôn tập]] và [[✨ Từ mới]] để học riêng từng loại.' },
@@ -139,7 +134,7 @@
           list: [
             '**Chủ đề**: 30 chủ đề, mỗi chủ đề 200 từ chia theo nhánh. Bấm [[▶ Học từ mới chủ đề này]] để học riêng một chủ đề.',
             '**Mindmap**: bản đồ tư duy của toàn bộ từ. Kéo để di chuyển, chụm hai ngón để phóng to, chạm vào ô để mở nhánh hoặc xem từ.',
-            '**Luyện tập**: thẻ từ, kiểm tra, nghe, nói, giao tiếp, tự nhớ lại, phân biệt từ dễ nhầm, thử thách 60 giây…',
+            '**Luyện tập**: công cụ chia theo mục đích – Luyện hằng ngày, Ghi nhớ, Nghe và Phát âm, Tư duy và Kiến thức, Kiểm tra và Phân tích. Mỗi công cụ có tên Việt, tên Anh và một dòng giải thích.',
             '**Tiến độ**: thống kê, báo cáo tuần, bản đồ kiến thức.',
             'Nút 🔎 ở trên để tìm từ (gõ tiếng Anh hoặc tiếng Việt), nút 🌓 để đổi nền sáng/tối, ✕ để đóng.',
           ],
@@ -170,10 +165,10 @@
             '👩‍🏫 **Gặp giáo viên**: phòng học của Cô Lily. Bấm **📞 Trò chuyện với giáo viên** để chọn 1 trong 116 chủ đề (12 nhóm, 46 tình huống đóng vai, hoặc tự nhập chủ đề) rồi nói chuyện trực tiếp bằng giọng; **📖 Học theo lộ trình** để giáo viên dạy từng bước. Thanh trên cùng chuyển nhanh giữa Buổi học, Hỏi gia sư, Tình huống, Nói, Phát âm, Chat và Kế hoạch.',
             '🎙️ **Hội thoại Live**: trò chuyện tự nhiên bằng giọng nói. Giáo viên nhớ lỗi bạn hay gặp và từ bạn đã học; có thể bật phụ đề Anh ⇄ Việt, cuối buổi có tổng kết lỗi và từ mới.',
             '🌐 **Phiên dịch**: chọn hai ngôn ngữ (ví dụ Việt ⇄ Anh) rồi bấm [[🎙️ Bắt đầu phiên dịch]]; mỗi người nói ngôn ngữ của mình, app đọc bản dịch ngay. Nên dùng tai nghe.',
-            '🎓 **Luyện thi IELTS & SAT** (mục Luyện thi ở Trang chủ): chọn IELTS hoặc Digital SAT, luyện từng kỹ năng hoặc thi thử, có chấm điểm ước tính.',
-            '📚 **Kho bài AI**: bài học có ảnh minh họa và audio, xem lại bài đã tạo hoặc tạo bài mới.',
+            '🎓 **Luyện thi IELTS & SAT** (tab Gia sư AI → Luyện thi): chọn IELTS hoặc Digital SAT, luyện từng kỹ năng hoặc thi thử, có chấm điểm ước tính.',
+            '🎭 **Đóng vai tình huống**: chọn địa điểm (nhà hàng, sân bay, phỏng vấn…) rồi hội thoại theo vai.',
             '💬 **Chat với gia sư**: nhắn tin tự do bằng tiếng Anh, gia sư sửa lỗi vừa đủ.',
-            '🖼️ **Tạo bài**: tạo bài học kèm ảnh minh họa theo chủ đề bạn muốn.',
+            '✨ **Tạo bài học bằng AI**: mở Bài học AI → Tạo bài mới (bài có ảnh minh họa và audio).',
           ],
         },
         { tip: 'Lần đầu dùng, cho phép quyền **micro**. Đeo tai nghe để tránh tiếng vọng, ngồi nơi yên tĩnh và dùng Wi-Fi hoặc 4G ổn định. Các trang này mở toàn màn hình; bấm ✕ ở góc trên để đóng.' },
@@ -185,10 +180,10 @@
       blocks: [
         {
           list: [
-            '[[Tiến độ]]: điểm từng kỹ năng (nói, nghe, ngữ pháp, từ vựng, viết), số từ đã lưu, số lỗi gia sư ghi nhớ, chuỗi ngày học.',
-            '[[Báo cáo tuần]]: tổng kết 7 ngày qua và so sánh với tuần trước.',
-            '[[Hồ sơ học]]: trình độ, mục tiêu, chế độ sửa lỗi, giọng đọc, ngôn ngữ giải thích, phong cách giáo viên, mục tiêu mỗi ngày.',
-            '[[Từ hôm nay]]: danh sách từ mới của ngày trong lộ trình 6000 từ.',
+            'Tab [[Tiến độ]]: tổng quan, điểm từng kỹ năng (nói, nghe, ngữ pháp, từ vựng, viết), hoạt động 7 ngày qua, lộ trình 6000 từ và điểm cần cải thiện.',
+            '[[Báo cáo tuần chi tiết]] (trong tab Tiến độ): bản tổng kết đầy đủ của gia sư.',
+            'Tab [[Cá nhân]] → **Hồ sơ học viên**: trình độ, mục tiêu, chế độ sửa lỗi, giọng đọc, ngôn ngữ giải thích, phong cách giáo viên, mục tiêu mỗi ngày.',
+            '[[Từ hôm nay]] (Học tập → Lộ trình 6000 từ): danh sách từ mới của ngày.',
           ],
         },
       ],
@@ -198,7 +193,7 @@
       blocks: [
         {
           steps: [
-            { t: 'Mở lịch', d: 'Trang chủ → [[Hẹn giờ học]], hoặc [[Cài đặt]] → [[⏰ Hẹn giờ học từ mỗi ngày]].' },
+            { t: 'Mở lịch', d: 'Tab [[Cá nhân]] → **Nhắc học** → [[Giờ nhận từ mới mỗi ngày]].' },
             { t: 'Chọn giờ và số từ', d: 'Bấm một giờ có sẵn (06:30, 12:00, 20:00…) hoặc gõ `/lichtu 20:45`. Chọn số từ mới mỗi ngày (10–30).' },
             { t: 'Bật lịch', d: 'Bấm [[▶️ Bật lịch gửi]]. Đến giờ, điện thoại báo thông báo; chạm vào để mở ngay danh sách từ.' },
           ],
@@ -207,10 +202,10 @@
       ],
     },
     {
-      id: 'library', ic: '🗂️', c: '#0284c7', t: 'Kho bài', s: 'Mọi màn học đã qua',
+      id: 'library', ic: '🗂️', c: '#0284c7', t: 'Kho bài đã học', s: 'Mọi màn học đã qua',
       blocks: [
-        { p: 'Tab [[Kho bài]] lưu lại các màn học bạn đã làm, xếp theo ngày. Gõ vào ô tìm kiếm để tìm theo từ, chủ đề hoặc nội dung; bấm các nhãn (Từ vựng, Ngữ pháp, Nghe…) để lọc. Chạm vào một bài để mở lại.' },
-        { note: 'Muốn dọn bớt: [[Cài đặt]] → [[🧹 Xóa kho bài đã lưu]]. Việc này không xóa tiến độ, từ vựng hay lịch ôn.' },
+        { p: 'Tab [[Học tập]] → [[Kho bài đã học]] lưu lại các màn học bạn đã làm, xếp theo ngày (Trang chủ cũng hiện 3 bài gần nhất). Gõ vào ô tìm kiếm để tìm theo từ, chủ đề hoặc nội dung; bấm các nhãn (Từ vựng, Ngữ pháp, Nghe…) hoặc mốc thời gian (Hôm nay, 7 ngày, 30 ngày) để lọc. Chạm vào một bài để mở lại. Kho này khác **Bài học AI** (bài có ảnh do AI tạo).' },
+        { note: 'Muốn dọn bớt: tab [[Cá nhân]] → [[Xóa kho bài đã lưu]]. Việc này không xóa tiến độ, từ vựng hay lịch ôn.' },
       ],
     },
     {
@@ -219,8 +214,8 @@
         { warn: 'Mọi tiến độ học nằm trên điện thoại. **Gỡ app hoặc xóa dữ liệu app là mất tiến độ**, nên hãy sao lưu định kỳ.' },
         {
           steps: [
-            { t: 'Sao lưu', d: '[[Cài đặt]] → [[⬇️ Xuất bản sao lưu]] → chọn nơi lưu tệp `english_ai_tutor_….db`: Google Drive, Gmail, hoặc Zalo "Cloud của tôi".' },
-            { t: 'Khôi phục trên máy mới', d: 'Cài app → [[Cài đặt]] → [[⬆️ Khôi phục]] → chọn tệp .db đã lưu. App khởi động lại với tiến độ cũ.' },
+            { t: 'Sao lưu', d: 'Tab [[Cá nhân]] → [[Xuất bản sao lưu]] → chọn nơi lưu tệp `english_ai_tutor_….db`: Google Drive, Gmail, hoặc Zalo "Cloud của tôi".' },
+            { t: 'Khôi phục trên máy mới', d: 'Cài app → tab [[Cá nhân]] → [[Khôi phục dữ liệu]] → chọn tệp .db đã lưu. App khởi động lại với tiến độ cũ.' },
             { t: 'Nhập lại key', d: 'Gemini API key và Kho bài không nằm trong bản sao lưu: nhập lại key theo mục "Lấy Gemini API key".' },
           ],
         },
@@ -234,7 +229,7 @@
             'App miễn phí nhờ quảng cáo. Thường chỉ có một dải quảng cáo nhỏ ở cuối màn hình.',
             'Quảng cáo toàn màn hình chỉ xuất hiện khi bạn **vừa học xong** một phần và chuyển sang việc khác, có giới hạn số lần mỗi ngày.',
             'Không có quảng cáo khi bạn đang làm bài, đang gõ, đang ghi âm, đang dùng Giáo viên AI, Hội thoại Live hay Phiên dịch.',
-            'Muốn học liền mạch: [[Cài đặt]] → [[🎁 Xem 1 video → tắt quảng cáo 2 giờ]].',
+            'Muốn học liền mạch: tab [[Cá nhân]] → **Quảng cáo** → [[🎁 Xem 1 video → tắt quảng cáo 2 giờ]].',
           ],
         },
       ],
@@ -246,7 +241,7 @@
           list: [
             'Tiến độ, từ vựng, lỗi, lịch ôn và bài đã tạo lưu **trên điện thoại của bạn**, không có máy chủ riêng nào giữ dữ liệu học.',
             'Nội dung cần AI xử lý (câu trả lời, bài viết, giọng nói khi chấm bài) được gửi thẳng tới **Google Gemini** bằng key của bạn.',
-            'Quảng cáo do Google AdMob cung cấp. Nếu có nút [[🔒 Quyền riêng tư quảng cáo]] trong Cài đặt, bạn có thể đổi lựa chọn bất cứ lúc nào.',
+            'Quảng cáo do Google AdMob cung cấp. Nếu có nút [[Quyền riêng tư quảng cáo]] trong tab Cá nhân, bạn có thể đổi lựa chọn bất cứ lúc nào.',
             'Quyền app xin: **Micro** (luyện nói, giáo viên AI, phiên dịch) và **Thông báo** (nhắc học). Có thể tắt trong Cài đặt điện thoại.',
           ],
         },

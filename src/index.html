@@ -3,11 +3,69 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<meta name="theme-color" content="#4f46e5">
+<meta name="theme-color" content="#f5f6fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0f1d" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
 <title>English AI Tutor</title>
+<link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
+<!-- Bộ icon SVG dùng chung (nét 1.8, không phụ thuộc CDN). Dùng: <svg class="ic"><use href="#i-home"/></svg> -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-learn" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5zM12 6.5v13"/></symbol>
+    <symbol id="i-tutor" viewBox="0 0 24 24"><path d="M4 4.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9.5L5 20.5v-4H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z"/><path d="M12 7.6l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9z"/></symbol>
+    <symbol id="i-progress" viewBox="0 0 24 24"><path d="M3 21h18M6 17v-5M11 17V7M16 17v-8M21 17V4"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.4-3.9 4.4-6 8-6s6.6 2.1 8 6"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c1 3.2 5.5 5.4 5.5 10.2a5.5 5.5 0 0 1-11 0c0-2.2 1-3.7 2.2-4.7 0 2 .9 3.2 2.1 3.2 0-3.1-.1-5.6 1.2-8.7z"/></symbol>
+    <symbol id="i-words" viewBox="0 0 24 24"><path d="M4 7.5 12 3.5l8 4-8 4zM4 12l8 4 8-4M4 16.5l8 4 8-4"/></symbol>
+    <symbol id="i-review" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
+    <symbol id="i-headphones" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3M4 15h3v5.5H5a1 1 0 0 1-1-1zM20 15h-3v5.5h2a1 1 0 0 0 1-1z"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></symbol>
+    <symbol id="i-quiz" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.2l2.5 2.5 4.6-5.2"/></symbol>
+    <symbol id="i-grammar" viewBox="0 0 24 24"><path d="M3.5 19 8.5 5l5 14M5.6 13.6h5.8M15.5 19h5M18 9v10M16 9h4"/></symbol>
+    <symbol id="i-brain" viewBox="0 0 24 24"><path d="M9.5 4A3 3 0 0 0 6.5 7a3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 3 3h1V4zM14.5 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-3 3h-1V4z"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9M12 3c-2.5 2.6-3.8 5.6-3.8 9s1.3 6.4 3.8 9"/></symbol>
+    <symbol id="i-cap" viewBox="0 0 24 24"><path d="M2 9.5 12 4.5l10 5-10 5zM6 11.5v4.8c3.4 2.3 8.6 2.3 12 0v-4.8M22 9.5V15"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 3.5l1.8 4.7 4.7 1.8-4.7 1.8L11 16.5l-1.8-4.7L4.5 10l4.7-1.8zM18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 1 1 3.7 2.3c-.7.3-1.2 1-1.2 1.8M12 16.8h.01"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12 20 3M17 6l3 3M14.5 8.5l2 2"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16.5l-5-5L6 20"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="i-people" viewBox="0 0 24 24"><circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 20c.6-3.3 3-5.5 6-5.5s5.4 2.2 6 5.5M15 14.6c.5-.1 1-.2 1.5-.2 2.6 0 4.6 1.9 5 4.9"/></symbol>
+    <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 12h2M7 8.5v7M11 5v14M15 8v8M19 10.5v3M21.5 12h-.5"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 4.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9.5L5 20.5v-4H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1zM8 9h8M8 12.5h5"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-trend" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4.5h11.5l-2 4 2 4H5"/></symbol>
+    <symbol id="i-reload" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.7M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.7M4 20v-5h5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5a4.8 4.8 0 0 1-.6-9.6A6 6 0 0 1 17.8 9a4.8 4.8 0 0 1-.3 9.5z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.6h.01"/></symbol>
+    <symbol id="i-megaphone" viewBox="0 0 24 24"><path d="M3 10v4h4l8 4.5v-13L7 10zM18.5 9a4 4 0 0 1 0 6"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 21.5 20h-19zM12 10v4.5M12 17.4h.01"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 4.5v5M8 14.5v5"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+    <symbol id="i-book-ab" viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></symbol>
+  </defs>
+</svg>
+
 <div id="boot" class="boot">
   <div class="boot-card">
     <img class="boot-logo" src="ai-tutor-logo.png" alt="English AI Tutor – AI English teacher" width="192" height="192">
@@ -20,141 +78,291 @@
 </div>
 
 <header class="appbar">
-  <button class="icon" id="btnBack" hidden aria-label="Quay lại">←</button>
-  <div class="appbar-title"><b id="viewTitle">Trang chủ</b><span id="status" class="muted small"></span></div>
-  <button class="icon" id="btnSearchTop" hidden aria-label="Tìm">🔍</button>
+  <button class="icon" id="btnBack" hidden aria-label="Quay lại"><svg class="ic"><use href="#i-back"/></svg></button>
+  <img class="appbar-logo" id="appLogo" src="ai-tutor-logo.png" alt="" width="32" height="32">
+  <div class="appbar-title"><b id="viewTitle">English AI Tutor</b><span id="status" class="muted small" role="status" aria-live="polite"></span></div>
+  <button class="icon" id="btnSearchTop" hidden aria-label="Tìm"><svg class="ic"><use href="#i-search"/></svg></button>
+  <button class="icon avatar-btn" id="btnProfile" data-view="settings" aria-label="Hồ sơ của bạn"><span id="avatarInitial">B</span></button>
   <div class="topprog" id="topProg" hidden><i></i></div>
 </header>
 
 <main id="views">
-  <!-- HOME -->
-  <section id="vHome" class="view">
-    <div class="hcard">
-      <div class="hc-top">
-        <div class="hc-who"><div class="hello" id="hello">Chào bạn 👋</div><div class="today" id="today"></div></div>
-        <div class="level" id="levelBadge">A1 → B1</div>
-      </div>
-      <div class="hc-stats">
-        <div class="hs"><b id="stStreak">–</b><span>🔥 ngày liên tiếp</span></div>
-        <div class="hs"><b id="stWords">–</b><span>📚 từ đã học</span></div>
-        <div class="hs"><b id="stDue">–</b><span>🔁 cần ôn</span></div>
-      </div>
-      <div class="hc-deco" aria-hidden="true"><i></i><i></i><i></i></div>
+  <!-- ============================== TRANG CHỦ ============================== -->
+  <section id="vHome" class="view" aria-label="Trang chủ">
+    <div class="greet">
+      <div class="greet-tx"><h1 class="hello" id="hello">Chào bạn</h1><div class="today" id="today"></div></div>
+      <button class="level-pill" id="levelBadge" data-view="progress" aria-label="Trình độ hiện tại và mục tiêu">A1 → B1</button>
     </div>
-    <button class="keywarn" id="keyWarn" hidden><span class="kw-ico">🔑</span><span class="kw-tx"><b>Thêm Gemini API key để bắt đầu</b><small>Miễn phí, khoảng 3 phút · chạm để xem hướng dẫn từng bước</small></span><span class="cta-go">›</span></button>
+
+    <button class="notice warn" id="keyWarn" hidden>
+      <span class="n-ico"><svg class="ic"><use href="#i-key"/></svg></span>
+      <span class="n-tx"><b>Thêm Gemini API key để bắt đầu</b><small>Miễn phí, khoảng 3 phút · chạm để xem hướng dẫn từng bước</small></span>
+      <svg class="ic chev"><use href="#i-chev"/></svg>
+    </button>
+
+    <!-- B. Kế hoạch học hôm nay -->
+    <section class="plan" aria-labelledby="planTitle">
+      <div class="plan-head">
+        <div class="plan-tx">
+          <div class="eyebrow">Kế hoạch học hôm nay</div>
+          <h2 id="planTitle">Mục tiêu: Giao tiếp tiếng Anh</h2>
+        </div>
+        <div class="ring" id="planRing" role="img" aria-label="Đã hoàn thành 0 trên 3 việc">
+          <svg viewBox="0 0 44 44" aria-hidden="true"><circle class="rt" cx="22" cy="22" r="19"/><circle class="rv" id="planArc" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="0 100"/></svg>
+          <span><b id="planDone">0</b>/<small id="planTotal">3</small></span>
+        </div>
+      </div>
+      <ul class="plan-list" id="planList">
+        <li id="pLesson"><span class="pl-dot"></span><span class="pl-tx"><b>Bài học theo trình độ</b><small id="pLessonSub">Chưa học hôm nay</small></span></li>
+        <li id="pWords"><span class="pl-dot"></span><span class="pl-tx"><b>Từ mới 6000 từ</b><small id="pWordsSub">–</small></span></li>
+        <li id="pReview"><span class="pl-dot"></span><span class="pl-tx"><b>Ôn tập đến hạn</b><small id="pReviewSub">–</small></span></li>
+      </ul>
+      <button class="btn btn-primary btn-lg btn-block" id="ctaToday" data-tile="menu:lesson"><svg class="ic"><use href="#i-play"/></svg><span>BẮT ĐẦU HỌC</span></button>
+      <button class="row-link" id="ctaV6" data-webapp="/webapp/tu6000/">
+        <span class="ri" style="--k:var(--k-v6)"><svg class="ic"><use href="#i-map"/></svg></span>
+        <span class="rt"><b>Lộ trình 6000 từ</b><small id="v6Sub">Hôm nay: 0/20 từ mới</small><i class="prog" aria-hidden="true"><i id="v6Bar"></i></i></span>
+        <svg class="ic chev"><use href="#i-chev"/></svg>
+      </button>
+    </section>
+
+    <!-- C. Tiếp tục học (chỉ khi đang có bài mở) -->
+    <button class="card-row resume" id="ctaResume" data-view="lesson" hidden>
+      <span class="ri" style="--k:var(--k-ai)"><svg class="ic"><use href="#i-play"/></svg></span>
+      <span class="rt"><small class="eyebrow">Tiếp tục học</small><b id="resumeSub"></b></span>
+      <span class="btn btn-soft btn-sm" aria-hidden="true">Tiếp tục</span>
+    </button>
+
+    <!-- D. Ôn tập đến hạn (chỉ khi có mục đến hạn) -->
+    <button class="card-row due" id="ctaReview" data-cmd="/ontap" hidden>
+      <span class="ri" style="--k:var(--c-warning)"><svg class="ic"><use href="#i-review"/></svg></span>
+      <span class="rt"><b id="reviewTitle">Ôn tập ngay</b><small>Ôn đúng lúc sắp quên, chỉ vài phút</small></span>
+      <span class="btn btn-warn btn-sm" aria-hidden="true">Ôn ngay</span>
+    </button>
+
     <div id="inbox"></div>
-    <button class="cta" id="ctaToday" data-tile="menu:lesson">
-      <span class="cta-ico">📚</span>
-      <span class="cta-txt"><b>Bài học hôm nay</b><small>Bài theo trình độ, tạo riêng cho bạn</small></span>
-      <span class="cta-go">›</span>
+
+    <!-- E. Tiến độ nhanh -->
+    <div class="sec-head"><h3 class="sec">Tiến độ của bạn</h3><button class="link" data-view="progress">Chi tiết</button></div>
+    <div class="stats4">
+      <button class="stat" data-view="progress"><span class="si" style="--k:#ea580c"><svg class="ic"><use href="#i-flame"/></svg></span><b id="stStreak">–</b><span>ngày liên tiếp</span></button>
+      <button class="stat" data-view="progress"><span class="si" style="--k:var(--k-vocab)"><svg class="ic"><use href="#i-words"/></svg></span><b id="stWords">–</b><span>từ đã học</span></button>
+      <button class="stat" data-view="progress"><span class="si" style="--k:var(--c-warning)"><svg class="ic"><use href="#i-review"/></svg></span><b id="stDue">–</b><span>cần ôn</span></button>
+      <button class="stat" data-view="progress"><span class="si" style="--k:var(--k-exam)"><svg class="ic"><use href="#i-target"/></svg></span><b id="stLevel">–</b><span>trình độ</span></button>
+    </div>
+
+    <!-- F. Truy cập nhanh (tối đa 4) -->
+    <h3 class="sec">Truy cập nhanh</h3>
+    <div class="quick">
+      <button class="tile" data-tile="menu:vocab"><i style="--k:var(--k-vocab)"><svg class="ic"><use href="#i-brain"/></svg></i><span>Từ vựng</span></button>
+      <button class="tile" data-tile="menu:speaking"><i style="--k:var(--k-speak)"><svg class="ic"><use href="#i-mic"/></svg></i><span>Luyện nói</span></button>
+      <button class="tile" data-tile="menu:chat"><i style="--k:var(--k-ai)"><svg class="ic"><use href="#i-chat"/></svg></i><span>Chat với gia sư</span></button>
+      <button class="tile" data-webapp="/webapp/hoc-homnay?tab=today"><i style="--k:var(--k-write)"><svg class="ic"><use href="#i-sparkle"/></svg></i><span>Bài học AI</span></button>
+    </div>
+
+    <!-- G. Giáo viên AI -->
+    <button class="teacher-card" data-webapp="/webapp/vip?teacher=1">
+      <img class="t-ava" src="webapp/teacher_avatar.svg" alt="" width="56" height="56">
+      <span class="t-tx"><small class="eyebrow">Giáo viên AI</small><b>Nói chuyện với cô Lily</b><small>Gọi giọng nói trực tiếp · 116 chủ đề · sửa lỗi ngay khi nói</small></span>
+      <svg class="ic chev"><use href="#i-chev"/></svg>
     </button>
-    <button class="cta v6" id="ctaV6" data-webapp="/webapp/tu6000/">
-      <span class="cta-ico">🗺️</span>
-      <span class="cta-txt"><b>Học 6000 từ</b><small id="v6Sub">Hôm nay: 0/20 từ mới</small><i class="prog"><i id="v6Bar"></i></i></span>
-      <span class="cta-go">›</span>
-    </button>
-    <button class="cta warn" id="ctaReview" data-cmd="/ontap" hidden>
-      <span class="cta-ico">🔁</span>
-      <span class="cta-txt"><b id="reviewTitle">Ôn tập ngay</b><small>Ôn đúng lúc sắp quên, chỉ vài phút</small></span>
-      <span class="cta-go">›</span>
-    </button>
-    <button class="cta resume" id="ctaResume" hidden>
-      <span class="cta-ico">▶️</span>
-      <span class="cta-txt"><b>Tiếp tục bài đang học</b><small id="resumeSub"></small></span>
-      <span class="cta-go">›</span>
-    </button>
+
+    <!-- H. Học gần đây -->
+    <div class="sec-head" id="recentHead" hidden><h3 class="sec">Học gần đây</h3><button class="link" data-view="library">Kho bài</button></div>
+    <div id="recentList" class="list"></div>
 
     <div id="nativeSlot" class="native-slot" hidden><div class="native-lbl">Quảng cáo</div><div class="native-box"></div></div>
-    <h3 class="sec">Luyện kỹ năng</h3>
-    <div class="tiles">
-      <button class="tile" data-tile="menu:vocab" style="--c:#7c3aed"><i>🧠</i><span>Từ vựng</span></button>
-      <button class="tile" data-tile="menu:grammar" style="--c:#2563eb"><i>📖</i><span>Ngữ pháp</span></button>
-      <button class="tile" data-tile="menu:listening" style="--c:#0d9488"><i>🎧</i><span>Luyện nghe</span></button>
-      <button class="tile" data-tile="menu:speaking" style="--c:#db2777"><i>🎤</i><span>Luyện nói</span></button>
-      <button class="tile" data-tile="menu:writing" style="--c:#ea580c"><i>✍️</i><span>Luyện viết</span></button>
-      <button class="tile" data-tile="menu:quiz" style="--c:#d97706"><i>📝</i><span>Kiểm tra</span></button>
+    <div class="foot muted small"><svg class="ic xs"><use href="#i-lock"/></svg> Mọi dữ liệu học tập lưu trên máy của bạn.</div>
+  </section>
+
+  <!-- ============================== HỌC TẬP ============================== -->
+  <section id="vLearn" class="view" hidden aria-label="Học tập">
+    <p class="lead-in">Học có lộ trình: bài theo trình độ, bài học AI có ảnh và audio, 6000 từ và luyện từng kỹ năng.</p>
+
+    <button class="card-row resume" id="learnResume" data-view="lesson" hidden>
+      <span class="ri" style="--k:var(--k-ai)"><svg class="ic"><use href="#i-play"/></svg></span>
+      <span class="rt"><small class="eyebrow">Đang học dở</small><b id="learnResumeSub"></b></span>
+      <span class="btn btn-soft btn-sm" aria-hidden="true">Tiếp tục</span>
+    </button>
+
+    <h3 class="sec">Bài học hôm nay</h3>
+    <div class="group">
+      <button class="g-row" data-tile="menu:lesson">
+        <span class="ri" style="--k:var(--k-ai)"><svg class="ic"><use href="#i-learn"/></svg></span>
+        <span class="rt"><b>Bài học theo trình độ</b><small>Gia sư soạn bài mới mỗi ngày theo trình độ và mục tiêu của bạn</small></span>
+        <svg class="ic chev"><use href="#i-chev"/></svg>
+      </button>
     </div>
 
-    <h3 class="sec">Giáo viên AI</h3>
-    <div class="feats">
-      <button class="feat f1" data-webapp="/webapp/vip?teacher=1"><i class="ava"><img src="webapp/teacher_avatar.svg" alt="" width="52" height="52"></i><b>Gặp giáo viên</b><small>Cô Lily · 116 chủ đề trò chuyện</small></button>
-      <button class="feat f2" data-webapp="/webapp/voice"><i>🎙️</i><b>Hội thoại Live</b><small>Luyện nói tự nhiên với AI</small></button>
+    <div class="sec-head"><h3 class="sec">Bài học AI</h3><span class="sec-note">có ảnh minh họa và audio Anh – Việt</span></div>
+    <div class="group">
+      <button class="g-row" data-webapp="/webapp/hoc-homnay?tab=today">
+        <span class="ri" style="--k:var(--k-grammar)"><svg class="ic"><use href="#i-book-ab"/></svg></span>
+        <span class="rt"><b>Học hôm nay</b><small>Chọn một bài có sẵn theo trình độ và tình huống</small></span>
+        <svg class="ic chev"><use href="#i-chev"/></svg>
+      </button>
+      <button class="g-row" data-webapp="/webapp/hoc-homnay?tab=mine">
+        <span class="ri" style="--k:var(--k-listen)"><svg class="ic"><use href="#i-archive"/></svg></span>
+        <span class="rt"><b>Bài học của tôi</b><small>Mở lại các bài AI bạn đã tạo</small></span>
+        <svg class="ic chev"><use href="#i-chev"/></svg>
+      </button>
+      <button class="g-row" data-webapp="/webapp/hoc-homnay?tab=create">
+        <span class="ri" style="--k:var(--k-write)"><svg class="ic"><use href="#i-sparkle"/></svg></span>
+        <span class="rt"><b>Tạo bài mới bằng AI</b><small>Nhập chủ đề → AI viết bài, vẽ ảnh, đọc audio</small></span>
+        <svg class="ic chev"><use href="#i-chev"/></svg>
+      </button>
+      <button class="g-row sub" data-webapp="/webapp/taobai">
+        <span class="ri" style="--k:var(--c-muted)"><svg class="ic"><use href="#i-image"/></svg></span>
+        <span class="rt"><b>Xưởng tạo bài từng bước</b><small>Theo dõi từng bước, tạo lại riêng ảnh hoặc audio, mở bài đã tạo ở đây</small></span>
+        <svg class="ic chev"><use href="#i-chev"/></svg>
+      </button>
     </div>
-    <div class="tiles four">
-      <button class="tile" data-tile="menu:chat" style="--c:#16a34a"><i>💬</i><span>Chat với gia sư</span></button>
-      <button class="tile" data-webapp="/webapp/translator" style="--c:#0891b2"><i>🌐</i><span>Phiên dịch</span></button>
-      <button class="tile" data-webapp="/webapp/hoc-homnay" style="--c:#2563eb"><i>📚</i><span>Kho bài AI</span></button>
-      <button class="tile" data-webapp="/webapp/taobai" style="--c:#c026d3"><i>🖼️</i><span>Tạo bài</span></button>
+
+    <h3 class="sec">Lộ trình 6000 từ</h3>
+    <section class="v6card">
+      <div class="v6-top">
+        <span class="ri lg" style="--k:var(--k-v6)"><svg class="ic"><use href="#i-map"/></svg></span>
+        <div class="v6-tx"><b>6000 từ giao tiếp · 300 ngày</b><small id="lv6Sub">30 chủ đề · Mindmap · ôn tập ngắt quãng</small></div>
+      </div>
+      <div class="levels" aria-label="Trình độ của lộ trình"><span>A1</span><span>A2</span><span>B1</span><span>B2</span><span>C1</span></div>
+      <div class="v6-stats">
+        <div><b id="lv6Day">–</b><span>ngày / 300</span></div>
+        <div><b id="lv6New">–</b><span>từ mới hôm nay</span></div>
+        <div><b id="lv6Due">–</b><span>từ đến hạn ôn</span></div>
+      </div>
+      <i class="prog" aria-hidden="true"><i id="lv6Bar"></i></i>
+      <button class="btn btn-primary btn-block" data-webapp="/webapp/tu6000/#/learn"><svg class="ic"><use href="#i-play"/></svg><span>Học 6000 từ hôm nay</span></button>
+      <div class="v6-links">
+        <button class="chip-btn" data-webapp="/webapp/tu6000/#/mindmap"><svg class="ic sm"><use href="#i-map"/></svg>Mindmap</button>
+        <button class="chip-btn" data-webapp="/webapp/tu6000/#/topics"><svg class="ic sm"><use href="#i-book-ab"/></svg>30 chủ đề</button>
+        <button class="chip-btn" data-webapp="/webapp/tu6000/#/more"><svg class="ic sm"><use href="#i-sliders"/></svg>Công cụ luyện</button>
+        <button class="chip-btn" data-cmd="/tumoi"><svg class="ic sm"><use href="#i-calendar"/></svg>Từ hôm nay</button>
+      </div>
+    </section>
+
+    <h3 class="sec">Luyện kỹ năng</h3>
+    <div class="skills">
+      <button class="skill tile" data-tile="menu:vocab"><i style="--k:var(--k-vocab)"><svg class="ic"><use href="#i-brain"/></svg></i><span>Từ vựng</span><small>Từ mới theo chủ đề, ôn đúng lúc</small></button>
+      <button class="skill tile" data-tile="menu:grammar"><i style="--k:var(--k-grammar)"><svg class="ic"><use href="#i-grammar"/></svg></i><span>Ngữ pháp</span><small>Chủ điểm ngắn, ví dụ dễ nhớ</small></button>
+      <button class="skill tile" data-tile="menu:listening"><i style="--k:var(--k-listen)"><svg class="ic"><use href="#i-headphones"/></svg></i><span>Luyện nghe</span><small>Bài nghe + câu hỏi</small></button>
+      <button class="skill tile" data-tile="menu:speaking"><i style="--k:var(--k-speak)"><svg class="ic"><use href="#i-mic"/></svg></i><span>Luyện nói</span><small>Ghi âm, được chấm và sửa</small></button>
+      <button class="skill tile" data-tile="menu:writing"><i style="--k:var(--k-write)"><svg class="ic"><use href="#i-pen"/></svg></i><span>Luyện viết</span><small>Viết email, đoạn văn, được chấm</small></button>
+      <button class="skill tile" data-tile="menu:quiz"><i style="--k:var(--k-quiz)"><svg class="ic"><use href="#i-quiz"/></svg></i><span>Kiểm tra</span><small>Trắc nghiệm theo trình độ</small></button>
+    </div>
+
+    <h3 class="sec">Kho bài đã học</h3>
+    <div class="group">
+      <button class="g-row" data-view="library">
+        <span class="ri" style="--k:var(--k-grammar)"><svg class="ic"><use href="#i-archive"/></svg></span>
+        <span class="rt"><b>Kho bài đã học</b><small id="libCountSub">Mọi màn học đã qua · tìm, lọc theo kỹ năng và ngày</small></span>
+        <svg class="ic chev"><use href="#i-chev"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- ============================== GIA SƯ AI ============================== -->
+  <section id="vTutor" class="view" hidden aria-label="Gia sư AI">
+    <section class="teacher-hero">
+      <div class="th-top">
+        <img class="t-ava lg" src="webapp/teacher_avatar.svg" alt="" width="64" height="64">
+        <div><small class="eyebrow">Giáo viên AI</small><h2>Cô Lily – giáo viên riêng</h2><p>Gọi giọng nói trực tiếp, học theo lộ trình, sửa lỗi và ghi nhớ điểm yếu của bạn.</p></div>
+      </div>
+      <ul class="feat-chips"><li>Học theo lộ trình</li><li>116 chủ đề</li><li>Hội thoại tình huống</li><li>Sửa phát âm</li><li>Ôn lỗi cũ</li><li>Kế hoạch cá nhân</li></ul>
+      <button class="btn btn-primary btn-lg btn-block" data-webapp="/webapp/vip?teacher=1"><svg class="ic"><use href="#i-mic"/></svg><span>Gặp giáo viên</span></button>
+    </section>
+
+    <h3 class="sec">Luyện nói với AI</h3>
+    <div class="group">
+      <button class="g-row" data-webapp="/webapp/voice">
+        <span class="ri" style="--k:var(--k-live)"><svg class="ic"><use href="#i-wave"/></svg></span>
+        <span class="rt"><b>Hội thoại Live</b><small>Nói chuyện trực tiếp, AI trả lời bằng giọng nói, có phụ đề, sửa lỗi, từ mới và tổng kết</small></span>
+        <svg class="ic chev"><use href="#i-chev"/></svg>
+      </button>
+      <button class="g-row" data-tile="menu:chat">
+        <span class="ri" style="--k:var(--k-ai)"><svg class="ic"><use href="#i-chat"/></svg></span>
+        <span class="rt"><b>Chat với gia sư</b><small>Hỏi bất cứ điều gì bằng chữ hoặc tin nhắn thoại</small></span>
+        <svg class="ic chev"><use href="#i-chev"/></svg>
+      </button>
+      <button class="g-row" data-tile="menu:roleplay">
+        <span class="ri" style="--k:var(--k-speak)"><svg class="ic"><use href="#i-people"/></svg></span>
+        <span class="rt"><b>Đóng vai tình huống</b><small>Nhà hàng, sân bay, phỏng vấn… hàng trăm địa điểm thực tế</small></span>
+        <svg class="ic chev"><use href="#i-chev"/></svg>
+      </button>
     </div>
 
     <h3 class="sec">Luyện thi</h3>
-    <button class="cta exam" data-webapp="/webapp/vip?mode=exam">
-      <span class="cta-ico">🎓</span>
-      <span class="cta-txt"><b>Luyện thi IELTS &amp; SAT</b><small>IELTS 4 kỹ năng · Digital SAT · thi thử, chấm điểm</small></span>
-      <span class="cta-go">›</span>
+    <button class="exam-card" data-webapp="/webapp/vip?mode=exam">
+      <span class="ri lg" style="--k:var(--k-exam)"><svg class="ic"><use href="#i-cap"/></svg></span>
+      <span class="rt"><b>Luyện thi IELTS &amp; SAT</b><small>IELTS Listening · Reading · Writing · Speaking · Mini Mock<br>Digital SAT Reading &amp; Writing · Math · thi thử, phân tích lỗi, mục tiêu điểm</small></span>
+      <svg class="ic chev"><use href="#i-chev"/></svg>
     </button>
 
-    <h3 class="sec">Của bạn</h3>
-    <div class="tiles">
-      <button class="tile" data-tile="menu:progress" style="--c:#16a34a"><i>📊</i><span>Tiến độ</span></button>
-      <button class="tile" data-cmd="/tuan" style="--c:#0284c7"><i>🗓️</i><span>Báo cáo tuần</span></button>
-      <button class="tile" data-tile="menu:settings" style="--c:#9333ea"><i>🎯</i><span>Hồ sơ học</span></button>
-      <button class="tile" data-cmd="/tumoi" style="--c:#e11d48"><i>📨</i><span>Từ hôm nay</span></button>
-      <button class="tile" data-cmd="/lichtu" style="--c:#ca8a04"><i>⏰</i><span>Hẹn giờ học</span></button>
-      <button class="tile" data-guide="start" style="--c:#64748b"><i>❓</i><span>Hướng dẫn</span></button>
+    <h3 class="sec">Công cụ AI</h3>
+    <div class="group">
+      <button class="g-row" data-webapp="/webapp/translator">
+        <span class="ri" style="--k:var(--k-listen)"><svg class="ic"><use href="#i-globe"/></svg></span>
+        <span class="rt"><b>Phiên dịch Live</b><small>Dịch giọng nói hai chiều hoặc một chiều, phụ đề song ngữ, lịch sử</small></span>
+        <svg class="ic chev"><use href="#i-chev"/></svg>
+      </button>
+      <button class="g-row" data-webapp="/webapp/hoc-homnay?tab=create">
+        <span class="ri" style="--k:var(--k-write)"><svg class="ic"><use href="#i-sparkle"/></svg></span>
+        <span class="rt"><b>Tạo bài học bằng AI</b><small>Bài có ảnh minh họa và audio, lưu vào Bài học của tôi</small></span>
+        <svg class="ic chev"><use href="#i-chev"/></svg>
+      </button>
     </div>
-    <div class="foot muted small">🔒 Mọi dữ liệu học tập lưu trên máy của bạn.</div>
   </section>
 
-  <!-- LESSON (current activity) -->
+  <!-- ============================== TIẾN ĐỘ ============================== -->
+  <section id="vProgress" class="view" hidden aria-label="Tiến độ"><div id="progressBody"></div></section>
+
+  <!-- ============================== MÀN CON ============================== -->
   <section id="vLesson" class="view" hidden>
     <div id="screen"></div>
     <div id="empty" class="empty" hidden>
-      <div class="big-ico">📖</div>
+      <div class="empty-ico"><svg class="ic"><use href="#i-learn"/></svg></div>
       <b>Chưa có bài nào đang mở</b>
-      <div class="muted">Chọn một mục ở Trang chủ để bắt đầu học.</div>
-      <button class="btn pri" id="emptyHome">Về Trang chủ</button>
+      <div class="muted">Vào Học tập để chọn bài, hoặc bấm Bắt đầu học ở Trang chủ.</div>
+      <button class="btn btn-primary" id="emptyHome">Về Trang chủ</button>
     </div>
   </section>
 
-  <!-- LIBRARY -->
   <section id="vLibrary" class="view" hidden>
-    <div class="searchbox"><input id="libSearch" type="search" placeholder="Tìm từ, chủ đề, nội dung bài học…" autocomplete="off"></div>
-    <div class="chips" id="libChips"></div>
+    <div class="searchbox"><svg class="ic"><use href="#i-search"/></svg><input id="libSearch" type="search" placeholder="Tìm từ, chủ đề, nội dung bài học…" autocomplete="off" aria-label="Tìm trong kho bài"></div>
+    <div class="chips" id="libChips" aria-label="Lọc theo kỹ năng"></div>
+    <div class="chips days" id="libDays" aria-label="Lọc theo ngày"></div>
     <div id="libList"></div>
   </section>
 
-  <!-- GUIDE -->
   <section id="vGuide" class="view" hidden><div id="guideBody" class="guide"></div></section>
 
-  <!-- SETTINGS -->
-  <section id="vSettings" class="view" hidden><div id="settingsBody" class="page"></div></section>
+  <!-- ============================== CÁ NHÂN ============================== -->
+  <section id="vSettings" class="view" hidden aria-label="Cá nhân"><div id="settingsBody" class="page"></div></section>
 </main>
 
-<button class="fab" id="fab" hidden aria-label="Trả lời gia sư">✍️</button>
+<button class="fab" id="fab" hidden aria-label="Trả lời gia sư"><svg class="ic"><use href="#i-pen"/></svg></button>
 <footer class="composer" id="composer" hidden>
-  <div class="ans-head"><span id="ansLabel">Câu trả lời của bạn</span><button class="ans-x" id="ansClose" aria-label="Đóng">✕</button></div>
+  <div class="ans-head"><span id="ansLabel">Câu trả lời của bạn</span><button class="ans-x" id="ansClose" aria-label="Đóng"><svg class="ic sm"><use href="#i-close"/></svg></button></div>
   <div class="ans-row">
-    <textarea id="input" rows="1" placeholder="Viết câu trả lời bằng tiếng Anh…"></textarea>
-    <button class="icon send" id="btnSend" hidden aria-label="Gửi">➤</button>
-    <button class="icon mic" id="btnMic" aria-label="Ghi âm">🎙️</button>
+    <textarea id="input" rows="1" placeholder="Viết câu trả lời bằng tiếng Anh…" aria-label="Câu trả lời"></textarea>
+    <button class="icon send" id="btnSend" hidden aria-label="Gửi"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12 20 4l-6 16-2.5-6.5z"/></svg></button>
+    <button class="icon mic" id="btnMic" aria-label="Ghi âm"><svg class="ic"><use href="#i-mic"/></svg></button>
   </div>
 </footer>
-<div id="recBar" class="rec" hidden><span class="dot"></span><span id="recTime">0:00</span><span class="muted small">Đang ghi âm… thả tay hoặc bấm Gửi</span><button id="recCancel" class="link">Hủy</button><button id="recSend" class="pill">Gửi</button></div>
+<div id="recBar" class="rec" hidden role="status"><span class="dot"></span><span id="recTime">0:00</span><span class="muted small">Đang ghi âm… thả tay hoặc bấm Gửi</span><button id="recCancel" class="link">Hủy</button><button id="recSend" class="pill">Gửi</button></div>
 
-<nav class="tabbar" id="tabbar">
-  <button data-view="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Trang chủ</span></button>
-  <button data-view="lesson"><svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5zM12 6.5V19.5"/></svg><span>Bài học</span><b class="badge" id="lessonDot" hidden></b></button>
-  <button data-view="library"><svg viewBox="0 0 24 24"><path d="M4 4h5v16H4zM10 4h5v16h-5zM15.5 5.2l4.6-1.3 3 15.4-4.6 1.3z"/></svg><span>Kho bài</span></button>
-  <button data-view="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Cài đặt</span></button>
+<nav class="tabbar" id="tabbar" aria-label="Điều hướng chính">
+  <button data-view="home" class="on" aria-label="Trang chủ"><svg class="ic"><use href="#i-home"/></svg><span>Trang chủ</span></button>
+  <button data-view="learn" aria-label="Học tập"><svg class="ic"><use href="#i-learn"/></svg><span>Học tập</span><b class="badge" id="lessonDot" hidden></b></button>
+  <button data-view="tutor" aria-label="Gia sư AI"><svg class="ic"><use href="#i-tutor"/></svg><span>Gia sư AI</span></button>
+  <button data-view="progress" aria-label="Tiến độ"><svg class="ic"><use href="#i-progress"/></svg><span>Tiến độ</span></button>
+  <button data-view="settings" aria-label="Cá nhân"><svg class="ic"><use href="#i-user"/></svg><span>Cá nhân</span></button>
 </nav>
 
-<div id="sheet" class="sheet" hidden><div class="sheet-card" id="sheetCard"></div></div>
+<div id="sheet" class="sheet" hidden><div class="sheet-card" id="sheetCard" role="dialog" aria-modal="true"></div></div>
 <div id="webapp" class="webapp" hidden>
-  <div class="wa-bar"><button class="icon" id="waClose" aria-label="Đóng">✕</button><b id="waTitle">WebApp</b><button class="icon" id="waReport" aria-label="Báo cáo nội dung AI" title="Báo cáo nội dung AI">🚩</button><button class="icon" id="waReload" aria-label="Tải lại">⟳</button></div>
+  <div class="wa-bar"><button class="icon" id="waClose" aria-label="Đóng"><svg class="ic"><use href="#i-close"/></svg></button><b id="waTitle">WebApp</b><button class="icon" id="waReport" aria-label="Báo cáo nội dung AI" title="Báo cáo nội dung AI"><svg class="ic"><use href="#i-flag"/></svg></button><button class="icon" id="waReload" aria-label="Tải lại"><svg class="ic"><use href="#i-reload"/></svg></button></div>
   <iframe id="waFrame" allow="microphone; autoplay; clipboard-write; fullscreen" title="WebApp"></iframe>
 </div>
-<div id="toast" class="toast" hidden></div>
+<div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
 <script src="ads.js"></script>
 <script src="guide.js"></script>
 <script src="pretty.js"></script>

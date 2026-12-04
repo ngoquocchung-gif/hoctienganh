@@ -1,8 +1,8 @@
 /* English AI Tutor app – giao diện dễ đọc cho 6000 từ (nạp sau app.css gốc) */
-:root{--bg:#f5f6fb;--panel:#fff;--panel2:#eef0f8;--text:#161a2b;--muted:#5f6680;--line:#e3e6f0;--brand:#4f46e5;--brand2:#7c3aed;
-  --ok:#16a34a;--bad:#dc2626;--warn:#ea8a0c;--radius:18px;--shadow:0 1px 2px rgba(20,24,40,.05),0 6px 20px rgba(20,24,40,.06);
-  --nav-h:64px;--safe-b:env(safe-area-inset-bottom,0px)}
-[data-theme=dark]{--bg:#0e1120;--panel:#171b2e;--panel2:#20253f;--text:#eceefa;--muted:#a2a8c3;--line:#2b3150;--brand:#8b85ff;--brand2:#b388ff;--shadow:0 1px 2px rgba(0,0,0,.45)}
+:root{--bg:var(--c-bg);--panel:var(--c-surface);--panel2:var(--c-surface-2);--text:var(--c-text);--muted:var(--c-muted);--line:var(--c-border);
+  --brand:var(--c-primary);--brand2:var(--c-secondary);--ok:var(--c-success-fill);--bad:var(--c-danger-fill);--warn:var(--c-warning);
+  --radius:var(--r-lg);--shadow:var(--sh-1);--nav-h:64px;--safe-b:env(safe-area-inset-bottom,0px)}
+html,body{font-family:var(--font)}
 html{scroll-padding-top:70px;scroll-padding-bottom:120px}
 body{font-size:16.5px;line-height:1.6;background:var(--bg)}
 .app{display:block;min-height:100vh}.side{display:none!important}
@@ -37,7 +37,7 @@ body.learning .view{padding-bottom:150px}
 .card+.card,.grid+.card,.card+.grid{margin-top:14px}
 .btn{min-height:44px;padding:10px 16px;border-radius:12px;font-weight:600;font-size:15.5px;justify-content:center}
 .btn.sm{min-height:38px;padding:7px 12px;font-size:14.5px;border-radius:10px}
-.btn.pri{background:linear-gradient(135deg,#4f46e5,#7c3aed);border:0;color:#fff}
+.btn.pri{background:var(--c-primary-fill);border:0;color:var(--c-on-primary)}
 .btn.big{min-height:56px;font-size:18px;border-radius:16px;width:100%}
 .btn.block{width:100%}
 .chip{padding:4px 10px;font-size:13px}
@@ -69,7 +69,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--brand)}
 .modal{border-radius:20px;padding:20px}
 
 /* ===== Trang chủ ===== */
-.hero{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border-radius:22px;padding:18px;box-shadow:0 10px 30px color-mix(in srgb,var(--brand) 35%,transparent)}
+.hero{background:linear-gradient(140deg,#4338ca,#6d28d9);color:#fff;border-radius:var(--r-xl);padding:18px;box-shadow:var(--sh-2)}
 .hero-top{display:flex;gap:16px;align-items:center}
 .hero .eyebrow{font-size:13px;opacity:.85;font-weight:600}
 .hero h2{margin:2px 0 2px;font-size:22px;color:#fff}
@@ -163,3 +163,27 @@ details.mm-filters summary::-webkit-details-marker{display:none}
 @media (max-width:520px){.lcard .word{font-size:34px}.fc .big{font-size:32px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:1fr 1fr}}
 @media (min-width:900px){.app{display:block}.view{padding-top:20px}}
 body.learning .top{display:none}
+
+/* ===== Thanh tab dưới: cùng kiểu với app chính ===== */
+.bottom a{gap:3px;font-size:11.5px;font-weight:700;min-height:48px}
+.bottom a b{display:grid;place-items:center;width:56px;height:30px;border-radius:999px;font-size:19px;transition:background .18s}
+.bottom a.on b{background:var(--c-primary-soft)}
+.bottom a.on{color:var(--c-primary)}
+
+/* ===== Trang Luyện tập: công cụ chia nhóm theo mục đích ===== */
+.more-intro{margin:2px 4px 4px}
+.tool-group{margin-top:18px}
+.tg-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 4px 8px}
+.tg-head h3{margin:0;font-size:17px;font-weight:800}
+.tg-head span{font-size:12.5px;color:var(--muted);text-align:right}
+.tool-list{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
+.tool{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line);text-decoration:none;color:var(--text);min-height:64px}
+.tool:first-child{border-top:0}
+.tool:active{background:var(--panel2)}
+.tool-ic{flex:0 0 42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:21px;background:var(--panel2)}
+.tool-tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.tool-tx b{font-size:15.5px;line-height:1.3}
+.tool-tx b .en{display:inline-block;margin-left:6px;font-size:11.5px;font-weight:600;color:var(--brand);background:var(--c-primary-soft);border-radius:6px;padding:0 6px;vertical-align:1px}
+.tool-tx>span{font-size:13px;color:var(--muted);line-height:1.4}
+.tool-go{font-size:24px;color:var(--muted);flex:none}
+:focus-visible{outline:none;box-shadow:var(--focus)}

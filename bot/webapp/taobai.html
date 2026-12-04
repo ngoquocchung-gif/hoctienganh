@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Tạo bài VIP</title>
+<title>Xưởng tạo bài từng bước</title>
 <style>
 body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#f4f7fb;margin:0;color:#172033}
 main{max-width:820px;margin:auto;padding:18px}
@@ -44,9 +44,10 @@ button:disabled{opacity:.55;cursor:not-allowed}
 <body>
 <main>
   <div class="card">
-    <h1>📝 Tạo bài học VIP</h1>
+    <h1>🖼️ Xưởng tạo bài từng bước</h1>
     <div class="muted">Bài học được viết bằng Gemini API key bạn đã lưu trong <b>🔑 Quản lý API Key</b>. Key chỉ nằm trên thiết bị này và chỉ được gửi tới Google.</div>
-    <div class="note" id="modelInfo">Ảnh minh họa do máy chủ tạo bằng FLUX.2 Klein 4B. Nếu ảnh hoặc audio lỗi, bài học vẫn được giữ và bạn có thể tạo lại riêng phần đó.</div>
+    <div class="note" id="modelInfo">Ảnh minh họa tạo bằng Cloudflare Workers AI (FLUX.2 Klein 4B) nếu bạn đã bật trong Cá nhân → Dịch vụ AI. Nếu ảnh hoặc audio lỗi, bài học vẫn được giữ và bạn có thể tạo lại riêng phần đó.</div>
+    <button class="app-xlink" type="button" data-app-open="/webapp/hoc-homnay?tab=mine" data-app-title="📚 Bài học AI"><span>📚 Mở Bài học AI<small>Bài có sẵn, “Bài học của tôi” và cách tạo bài nhanh</small></span><span class="go">›</span></button>
   </div>
 
   <div class="card">
@@ -62,8 +63,8 @@ button:disabled{opacity:.55;cursor:not-allowed}
   </div>
 
   <div class="card">
-    <h2>📚 Bài học của tôi</h2>
-    <div class="muted" id="libraryNote">Bài học được lưu trên trình duyệt này và trên máy chủ, nên bạn có thể mở lại sau khi thoát WebApp.</div>
+    <h2>📚 Bài đã tạo trong Xưởng</h2>
+    <div class="muted" id="libraryNote">Bài được lưu trên thiết bị này, mở lại được bất cứ lúc nào.</div>
     <div id="lessonLibrary" style="margin-top:12px"></div>
   </div>
 
@@ -373,7 +374,7 @@ async function renderLibrary() {
   const box = $('lessonLibrary'); if (!box) return;
   const local = await store.allLessons(), localIds = new Set(local.map(r => r.jobId));
   const cloud = serverJobs.filter(j => j.has_lesson && !localIds.has(j.job_id));
-  if (!local.length && !cloud.length) { box.innerHTML = '<div class="note">Chưa có bài VIP nào được lưu.</div>'; return; }
+  if (!local.length && !cloud.length) { box.innerHTML = '<div class="note">Chưa có bài nào được lưu trong Xưởng.</div>'; return; }
   const fmt = ts => { try { return new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(ts)); } catch (e) { return ''; } };
   box.innerHTML = local.map(r => `<div class="lib-item"><div style="font-weight:800">${esc(r.title || 'English Lesson')}</div><div class="note">${esc(r.level || '')} · ${esc(fmt(r.createdAt))}</div><button type="button" class="secondary small" data-open="${esc(r.jobId)}">▶ Học lại</button><button type="button" class="secondary small" data-del="${esc(r.jobId)}">🗑 Xóa</button></div>`).join('')
     + cloud.map(j => `<div class="lib-item"><div style="font-weight:800">${esc(j.title || 'English Lesson')}</div><div class="note">${esc(j.level || '')} · ${esc(fmt((j.created_at || 0) * 1000))} · ☁️ đang lưu trên máy chủ</div><button type="button" class="secondary small" data-restore="${esc(j.job_id)}">⬇️ Khôi phục & mở</button><button type="button" class="secondary small" data-del="${esc(j.job_id)}">🗑 Xóa</button></div>`).join('');
@@ -443,5 +444,6 @@ function showResume(job, hasDraft) {
   }
 })();
 </script>
+<script>document.querySelectorAll('[data-app-open]').forEach(b=>b.onclick=()=>{const u=b.dataset.appOpen;try{parent.AppHost.openWebApp(u,b.dataset.appTitle)}catch(e){location.href=u}});</script>
 </body>
 </html>
