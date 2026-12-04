@@ -240,7 +240,7 @@ def main():
 
         # VIP area (IELTS/SAT, teacher) uses /api/vip/* on device
         page.click('#tabbar [data-view=home]')
-        page.locator('#vHome .tile', has_text='IELTS & SAT').click()
+        page.locator('#vHome [data-webapp*="/webapp/vip"]', has_text='IELTS & SAT').first.click()
         page.wait_for_timeout(5000)
         fr = page.frame(url=re.compile(r'vip\.html'))
         page.screenshot(path=str(SHOTS / '05_vip.png'))

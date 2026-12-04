@@ -532,7 +532,7 @@
 
   function micErrorMessage(e) {
     var name = e && e.name || '';
-    if (name === 'NotAllowedError' || name === 'SecurityError' || name === 'PermissionDeniedError') return 'Bạn đã từ chối quyền micro. Hãy cho phép Telegram/trình duyệt dùng micro rồi thử lại.';
+    if (name === 'NotAllowedError' || name === 'SecurityError' || name === 'PermissionDeniedError') return 'Bạn đã từ chối quyền micro. Hãy cho phép ứng dụng dùng micro rồi thử lại.';
     if (name === 'NotFoundError' || name === 'DevicesNotFoundError') return 'Không tìm thấy micro trên thiết bị.';
     if (name === 'NotReadableError' || name === 'TrackStartError') return 'Micro đang được ứng dụng khác sử dụng. Hãy đóng ứng dụng đó rồi thử lại.';
     return 'Không mở được micro: ' + (e && e.message || e);
@@ -1406,7 +1406,7 @@
 
   Interpreter.prototype.openMic = async function () {
     var nav = this.opts.navigator || global.navigator;
-    if (!nav || !nav.mediaDevices || !nav.mediaDevices.getUserMedia) throw new Error('Trình duyệt không hỗ trợ ghi âm (cần HTTPS hoặc Telegram WebApp mới hơn).');
+    if (!nav || !nav.mediaDevices || !nav.mediaDevices.getUserMedia) throw new Error('Trình duyệt không hỗ trợ ghi âm (hãy cập nhật Android System WebView).');
     var ctx = this.player.ensure();
     if (!ctx) throw new Error('Trình duyệt không hỗ trợ Web Audio API.');
     var stream;
@@ -1581,7 +1581,7 @@
       for (var i = 0; i < items.length; i += 300) {
         var batch = items.slice(i, i + 300);
         var body = { mode: mode || 'standalone', session_id: self.sessionId, engine: 'live-translate', language_pair: self.langA + '|' + self.langB + '|' + self.mode, segments: batch, stats: self.publicStats() };
-        var res = await f.call(global, '/api/vip/translator/history', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': initData || '' }, body: JSON.stringify(body) });
+        var res = await f.call(global, '/api/vip/translator/history', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-App-Session': initData || '' }, body: JSON.stringify(body) });
         var data = await res.json().catch(function () { return {}; });
         if (!res.ok || !data.ok) throw new Error(data.message || 'Không lưu được lịch sử phiên dịch.');
         batch.forEach(function (x) { self.savedSeqs[x.seq] = 1; });

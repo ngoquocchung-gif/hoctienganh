@@ -109,6 +109,7 @@ Sửa thẳng trong `bot/` (đây là bản mã duy nhất). Lưu ý khi thêm m
 - thêm trang WebApp mới → thêm vào `ROUTE_MAP` trong `tools/build.py` và `ROUTES` trong `src/app.js`;
 - gọi dịch vụ không cho phép CORS từ trình duyệt → chuyển qua cầu nối `native_http` như ảnh Cloudflare;
 - trang WebApp lấy thông tin người học qua `window.AppWebView` (do `src/inpage.js` tạo), gọi API bằng `fetch('/api/…')` như bình thường.
+- **không dùng Telegram**: không nạp `telegram-web-app.js`, không đọc `window.Telegram`, không chặn trang khi thiếu initData. Máy chủ trong app không xác thực (một người học trên máy); header `X-App-Session` chỉ để tương thích. `python3 tools/e2e_noauth.py` bấm các nút chính của từng WebApp và báo lỗi nếu còn chữ Telegram/initData.
 
 Chạy `python3 tools/e2e.py` để kiểm tra lại trước khi phát hành.
 
@@ -133,6 +134,7 @@ Chromium headless, Gemini được giả lập (`PLAYWRIGHT_BROWSERS_PATH` trỏ
 | `python3 tools/e2e_ads.py`, `e2e_ads_open.py` | Quảng cáo |
 | `python3 tools/e2e_contrast.py` | Độ tương phản chữ (sáng/tối) |
 | `python3 tools/webcheck.py` | Mọi trang WebApp và 34 màn 6000 từ |
+| `python3 tools/e2e_noauth.py` | WebApp không còn đòi xác thực Telegram (Gặp giáo viên, Hội thoại Live, Phiên dịch, Tạo bài, Học hôm nay) |
 | `python3 tools/test_models.py` | Thứ tự model Gemini / giọng đọc |
 
 ---

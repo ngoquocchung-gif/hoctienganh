@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="live-client-version" content="V12_LIVE_TRANSLATION_20261105">
 <title>English Coach AI · Live</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="/webapp/live-teacher.js"></script>
 <script src="/webapp/live-translator.js"></script>
 <style>
@@ -64,7 +63,7 @@ h1{font-size:23px;margin:0 0 6px}.hint{color:var(--muted);font-size:14px;line-he
 <div class="footer">Gemini Live · trò chuyện giọng nói realtime · key của bạn chỉ dùng trên thiết bị này</div>
 </main>
 <script>
-const tg=window.Telegram?.WebApp;
+const tg=window.AppWebView;const APP_SESSION=(window.AppWebView&&window.AppWebView.initData)||'app-local';
 if(tg){tg.ready();tg.expand();}
 const $=id=>document.getElementById(id), status=$('status'), start=$('start'), stop=$('stop'), review=$('review'), pauseBtn=$('pause'), orb=$('orb'), notice=$('notice'), transcript=$('transcript');
 const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -95,15 +94,15 @@ function onTool(name,args,result){if(!result||!result.saved)return;if(name==='lo
 else if(name==='record_vocab_usage'){(args.items||[]).forEach(it=>{const w=it&&(it.word||it.chunk);if(w&&(!it.usage||it.usage==='taught')&&!words.some(x=>x.w===w))words.push({w,h:'📘 <b>'+esc(w)+'</b>'+(it.meaning_vi?' — '+esc(it.meaning_vi):'')+(it.example?'<br><small>'+esc(it.example)+'</small>':'')})});renderList('words',words.map(x=>x.h),'')}
 else if(name==='record_learning_event'&&result.mastered){fixes.unshift('🏅 Bạn đã tự dùng đúng nhiều lần: <b>'+esc(result.label||result.key)+'</b>');renderList('fixes',fixes,'')}
 else if(name==='set_learning_level'&&result.level){sayNotice('🎯 Trình độ mới: '+result.level)}counters()}
-function stopIntegratedTranslation(){if(!transcriber)return;const old=transcriber;transcriber=null;translationOn=false;if(client&&client.setAudioTap)client.setAudioTap(null);$('translateToggle').textContent='🌐 Bật phụ đề Anh ⇄ Việt';old.stop().then(()=>old.save(tg?.initData||'','teacher')).then(d=>sayNotice('Đã lưu '+(d.saved||0)+' câu phiên dịch song ngữ.')).catch(e=>sayNotice('Chưa lưu được lịch sử phiên dịch: '+e.message,true));}
-async function toggleIntegratedTranslation(){const isVi=t=>!!(window.LiveTranscriber&&LiveTranscriber._internals.looksVietnamese(t||''));if(transcriber){stopIntegratedTranslation();return}if(!client||!client.active||stateNow!=='live'){sayNotice('Hãy bắt đầu hội thoại với giáo viên trước.',true);return}if(!window.LiveTranscriber){sayNotice('Không tải được bộ phiên dịch.',true);return}try{const cfgRes=await fetch('/api/vip/translator/config',{headers:{'X-Telegram-Init-Data':tg?.initData||''}});const cfg=await cfgRes.json();if(!cfgRes.ok||!cfg.ok)throw new Error(cfg.message||'Không tải được cấu hình phiên dịch');transcriber=new LiveTranscriber({models:cfg.models,getKeys:()=>liveKeys,on:{partial:t=>{if(!t)return;$(isVi(t)?'translationVi':'translationEn').textContent=t},source:t=>{$(isVi(t)?'translationVi':'translationEn').textContent=t},translated:x=>{const v=x.source_language==='vi';$('translationEn').textContent=v?x.translation:x.source;$('translationVi').textContent=v?x.source:x.translation;$('translationBox').style.display='block'},draft:x=>{const v=x.source_language==='vi';$('translationEn').textContent=v?x.translation+' …':x.source;$('translationVi').textContent=v?x.source:x.translation+' …';$('translationBox').style.display='block'},postcheck:x=>sayNotice('✓ Đã hậu kiểm một đoạn âm thanh bằng Transcribe.'),postcheckError:e=>sayNotice('Hậu kiểm: '+e.message,true),error:e=>sayNotice('Phiên dịch: '+e.message,true)}});await transcriber.startFromFrames();client.setAudioTap(pcm=>transcriber&&transcriber.sendPcm(pcm));translationOn=true;$('translateToggle').textContent='⏹️ Tắt phiên dịch';$('translationBox').style.display='block';sayNotice('Đã bật phụ đề song ngữ. Giáo viên AI vẫn hoạt động bình thường.')}catch(e){transcriber=null;sayNotice(e.message,true)}}
+function stopIntegratedTranslation(){if(!transcriber)return;const old=transcriber;transcriber=null;translationOn=false;if(client&&client.setAudioTap)client.setAudioTap(null);$('translateToggle').textContent='🌐 Bật phụ đề Anh ⇄ Việt';old.stop().then(()=>old.save(APP_SESSION,'teacher')).then(d=>sayNotice('Đã lưu '+(d.saved||0)+' câu phiên dịch song ngữ.')).catch(e=>sayNotice('Chưa lưu được lịch sử phiên dịch: '+e.message,true));}
+async function toggleIntegratedTranslation(){const isVi=t=>!!(window.LiveTranscriber&&LiveTranscriber._internals.looksVietnamese(t||''));if(transcriber){stopIntegratedTranslation();return}if(!client||!client.active||stateNow!=='live'){sayNotice('Hãy bắt đầu hội thoại với giáo viên trước.',true);return}if(!window.LiveTranscriber){sayNotice('Không tải được bộ phiên dịch.',true);return}try{const cfgRes=await fetch('/api/vip/translator/config',{headers:{'X-App-Session':APP_SESSION}});const cfg=await cfgRes.json();if(!cfgRes.ok||!cfg.ok)throw new Error(cfg.message||'Không tải được cấu hình phiên dịch');transcriber=new LiveTranscriber({models:cfg.models,getKeys:()=>liveKeys,on:{partial:t=>{if(!t)return;$(isVi(t)?'translationVi':'translationEn').textContent=t},source:t=>{$(isVi(t)?'translationVi':'translationEn').textContent=t},translated:x=>{const v=x.source_language==='vi';$('translationEn').textContent=v?x.translation:x.source;$('translationVi').textContent=v?x.source:x.translation;$('translationBox').style.display='block'},draft:x=>{const v=x.source_language==='vi';$('translationEn').textContent=v?x.translation+' …':x.source;$('translationVi').textContent=v?x.source:x.translation+' …';$('translationBox').style.display='block'},postcheck:x=>sayNotice('✓ Đã hậu kiểm một đoạn âm thanh bằng Transcribe.'),postcheckError:e=>sayNotice('Hậu kiểm: '+e.message,true),error:e=>sayNotice('Phiên dịch: '+e.message,true)}});await transcriber.startFromFrames();client.setAudioTap(pcm=>transcriber&&transcriber.sendPcm(pcm));translationOn=true;$('translateToggle').textContent='⏹️ Tắt phiên dịch';$('translationBox').style.display='block';sayNotice('Đã bật phụ đề song ngữ. Giáo viên AI vẫn hoạt động bình thường.')}catch(e){transcriber=null;sayNotice(e.message,true)}}
 $('translateToggle').onclick=toggleIntegratedTranslation;
 async function startSession(focus){if(client&&client.active)return;if(!window.LiveTeacherClient){sayNotice('Không tải được bộ Live. Hãy đóng và mở lại WebApp.',true);return}
-try{if(navigator.permissions&&navigator.permissions.query){const p=await navigator.permissions.query({name:'microphone'});if(p.state==='denied'){sayNotice('Micro đang bị chặn. Hãy cho phép Telegram dùng microphone trong Cài đặt của điện thoại, rồi mở lại trang này.',true);return}}}catch(e){}
+try{if(navigator.permissions&&navigator.permissions.query){const p=await navigator.permissions.query({name:'microphone'});if(p.state==='denied'){sayNotice('Micro đang bị chặn. Hãy cho phép ứng dụng dùng micro trong Cài đặt của điện thoại, rồi mở lại trang này.',true);return}}}catch(e){}
 start.disabled=true;review.disabled=true;summaryShown=false;fixes=[];words=[];turns=0;userBubble=null;aiBubble=null;speakingNow=false;pausedNow=false;
 transcript.innerHTML='<div class="notice">Bản ghi hội thoại realtime sẽ xuất hiện ở đây.</div>';renderList('fixes',[],'Các lỗi giáo viên sửa trong buổi này sẽ hiện ở đây.');renderList('words',[],'Từ và cụm từ mới trong buổi này sẽ hiện ở đây.');$('summary').innerHTML='<div class="notice">Tổng kết sẽ xuất hiện khi bạn kết thúc buổi học.</div>';showTab('transcript');counters();savedLabel(null);
 sayNotice(focus==='review'?'Đang mở buổi luyện lại lỗi cũ…':'Đang mở phòng hội thoại…');
-client=new LiveTeacherClient({channel:'voice_live',focus:focus||'',getInitData:()=>tg?.initData||'',getKeys:()=>liveKeys,on:{
+client=new LiveTeacherClient({channel:'voice_live',focus:focus||'',getInitData:()=>APP_SESSION,getKeys:()=>liveKeys,on:{
 status:(state,text)=>{buttons(state);setStatus(STATE_LABEL[state]||state);if(text)sayNotice(text);if(state==='live'&&!startedAt){startedAt=Date.now();$('stats').classList.remove('hide');timer=setInterval(tick,1000)}if(state==='ended'){clearInterval(timer);timer=null;stopIntegratedTranslation()}$('translateToggle').classList.toggle('hide',state!=='live')},
 ready:(learner,f)=>{const box=$('focus');const parts=[];if(f==='review')parts.push('🔁 <b>Buổi luyện lại lỗi cũ</b> – giáo viên sẽ cho bạn tự nói lại từng điểm trước khi gợi ý.');if(learner&&learner.next_focus_vi)parts.push('🎯 Trọng tâm hôm nay: '+esc(learner.next_focus_vi));if(learner&&(learner.due_reviews||learner.recurring_mistakes))parts.push('📌 '+(learner.recurring_mistakes?esc(learner.recurring_mistakes)+' lỗi hay lặp lại · ':'')+esc(learner.due_reviews||0)+' mục đến hạn ôn');box.innerHTML=parts.join('<br>');box.classList.toggle('show',parts.length>0)},
 userText:t=>{userBubble=setBubble(userBubble,'you',t)},
@@ -116,7 +115,7 @@ saved:(name,ok,c)=>savedLabel(c),
 tool:onTool,
 summary:s=>showSummary(s,null,null),
 notice:t=>sayNotice(t,true),
-error:e=>{let msg=(e&&e.message)||String(e);if(/microphone/i.test(msg))msg+=' – Hãy cho phép Telegram dùng microphone rồi thử lại.';sayNotice(msg,true);setStatus('🔴 Lỗi')},
+error:e=>{let msg=(e&&e.message)||String(e);if(/microphone/i.test(msg))msg+=' – Hãy cho phép ứng dụng dùng micro rồi thử lại.';sayNotice(msg,true);setStatus('🔴 Lỗi')},
 ended:info=>{lastEndInfo=info;buttons('ended');startedAt=0;const sess=info&&info.session;const s=(info&&info.summary)||(sess&&sess.summary);if(s)showSummary(s,null,info);else if(sess&&sess.digest&&((sess.digest.mistakes||[]).length||(sess.digest.vocabulary||[]).length))showSummary(null,sess.digest,info);else if(info&&info.saved&&(info.saved.ok||info.saved.failed)){showSummary(null,{},info)}if(info&&info.saved)savedLabel(info.saved);if(info&&info.analysis==='queued')showAnalysis({status:'queued'})},
 analysis:onAnalysis
 }});
@@ -126,7 +125,7 @@ review.onclick=()=>startSession('review');
 pauseBtn.onclick=()=>{if(!client)return;if(client.paused)client.resumeMic();else client.pause()};
 stop.onclick=()=>{if(client&&client.active)client.end()};
 window.addEventListener('pagehide',()=>{if(client&&client.active)client.stop('pagehide')});
-if(!tg?.initData){sayNotice('Hãy mở phòng hội thoại từ Telegram để xác thực tài khoản.',true);start.disabled=true;review.disabled=true;setStatus('⚠️ Chưa xác thực')}else{setStatus('⚪ Sẵn sàng')}
+{setStatus('⚪ Sẵn sàng')}
 </script>
 </body>
 </html>

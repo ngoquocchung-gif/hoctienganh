@@ -428,7 +428,7 @@
   function apiErrorVi(e, what) {
     if (!e) return what + ' thất bại.';
     if (e.kind === 'network' || e.kind === 'timeout') return 'Không kết nối được máy chủ WebApp. Hãy kiểm tra mạng rồi bấm Thử lại.';
-    if (e.httpStatus === 401) return 'Phiên Telegram đã hết hạn. Hãy đóng và mở lại WebApp từ Telegram.';
+    if (e.httpStatus === 401) return 'Phiên làm việc đã hết hạn. Hãy đóng trang này rồi mở lại.';
     return redact(e.message || (what + ' thất bại.'));
   }
 

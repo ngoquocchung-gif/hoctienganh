@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Phiên dịch giọng nói Live · English AI Tutor</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script><script src="/webapp/live-interpreter.js"></script>
+<script src="/webapp/live-interpreter.js"></script>
 <style>
 :root{color-scheme:dark;--bg:#07111f;--card:#102039;--line:#263b55;--text:#edf5ff;--muted:#9aadc4;--mint:#55d6be;--warn:#ffcf6e;--bad:#ff9d9d;--fs:17px}
 *{box-sizing:border-box}html,body{height:100%}
@@ -114,7 +114,7 @@ button.primary{background:var(--mint);color:#06231e}button.danger{background:#5b
 </div></div>
 <div class="sheet" id="histSheet"><div class="panel"><div class="row"><b class="grow">📚 Lịch sử phiên dịch</b><button class="small" data-close type="button">Đóng</button></div><div id="historyList" class="muted" style="margin-top:10px">Đang tải…</div></div></div>
 <script>
-const tg=window.Telegram?.WebApp;if(tg){try{tg.ready();tg.expand()}catch(e){}}
+const tg=window.AppWebView;const APP_SESSION=(window.AppWebView&&window.AppWebView.initData)||'app-local';if(tg){try{tg.ready();tg.expand()}catch(e){}}
 const $=id=>document.getElementById(id);
 const LVI=window.LiveVoiceInterpreter;
 function loadKeys(){try{const a=JSON.parse(localStorage.getItem('english_coach_gemini_keys')||'[]');return Array.isArray(a)?[...new Set(a.map(x=>String(x).trim()).filter(Boolean))]:[]}catch(e){return[]}}
@@ -253,7 +253,7 @@ const GEM_LABEL={starting:['đang chuẩn bị','warn'],connecting:['đang kết
 function setRunning(on){$('start').disabled=on;$('start').classList.toggle('hide',on);$('pause').classList.toggle('hide',!on);$('stop').classList.toggle('hide',!on);$('pause').disabled=!on;$('stop').disabled=!on;$('pause').textContent='⏸️ Tạm dừng';setLocked(on)}
 async function loadConfig(){
   if(cfg)return cfg;
-  const r=await fetch('/api/vip/translator/config',{headers:{'X-Telegram-Init-Data':tg?.initData||''}});const d=await r.json().catch(()=>({}));
+  const r=await fetch('/api/vip/translator/config',{headers:{'X-App-Session':APP_SESSION}});const d=await r.json().catch(()=>({}));
   if(!r.ok||!d.ok)throw new Error(d.message||'Không tải được cấu hình phiên dịch');
   cfg=d;const iv=d.interpreter||{};
   if(Array.isArray(iv.languages)&&iv.languages.length)allowed=new Set(iv.languages.map(x=>String(x).toLowerCase()));
@@ -264,14 +264,13 @@ async function finish(cur,reason){
   if(!cur||cur.finishing)return;cur.finishing=true;
   $('stop').disabled=true;$('pause').disabled=true;clearInterval(timer);
   say(reason||'Đang kết thúc…');
-  try{await cur.stop();const d=await cur.save(tg?.initData||'','standalone');if(!reason)say(d.disabled?'Đã kết thúc (lưu lịch sử đang tắt).':'Đã kết thúc và lưu '+(d.total??d.saved??0)+' câu song ngữ.','ok')}
+  try{await cur.stop();const d=await cur.save(APP_SESSION,'standalone');if(!reason)say(d.disabled?'Đã kết thúc (lưu lịch sử đang tắt).':'Đã kết thúc và lưu '+(d.total??d.saved??0)+' câu song ngữ.','ok')}
   catch(e){say((reason?reason+' ':'')+'Chưa lưu được lịch sử: '+e.message,'error')}
   if(it===cur)it=null;setRunning(false);$('meter').style.width='0';$('live').style.display='none';
   chip('cTr','💬 Chờ bắt đầu','');applyPrefs();
 }
 $('start').onclick=async()=>{
   if(busy||it)return;
-  if(!tg?.initData){say('Hãy mở trang này từ Telegram để xác thực.','error');return}
   keys=loadKeys();
   if(!keys.length){say('Chưa có Gemini API key. Hãy thêm key trong mục Quản lý API Key.','error');return}
   if(!LVI){say('Không tải được bộ phiên dịch giọng nói.','error');return}
@@ -304,7 +303,7 @@ $('start').onclick=async()=>{
     }});
     cur.unlockAudio();
     cur.setVolume(prefs.volume/100);cur.setMuted(prefs.muted);cur.setHeadphones(prefs.headphones);
-    cur.enableAutosave(tg.initData,'standalone');
+    cur.enableAutosave(APP_SESSION,'standalone');
     it=cur;lastIt=cur;setLocked(true);
     await cur.start();
     started=Date.now();clearInterval(timer);timer=setInterval(()=>{tick();if(it)renderStats(it.publicStats())},1000);setRunning(true);
@@ -314,8 +313,8 @@ $('start').onclick=async()=>{
 $('pause').onclick=async()=>{if(!it)return;const cur=it;if(cur.paused){$('pause').disabled=true;await cur.resume();$('pause').disabled=false;$('pause').textContent='⏸️ Tạm dừng';chip('cMic','🎙 Micro: đang nghe','ok')}else{cur.pause();$('pause').textContent='▶️ Tiếp tục';chip('cMic','🎙 Micro: tạm dừng (không gửi âm thanh)','warn')}renderTrChip()};
 $('stop').onclick=()=>finish(it);
 $('diag').onclick=()=>{const cur=it||lastIt;if(!cur){say('Chưa có phiên nào để xuất nhật ký.','warn');return}copyText(JSON.stringify(cur.diagnostics()),true).then(()=>say('Đã sao chép nhật ký kỹ thuật (không chứa API key hay âm thanh). Hãy gửi cho người hỗ trợ.','ok'))};
-$('history').onclick=async()=>{if(!tg?.initData){say('Không xác thực được Telegram.','error');return}$('histSheet').classList.add('on');$('historyList').textContent='Đang tải…';
-  try{const r=await fetch('/api/vip/translator/history',{headers:{'X-Telegram-Init-Data':tg.initData}}),d=await r.json();if(!r.ok||!d.ok)throw new Error(d.message||'Không tải được lịch sử');
+$('history').onclick=async()=>{$('histSheet').classList.add('on');$('historyList').textContent='Đang tải…';
+  try{const r=await fetch('/api/vip/translator/history',{headers:{'X-App-Session':APP_SESSION}}),d=await r.json();if(!r.ok||!d.ok)throw new Error(d.message||'Không tải được lịch sử');
     $('historyList').innerHTML='';
     (d.sessions||[]).forEach(s=>{const box=document.createElement('div');box.className='hist';const h=document.createElement('b');
       const pair=String(s.language_pair||'').split('|');const pairText=pair.length>=2?' · '+vname(pair[0])+(pair[2]==='a2b'?' → ':pair[2]==='b2a'?' ← ':' ⇄ ')+vname(pair[1]):'';
@@ -323,9 +322,8 @@ $('history').onclick=async()=>{if(!tg?.initData){say('Không xác thực đượ
       (s.segments||[]).forEach(x=>{const src=x.source_language&&x.source_language!=='auto'?x.source_language:'';const d2=document.createElement('div');d2.className='dir';d2.textContent=(src?tag(src):'?')+' → '+tag(x.target_language||'vi');const p=document.createElement('p');p.textContent=x.source_text+'\n→ '+x.translated_text;box.append(d2,p)});
       $('historyList').appendChild(box)});
     if(!d.sessions?.length)$('historyList').textContent='Chưa có lịch sử phiên dịch.'}catch(e){$('historyList').textContent=e.message}};
-window.addEventListener('pagehide',()=>{if(it){const cur=it;cur.stop().then(()=>cur.save(tg?.initData||'','standalone')).catch(()=>{})}});
+window.addEventListener('pagehide',()=>{if(it){const cur=it;cur.stop().then(()=>cur.save(APP_SESSION,'standalone')).catch(()=>{})}});
 applyPrefs();
 if(!LVI){$('start').disabled=true;say('Không tải được bộ phiên dịch giọng nói.','error')}
-else if(!tg?.initData){$('start').disabled=true;say('Hãy mở từ Telegram WebApp.','error')}
 else{if(!keys.length)say('Chưa có Gemini API key. Hãy thêm key trong mục Quản lý API Key.','warn');loadConfig().catch(e=>say(e.message,'error'))}
 </script></body></html>

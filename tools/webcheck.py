@@ -20,7 +20,7 @@ PAGES = ['/webapp/vip?teacher=1', '/webapp/vip', '/webapp/voice', '/webapp/trans
 V6 = ['dashboard', 'learn', 'learn?set=new', 'topics', 'topic/T01', 'topic/T17?branch=T17-B', 'word/V01001', 'mindmap', 'more', 'analytics', 'session', 'review',
       'flashcards', 'quiz', 'listening', 'speaking', 'communication', 'recall?src=mixed', 'reverse', 'semantic', 'palace', 'mymap', 'contrast',
       'examples', 'pronlab', 'plisten', 'chat', 'errors', 'weekly', 'insights', 'placement', 'challenge', 'favorites', 'settings']
-BAD = re.compile(r'(Có lỗi khi tải màn hình|[Kk]hông tải được|Traceback|undefined|\[object Object\]|\bNaN\b|Error:)')
+BAD = re.compile(r'(Telegram|initData|Có lỗi khi tải màn hình|[Kk]hông tải được|Traceback|undefined|\[object Object\]|\bNaN\b|Error:)')
 
 
 def main():

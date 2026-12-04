@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tạo bài VIP</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#f4f7fb;margin:0;color:#172033}
 main{max-width:820px;margin:auto;padding:18px}
@@ -75,7 +74,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 <script>
 'use strict';
 const Core = window.VipLessonCore;
-const tg = window.Telegram?.WebApp; try { tg?.ready(); tg?.expand(); } catch (e) {}
+const tg = window.AppWebView;const APP_SESSION=(window.AppWebView&&window.AppWebView.initData)||'app-local'; try { tg?.ready(); tg?.expand(); } catch (e) {}
 const $ = id => document.getElementById(id);
 const statusEl = $('status'), bar = $('bar'), startBtn = $('start'), topicEl = $('topic'), actionsEl = $('actions');
 const LS_KEYS = 'english_coach_gemini_keys', LS_KEY_LEGACY = 'english_coach_gemini_key';
@@ -105,11 +104,10 @@ function setUrl(slot, blob) { if (urls[slot]) { try { URL.revokeObjectURL(urls[s
 
 function apiError(status, data, kind, message) { return { httpStatus: status, data: data || {}, kind: kind || '', message: message || (data && data.message) || ('HTTP ' + status) }; }
 async function apiFetch(path, options, timeoutMs) {
-  const init = tg?.initData || '';
-  if (!init) throw apiError(0, {}, 'telegram', 'Hãy mở WebApp này từ Telegram.');
+  const init = APP_SESSION;
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(path, { ...options, headers: { ...(options.headers || {}), 'X-Telegram-Init-Data': init }, signal: controller.signal });
+    return await fetch(path, { ...options, headers: { ...(options.headers || {}), 'X-App-Session': init }, signal: controller.signal });
   } catch (e) {
     throw apiError(0, {}, e?.name === 'AbortError' ? 'timeout' : 'network', 'Không kết nối được máy chủ WebApp.');
   } finally { clearTimeout(timer); }
@@ -418,7 +416,6 @@ function showResume(job, hasDraft) {
   await renderLibrary();
   const lastJob = ls(() => localStorage.getItem(LS_LAST), '') || '';
   if (lastJob && await store.getLesson(lastJob)) await openLesson(lastJob);
-  if (!tg?.initData) { setStatus('❌ Hãy mở WebApp này từ Telegram để tạo bài học.', 'danger'); return; }
   setStatus(readKeys().length ? 'Sẵn sàng. Nhập chủ đề (nếu muốn) rồi bấm tạo bài.' : '🔑 Bạn chưa thêm Gemini API key. Hãy thêm key trước khi tạo bài.', readKeys().length ? 'muted' : 'warn');
   if (!readKeys().length) action('🔑 Mở Quản lý API Key', () => { location.href = '/webapp/api-key?back=taobai'; });
   let data;

@@ -176,15 +176,14 @@
   };
 
   LiveTeacherClient.prototype.api = function (path, body, keepalive, timeoutMs) {
-    var init = (this.opts.getInitData && this.opts.getInitData()) || '';
-    if (!init) return Promise.reject(new Error('Thiếu Telegram initData. Hãy mở WebApp từ Telegram.'));
+    var init = (this.opts.getInitData && this.opts.getInitData()) || 'app-local';
     var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     var timer = (ctl && timeoutMs) ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, timeoutMs) : null;
     return fetch(path, {
       method: 'POST',
       keepalive: !!keepalive,
       signal: ctl ? ctl.signal : undefined,
-      headers: { 'X-Telegram-Init-Data': init, 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      headers: { 'X-App-Session': init, 'Content-Type': 'application/json', 'Accept': 'application/json' },
       body: JSON.stringify(body || {})
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (d) {

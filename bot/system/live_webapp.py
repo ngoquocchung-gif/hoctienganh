@@ -303,7 +303,9 @@ async def vip_teacher_live_setup(request):
         return _json_http_error(exc.status, exc.text or 'Không xác định được người học trên máy.')
     except Exception as exc:
         config.logger.exception('[VipTeacherLiveSetup] error: %s', exc)
-        return web.json_response({'ok': False, 'message': 'Không thể chuẩn bị phiên giáo viên Live lúc này.'}, status=500)
+        # Lỗi do key/model (RuntimeError có lời nhắn tiếng Việt) → cho người học thấy lý do thật để tự xử lý
+        reason = str(exc).strip() if isinstance(exc, RuntimeError) else ''
+        return web.json_response({'ok': False, 'message': reason[:300] or 'Không thể chuẩn bị phiên giáo viên Live lúc này.'}, status=500)
 
 
 async def vip_teacher_live_end(request):
