@@ -1,9 +1,9 @@
 import asyncio
 
-from aiogram import F, Router
-from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
-from aiogram.filters import Command
-from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
+from appchat import F, Router
+from appchat.exceptions import ChatBadRequest, ChatForbiddenError
+from appchat.filters import Command
+from appchat.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
 from system import config, learner, review_coach as rc
 
@@ -36,7 +36,7 @@ def reminder_kb():
 async def _edit(message, text, markup=None):
     try:
         await message.edit_text(text, parse_mode='HTML', reply_markup=markup)
-    except TelegramBadRequest as exc:
+    except ChatBadRequest as exc:
         if 'not modified' not in str(exc).lower():
             await message.answer(text, parse_mode='HTML', reply_markup=markup)
 
@@ -131,7 +131,7 @@ async def send_due_reminders(bots, now=None) -> int:
                 await bot.send_message(chat_id, rc.reminder_text(plan), parse_mode='HTML', reply_markup=reminder_kb())
                 status = 'sent'
                 break
-            except TelegramForbiddenError:
+            except ChatForbiddenError:
                 status = 'blocked'
             except Exception as exc:
                 config.logger.info('[Review] reminder to %s failed: %s', chat_id, str(exc)[:200])

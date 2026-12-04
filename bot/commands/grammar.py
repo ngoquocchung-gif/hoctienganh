@@ -1,5 +1,5 @@
 import asyncio
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+from appchat.types import InlineKeyboardButton, InlineKeyboardMarkup
 from pathlib import Path
 import subprocess, tempfile
 from .common import *
@@ -57,7 +57,7 @@ def _wav_to_mp3(wav):
 def _safe_edit(target, text, reply_markup=None):
     try:
         return target.edit_text(text, parse_mode='HTML', reply_markup=reply_markup)
-    except TelegramBadRequest as e:
+    except ChatBadRequest as e:
         if 'message is not modified' in str(e).lower():
             return None
         raise
@@ -177,7 +177,7 @@ async def cb_grammar_action(c: CallbackQuery):
         category = _TOPICS.get(action, 'daily English grammar')
         await c.answer('Đang chọn một chủ điểm mới chưa có trong kho...')
         await _show_new(c.message, c.message.chat.id, category)
-    except TelegramBadRequest as e:
+    except ChatBadRequest as e:
         if 'message is not modified' in str(e).lower():
             await c.answer('Bạn đang ở đúng chủ điểm này rồi.'); return
         config.logger.exception('[Grammar] callback failed: %s', e)

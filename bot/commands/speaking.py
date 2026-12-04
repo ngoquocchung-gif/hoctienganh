@@ -1,5 +1,5 @@
 import json
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+from appchat.types import InlineKeyboardButton, InlineKeyboardMarkup
 from .common import *
 from system import language, voice_coach, live_audio, live_teacher, teacher_memory
 

@@ -1,5 +1,5 @@
 from .common import *
-from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
+from appchat.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
 from system import language
 
 router = Router()

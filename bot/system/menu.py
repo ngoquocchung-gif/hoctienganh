@@ -1,5 +1,5 @@
 from system import config
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
+from appchat.types import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 
 
 import asyncio

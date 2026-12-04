@@ -4,14 +4,14 @@ import time
 from aiohttp import web
 
 from system import config, vocab6000 as v6
-from system.live_webapp import _validate_init_data, _json_body
+from system.live_webapp import _current_user, _json_body
 
 APP_ROOT = config.ROOT / 'webapp' / 'vocab6000'
 _NO_CACHE = {'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0', 'Pragma': 'no-cache', 'Expires': '0'}
 
 
 def _user(request):
-    user = _validate_init_data(request.headers.get('X-Telegram-Init-Data', ''))
+    user = _current_user(request)
     uid = int(user['id'])
     if not v6.allowed(uid):
         raise web.HTTPForbidden(text='Tính năng 6000 từ hiện chỉ dành cho VIP.')

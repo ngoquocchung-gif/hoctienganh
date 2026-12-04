@@ -1,6 +1,6 @@
 import asyncio
-from aiogram.exceptions import TelegramBadRequest
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+from appchat.exceptions import ChatBadRequest
+from appchat.types import InlineKeyboardButton, InlineKeyboardMarkup
 from .common import *
 from system import language
 
@@ -31,7 +31,7 @@ def _vocab_card(v, title='🧠 TỪ VỰNG'):
 async def _safe_edit(message, text, reply_markup=None):
     try:
         return await message.edit_text(text, parse_mode='HTML', reply_markup=reply_markup)
-    except TelegramBadRequest as e:
+    except ChatBadRequest as e:
         if 'message is not modified' in str(e).lower():
             return message
         raise

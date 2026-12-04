@@ -1,14 +1,10 @@
-import hashlib
 import re
-import hmac
 import json
-import secrets
 import time
 import asyncio
 import base64
 from pathlib import Path
 from collections import defaultdict
-from urllib.parse import parse_qsl
 
 from aiohttp import web, ClientSession, ClientTimeout
 
@@ -57,39 +53,9 @@ def _json_http_error(status: int, message: str):
     return web.json_response({'ok': False, 'message': message}, status=status, content_type='application/json')
 
 
-def _validate_init_data(init_data: str):
-    if not init_data:
-        raise web.HTTPUnauthorized(text='Missing Telegram initData')
-    pairs = dict(parse_qsl(init_data, keep_blank_values=True))
-    received = pairs.pop('hash', '')
-    auth_date = int(pairs.get('auth_date', '0') or 0)
-    if not received or not auth_date or time.time() - auth_date > 86400:
-        raise web.HTTPUnauthorized(text='Invalid or expired Telegram initData')
-    bot_tokens = list(getattr(config, 'BOT_TOKENS', []) or [])
-    if not bot_tokens and config.BOT_TOKEN:
-        bot_tokens = [config.BOT_TOKEN]
-    if not bot_tokens:
-        raise web.HTTPInternalServerError(text='Bot token is not configured')
-    data_check_string = '\n'.join(f'{k}={pairs[k]}' for k in sorted(pairs))
-    signature_ok = False
-    for bot_token in bot_tokens:
-        secret_key = hmac.new(b'WebAppData', bot_token.encode(), hashlib.sha256).digest()
-        expected = hmac.new(secret_key, data_check_string.encode(), hashlib.sha256).hexdigest()
-        if hmac.compare_digest(expected, received):
-            signature_ok = True
-            break
-    if not signature_ok:
-        raise web.HTTPUnauthorized(text='Telegram initData signature mismatch')
-    try:
-        user = json.loads(pairs.get('user', '{}'))
-    except Exception:
-        raise web.HTTPUnauthorized(text='Invalid Telegram user data')
-    user_id = int(user.get('id') or 0)
-    if not user_id:
-        raise web.HTTPUnauthorized(text='Missing Telegram user id')
-    if not config.user_allowed(user_id):
-        raise web.HTTPForbidden(text='Ứng dụng đang ở chế độ riêng tư cho học viên chính.')
-    return user
+def _current_user(request=None):
+    """App chạy cho một người học ngay trên điện thoại: không có tài khoản ngoài, không cần xác thực."""
+    return {'id': config.LOCAL_USER_ID, 'first_name': config.LOCAL_USER_NAME or 'Bạn', 'language_code': 'vi'}
 
 
 async def _json_body(request, limit=_MAX_TOOL_BODY):
@@ -119,7 +85,7 @@ def live_interpreter_script(request):
 
 async def translator_config_api(request):
     try:
-        user = _validate_init_data(request.headers.get('X-Telegram-Init-Data', ''))
+        user = _current_user(request)
         if not billing.is_vip(int(user['id'])):
             return web.json_response({'ok': False, 'message': 'Tính năng này dành cho thành viên VIP.'}, status=403)
         if not config.LIVE_TRANSLATION_ENABLED:
@@ -144,12 +110,12 @@ async def translator_config_api(request):
             'tuning': dict(config.LIVE_INTERPRETER_TUNING),
         }}, headers=_NO_CACHE)
     except web.HTTPException as exc:
-        return _json_http_error(exc.status, exc.text or 'Không thể xác thực Telegram WebApp.')
+        return _json_http_error(exc.status, exc.text or 'Không xác định được người học trên máy.')
 
 
 async def translator_history_api(request):
     try:
-        user = _validate_init_data(request.headers.get('X-Telegram-Init-Data', ''))
+        user = _current_user(request)
         user_id = int(user['id'])
         if not billing.is_vip(user_id):
             return web.json_response({'ok': False, 'message': 'Tính năng này dành cho thành viên VIP.'}, status=403)
@@ -166,7 +132,7 @@ async def translator_history_api(request):
             str(data.get('language_pair') or '')[:40], str(data.get('engine') or '')[:24])
         return web.json_response({'ok': True, **result})
     except web.HTTPException as exc:
-        return _json_http_error(exc.status, exc.text or 'Không thể xác thực Telegram WebApp.')
+        return _json_http_error(exc.status, exc.text or 'Không xác định được người học trên máy.')
     except Exception as exc:
         config.logger.exception('[TranslatorHistory] error: %s', exc)
         return web.json_response({'ok': False, 'message': 'Không thể lưu lịch sử phiên dịch lúc này.'}, status=500)
@@ -189,7 +155,7 @@ async def voice_page(request):
 
 async def vip_learning_context(request):
     try:
-        user = _validate_init_data(request.headers.get('X-Telegram-Init-Data', ''))
+        user = _current_user(request)
         user_id = int(user['id'])
         if not billing.is_vip(user_id):
             return web.json_response({'ok':False,'vip':False,'message':'Tính năng này dành cho thành viên VIP.'},status=403)
@@ -204,7 +170,7 @@ async def vip_learning_context(request):
             'correction_mode':student.get('correction_mode') or 'Nhẹ nhàng'
         },'learning_context':context,'teacher_context':teacher_context})
     except web.HTTPException as exc:
-        return _json_http_error(exc.status, exc.text or 'Không thể xác thực Telegram WebApp.')
+        return _json_http_error(exc.status, exc.text or 'Không xác định được người học trên máy.')
     except Exception as exc:
         config.logger.exception('[VipLearningContext] error: %s', exc)
         return web.json_response({'ok':False,'message':'Không thể tải hồ sơ học tập lúc này.'},status=500)
@@ -212,7 +178,7 @@ async def vip_learning_context(request):
 
 async def vip_teacher_live(request):
     try:
-        user = _validate_init_data(request.headers.get('X-Telegram-Init-Data', ''))
+        user = _current_user(request)
         user_id = int(user['id'])
         if not billing.is_vip(user_id):
             return web.json_response({'ok':False,'message':'Tính năng này dành cho thành viên VIP.'}, status=403)
@@ -234,7 +200,7 @@ async def vip_teacher_live(request):
         ogg, text, model, input_text = await live_audio.respond_to_voice_with_transcript(audio_bytes, api_key=api_key, system_instruction=instruction)
         return web.json_response({'ok':True,'audio_data':base64.b64encode(ogg).decode('ascii') if ogg else '', 'audio_mime':'audio/ogg', 'text':text or '', 'input_text':input_text or '', 'model':model})
     except web.HTTPException as exc:
-        return _json_http_error(exc.status, exc.text or 'Không thể xác thực Telegram WebApp.')
+        return _json_http_error(exc.status, exc.text or 'Không xác định được người học trên máy.')
     except Exception as exc:
         config.logger.exception('[VipTeacherLive] error: %s', exc)
         return web.json_response({'ok':False,'message':str(exc)[:500]}, status=502)
@@ -242,7 +208,7 @@ async def vip_teacher_live(request):
 
 async def vip_teacher_tool(request):
     try:
-        user = _validate_init_data(request.headers.get('X-Telegram-Init-Data', ''))
+        user = _current_user(request)
         user_id = int(user['id'])
         if not billing.is_vip(user_id):
             return web.json_response({'ok':False,'message':'Tính năng này dành cho thành viên VIP.'}, status=403)
@@ -314,7 +280,7 @@ async def vip_teacher_tool(request):
 
 async def vip_teacher_live_setup(request):
     try:
-        user = _validate_init_data(request.headers.get('X-Telegram-Init-Data', ''))
+        user = _current_user(request)
         user_id = int(user['id'])
         if not billing.is_vip(user_id):
             return web.json_response({'ok': False, 'message': 'Tính năng này dành cho thành viên VIP.'}, status=403)
@@ -334,7 +300,7 @@ async def vip_teacher_live_setup(request):
         )
         return web.json_response({'ok': True, **payload}, headers=_NO_CACHE)
     except web.HTTPException as exc:
-        return _json_http_error(exc.status, exc.text or 'Không thể xác thực Telegram WebApp.')
+        return _json_http_error(exc.status, exc.text or 'Không xác định được người học trên máy.')
     except Exception as exc:
         config.logger.exception('[VipTeacherLiveSetup] error: %s', exc)
         return web.json_response({'ok': False, 'message': 'Không thể chuẩn bị phiên giáo viên Live lúc này.'}, status=500)
@@ -342,7 +308,7 @@ async def vip_teacher_live_setup(request):
 
 async def vip_teacher_live_end(request):
     try:
-        user = _validate_init_data(request.headers.get('X-Telegram-Init-Data', ''))
+        user = _current_user(request)
         user_id = int(user['id'])
         data = await _json_body(request, limit=_MAX_END_BODY)
 
@@ -373,7 +339,7 @@ async def vip_teacher_live_end(request):
                     task.add_done_callback(_BACKGROUND_TASKS.discard)
         return web.json_response({'ok': True, 'session': view, 'analysis': analysis})
     except web.HTTPException as exc:
-        return _json_http_error(exc.status, exc.text or 'Không thể xác thực Telegram WebApp.')
+        return _json_http_error(exc.status, exc.text or 'Không xác định được người học trên máy.')
     except Exception as exc:
         config.logger.exception('[VipTeacherLiveEnd] error: %s', exc)
         return web.json_response({'ok': False, 'message': 'Không thể lưu kết thúc phiên Live.'}, status=500)
@@ -381,7 +347,7 @@ async def vip_teacher_live_end(request):
 
 async def vip_teacher_session_analysis(request):
     try:
-        user = _validate_init_data(request.headers.get('X-Telegram-Init-Data', ''))
+        user = _current_user(request)
         user_id = int(user['id'])
         data = await _json_body(request)
         try:
@@ -393,7 +359,7 @@ async def vip_teacher_session_analysis(request):
             result['session'] = await asyncio.to_thread(lambda: tm.session_view(tm.get_session(user_id, session_id)))
         return web.json_response({'ok': True, 'session_id': session_id, **result}, headers=_NO_CACHE)
     except web.HTTPException as exc:
-        return _json_http_error(exc.status, exc.text or 'Không thể xác thực Telegram WebApp.')
+        return _json_http_error(exc.status, exc.text or 'Không xác định được người học trên máy.')
     except Exception as exc:
         config.logger.exception('[VipTeacherSessionAnalysis] error: %s', exc)
         return web.json_response({'ok': False, 'message': 'Không thể đọc kết quả phân tích lúc này.'}, status=500)
@@ -421,7 +387,7 @@ def _remember_correction(user_id: int, skill: str, correction: dict, *, source: 
 
 async def vip_teacher_progress(request):
     try:
-        user = _validate_init_data(request.headers.get('X-Telegram-Init-Data', ''))
+        user = _current_user(request)
         user_id = int(user['id'])
         if not billing.is_vip(user_id):
             return web.json_response({'ok':False,'message':'Tính năng này dành cho thành viên VIP.'}, status=403)
@@ -468,7 +434,7 @@ async def vip_teacher_progress(request):
 
 async def vip_teacher_instruction(request):
     try:
-        user = _validate_init_data(request.headers.get('X-Telegram-Init-Data', ''))
+        user = _current_user(request)
         user_id = int(user['id'])
         if not billing.is_vip(user_id):
             return web.json_response({'ok': False, 'message': 'Tính năng này dành cho thành viên VIP.'}, status=403)
@@ -480,7 +446,7 @@ async def vip_teacher_instruction(request):
         text = await asyncio.to_thread(live_teacher.text_instruction, user_id, str(user.get('first_name') or ''), ctx)
         return web.json_response({'ok': True, 'instruction': text, 'channel': 'teacher_text'}, headers=_NO_CACHE)
     except web.HTTPException as exc:
-        return _json_http_error(exc.status, exc.text or 'Không thể xác thực Telegram WebApp.')
+        return _json_http_error(exc.status, exc.text or 'Không xác định được người học trên máy.')
     except Exception as exc:
         config.logger.exception('[VipTeacherInstruction] error: %s', exc)
         return web.json_response({'ok': False, 'message': 'Không thể chuẩn bị giáo viên lúc này.'}, status=500)
@@ -488,7 +454,7 @@ async def vip_teacher_instruction(request):
 
 async def vip_access(request):
     try:
-        user = _validate_init_data(request.headers.get('X-Telegram-Init-Data', ''))
+        user = _current_user(request)
         user_id = int(user['id'])
         sub = billing.get_subscription(user_id)
         if not billing.is_vip(user_id):
@@ -504,7 +470,7 @@ async def vip_access(request):
             'vip_expires_at':sub.get('expires_at') if sub else None,
         }})
     except web.HTTPException as exc:
-        return _json_http_error(exc.status, exc.text or 'Không thể xác thực Telegram WebApp.')
+        return _json_http_error(exc.status, exc.text or 'Không xác định được người học trên máy.')
     except Exception as exc:
         config.logger.exception('[VipWebApp] access error: %s', exc)
         return web.json_response({'ok':False,'message':'Không thể xác thực VIP lúc này.'}, status=500)
@@ -541,7 +507,7 @@ def _personal_summary(brief):
 
 async def vip_lesson_library(request):
     try:
-        user = _validate_init_data(request.headers.get('X-Telegram-Init-Data', ''))
+        user = _current_user(request)
         if not billing.is_vip(int(user['id'])):
             return _json_http_error(403, 'Tính năng này dành cho thành viên VIP.')
         level = str(request.query.get('level') or '').strip().upper()
@@ -601,7 +567,7 @@ def _vip_asset_path(shared, asset):
 
 async def vip_lesson_library_detail(request):
     try:
-        user = _validate_init_data(request.headers.get('X-Telegram-Init-Data', ''))
+        user = _current_user(request)
         if not billing.is_vip(int(user['id'])):
             return _json_http_error(403, 'Tính năng này dành cho thành viên VIP.')
         lesson_id=int(request.match_info['lesson_id'])
@@ -630,9 +596,7 @@ async def vip_lesson_library_detail(request):
 
 async def vip_lesson_library_asset(request):
     try:
-        user = _validate_init_data(
-            request.headers.get('X-Telegram-Init-Data', '') or request.query.get('init_data', '')
-        )
+        user = _current_user(request)
         if not billing.is_vip(int(user['id'])):
             return _json_http_error(403, 'Tính năng này dành cho thành viên VIP.')
         lesson_id=int(request.match_info['lesson_id'])
@@ -674,7 +638,7 @@ async def vip_page(request):
 
 async def vip_content_page(request):
     try:
-        user = _validate_init_data(request.headers.get('X-Telegram-Init-Data', ''))
+        user = _current_user(request)
         if not billing.is_vip(int(user['id'])):
             return _json_http_error(403, 'Tính năng này dành cho thành viên VIP.')
         return web.FileResponse(WEBAPP_ROOT/'vip.html',headers={'Cache-Control':'no-store, no-cache, must-revalidate, max-age=0','Pragma':'no-cache','Expires':'0'})
@@ -686,7 +650,7 @@ async def vip_content_page(request):
 
 
 def _vip_user(request, need_vip=True):
-    user=_validate_init_data(request.headers.get('X-Telegram-Init-Data',''))
+    user=_current_user(request)
     user_id=int(user['id'])
     if need_vip and not billing.is_vip(user_id):
         raise _VipRequired()

@@ -1,4 +1,4 @@
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+from appchat.types import InlineKeyboardButton, InlineKeyboardMarkup
 from .common import *
 from system import language, voice_coach, tts, config
 from system.situations import GROUPS, PLACE_CATALOG, SITUATIONS, all_places, places_by_group, place

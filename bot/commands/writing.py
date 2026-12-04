@@ -1,6 +1,6 @@
 import json
 from .common import *
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+from appchat.types import InlineKeyboardButton, InlineKeyboardMarkup
 from system import language
 
 router = Router()

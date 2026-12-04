@@ -1,9 +1,9 @@
 import asyncio, time, html
 from pathlib import Path
-from aiogram import Router, F
-from aiogram.filters import Command, CommandStart
-from aiogram.types import Message, CallbackQuery, BufferedInputFile, FSInputFile, InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
-from aiogram.exceptions import TelegramBadRequest
+from appchat import Router, F
+from appchat.filters import Command, CommandStart
+from appchat.types import Message, CallbackQuery, BufferedInputFile, FSInputFile, InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
+from appchat.exceptions import ChatBadRequest
 from system import ai, config, learner, image, tts, menu, billing
 
 
@@ -21,7 +21,7 @@ def home_text(s):
         "🇬🇧 **ENGLISH COACH AI**\n"
         "━━━━━━━━━━━━━━━━━━━━\n\n"
         "🎓 **TRỢ LÝ HỌC TIẾNG ANH CÁ NHÂN**\n\n"
-        "Một không gian học tiếng Anh hiện đại, nơi bạn có thể **học – luyện – thực hành – kiểm tra – theo dõi tiến bộ** ngay trong Telegram.\n\n"
+        "Một không gian học tiếng Anh hiện đại, nơi bạn có thể **học – luyện – thực hành – kiểm tra – theo dõi tiến bộ** ngay trên điện thoại.\n\n"
         "👨‍💻 **Tác giả:** Ngô Quốc Chung\n\n"
         "✨ **Bạn có thể làm gì với English Coach AI?**\n"
         "• 📚 Học bài theo trình độ và mục tiêu cá nhân\n"
@@ -78,9 +78,9 @@ def help_text():
         "• `/tumoi` – Gửi toàn bộ danh sách từ mới hôm nay (lộ trình 6000 từ), kèm nút lật thẻ ôn\n"
         "• `/ngay 12` – Gửi lại toàn bộ bài học của ngày 12 (tìm bài cũ trong chat bằng `#tu6000`)\n"
         "• `/tuan` – Báo cáo học tập tuần này (tự gửi vào Chủ nhật nếu bật lịch gửi từ)\n"
-        "• `/lichtu 20:30` – Hẹn giờ bot tự gửi các từ mới mỗi ngày (`/lichtu tat` để tắt)\n\n"
-        "💬 **Bạn cũng có thể nhắn tin trực tiếp cho bot** để luyện tiếng Anh.\n\n"
-        "🌟 **Mục tiêu của English Coach AI:** biến mỗi lần mở Telegram thành một buổi học tiếng Anh ngắn, rõ ràng và hữu ích.\n\n"
+        "• `/lichtu 20:30` – Hẹn giờ gia sư tự gửi các từ mới mỗi ngày (`/lichtu tat` để tắt)\n\n"
+        "💬 **Bạn cũng có thể nhắn tin trực tiếp cho gia sư** để luyện tiếng Anh.\n\n"
+        "🌟 **Mục tiêu của English Coach AI:** biến mỗi lần mở app thành một buổi học tiếng Anh ngắn, rõ ràng và hữu ích.\n\n"
         "👨‍💻 **Tác giả: Ngô Quốc Chung**"
     )
 
@@ -90,6 +90,7 @@ def menu_text(kind):
         'speaking': '🎤 **LUYỆN NÓI**\n\nChọn cách bạn muốn luyện speaking:',
         'vocab': '🧠 **TỪ VỰNG**\n\nHọc từ mới, ôn lại hoặc tập trung vào những từ bạn hay quên:',
         'grammar': '📖 **NGỮ PHÁP**\n\nChọn nhóm ngữ pháp bạn muốn luyện:',
+        'listening': '🎧 **LUYỆN NGHE**\n\nNghe tiếng Anh → hiểu ý → trả lời → xem giải thích → theo dõi điểm tiến bộ.\n\nChọn một chế độ:',
         'roleplay': '🎭 **HỘI THOẠI TÌNH HUỐNG**\n\nChọn một tình huống thực tế để bắt đầu nói tiếng Anh:',
         'quiz': '📝 **QUIZ**\n\nChọn loại bài kiểm tra:',
         'settings': '⚙️ **HỒ SƠ & CÀI ĐẶT**\n\nChọn mục bạn muốn thay đổi:',
@@ -102,7 +103,7 @@ async def safe_edit_message(message, text, markup=None):
     try:
         await message.edit_text(text, reply_markup=markup, parse_mode='Markdown')
         return True
-    except TelegramBadRequest as e:
+    except ChatBadRequest as e:
         if 'message is not modified' in str(e).lower():
             config.logger.debug('menu edit skipped: message is not modified')
             return False
@@ -151,4 +152,4 @@ _menu_text = menu_text
 _safe_edit_message = safe_edit_message
 _edit = edit_callback
 
-__all__ = ['asyncio','time','html','Path','Router','F','Command','CommandStart','Message','CallbackQuery','BufferedInputFile','FSInputFile','TelegramBadRequest','ai','config','learner','image','tts','menu','billing','home_text','help_text','menu_text','safe_edit_message','edit_callback','_home_text','_menu_text','_safe_edit_message','_edit','require_vip','vip_status_text','vip_webapp_markup','vip_webapp_text']
+__all__ = ['asyncio','time','html','Path','Router','F','Command','CommandStart','Message','CallbackQuery','BufferedInputFile','FSInputFile','ChatBadRequest','ai','config','learner','image','tts','menu','billing','home_text','help_text','menu_text','safe_edit_message','edit_callback','_home_text','_menu_text','_safe_edit_message','_edit','require_vip','vip_status_text','vip_webapp_markup','vip_webapp_text']

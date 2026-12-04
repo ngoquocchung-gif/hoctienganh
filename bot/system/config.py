@@ -19,45 +19,14 @@ logging.basicConfig(
 )
 logger = logging.getLogger('EnglishBot')
 
-BOT_TOKENS = []
-for _key, _value in os.environ.items():
-    if _key.startswith('BOT_TOKEN_') and _key[10:].isdigit() and _value.strip():
-        BOT_TOKENS.append((int(_key[10:]), _value.strip()))
-BOT_TOKENS = [value for _, value in sorted(BOT_TOKENS)]
-legacy_bot_token = os.getenv('BOT_TOKEN', '').strip()
-if legacy_bot_token and legacy_bot_token not in BOT_TOKENS:
-    BOT_TOKENS.insert(0, legacy_bot_token)
-BOT_TOKEN = BOT_TOKENS[0] if BOT_TOKENS else ''
-
-
-ADMIN_CHAT_IDS = set()
-for _raw in os.getenv('ADMIN_CHAT_IDS', '').replace(';', ',').split(','):
-    _raw = _raw.strip()
-    if _raw and _raw.lstrip('-').isdigit():
-        ADMIN_CHAT_IDS.add(int(_raw))
-
-
-def _id_set(raw):
-    out = set()
-    for item in str(raw or '').replace(';', ',').split(','):
-        item = item.strip()
-        if item and item.lstrip('-').isdigit():
-            out.add(int(item))
-    return out
-
-
-PRIMARY_LEARNER_IDS = _id_set(os.getenv('PRIMARY_LEARNER_IDS', ''))
-OWNER_ONLY_MODE = os.getenv('OWNER_ONLY_MODE', 'false').strip().lower() in {'1', 'true', 'yes', 'on'}
+# App chạy cho đúng một người học trên điện thoại (không có tài khoản, không có máy chủ).
+LOCAL_USER_ID = 1000001
+LOCAL_USER_NAME = 'Bạn'
 
 
 def user_allowed(user_id) -> bool:
-    if not OWNER_ONLY_MODE:
-        return True
-    try:
-        uid = int(user_id)
-    except (TypeError, ValueError):
-        return False
-    return uid in PRIMARY_LEARNER_IDS or uid in ADMIN_CHAT_IDS
+    return True
+
 
 
 def split_env(prefix):
@@ -264,8 +233,6 @@ DEFAULT_LEVEL = os.getenv('DEFAULT_LEVEL', 'A1').upper()
 DEFAULT_LANGUAGE = os.getenv('DEFAULT_LANGUAGE', 'vi')
 AI_MAX_CONCURRENT = max(1, int(os.getenv('AI_MAX_CONCURRENT', '20')))
 AI_MAX_QUEUE_WAIT = max(1, int(os.getenv('AI_MAX_QUEUE_WAIT', '120')))
-TELEGRAM_BROADCAST_RATE = max(1, int(os.getenv('TELEGRAM_BROADCAST_RATE', '25')))
-TELEGRAM_SEND_CONCURRENCY = max(1, int(os.getenv('TELEGRAM_SEND_CONCURRENCY', '10')))
 DB_BUSY_TIMEOUT_MS = max(1000, int(os.getenv('DB_BUSY_TIMEOUT_MS', '30000')))
 WEBAPP_BASE_URL = os.getenv('WEBAPP_BASE_URL', '').strip().rstrip('/')
 
@@ -285,11 +252,6 @@ def random_cloudflare_credential():
 
 
 def log_pool_status():
-    if OWNER_ONLY_MODE:
-        logger.info('[Config] OWNER_ONLY_MODE on: %d primary learner id(s), %d admin id(s) allowed',
-                    len(PRIMARY_LEARNER_IDS), len(ADMIN_CHAT_IDS))
-        if not PRIMARY_LEARNER_IDS and not ADMIN_CHAT_IDS:
-            logger.warning('[Config] OWNER_ONLY_MODE is on but PRIMARY_LEARNER_IDS and ADMIN_CHAT_IDS are empty: nobody can use the bot.')
     logger.info(
         '[Config] Gemini keys=%d | Gemini text models=%d | Gemini TTS models=%d | voices=%d | Groq keys=%d | Cloudflare pairs=%d',
         len(GEMINI_KEYS), len(GEMINI_TEXT_MODELS), len(GEMINI_TTS_MODELS),

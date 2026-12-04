@@ -1,7 +1,7 @@
 import asyncio, html, secrets
-from aiogram import Router, F
-from aiogram.filters import Command
-from aiogram.types import Message, CallbackQuery
+from appchat import Router, F
+from appchat.filters import Command
+from appchat.types import Message, CallbackQuery
 from system import ai, config, learner, menu, language
 
 router = Router()

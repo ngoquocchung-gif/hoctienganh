@@ -62,7 +62,7 @@ def _ffmpeg(data: bytes, args: list[str], input_args: Optional[list[str]] = None
     return proc.stdout
 
 
-def telegram_audio_to_pcm(audio_bytes: bytes) -> bytes:
+def voice_audio_to_pcm(audio_bytes: bytes) -> bytes:
     return _ffmpeg(audio_bytes, [
         "-ac", "1", "-ar", "16000", "-acodec", "pcm_s16le", "-f", "s16le",
     ])
@@ -112,7 +112,7 @@ async def _run_one(audio_bytes: bytes, model: str, key: str, system_instruction:
         raise RuntimeError("google-genai package unavailable")
 
     client = genai.Client(api_key=key)
-    pcm = await asyncio.to_thread(telegram_audio_to_pcm, audio_bytes)
+    pcm = await asyncio.to_thread(voice_audio_to_pcm, audio_bytes)
     response_pcm = bytearray()
     response_text = []
     input_transcript = []

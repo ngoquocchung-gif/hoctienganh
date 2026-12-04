@@ -152,7 +152,7 @@ def record_result(chat_id: int, kind: str, item_id, result: str) -> dict:
     if result not in PATTERN_EVENT:
         return {'saved': False, 'error': 'invalid_result'}
     if kind == 'm':
-        out = tm.record_pattern_review(chat_id, item_id, PATTERN_EVENT[result], note='Telegram review (self-rated)', source=SOURCE)
+        out = tm.record_pattern_review(chat_id, item_id, PATTERN_EVENT[result], note='In-app review (self-rated)', source=SOURCE)
         return out
     if kind == 'v':
         item = get_item(chat_id, 'v', item_id)
@@ -272,7 +272,7 @@ def _eligible_user(chat_id: int) -> bool:
         return False
     if MODE == 'all':
         return True
-    return int(chat_id) in config.PRIMARY_LEARNER_IDS or billing.is_vip(chat_id)
+    return billing.is_vip(chat_id)
 
 
 def studied_today(chat_id: int, now: float | None = None) -> bool:

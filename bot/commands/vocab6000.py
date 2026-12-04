@@ -4,10 +4,10 @@ import html
 import re
 import unicodedata
 
-from aiogram import F, Router
-from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
-from aiogram.filters import Command
-from aiogram.types import BufferedInputFile, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message, WebAppInfo
+from appchat import F, Router
+from appchat.exceptions import ChatBadRequest, ChatForbiddenError
+from appchat.filters import Command
+from appchat.types import BufferedInputFile, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message, WebAppInfo
 
 from system import config, tts, vocab6000 as v6
 
@@ -159,7 +159,7 @@ def _back_kb(wid):
 async def _edit(message, text, kb):
     try:
         return await message.edit_text(text, parse_mode='HTML', reply_markup=kb)
-    except TelegramBadRequest as exc:
+    except ChatBadRequest as exc:
         if 'message is not modified' in str(exc).lower():
             return message
         return await message.answer(text, parse_mode='HTML', reply_markup=kb)
@@ -312,7 +312,7 @@ async def send_scheduled(bots, now=None):
                 ids = await send_daily_list(bot.send_message, uid, scheduled=True)
                 status = 'sent'
                 break
-            except TelegramForbiddenError:
+            except ChatForbiddenError:
                 status = 'blocked'
             except Exception as exc:
                 config.logger.info('[Vocab6000] daily push to %s failed: %s', uid, str(exc)[:200])
@@ -375,7 +375,7 @@ async def send_weekly(bots, now=None):
                 await bot.send_message(uid, weekly_text(rep), parse_mode='HTML', reply_markup=weekly_kb())
                 sent += 1
                 break
-            except TelegramForbiddenError:
+            except ChatForbiddenError:
                 break
             except Exception as exc:
                 config.logger.info('[Vocab6000] weekly report to %s failed: %s', uid, str(exc)[:200])

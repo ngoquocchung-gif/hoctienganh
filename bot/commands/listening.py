@@ -1,8 +1,8 @@
 import asyncio, html, json, subprocess, tempfile, time, wave
 from pathlib import Path
-from aiogram import Router, F
-from aiogram.filters import Command
-from aiogram.types import Message, CallbackQuery, BufferedInputFile
+from appchat import Router, F
+from appchat.filters import Command
+from appchat.types import Message, CallbackQuery, BufferedInputFile
 from system import ai, config, learner, menu, tts, language
 
 router = Router()
@@ -33,7 +33,7 @@ _LISTENING_STYLE = {
 
 
 def level_menu():
-    from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+    from appchat.types import InlineKeyboardButton, InlineKeyboardMarkup
     b = lambda text, data: InlineKeyboardButton(text=text, callback_data=data)
     return InlineKeyboardMarkup(inline_keyboard=[
         [b('A1', 'listening:level:A1'), b('A2', 'listening:level:A2'), b('B1', 'listening:level:B1')],
@@ -43,7 +43,7 @@ def level_menu():
 
 
 def exercise_keyboard(attempt_id, question=False):
-    from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+    from appchat.types import InlineKeyboardButton, InlineKeyboardMarkup
     b = lambda text, data: InlineKeyboardButton(text=text, callback_data=data)
     if question:
         return InlineKeyboardMarkup(inline_keyboard=[
