@@ -167,7 +167,7 @@
       blocks: [
         {
           list: [
-            '👩‍🏫 **Gặp giáo viên**: buổi học 1–1 với giáo viên AI, được sửa lỗi ngay. Thanh trên cùng chuyển nhanh giữa Buổi học, Hỏi gia sư, Tình huống, Nói, Phát âm, Chat và Kế hoạch.',
+            '👩‍🏫 **Gặp giáo viên**: phòng học của Cô Lily. Bấm **📞 Trò chuyện với giáo viên** để chọn 1 trong 116 chủ đề (12 nhóm, 46 tình huống đóng vai, hoặc tự nhập chủ đề) rồi nói chuyện trực tiếp bằng giọng; **📖 Học theo lộ trình** để giáo viên dạy từng bước. Thanh trên cùng chuyển nhanh giữa Buổi học, Hỏi gia sư, Tình huống, Nói, Phát âm, Chat và Kế hoạch.',
             '🎙️ **Hội thoại Live**: trò chuyện tự nhiên bằng giọng nói. Giáo viên nhớ lỗi bạn hay gặp và từ bạn đã học; có thể bật phụ đề Anh ⇄ Việt, cuối buổi có tổng kết lỗi và từ mới.',
             '🌐 **Phiên dịch**: chọn hai ngôn ngữ (ví dụ Việt ⇄ Anh) rồi bấm [[🎙️ Bắt đầu phiên dịch]]; mỗi người nói ngôn ngữ của mình, app đọc bản dịch ngay. Nên dùng tai nghe.',
             '🎓 **Luyện thi IELTS & SAT** (mục Luyện thi ở Trang chủ): chọn IELTS hoặc Digital SAT, luyện từng kỹ năng hoặc thi thử, có chấm điểm ước tính.',

@@ -16,7 +16,7 @@ e2e.PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8767
 BAD = re.compile(r'Telegram|initData|Chưa xác thực|xác thực tài khoản|HTTP 401')
 # (trang, các nút bấm lần lượt)
 CASES = [
-    ('/webapp/vip?teacher=1', ['#teacherStart', '#teacherChatLive']),
+    ('/webapp/vip?teacher=1', ['#trOpenTopics', '.tr-tcard[data-id="restaurant"]', '#trDetailStart', '#trCtlEnd', '#trBackHome', '#teacherStart']),
     ('/webapp/voice', ['#start']),
     ('/webapp/translator', ['#start', '#history']),
     ('/webapp/taobai', []),

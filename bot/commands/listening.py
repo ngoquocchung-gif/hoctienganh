@@ -1,4 +1,4 @@
-import asyncio, html, json, subprocess, tempfile, time, wave
+import asyncio, html, json, random, re, subprocess, tempfile, time, wave
 from pathlib import Path
 from appchat import Router, F
 from appchat.filters import Command
@@ -31,6 +31,27 @@ _LISTENING_STYLE = {
     'C2': 'fully natural and expressive human conversation; authentic native-like pacing and rhythm; nuanced emotion, pitch variation, breathing and subtle pauses; articulate but never over-enunciated or robotic',
 }
 
+# Mỗi lần tạo bài, gợi ý một tình huống ngẫu nhiên để Gemini không lặp lại chủ đề quen thuộc (bakery, coffee shop…).
+_SCENARIOS = [
+    'a voicemail from a dentist moving an appointment', 'a tour guide at the start of a city walking tour', 'a neighbour asking for help with a parcel',
+    'a teacher explaining tomorrow\'s school trip', 'a weather forecast for the weekend', 'a supermarket announcement about special offers',
+    'a friend describing a disastrous camping trip', 'a train station announcement about a delay', 'a hotel receptionist explaining breakfast and wifi',
+    'a podcast host giving tips for sleeping better', 'a coworker explaining a new office rule', 'a museum audio guide describing one painting',
+    'a cooking video explaining a simple recipe', 'a radio advert for a summer music festival', 'a landlord explaining rules of a new flat',
+    'a student talking about their first week at university', 'a coach giving instructions before a football match', 'a pharmacist explaining how to take medicine',
+    'a story about finding a lost wallet', 'a bus driver giving directions to a tourist', 'a shop assistant explaining a return policy',
+    'a news report about a new park opening', 'a vet explaining how to care for a new puppy', 'a librarian explaining how to borrow e-books',
+    'a gym trainer explaining a beginner workout', 'a travel blogger describing a night market', 'a doctor\'s receptionist booking a check-up',
+    'a manager welcoming a new employee', 'a grandmother telling how she met her husband', 'an airline announcement before take-off',
+    'a mechanic explaining what is wrong with a car', 'a phone message from a delivery company', 'a farmer describing a day on the farm',
+    'a volunteer explaining a beach clean-up', 'a babysitter receiving instructions from parents', 'a radio interview with a young inventor',
+    'a review of a new mobile phone', 'a friend inviting you to a birthday party', 'a cinema recording with show times and prices',
+    'a scientist explaining why the sky is blue', 'a chef talking about street food in Vietnam', 'a guide explaining safety rules at a water park',
+    'a job interview candidate describing their strengths', 'a language exchange partner introducing themselves', 'an estate agent showing an apartment',
+    'a fitness app giving a morning motivation message', 'a hiker describing getting lost in the mountains', 'a bank message about a new card',
+    'a festival organiser announcing schedule changes', 'a parent describing a typical morning with three kids', 'a recycling guide for a new neighbourhood',
+]
+
 
 def level_menu():
     from appchat.types import InlineKeyboardButton, InlineKeyboardMarkup
@@ -59,28 +80,73 @@ def exercise_keyboard(attempt_id, question=False):
     ])
 
 
+_OPT_PREFIX = re.compile(r'^\s*(?:\(?([A-Da-d])[\).:\-]|([A-Da-d])\s+[\-–—]|([1-4])[\).:])\s+')
+
+
+def _strip_option_label(text):
+    """'A. two' / '(B) three' / 'C) four' / '1. five' -> chỉ còn nội dung đáp án."""
+    return _OPT_PREFIX.sub('', str(text or '').strip(), count=1).strip()
+
+
+def _answer_letter(answer, raw_options, options):
+    """Đổi mọi kiểu đáp án Gemini hay trả về thành A/B/C/D. Trả '' nếu không xác định được.
+
+    Nhận: 'B', 'b', '(B)', 'B.', 'B) three', 'Option B', 'Answer: B', số thứ tự 0-3 / '1'-'4',
+    hoặc chính nội dung đáp án ('three', 'B. three')."""
+    n = len(options)
+    if isinstance(answer, bool):
+        return ''
+    if isinstance(answer, (int, float)) and float(answer).is_integer():
+        i = int(answer)
+        if 0 <= i < n:
+            return chr(65 + i)
+        if 1 <= i <= n:
+            return chr(64 + i)
+        return ''
+    a = str(answer or '').strip()
+    if not a:
+        return ''
+    low = a.lower()
+    for i, opt in enumerate(options):
+        if low == opt.lower() or low == str(raw_options[i]).strip().lower():
+            return chr(65 + i)
+    m = re.match(r'^(?:the\s+)?(?:correct\s+)?(?:answer|option|đáp án|dap an|choice)?\s*(?:is|là|:)?\s*\(?([A-Da-d])\)?(?:$|[\s).:,\-–—])', a, re.I)
+    if m and ord(m.group(1).upper()) - 65 < n:
+        return m.group(1).upper()
+    if a.isdigit() and 1 <= int(a) <= n:
+        return chr(64 + int(a))
+    core = _strip_option_label(a).lower()
+    for i, opt in enumerate(options):
+        if core and core == opt.lower():
+            return chr(65 + i)
+    return ''
+
+
 def _clean_questions(raw):
     questions = raw if isinstance(raw, list) else []
     out = []
-    for q in questions[:5]:
+    for q in questions[:6]:
         if not isinstance(q, dict):
             continue
         text = str(q.get('question') or '').strip()
-        options = q.get('options')
-        answer = str(q.get('answer') or '').strip().upper()
+        raw_options = q.get('options') or q.get('choices')
+        if isinstance(raw_options, dict):        # {"A": "...", "B": "..."}
+            raw_options = [raw_options[k] for k in sorted(raw_options)]
+        if not text or not isinstance(raw_options, list) or len(raw_options) < 2:
+            continue
+        raw_options = [str(x).strip() for x in raw_options[:4]]
+        opts = [_strip_option_label(x) for x in raw_options]
+        if not all(opts) or len({o.lower() for o in opts}) != len(opts):
+            continue
+        answer = _answer_letter(q.get('answer', q.get('correct', q.get('correct_answer'))), raw_options, opts)
+        if not answer:
+            continue
         explanation = str(q.get('explanation') or '').strip()
-        if not text or not isinstance(options, list) or len(options) < 2 or answer not in 'ABCD':
-            continue
-        opts = [str(x).strip() for x in options[:4]]
-        if len(opts) != len(set(opts)) or not opts[0]:
-            continue
-        if answer >= chr(65 + len(opts)):
-            continue
         out.append({'question': text, 'options': opts, 'answer': answer, 'explanation': explanation})
-    return out
+    return out[:4] if len(out) >= 4 else out
 
 
-def _prompt(student, recent):
+def _prompt(student, recent, scenario=''):
     level=student['level']; goal=student.get('goal') or 'general English'
     if recent:
         avoid='\n'.join(f"- {x.get('title','')} | {x.get('topic','')} | {x.get('situation','')}" for x in recent)
@@ -96,6 +162,9 @@ For A1/A2, write short natural sentences with comfortable pauses and simple phra
 The audio must sound natural and useful for real life. Use one clear speaker, natural but level-appropriate English, short connected sentences, and no textbook filler.
 The listening library already contains these lessons. You MUST create a materially different topic, situation and transcript, not a paraphrase or renamed copy:
 {avoid}
+
+For this lesson, base the recording on this situation (adapt it naturally to the level): {scenario or 'any everyday situation not listed above'}.
+Write exactly 4 comprehension questions, each with 4 different answer options; "answer" must be only the letter A, B, C or D of the correct option.
 
 Return exactly one JSON object:
 {{
@@ -199,7 +268,7 @@ async def _ensure_lesson_audio(lesson):
             path=config.ROOT/path
         if path.exists() and path.stat().st_size>1000 and _audio_profile_ok(path, level):
             return path.read_bytes()
-    wav,voice=await asyncio.to_thread(tts.synthesize,lesson['transcript'],'en-US',_level_style(level))
+    wav,voice=await _speak(lesson['transcript'],level)
     wav=await asyncio.to_thread(_slow_or_adjust_audio,wav,level)
     mp3=await asyncio.to_thread(_to_mp3,wav)
     path=_audio_path_for_hash(lesson['content_hash'])
@@ -217,6 +286,34 @@ async def _attempt_from_lesson(chat_id, lesson):
     return attempt_id,lesson['title'],lesson['topic'],lesson['situation'],mp3
 
 
+class ListeningError(RuntimeError):
+    """Lỗi có câu giải thích tiếng Việt để hiện cho người học."""
+
+
+def _tts_reason(exc):
+    msg = str(exc or '')
+    low = msg.lower()
+    if 'http 429' in low or 'quota' in low or 'rate limit' in low or 'too_many_requests' in low or 'resource_exhausted' in low:
+        return 'Key Gemini đã hết lượt tạo giọng đọc (TTS) trong hôm nay. Hãy thử lại sau ít phút, ngày mai, hoặc thêm một API key khác trong Cài đặt.'
+    if 'http 403' in low or 'permission' in low or 'api key not valid' in low or 'http 401' in low:
+        return 'API key không có quyền dùng giọng đọc Gemini (TTS). Hãy kiểm tra key trong Cài đặt.'
+    if 'timeout' in low or 'timed out' in low or 'network' in low or 'connection' in low or 'fetch' in low:
+        return 'Mạng chậm hoặc mất kết nối khi tạo giọng đọc. Kiểm tra Internet rồi thử lại.'
+    return 'Chưa tạo được giọng đọc cho bài nghe (' + (msg[:140] or 'không rõ lý do') + ').'
+
+
+async def _speak(transcript, level):
+    """Giọng đọc biểu cảm (model 3.8 + style) → nếu lỗi, thử lại không style với mọi model/giọng còn lại."""
+    try:
+        return await asyncio.to_thread(tts.synthesize, transcript, 'en-US', _level_style(level))
+    except Exception as first:
+        config.logger.warning('[Listening] expressive TTS failed (%s); retry plain TTS', str(first)[:200])
+        try:
+            return await asyncio.to_thread(tts.synthesize_fast, transcript, 'en-US')
+        except Exception as second:
+            raise ListeningError(_tts_reason(second or first)) from second
+
+
 async def _generate(chat_id, level_override=None):
     student=learner.get_student(chat_id)
     if level_override:
@@ -227,36 +324,56 @@ async def _generate(chat_id, level_override=None):
         return await _attempt_from_lesson(chat_id,existing)
 
     recent=learner.listening_lessons_for_prompt(student['level'],limit=40)
-    last_error=None
+    scenarios=random.SystemRandom().sample(_SCENARIOS, k=min(4, len(_SCENARIOS)))
+    last_error=None; best=None
     for generation_attempt in range(1,5):
-        data=await asyncio.to_thread(ai.generate_json,_prompt(student,recent),90)
+        try:
+            data=await asyncio.to_thread(ai.generate_json,_prompt(student,recent,scenarios[generation_attempt-1]),90)
+        except Exception as e:
+            config.logger.warning('[Listening] AI call failed attempt=%d: %s',generation_attempt,str(e)[:300])
+            last_error=e; continue
         if not isinstance(data,dict):
             last_error=RuntimeError('Listening AI returned non-object JSON'); continue
         transcript=str(data.get('transcript') or '').strip(); title=str(data.get('title') or '').strip(); topic=str(data.get('topic') or '').strip(); situation=str(data.get('situation') or '').strip()
         questions=_clean_questions(data.get('questions'))
         vocabulary=data.get('vocabulary') if isinstance(data.get('vocabulary'),list) else []
         vocabulary=[{'word':str(x.get('word') or '').strip(),'meaning':str(x.get('meaning') or '').strip()} for x in vocabulary[:5] if isinstance(x,dict) and x.get('word')]
-        if not title or not transcript or len(transcript.split())<25 or len(questions)<4:
+        if not title or not transcript or len(transcript.split())<25 or len(questions)<3:
+            config.logger.warning('[Listening] content rejected attempt=%d title=%r words=%d questions=%d/%d',generation_attempt,title[:60],len(transcript.split()),len(questions),len(data.get('questions') or []) if isinstance(data.get('questions'),list) else 0)
             last_error=RuntimeError('Listening content validation failed'); continue
+        candidate=(title,topic,situation,transcript,questions,vocabulary)
         duplicate=learner.find_similar_listening_lesson(student['level'],title,topic,situation,transcript,questions,vocabulary,threshold=0.72)
         if duplicate:
-            config.logger.info('[Listening] duplicate candidate rejected level=%s attempt=%d existing_id=%s similarity=%.3f; regenerating',student['level'],generation_attempt,duplicate['id'],duplicate.get('_similarity',0))
+            sim=float(duplicate.get('_similarity',0))
+            config.logger.info('[Listening] duplicate candidate rejected level=%s attempt=%d existing_id=%s similarity=%.3f; regenerating',student['level'],generation_attempt,duplicate['id'],sim)
+            if sim<0.9 and (best is None or sim<best[0]):
+                best=(sim,candidate)
             recent=learner.listening_lessons_for_prompt(student['level'],limit=60)
             last_error=RuntimeError('Listening duplicate candidate')
             continue
-        wav,voice=await asyncio.to_thread(tts.synthesize,transcript,'en-US',_level_style(student['level']))
-        wav=await asyncio.to_thread(_slow_or_adjust_audio,wav,student['level'])
-        mp3=await asyncio.to_thread(_to_mp3,wav)
-        provisional_hash=learner.listening_content_hash(student['level'],title,topic,situation,transcript,questions,vocabulary)
-        path=_audio_path_for_hash(provisional_hash); path.write_bytes(mp3); _write_audio_profile(path,student['level'])
-        lesson,created=learner.create_listening_lesson(student['level'],title,topic,situation,transcript,questions,vocabulary,str(path),voice,_wav_duration(wav))
-        if not created:
-            path.unlink(missing_ok=True)
-            return await _attempt_from_lesson(chat_id,lesson)
-        attempt_id=learner.create_listening_attempt(chat_id,int(lesson['id']),student['level'],title,topic,situation,transcript,questions,vocabulary,voice)
-        config.logger.info('[Listening] new lesson published id=%s level=%s title=%s',lesson['id'],student['level'],title)
-        return attempt_id,title,topic,situation,mp3
-    raise last_error or RuntimeError('Listening generation exhausted')
+        best=(0.0,candidate); break
+    if best is None:
+        if isinstance(last_error,ListeningError):
+            raise last_error
+        if last_error and 'validation' in str(last_error):
+            raise ListeningError('AI trả về bài nghe chưa đúng định dạng nhiều lần. Bấm thử lại nhé.') from last_error
+        if last_error and 'duplicate' in str(last_error):
+            raise ListeningError('AI chỉ tạo ra bài trùng với bài cũ. Hãy chọn level khác hoặc thử lại.') from last_error
+        raise ListeningError('Chưa gọi được AI để tạo bài nghe (' + (str(last_error)[:140] if last_error else 'không rõ lý do') + ').') from last_error
+
+    title,topic,situation,transcript,questions,vocabulary=best[1]
+    wav,voice=await _speak(transcript,student['level'])
+    wav=await asyncio.to_thread(_slow_or_adjust_audio,wav,student['level'])
+    mp3=await asyncio.to_thread(_to_mp3,wav)
+    provisional_hash=learner.listening_content_hash(student['level'],title,topic,situation,transcript,questions,vocabulary)
+    path=_audio_path_for_hash(provisional_hash); path.write_bytes(mp3); _write_audio_profile(path,student['level'])
+    lesson,created=learner.create_listening_lesson(student['level'],title,topic,situation,transcript,questions,vocabulary,str(path),voice,_wav_duration(wav))
+    if not created:
+        path.unlink(missing_ok=True)
+        return await _attempt_from_lesson(chat_id,lesson)
+    attempt_id=learner.create_listening_attempt(chat_id,int(lesson['id']),student['level'],title,topic,situation,transcript,questions,vocabulary,voice)
+    config.logger.info('[Listening] new lesson published id=%s level=%s title=%s',lesson['id'],student['level'],title)
+    return attempt_id,title,topic,situation,mp3
 
 
 def _question_text(attempt, idx):
@@ -319,10 +436,12 @@ async def _start(c_or_m, level=None):
                 pass
     except Exception as e:
         config.logger.exception('[Listening] generation failed: %s', e)
+        reason = str(e) if isinstance(e, ListeningError) else 'Có lỗi khi chuẩn bị bài (' + html.unescape(str(e))[:140] + ').'
+        text = '⚠️ <b>Chưa tạo được bài nghe mới</b>\n\n' + html.escape(reason) + '\n\nBấm <b>▶️ Bài nghe mới</b> để thử lại.'
         if status:
-            await _edit_or_send(status, '⚠️ Bài nghe chưa sẵn sàng. Bạn có thể quay lại menu và thử bài khác.', menu.listening_menu())
+            await _edit_or_send(status, text, menu.listening_menu())
         elif source_message:
-            await _edit_or_send(source_message, '⚠️ Bài nghe chưa sẵn sàng. Bạn có thể quay lại menu và thử bài khác.', menu.listening_menu())
+            await _edit_or_send(source_message, text, menu.listening_menu())
 
 
 @router.callback_query(F.data == 'listening:new')

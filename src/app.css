@@ -380,3 +380,5 @@ body.typing .rec{bottom:calc(120px + env(safe-area-inset-bottom))}
 .native-lbl{font-size:11.5px;color:var(--muted);margin:0 4px 4px;letter-spacing:.3px}
 .native-box{height:128px;border-radius:18px;background:var(--card);border:1px dashed var(--line)}
 .native-slot.filled .native-box{border-style:solid}
+.feat i.ava{padding:0;overflow:hidden;border-radius:50%;background:#ffffff40;box-shadow:0 0 0 3px #ffffff55}
+.feat i.ava img{width:100%;height:100%;display:block}
