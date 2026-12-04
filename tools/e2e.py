@@ -116,6 +116,12 @@ def route_google(route):
         body = req.post_data_json if req.method == 'POST' else None
     except Exception:
         body = None
+    if 'api-revision' in {k.lower() for k in (req.headers or {})}:
+        # Google không cho header Api-Revision qua CORS: trong WebView thật yêu cầu bị chặn ("Failed to fetch")
+        return route.abort('failed')
+    if ':generateContent' in url and '-tts:' in url:
+        pcm = wav_bytes()[44:]
+        return route.fulfill(status=200, content_type='application/json', body=json.dumps({'candidates': [{'content': {'parts': [{'inlineData': {'mimeType': 'audio/L16;codec=pcm;rate=24000', 'data': base64.b64encode(pcm).decode()}}]}}]}))
     if '/interactions' in url:
         return route.fulfill(status=200, content_type='application/json', body=json.dumps({'output_audio': {'data': base64.b64encode(wav_bytes()).decode()}}))
     if ':generateContent' in url:
@@ -126,7 +132,7 @@ def route_google(route):
             pass
         return route.fulfill(status=200, content_type='application/json', body=json.dumps(fake_gemini(prompt)))
     if '/models' in url:
-        return route.fulfill(status=200, content_type='application/json', body=json.dumps({'models': [{'name': 'models/x'}]}))
+        return route.fulfill(status=200, content_type='application/json', body=json.dumps({'models': [{'name': 'models/' + m} for m in ('gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts', 'gemini-3.1-flash-tts-preview', 'gemini-3.5-flash-lite')]}))
     return route.fulfill(status=404, body='{}')
 
 

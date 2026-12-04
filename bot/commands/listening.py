@@ -298,8 +298,8 @@ def _tts_reason(exc):
     if 'http 403' in low or 'permission' in low or 'api key not valid' in low or 'http 401' in low:
         return 'API key không có quyền dùng giọng đọc Gemini (TTS). Hãy kiểm tra key trong Cài đặt.'
     if 'timeout' in low or 'timed out' in low or 'network' in low or 'connection' in low or 'fetch' in low:
-        return 'Mạng chậm hoặc mất kết nối khi tạo giọng đọc. Kiểm tra Internet rồi thử lại.'
-    return 'Chưa tạo được giọng đọc cho bài nghe (' + (msg[:140] or 'không rõ lý do') + ').'
+        return 'Không kết nối được tới máy chủ giọng đọc Gemini (' + msg.split(':')[-1].strip()[:120] + '). Kiểm tra Internet rồi thử lại.'
+    return 'Chưa tạo được giọng đọc cho bài nghe (' + (msg[:220] or 'không rõ lý do') + ').'
 
 
 async def _speak(transcript, level):
