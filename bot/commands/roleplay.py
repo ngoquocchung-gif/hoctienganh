@@ -137,8 +137,6 @@ async def cb_roleplay_random(c: CallbackQuery):
 async def _start_roleplay(c: CallbackQuery, p: dict, item: dict):
     if not await require_vip(c, 'roleplay'):
         return
-    await c.message.answer(vip_webapp_text(), reply_markup=vip_webapp_markup(), parse_mode='HTML')
-    return
     student = learner.get_student(c.message.chat.id)
     scenario = item['title']
     prompt_en = f"You are in a {p['name']} situation: {scenario}. Respond naturally to the other person and keep the conversation moving."
@@ -190,8 +188,6 @@ async def roleplay_cmd(m: Message):
     if not billing.feature_allowed(m.chat.id, 'roleplay'):
         await m.answer('👑 Hội thoại tình huống là tính năng VIP. Hãy mở /vip để nâng cấp.', reply_markup=menu.vip_menu())
         return
-    await m.answer(vip_webapp_text(), reply_markup=vip_webapp_markup(), parse_mode='HTML')
-    return
     await m.answer(
         '🎭 <b>HỘI THOẠI TÌNH HUỐNG</b>\n\nChọn <b>địa điểm</b> nơi cuộc hội thoại diễn ra. Bạn có thể duyệt hàng trăm địa điểm và nhiều tình huống tại từng nơi.',
         reply_markup=menu.roleplay_menu(), parse_mode='HTML')

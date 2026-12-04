@@ -69,14 +69,14 @@ async def chat_cmd(m: Message):
     if not billing.feature_allowed(m.chat.id, 'chat'):
         await m.answer('👑 Hội thoại AI tự do là tính năng VIP. Hãy mở /vip để nâng cấp.', reply_markup=menu.vip_menu())
         return
-    await m.answer(vip_webapp_text(), reply_markup=vip_webapp_markup(), parse_mode='Markdown')
+    await m.answer(_chat_menu_text(m.chat.id), reply_markup=menu.chat_menu(), parse_mode='Markdown')
 
 
 @router.callback_query(F.data == 'menu:chat')
 async def cb_chat(c: CallbackQuery):
     if not await require_vip(c, 'chat'):
         return
-    await c.answer(); await c.message.answer(vip_webapp_text(), reply_markup=vip_webapp_markup(), parse_mode='Markdown')
+    await c.answer(); await c.message.answer(_chat_menu_text(c.message.chat.id), reply_markup=menu.chat_menu(), parse_mode='Markdown')
 
 
 @router.callback_query(F.data == 'chat:start')
@@ -89,7 +89,15 @@ async def cb_chat_start(c: CallbackQuery):
     chat_id = c.message.chat.id
     learner.ensure_chat_session(chat_id, 'free')
     await c.answer('Đã sẵn sàng trò chuyện')
-    await c.message.answer(vip_webapp_text(), reply_markup=vip_webapp_markup(), parse_mode='Markdown')
+    last = learner.get_last_chat_reply(chat_id)
+    s = learner.get_student(chat_id)
+    opener = {'A1': 'Hi! How are you today?', 'A2': 'Hi! What did you do today?'}.get(s.get('level'), "Hi! What's on your mind today?")
+    if last:
+        text = '💬 <b>Tiếp tục hội thoại</b>\n\n🤖 ' + html.escape(last[:1500]) + '\n\n✍️ Gõ câu trả lời bằng tiếng Anh vào ô bên dưới.'
+    else:
+        text = ('💬 <b>Bắt đầu hội thoại</b>\n\n🤖 ' + html.escape(opener)
+                + '\n\n✍️ Gõ câu trả lời bằng tiếng Anh vào ô bên dưới. Bí từ thì cứ viết tiếng Việt, tôi sẽ giúp.')
+    await c.message.answer(text, reply_markup=menu.chat_menu(), parse_mode='HTML')
 
 
 @router.callback_query(F.data == 'chat:new')
@@ -102,7 +110,16 @@ async def cb_chat_new(c: CallbackQuery):
     chat_id = c.message.chat.id
     learner.start_chat_session(chat_id, 'free')
     await c.answer('Đã tạo chủ đề mới')
-    await c.message.answer(vip_webapp_text(), reply_markup=vip_webapp_markup(), parse_mode='Markdown')
+    import random
+    topics = ['your favourite food', 'a place you want to visit', 'your daily routine', 'a movie or show you like',
+              'your job or studies', 'a hobby you enjoy', 'your last weekend', 'your hometown', 'a goal for this year']
+    topic = random.SystemRandom().choice(topics)
+    try:
+        learner.add_chat_message(chat_id, 'assistant', f'Let us talk about {topic}. Tell me something about it!')
+    except Exception as e:
+        config.logger.debug('[Chat] topic opener not saved: %s', e)
+    await c.message.answer('🆕 <b>Chủ đề mới:</b> ' + html.escape(topic) + '\n\n🤖 Let us talk about ' + html.escape(topic)
+                           + '. Tell me something about it!\n\n✍️ Gõ câu trả lời bằng tiếng Anh vào ô bên dưới.', reply_markup=menu.chat_menu(), parse_mode='HTML')
 
 
 @router.callback_query(F.data == 'chat:clear')
@@ -152,7 +169,7 @@ async def cb_chat_tts(c: CallbackQuery):
         wav, voice_name = await asyncio.to_thread(tts.synthesize_fast, text[:1800], 'en-US')
         pth = Path(config.TEMP_DIR) / f'chat_tts_{c.message.chat.id}_{int(time.time()*1000)}.wav'
         pth.write_bytes(wav)
-        await c.message.answer(vip_webapp_text(), reply_markup=vip_webapp_markup(), parse_mode='Markdown')
+        await c.message.answer_voice(FSInputFile(pth), caption=f'🔊 {voice_name}')
         pth.unlink(missing_ok=True)
         await c.answer()
     except Exception as e:
@@ -167,8 +184,6 @@ async def free_chat(m: Message):
     if not billing.feature_allowed(m.chat.id, 'chat'):
         await m.answer('👑 Hội thoại AI tự do là tính năng VIP. Hãy mở /vip để nâng cấp.', reply_markup=menu.vip_menu())
         return
-    await m.answer(vip_webapp_text(), reply_markup=vip_webapp_markup(), parse_mode='Markdown')
-    return
     session_id = learner.ensure_chat_session(m.chat.id, 'free')
     s = learner.get_student(m.chat.id)
     history = learner.get_chat_messages(m.chat.id, limit=12, session_id=session_id)

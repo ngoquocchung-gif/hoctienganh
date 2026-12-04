@@ -130,7 +130,15 @@ async def writing_cmd(m: Message):
     await m.answer('✍️ <b>LUYỆN VIẾT</b>\n\nChọn dạng bài:',reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text='📝 Đoạn văn',callback_data='writing:new:paragraph'),InlineKeyboardButton(text='📧 Email',callback_data='writing:new:email')],[InlineKeyboardButton(text='💭 Quan điểm',callback_data='writing:new:opinion'),InlineKeyboardButton(text='📖 Kể chuyện',callback_data='writing:new:story')],[InlineKeyboardButton(text='🧾 Viết thực tế',callback_data='writing:new:practical')],[InlineKeyboardButton(text='📊 Thống kê',callback_data='writing:stats')]]),parse_mode='HTML')
 
 
-@router.message(F.text, ~F.text.startswith('/'))
+def _writing_active(m):
+    # Chỉ nhận tin khi đang có bài viết dở; nếu không, để tin rơi xuống Hội thoại AI (chat.py).
+    try:
+        return bool(learner.get_active_writing_attempt(m.chat.id))
+    except Exception:
+        return False
+
+
+@router.message(F.text, ~F.text.startswith('/'), _writing_active)
 async def cb_writing_submission(m: Message):
     attempt=learner.get_active_writing_attempt(m.chat.id)
     if not attempt:return

@@ -182,6 +182,8 @@
 
   // Buttons that are part of an ongoing activity (answers, audio, flashcard grading):
   // an interstitial must never interrupt them.
+  // "Học hôm nay" mở thẳng Bài học AI (trước đây phải qua màn trung gian 👑 VIP).
+  const LESSON_URL = '/webapp/hoc-homnay?tab=today';
   const IN_ACTIVITY = /^(quizanswer:|listening:(ans|question|replay|transcript):|rv:(show|ok|hint|no):|vocab:(answer|audio):|grammar:(answer|audio):|v6:(g|show|audio|listaudio|pt|pc)\b|speak:(retry|voicehelp)|chat:tts)/;
   const ads = () => window.Ads;
 
@@ -299,6 +301,7 @@
     /** Home tile = the bot's main-menu button. */
     async tile(data) {
       if (ads()) await ads().beforeAction('nav');
+      if (data === 'menu:lesson') { WebApp.open(LESSON_URL, '📚 Bài học AI'); return; }
       this.screen = []; this.save(); UI.show('lesson');
       await this.run({ kind: 'tile', data, cb_id: 'cb' + Date.now() });
     },
@@ -312,6 +315,7 @@
       if (b.web_app) { if (ads()) await ads().beforeAction('nav'); WebApp.open(b.web_app, b.text); return; }
       if (b.callback_data == null) return;
       if (ads()) await ads().beforeAction(IN_ACTIVITY.test(b.callback_data) ? 'answer' : 'nav');
+      if (b.callback_data === 'menu:lesson') { WebApp.open(LESSON_URL, '📚 Bài học AI'); return; }
       if (b.callback_data === 'menu:home') { UI.show('home'); }
       else {
         const at = this.screen.indexOf(m.id);

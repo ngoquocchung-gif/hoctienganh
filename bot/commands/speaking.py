@@ -120,12 +120,13 @@ async def cb_speak_new(c: CallbackQuery):
     if not c.message:
         return
     mode = c.data.split(':', 2)[2] or 'free'
+    if mode == 'picture':
+        if await require_vip(c, 'speaking_advanced'):
+            await _start_picture(c.message)
+        return
     if mode not in MODE_LABELS:
         mode = 'free'
-    if mode != 'free':
-        if not await require_vip(c, 'speaking_advanced'):
-            return
-        await c.message.answer(vip_webapp_text(), reply_markup=vip_webapp_markup(), parse_mode='HTML')
+    if mode != 'free' and not await require_vip(c, 'speaking_advanced'):
         return
     try:
         await _start_challenge(c.message, mode)
@@ -172,6 +173,77 @@ async def cb_speak_retry(c: CallbackQuery):
         config.logger.exception('[Speaking] retry TTS failed: %s', e)
 
 
+PICTURE_SCENES = [
+    ('A busy street market in the morning with fruit stalls, a seller weighing oranges and customers carrying bags',
+     'Một khu chợ đông người buổi sáng: sạp trái cây, người bán đang cân cam, khách xách túi đi mua sắm.'),
+    ('A modern office where a woman presents a chart to three colleagues sitting around a table with laptops',
+     'Một văn phòng hiện đại: một chị đang trình bày biểu đồ cho ba đồng nghiệp ngồi quanh bàn có máy tính xách tay.'),
+    ('A family having a picnic in a green park, a dog running after a ball and children flying a kite',
+     'Một gia đình đi dã ngoại ở công viên xanh: chú chó chạy theo quả bóng, bọn trẻ đang thả diều.'),
+    ('A small cafe on a rainy day, a barista making coffee and a student studying by the window',
+     'Một quán cà phê nhỏ ngày mưa: nhân viên đang pha cà phê, một bạn sinh viên ngồi học bên cửa sổ.'),
+    ('A train station platform with travellers holding suitcases, a departure board and a train arriving',
+     'Sân ga tàu: hành khách kéo vali, bảng giờ tàu chạy và một đoàn tàu đang vào ga.'),
+    ('A kitchen where a father and his daughter are cooking noodles together, vegetables on the counter',
+     'Trong bếp, bố và con gái đang cùng nấu mì, rau củ bày trên kệ bếp.'),
+    ('A beach at sunset with people swimming, a couple walking along the sand and a fishing boat far away',
+     'Bãi biển lúc hoàng hôn: người đang bơi, một cặp đôi đi dạo trên cát, xa xa có chiếc thuyền đánh cá.'),
+    ('A school classroom where a teacher points at the whiteboard and students raise their hands',
+     'Một lớp học: cô giáo chỉ lên bảng trắng, học sinh giơ tay phát biểu.'),
+]
+
+
+def _picture_markup():
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text='🎙️ Gửi voice', callback_data='speak:voicehelp'), InlineKeyboardButton(text='🔄 Ảnh khác', callback_data='speak:picture')],
+        [InlineKeyboardButton(text='🏠 Luyện nói', callback_data='menu:speaking')],
+    ])
+
+
+async def _start_picture(message):
+    """Mô tả hình ảnh: tạo ảnh (Cloudflare FLUX) rồi mở phiên nói để chấm bài mô tả."""
+    import random
+    student = learner.get_student(message.chat.id)
+    scene_en, scene_vi = random.SystemRandom().choice(PICTURE_SCENES)
+    title = 'Mô tả hình ảnh'
+    prompt_en = f'Describe the picture in English: what you can see, who the people are and what they are doing. Scene: {scene_en}.'
+    challenge = None
+    try:
+        h = learner._speaking_hash(student['level'], 'picture', f'{title} — {scene_en[:60]}', prompt_en)
+        challenge = learner.get_speaking_challenge_by_hash(h) or learner.create_speaking_challenge(
+            student['level'], 'picture', f'{title} — {scene_en[:60]}', prompt_en,
+            'Hãy mô tả bức tranh bằng tiếng Anh: có những gì, ai đang làm gì, ở đâu.',
+            [], ['There is / There are', 'in the background', 'on the left / right', 'is + V-ing'], 'Present continuous')
+    except Exception as e:
+        config.logger.warning('[Speaking] picture challenge failed: %s', e)
+    if challenge:
+        learner.start_speaking_session(message.chat.id, challenge, mode='picture')
+    else:
+        learner.start_speaking_session(message.chat.id, None, mode='picture', title=title)
+    tips = ('💡 Gợi ý: <i>There is / There are…</i>, <i>In the background…</i>, '
+            '<i>On the left / right…</i>, <i>He is + V-ing…</i>')
+    if config.CLOUDFLARE_CREDENTIALS:
+        await message.answer('🖼️ Đang vẽ bức tranh cho bạn mô tả...')
+        try:
+            img = await asyncio.to_thread(image.lesson_image, scene_en, student['level'])
+            await message.answer_photo(
+                BufferedInputFile(img, filename='speaking_picture.jpg'),
+                caption='🖼️ Hãy mô tả bức ảnh này bằng tiếng Anh.\n\n🎤 Gửi voice khi bạn sẵn sàng.',
+                reply_markup=_picture_markup())
+            await message.answer(tips, parse_mode='HTML')
+            return
+        except Exception as e:
+            config.logger.warning('[Speaking] picture generation failed: %s', str(e)[:300])
+    # Chưa có Cloudflare (hoặc vẽ ảnh lỗi): vẫn luyện được bằng cảnh mô tả bằng chữ.
+    note = ('Chưa vẽ được ảnh lúc này' if config.CLOUDFLARE_CREDENTIALS else
+            'Chưa có Cloudflare token để vẽ ảnh (thêm ở Cá nhân → Dịch vụ AI)')
+    await message.answer(
+        f'🖼️ <b>MÔ TẢ HÌNH ẢNH</b>\n\n<i>{html.escape(note)}, nên bạn hãy hình dung cảnh sau:</i>\n\n'
+        f'🇻🇳 {html.escape(scene_vi)}\n\n'
+        '🎤 Hãy mô tả cảnh này bằng tiếng Anh (4–6 câu) rồi gửi voice.\n\n' + tips,
+        reply_markup=_picture_markup(), parse_mode='HTML')
+
+
 @router.callback_query(F.data == 'speak:voicehelp')
 async def cb_speak_voicehelp(c: CallbackQuery):
     await c.answer('Gửi voice tiếng Anh cho tôi nhé.')
@@ -184,10 +256,7 @@ async def cb_speak_action(c: CallbackQuery):
     if not c.message:
         return
     if action in MODE_LABELS:
-        if action != 'free':
-            if not await require_vip(c, 'speaking_advanced'):
-                return
-            await c.message.answer(vip_webapp_text(), reply_markup=vip_webapp_markup(), parse_mode='HTML')
+        if action != 'free' and not await require_vip(c, 'speaking_advanced'):
             return
         try:
             await _start_challenge(c.message, action)
@@ -197,18 +266,7 @@ async def cb_speak_action(c: CallbackQuery):
     if action == 'picture':
         if not await require_vip(c, 'speaking_advanced'):
             return
-        await c.message.answer(vip_webapp_text(), reply_markup=vip_webapp_markup(), parse_mode='HTML')
-        return
-        try:
-            img = await asyncio.to_thread(image.lesson_image,
-                'A friendly modern office with a professional person working at a desk, clear objects and actions, suitable for an English speaking practice picture',
-                learner.get_student(c.message.chat.id)['level'])
-            await c.message.answer_photo(
-                BufferedInputFile(img, filename='speaking_picture.jpg'),
-                caption='🖼️ Hãy mô tả bức ảnh này bằng tiếng Anh.\n\n🎤 Gửi voice khi bạn sẵn sàng.',
-                reply_markup=menu.back_home())
-        except Exception as e:
-            config.logger.exception('[Speaking] picture generation failed: %s', e)
+        await _start_picture(c.message)
         return
     if action == 'vnhelp':
         student = learner.get_student(c.message.chat.id)
@@ -231,11 +289,8 @@ async def speak_cmd(m: Message):
 async def voice(m: Message):
     active = learner.get_active_speaking_session(m.chat.id)
     active_mode = (active or {}).get('mode', 'free') if isinstance(active, dict) else 'free'
-    if active_mode != 'free':
-        if not billing.feature_allowed(m.chat.id, 'speaking_advanced'):
-            await m.answer('👑 Speaking Coach nâng cao là tính năng VIP. Hãy mở /vip để nâng cấp.', reply_markup=menu.vip_menu())
-        else:
-            await m.answer(vip_webapp_text(), reply_markup=vip_webapp_markup(), parse_mode='HTML')
+    if active_mode != 'free' and not billing.feature_allowed(m.chat.id, 'speaking_advanced'):
+        await m.answer('👑 Speaking Coach nâng cao là tính năng VIP. Hãy mở /vip để nâng cấp.', reply_markup=menu.vip_menu())
         return
     await m.answer('🎧 Tôi đang nghe và phân tích bài nói của bạn...')
     try:

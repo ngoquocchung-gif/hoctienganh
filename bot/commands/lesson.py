@@ -352,8 +352,8 @@ async def cb_lesson(c: CallbackQuery):
     if not c.message:
         return
     if billing.is_vip(c.message.chat.id) and config.WEBAPP_BASE_URL:
-        await c.answer('Mở Học hôm nay VIP...')
-        await _safe_edit_message(c.message, '👑 **HỌC HÔM NAY · VIP**\n\nBạn có thể chọn bài từ kho chung, mở các bài đã lưu trên WebApp hoặc tạo bài mới bằng Gemini API key của chính bạn.', InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text='📚 Mở Học hôm nay VIP', web_app=WebAppInfo(url=f'{config.WEBAPP_BASE_URL}/webapp/hoc-homnay'))],[InlineKeyboardButton(text='◀️ Menu chính', callback_data='menu:home')]]))
+        await c.answer('Mở Bài học AI...')
+        await _safe_edit_message(c.message, '📚 **BÀI HỌC AI**\n\nBài học có ảnh minh họa và audio Anh – Việt: mở bài đã lưu trên máy hoặc tạo bài mới bằng Gemini API key của chính bạn.', InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text='📚 Mở Bài học AI', web_app=WebAppInfo(url=f'{config.WEBAPP_BASE_URL}/webapp/hoc-homnay'))],[InlineKeyboardButton(text='◀️ Menu chính', callback_data='menu:home')]]))
         return
     await c.answer('Đang chọn bài học hôm nay...')
     await _safe_edit_message(c.message,

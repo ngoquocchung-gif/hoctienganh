@@ -115,7 +115,7 @@ def main_menu(vip=False):
         [_btn('📚 Học hôm nay', 'menu:lesson'), _btn('🎤 Luyện nói', 'menu:speaking')],
         [_btn('🧠 Từ vựng', 'menu:vocab'), _btn('📖 Ngữ pháp', 'menu:grammar')],
         [InlineKeyboardButton(text='🗺️ 6000 từ Mindmap', web_app=WebAppInfo(url=f'{config.WEBAPP_BASE_URL}/webapp/tu6000/'))] if config.WEBAPP_BASE_URL else [_btn('🗺️ 6000 từ Mindmap', 'v6:home')],
-        [_btn('🎧 Luyện nghe', 'menu:listening'), _btn('👑 Hội thoại AI', 'menu:chat')],
+        [_btn('🎧 Luyện nghe', 'menu:listening'), _btn('💬 Hội thoại AI', 'menu:chat')],
         [InlineKeyboardButton(text='🎙️ AI Live · VIP', web_app=WebAppInfo(url=f'{config.WEBAPP_BASE_URL}/webapp/voice'))] if config.WEBAPP_BASE_URL else [_btn('🎙️ AI Live · VIP', 'menu:chat')],
         [InlineKeyboardButton(text='🌐 Phiên dịch giọng nói Live', web_app=WebAppInfo(url=f'{config.WEBAPP_BASE_URL}/webapp/translator'))] if config.WEBAPP_BASE_URL and vip else [_btn('👑 Phiên dịch Live · VIP', 'vip:plans')],
         [InlineKeyboardButton(text='👩‍🏫 Gặp giáo viên', web_app=WebAppInfo(url=f'{config.WEBAPP_BASE_URL}/webapp/vip?teacher=1')), InlineKeyboardButton(text='🎓 IELTS & SAT', web_app=WebAppInfo(url=f'{config.WEBAPP_BASE_URL}/webapp/vip'))] if config.WEBAPP_BASE_URL and vip else [_btn('👑 Gặp giáo viên · VIP', 'vip:plans'), _btn('👑 IELTS & SAT · VIP', 'vip:exam')],
@@ -148,8 +148,8 @@ def speaking_menu(vip=False):
     return InlineKeyboardMarkup(inline_keyboard=[
         [_btn('🎯 Bài nói mới', 'speak:new:free'), _btn('💬 Tự do', 'speak:free')],
         [InlineKeyboardButton(text='👩‍🏫 Gặp giáo viên', web_app=WebAppInfo(url=f'{config.WEBAPP_BASE_URL}/webapp/vip?teacher=1')), InlineKeyboardButton(text='🎓 IELTS & SAT', web_app=WebAppInfo(url=f'{config.WEBAPP_BASE_URL}/webapp/vip'))] if config.WEBAPP_BASE_URL and vip else [_btn('👑 Gặp giáo viên · VIP', 'vip:plans'), _btn('👑 IELTS & SAT · VIP', 'vip:exam')],
-        [_btn('👑 Phát âm', 'speak:pronunciation'), _btn('👑 Mô tả hình ảnh', 'speak:picture')],
-        [_btn('👑 Đóng vai', 'menu:roleplay'), _btn('📊 Thống kê nói', 'speak:stats')],
+        [_btn('🔊 Phát âm', 'speak:pronunciation'), _btn('🖼️ Mô tả hình ảnh', 'speak:picture')],
+        [_btn('🎭 Đóng vai', 'menu:roleplay'), _btn('📊 Thống kê nói', 'speak:stats')],
         [_btn('🇻🇳 Hướng dẫn bằng tiếng Việt', 'speak:vnhelp')],
         [_btn('◀️ Quay lại', 'menu:home')],
     ])
