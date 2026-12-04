@@ -13,7 +13,6 @@ APP = Path(__file__).resolve().parent.parent
 BOT = APP / 'bot'
 sys.path[:0] = [str(BOT), str(APP / 'pyshims')]
 sys.modules['appbridge'] = types.ModuleType('appbridge')
-os.environ.setdefault('BOT_TOKEN_0', '1:test')
 import app_runtime as rt  # noqa: E402
 
 results = []

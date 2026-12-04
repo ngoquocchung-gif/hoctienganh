@@ -1,4 +1,4 @@
-/* English AI Tutor – Pretty: biến một tin nhắn của bot (chữ kiểu Telegram + bàn phím nút)
+/* English AI Tutor – Pretty: biến một tin nhắn của gia sư (chữ định dạng + hàng nút bấm)
  * thành một màn hình ứng dụng: tiêu đề lớn, thẻ thông tin, lựa chọn đáp án, lưới chức năng.
  * Không phụ thuộc gì khác ngoài DOM. app.js gọi Pretty.screen(...) để dựng màn học.
  */

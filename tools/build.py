@@ -29,7 +29,7 @@ PYODIDE_FILES = [
 ]
 PY_SKIP_DIRS = {'__pycache__', 'tests', 'tools', 'logs', 'temp', '.git', 'data'}
 
-# Telegram WebApp routes (served by aiohttp on the VPS) -> static files in the app.
+# Đường dẫn WebApp trong mã học (/webapp/…) -> file tĩnh đóng trong app.
 ROUTE_MAP = {
     'api-key': 'api-key.html', 'voice': 'voice.html', 'translator': 'translator.html', 'taobai': 'taobai.html',
     'hoc-homnay': 'hoc_homnay.html', 'vip-content': 'vip.html', 'vip': 'vip.html', 'tu6000/': 'vocab6000/index.html',
@@ -37,7 +37,6 @@ ROUTE_MAP = {
     'live-teacher.js': 'live_teacher.js', 'vip-lesson-core.js': 'vip_lesson_core.js',
 }
 ROUTE_RX = re.compile(r"(['\"`])/webapp/(" + '|'.join(sorted((re.escape(k) for k in ROUTE_MAP), key=len, reverse=True)) + r")(?=['\"`?#])")
-TG_SCRIPT_RX = re.compile(r'<script[^>]+telegram-web-app\.js[^>]*>\s*</script>', re.I)
 
 
 def log(*a):
@@ -45,7 +44,6 @@ def log(*a):
 
 
 def patch_page(text, depth):
-    text = TG_SCRIPT_RX.sub('', text)
     text = ROUTE_RX.sub(lambda m: m.group(1) + '/webapp/' + ROUTE_MAP[m.group(2)], text)
     shim = '<script src="' + ('../' * depth) + 'inpage.js"></script>'
     m = re.search(r'<head[^>]*>', text, re.I)
@@ -174,7 +172,7 @@ def build_webapp():
 
 # Biến chứa bí mật của bot trên VPS: không bao giờ được đóng vào APK (ai cũng giải nén được APK từ CH Play).
 # Người dùng app tự nhập Gemini key / Cloudflare token trong app.
-SECRET_ENV = re.compile(r'^(BOT_TOKEN|GEMINI_KEY|GEMINI_API_KEY|GOOGLE_API_KEY|GROQ_API_KEY|CLOUDFLARE_API_TOKEN|CLOUDFLARE_ACCOUNT_ID|PAYOS_|ADMIN_CHAT_IDS|WEBHOOK_SECRET|SECRET|.*_(TOKEN|SECRET|PASSWORD|API_KEY|CHECKSUM_KEY)(_\d+)?$)', re.I)
+SECRET_ENV = re.compile(r'^(GEMINI_KEY|GEMINI_API_KEY|GOOGLE_API_KEY|GROQ_API_KEY|CLOUDFLARE_API_TOKEN|CLOUDFLARE_ACCOUNT_ID|WEBHOOK_SECRET|SECRET|.*_(TOKEN|SECRET|PASSWORD|API_KEY|CHECKSUM_KEY)(_\d+)?$)', re.I)
 
 
 def scrub_env(text):

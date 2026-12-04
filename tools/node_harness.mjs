@@ -14,7 +14,7 @@ export async function boot({ onPost = () => {}, onRequest = async () => ({ json:
   copyAll(v6, '/app/bot/webapp/vocab6000/data');
   py.FS.mkdirTree('/app/bot/data');
   copy(new URL('../pyshims', import.meta.url).pathname, '/app/shims');
-  py.FS.writeFile('/app/bot/.env', fs.readFileSync(path.join(BOT_SRC, '.env.example')));
+  py.FS.writeFile('/app/bot/.env', fs.readFileSync(['.env.example', 'env.example'].map((n) => path.join(BOT_SRC, n)).find((p) => fs.existsSync(p))));
   py.registerJsModule('appbridge', {
     post: (kind, json, bytes) => onPost(kind, JSON.parse(json), bytes ? bytes.toJs() : null),
     request: (op, json, bytes) => onRequest(op, JSON.parse(json), bytes ? bytes.toJs() : null),

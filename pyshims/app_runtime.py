@@ -1,10 +1,9 @@
-"""English AI Tutor: on-device runtime.
+"""English AI Tutor: lõi chạy trên điện thoại (trong Pyodide).
 
-Runs the unmodified bot code (system/, commands/) inside Pyodide:
-* aiogram handlers are fed by the in-app chat UI (fake Bot -> Transport -> UI),
-* /api/* requests from the WebApps are dispatched to the bot's own aiohttp handlers,
-* background loops of bot.py (review reminders, 6000-word daily push, transcript
-  analysis, DB backup) run while the app is open.
+* Các màn học (commands/, viết theo kiểu Router của appchat) nhận thao tác từ giao diện app
+  và trả kết quả qua Transport -> giao diện.
+* Yêu cầu /api/* của các trang WebApp được chuyển thẳng tới handler trong system/.
+* Vòng nền (nhắc ôn, gửi từ hằng ngày, phân tích phiên nói, sao lưu CSDL) chạy khi app mở.
 """
 import asyncio
 import base64
@@ -28,8 +27,6 @@ STATE = {'first_name': 'Bạn', 'ready': False, 'boot_error': ''}
 
 _APP_ENV = {
     'WEBAPP_BASE_URL': 'https://localhost',
-    'BOT_TOKEN_0': '1:local-app',
-    'OWNER_ONLY_MODE': 'false',
     'REVIEW_REMINDERS': 'on',
     'VOCAB6000_DAILY_PUSH': 'on',
     'VOCAB6000_ACCESS': 'all',
@@ -132,6 +129,29 @@ def _fake_run(cmd, *a, input=None, check=False, **kw):
 
 
 # ------------------------------------------------------------- transport/UI
+def _ensure_app_tables(c):
+    c.execute('''CREATE TABLE IF NOT EXISTS app_messages(
+        id INTEGER PRIMARY KEY AUTOINCREMENT, chat_id INTEGER NOT NULL, kind TEXT NOT NULL,
+        text TEXT, caption TEXT, parse_mode TEXT, markup_json TEXT, filename TEXT, deleted INTEGER DEFAULT 0,
+        created_at REAL NOT NULL, edited_at REAL)''')
+    c.execute('''CREATE TABLE IF NOT EXISTS app_kv(key TEXT PRIMARY KEY, value TEXT NOT NULL)''')
+
+
+def _last_message_id(c):
+    """Số thứ tự tin lớn nhất đã từng cấp (kể cả tin đã xóa)."""
+    try:
+        r = c.execute("SELECT seq FROM sqlite_sequence WHERE name='app_messages'").fetchone()
+        seq = int(r[0]) if r else 0
+    except Exception:
+        seq = 0
+    try:
+        r = c.execute('SELECT MAX(id) FROM app_messages').fetchone()
+        seq = max(seq, int(r[0] or 0))
+    except Exception:
+        pass
+    return seq
+
+
 class Transport:
     """Outgoing bot messages -> chat UI. Message rows live in SQLite (app_messages)."""
 
@@ -139,11 +159,7 @@ class Transport:
         self.learner = learner
         self.uploads = {}
         c = learner.db()
-        c.execute('''CREATE TABLE IF NOT EXISTS app_messages(
-            id INTEGER PRIMARY KEY AUTOINCREMENT, chat_id INTEGER NOT NULL, kind TEXT NOT NULL,
-            text TEXT, caption TEXT, parse_mode TEXT, markup_json TEXT, filename TEXT, deleted INTEGER DEFAULT 0,
-            created_at REAL NOT NULL, edited_at REAL)''')
-        c.execute('''CREATE TABLE IF NOT EXISTS app_kv(key TEXT PRIMARY KEY, value TEXT NOT NULL)''')
+        _ensure_app_tables(c)
         c.commit()
         c.close()
 
@@ -164,7 +180,7 @@ class Transport:
         }
 
     def make_message(self, view, bot):
-        from aiogram import types as T
+        from appchat import types as T
         kind = view.get('kind')
         msg = T.Message(
             message_id=view['id'], chat=T.Chat(id=view['chat_id'], type='private'),
@@ -198,19 +214,19 @@ class Transport:
         extra = {k: payload.get(k) for k in ('title', 'performer') if payload.get(k)}
         if data:
             extra['mime'] = _sniff_audio_mime(data, '') or _image_mime(data)
-        appbridge.post('tg', _json({'op': 'send', 'msg': {**view, **extra}}), data if data else None)
+        appbridge.post('chat', _json({'op': 'send', 'msg': {**view, **extra}}), data if data else None)
         await asyncio.sleep(0)
         return view
 
     async def edit(self, chat_id, message_id, fields, what):
-        from aiogram.exceptions import TelegramBadRequest
+        from appchat.exceptions import ChatBadRequest
         row = self._row(message_id)
         if not row or row['deleted']:
-            raise TelegramBadRequest('Bad Request: message to edit not found')
+            raise ChatBadRequest('Bad Request: message to edit not found')
         if what == 'text' and row['kind'] != 'text':
-            raise TelegramBadRequest('Bad Request: there is no text in the message to edit')
+            raise ChatBadRequest('Bad Request: there is no text in the message to edit')
         if what == 'caption' and row['kind'] == 'text':
-            raise TelegramBadRequest('Bad Request: there is no caption in the message to edit')
+            raise ChatBadRequest('Bad Request: there is no caption in the message to edit')
         new = dict(row)
         if 'text' in fields:
             new['text'] = fields['text']
@@ -220,7 +236,7 @@ class Transport:
             new['parse_mode'] = fields['parse_mode']
         new['markup_json'] = _json(fields['reply_markup']) if fields.get('reply_markup') else None
         if (new['text'], new['caption'], new['markup_json']) == (row['text'], row['caption'], row['markup_json']):
-            raise TelegramBadRequest('Bad Request: message is not modified: specified new message content and reply markup are exactly the same as a current content and reply markup of the message')
+            raise ChatBadRequest('Bad Request: message is not modified: specified new message content and reply markup are exactly the same as a current content and reply markup of the message')
         now = time.time()
         c = self.learner.db()
         try:
@@ -230,26 +246,26 @@ class Transport:
         finally:
             c.close()
         view = self.view(self._row(message_id))
-        appbridge.post('tg', _json({'op': 'edit', 'msg': view}), None)
+        appbridge.post('chat', _json({'op': 'edit', 'msg': view}), None)
         await asyncio.sleep(0)
         return view
 
     async def delete(self, chat_id, message_id):
-        from aiogram.exceptions import TelegramBadRequest
+        from appchat.exceptions import ChatBadRequest
         row = self._row(message_id)
         if not row or row['deleted']:
-            raise TelegramBadRequest('Bad Request: message to delete not found')
+            raise ChatBadRequest('Bad Request: message to delete not found')
         c = self.learner.db()
         try:
             c.execute('UPDATE app_messages SET deleted=1 WHERE id=?', (int(message_id),))
             c.commit()
         finally:
             c.close()
-        appbridge.post('tg', _json({'op': 'delete', 'id': int(message_id)}), None)
+        appbridge.post('chat', _json({'op': 'delete', 'id': int(message_id)}), None)
         return True
 
     async def callback_answer(self, cb_id, text, alert):
-        appbridge.post('tg', _json({'op': 'cb_answer', 'cb_id': cb_id, 'text': text, 'alert': alert}), None)
+        appbridge.post('chat', _json({'op': 'cb_answer', 'cb_id': cb_id, 'text': text, 'alert': alert}), None)
 
     def get_upload(self, file_id):
         return self.uploads.get(str(file_id))
@@ -301,11 +317,9 @@ def _apply_patches():
 
     from system import config, billing, ai, image, live_audio, learner, live_webapp, vocab6000_web
 
-    # Local learner: everything unlocked with the learner's own API keys (plan A).
-    def _local_user(*_a, **_k):
-        return {'id': LOCAL_USER_ID, 'first_name': STATE['first_name'], 'language_code': 'vi'}
-    live_webapp._validate_init_data = _local_user
-    vocab6000_web._validate_init_data = _local_user
+    # Người học trên máy: mọi tính năng mở bằng API key của chính người học (bản A).
+    config.LOCAL_USER_ID = LOCAL_USER_ID
+    config.LOCAL_USER_NAME = STATE['first_name']
 
     billing.reserve_ai = lambda chat_id, units=1: None
     billing.refund_ai = lambda reservation: None
@@ -331,11 +345,11 @@ def _apply_patches():
     ai._call = _call
 
     # Gemini Live one-shot (bot uses google-genai websockets) -> worker WebSocket.
-    live_audio.telegram_audio_to_pcm = lambda b: wav_to_pcm16k(b) if bytes(b[:4]) == b'RIFF' else bytes(b)
+    live_audio.voice_audio_to_pcm = lambda b: wav_to_pcm16k(b) if bytes(b[:4]) == b'RIFF' else bytes(b)
     live_audio.pcm24_to_ogg = lambda pcm: pcm16_to_wav(pcm, 24000)
 
     async def _run_one(audio_bytes, model, key, system_instruction=None):
-        pcm = live_audio.telegram_audio_to_pcm(audio_bytes)
+        pcm = live_audio.voice_audio_to_pcm(audio_bytes)
         setup = {'setup': {'model': f'models/{model}', 'generationConfig': {'responseModalities': ['AUDIO']},
                            'systemInstruction': {'parts': [{'text': system_instruction or live_audio._SYSTEM_PROMPT}]},
                            'inputAudioTranscription': {}, 'outputAudioTranscription': {}}}
@@ -551,15 +565,16 @@ def set_keys(payload_json):
     name = str(d.get('first_name') or '').strip()
     if name:
         STATE['first_name'] = name[:60]
+        config.LOCAL_USER_NAME = STATE['first_name']
     return _json({'gemini': len(config.GEMINI_KEYS), 'groq': len(config.GROQ_KEYS), 'cloudflare': len(cf)})
 
 
 # ------------------------------------------------------------------ routers
 def _app_router():
-    """Replaces the PayOS VIP / admin routers for plan A (own API key, no payment)."""
-    from aiogram import Router, F
-    from aiogram.filters import Command
-    from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
+    """Màn VIP của bản A: mọi tính năng mở bằng API key của người học, không có thanh toán."""
+    from appchat import Router, F
+    from appchat.filters import Command
+    from appchat.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
     from system import config
     r = Router(name='app')
     base = config.WEBAPP_BASE_URL
@@ -598,12 +613,6 @@ def _app_router():
         await m.answer('📝 <b>TẠO BÀI & HÌNH ẢNH</b>', parse_mode='HTML', reply_markup=InlineKeyboardMarkup(inline_keyboard=[
             [InlineKeyboardButton(text='📝 Mở Tạo bài & hình ảnh', web_app=WebAppInfo(url=f'{base}/webapp/taobai'))]]))
 
-    @r.message(Command('clean', 'stop'))
-    async def cmd_admin_only(m):
-        await m.answer('ℹ️ Lệnh này dùng để quản trị máy chủ của bot Telegram (kho bài chung, bộ tạo bài tự động).\n\n'
-                       'Bản ứng dụng chạy ngay trên điện thoại nên không cần: bài học được tạo trực tiếp bằng Gemini API key của bạn.',
-                       parse_mode=None, reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text='🏠 Menu chính', callback_data='menu:home')]]))
-
     def _unknown_command(m):
         t = (getattr(m, 'text', None) or '').strip()
         if not t.startswith('/') or len(t) < 2 or not KNOWN_COMMANDS:
@@ -634,21 +643,21 @@ ROUTES = []
 
 def _build_dispatcher():
     global DP, BOT
-    import aiogram
-    from aiogram import Dispatcher
+    import appchat
+    from appchat import Dispatcher
     from commands import (home, lesson, speaking, writing, listening, roleplay, vocab, grammar, quiz,
                           settings, chat, review, vocab6000 as v6cmd)
     from system.middleware import ChatContextMiddleware
     dp = Dispatcher()
-    # App router first: it replaces the PayOS VIP screens (menu:vip, vip:*) and admin commands.
+    # Router của app đứng đầu: xử lý các nút VIP (menu:vip, vip:*) và lệnh riêng của app.
     dp.include_router(_app_router())
-    # Then the same order as commands/handlers.py.
+    # Thứ tự các màn học (màn đứng trước được xử lý trước).
     for mod in (home, lesson, speaking, writing, listening, roleplay, v6cmd, vocab, grammar, quiz, settings):
         dp.include_router(mod.router)
     dp.include_router(review.router)
     dp.include_router(chat.router)
     dp.update.outer_middleware(ChatContextMiddleware())
-    from aiogram.filters import Command as _Cmd
+    from appchat.filters import Command as _Cmd
     KNOWN_COMMANDS.clear()
     KNOWN_COMMANDS.update({'start', 'menu'})
     for _fn, _filters in dp.iter_handlers('message'):
@@ -656,7 +665,7 @@ def _build_dispatcher():
             if isinstance(_f, _Cmd):
                 KNOWN_COMMANDS.update(_f.commands)
     DP = dp
-    BOT = aiogram.Bot('local')
+    BOT = appchat.Bot('local')
 
 
 def _build_routes():
@@ -687,7 +696,7 @@ def boot(meta_json):
     os.environ['REVIEW_TZ_OFFSET'] = os.environ['VOCAB6000_TZ_OFFSET'] = str(meta.get('tz_offset', 7))
     sys.path[:0] = ['/app/shims', BOT_ROOT]
     os.chdir(BOT_ROOT)
-    import aiogram.types as T
+    import appchat.types as T
     _apply_patches()
     from system import learner, billing, teacher_memory, vocab6000, vocab6000_smart, translator_history  # noqa
     learner.init_db()
@@ -719,18 +728,18 @@ def learner_db():
 
 
 def _user():
-    from aiogram import types as T
+    from appchat import types as T
     return T.User(id=LOCAL_USER_ID, is_bot=False, first_name=STATE['first_name'], username=None, language_code='vi')
 
 
 def _chat():
-    from aiogram import types as T
+    from appchat import types as T
     return T.Chat(id=LOCAL_USER_ID, type='private', first_name=STATE['first_name'])
 
 
 async def handle_update(update_json, data=None):
     """Called by the worker for every chat action. Returns JSON summary."""
-    from aiogram import types as T
+    from appchat import types as T
     u = json.loads(update_json)
     kind = u.get('kind')
     handled = False
@@ -753,7 +762,7 @@ async def handle_update(update_json, data=None):
             cb_id = str(u.get('cb_id') or uuid.uuid4().hex)
             if kind == 'tile':
                 # Home-screen tile = the same callback as the bot's main-menu button. The handler edits an
-                # (invisible) anchor message, exactly as it would edit the main menu message in Telegram.
+                # (invisible) anchor message, like any other screen of the app.
                 c = learner_db()
                 try:
                     cur = c.execute('INSERT INTO app_messages(chat_id,kind,text,parse_mode,created_at) VALUES(?,?,?,?,?)',
@@ -777,7 +786,7 @@ async def handle_update(update_json, data=None):
         tb = traceback.format_exc()
         print(tb)
         if cb_id:
-            appbridge.post('tg', _json({'op': 'cb_answer', 'cb_id': cb_id, 'text': None, 'alert': False}), None)
+            appbridge.post('chat', _json({'op': 'cb_answer', 'cb_id': cb_id, 'text': None, 'alert': False}), None)
         return _json({'ok': False, 'error': f'{type(exc).__name__}: {exc}', 'trace': tb[-2000:]})
 
 
@@ -875,12 +884,12 @@ async def _handle_http(req_json, body=None):
     return _json({'status': resp.status, 'headers': headers}), payload or b''
 
 
-# ----------------------------------------------------- background (bot.py)
+# ---------------------------------------------------------------- background
 _TASKS = []
 
 
 def start_background():
-    """Same background loops as bot.py (minus Telegram polling / PayOS)."""
+    """Vòng nền chạy khi app mở: sao lưu CSDL, nhắc ôn, gửi từ hằng ngày, phân tích phiên nói."""
     from system import backup, transcript_analysis
     from commands import review as review_commands, vocab6000 as v6cmd
     if _TASKS:
@@ -977,7 +986,19 @@ def import_db(data):
         f.write(raw)
     src = sqlite3.connect(tmp)
     dst = learner.db()
-    src.backup(dst)
-    dst.close()
-    src.close()
+    try:
+        # Kho bài (IndexedDB của giao diện) lưu tin theo số thứ tự. Bản sao lưu cũ có số thứ tự thấp hơn:
+        # nếu để nguyên, tin mới sẽ lấy lại số của bài đã lưu và ghi đè lên chúng. Giữ số tiếp nối số cũ.
+        before = _last_message_id(dst)
+        src.backup(dst)
+        _ensure_app_tables(dst)
+        if before > _last_message_id(dst):
+            if dst.execute("SELECT 1 FROM sqlite_sequence WHERE name='app_messages'").fetchone():
+                dst.execute("UPDATE sqlite_sequence SET seq=? WHERE name='app_messages'", (before,))
+            else:
+                dst.execute("INSERT INTO sqlite_sequence(name, seq) VALUES('app_messages', ?)", (before,))
+        dst.commit()
+    finally:
+        dst.close()
+        src.close()
     return 'ok'

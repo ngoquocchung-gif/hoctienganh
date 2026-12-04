@@ -1,7 +1,7 @@
 /* English AI Tutor – Python runtime worker.
  * Runs the bot (Pyodide + SQLite) off the UI thread. Messages:
  *   in : {type:'boot'|'keys'|'update'|'http'|'call'|'bridge_res', ...}
- *   out: {type:'progress'|'ready'|'tg'|'http_res'|'update_res'|'call_res'|'bridge'|'log'|'fatal', ...}
+ *   out: {type:'progress'|'ready'|'chat'|'http_res'|'update_res'|'call_res'|'bridge'|'log'|'fatal', ...}
  */
 /* global loadPyodide, IDBFS */
 'use strict';

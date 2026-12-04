@@ -1,4 +1,4 @@
-// English AI Tutor app – vỏ giao diện mới cho 6000 từ Mindmap (thay modules/app.js của bot khi build app)
+// English AI Tutor app – vỏ giao diện mới cho 6000 từ Mindmap (thay modules/app.js gốc khi build app)
 import { Vocab } from './vocabulary.js';
 import { Store } from './storage.js';
 import { statusOf, masteryLevel, STATUS_LABEL } from './spaced-repetition.js';
@@ -54,7 +54,7 @@ const MORE = [
     ['★', 'Yêu thích', '', '#/favorites'], ['🧪', 'Kiểm tra đầu vào', '', '#/placement'], ['⚙️', 'Cài đặt', '', '#/settings']]],
 ];
 
-const tg = window.Telegram && window.Telegram.WebApp;
+const wv = window.AppWebView;
 let view, titleEl, backBtn;
 
 function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
@@ -62,7 +62,7 @@ function go(hash) { if (location.hash === hash) route(); else location.hash = ha
 function applyTheme() {
   const pref = Store.prefs.theme || 'auto';
   let theme = pref;
-  if (pref === 'auto') theme = (tg && tg.colorScheme) || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  if (pref === 'auto') theme = (wv && wv.colorScheme) || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   document.documentElement.dataset.theme = theme;
 }
 
@@ -222,7 +222,7 @@ async function renderWord(id) {
           : h('div', { class: 'small muted' }, 'Từ này chưa có câu ví dụ đã biên soạn.'),
         !extra ? (Store.mode === 'server'
           ? h('button', { class: 'btn sm pri', style: { marginTop: '8px' }, onclick: async (e) => { e.target.disabled = true; e.target.textContent = 'Đang tạo…'; try { extra = await getExtra(w, { generate: true }); drawExtra(); } catch (err) { toast(err.message); e.target.disabled = false; e.target.textContent = '✨ Bổ sung ví dụ, collocations bằng AI'; } } }, '✨ Bổ sung ví dụ, collocations bằng AI')
-          : h('div', { class: 'tiny muted' }, 'Mở trong Telegram (đồng bộ máy chủ) để bổ sung ví dụ, collocations bằng AI.')) : null,
+          : h('div', { class: 'tiny muted' }, 'Bật đồng bộ với dữ liệu học trên máy để bổ sung ví dụ, collocations bằng AI.')) : null,
         extra && w.example_en && extra.example_en ? h('div', { class: 'small', style: { marginTop: '8px' } }, '💬 ', extra.example_en, ' ', h('span', { class: 'chip tiny' }, 'AI'), h('div', { class: 'muted' }, extra.example_vi)) : null,
         h('dl', { class: 'kv', style: { marginTop: '10px' } },
           h('dt', {}, 'Collocations'), h('dd', {}, chips(extra?.collocations)),
@@ -278,15 +278,15 @@ async function renderSettings() {
         h('dt', {}, 'Giọng US'), h('dd', {}, voiceSel('us'), ' ', h('button', { class: 'btn sm', onclick: () => Pron.speak('Hello, nice to meet you.', { accent: 'us' }) }, 'Thử')),
         h('dt', {}, 'Tốc độ đọc'), h('dd', {}, h('select', { onchange: (e) => Store.setPref('rate', Number(e.target.value)) }, ...[0.75, 1, 1.25, 1.5].map((r) => h('option', { value: r, selected: Number(Store.prefs.rate || 1) === r }, `${r}x`)))),
         h('dt', {}, 'Mục tiêu/ngày'), h('dd', {}, h('select', { onchange: async (e) => { await Store.setSettings({ daily_goal: Number(e.target.value) }); toast('Đã lưu mục tiêu'); } }, ...[10, 15, 20, 25, 30].map((g) => h('option', { value: g, selected: Number(s.daily_goal) === g }, `${g} từ`)))),
-        h('dt', {}, 'Gửi từ qua Telegram'), h('dd', {}, pushBox(s)),
+        h('dt', {}, 'Gửi từ mỗi ngày'), h('dd', {}, pushBox(s)),
         h('dt', {}, 'Thuật toán ôn'), h('dd', {}, h('select', { onchange: async (e) => { try { await Store.setSmart({ algorithm: e.target.value }); toast(e.target.value === 'fsrs' ? 'Đã chuyển sang FSRS: lịch ôn tính theo độ ổn định trí nhớ của từng từ' : 'Đã chuyển sang SM-2'); } catch (err) { toast(err.message); } } },
           h('option', { value: 'sm2', selected: Store.state.smart.algorithm !== 'fsrs' }, 'SM-2 (mặc định)'), h('option', { value: 'fsrs', selected: Store.state.smart.algorithm === 'fsrs' }, 'FSRS-4.5 (thích ứng theo dữ liệu)')),
           h('div', { class: 'tiny muted' }, 'Trạng thái FSRS luôn được tính song song nên có thể đổi qua lại mà không mất lịch sử.')),
         h('dt', {}, 'Buổi học'), h('dd', {}, h('select', { onchange: async (e) => { await Store.setSmart({ session_minutes: Number(e.target.value) }); toast('Đã lưu'); } }, ...[30, 45, 60].map((m) => h('option', { value: m, selected: Number(Store.state.smart.session_minutes) === m || (m === 45 && Number(Store.state.smart.session_minutes) === 50) }, `${m} phút`)))),
         h('dt', {}, 'Độ khó bài tập'), h('dd', {}, h('select', { onchange: async (e) => { await Store.setSmart({ difficulty: e.target.value }); toast('Đã lưu'); } }, ...[['auto', 'Tự động theo kết quả'], ['1', '1 – Nhận biết (trắc nghiệm)'], ['2', '2 – Tự nhớ (gõ từ)'], ['3', '3 – Sản sinh (đặt câu, nói)']].map(([v, l]) => h('option', { value: v, selected: String(Store.state.smart.difficulty) === v }, l)))),
         h('dt', {}, 'Lộ trình cá nhân'), h('dd', {}, Store.state.smart.placement ? `Bỏ qua học lại: ${(Store.state.smart.placement.skip_levels || []).join(', ') || 'không'} · ~${Store.state.smart.placement.estimated_known} từ đã biết ` : 'Chưa làm kiểm tra đầu vào ', h('a', { class: 'btn sm', href: '#/placement' }, '🧪 Kiểm tra đầu vào')),
-        h('dt', {}, 'Lưu trữ'), h('dd', {}, Store.mode === 'server' ? 'Đồng bộ với máy chủ bot (bạn đã đồng ý)' : 'Chỉ lưu trên thiết bị này (IndexedDB)', Store.serverError ? h('div', { class: 'tiny', style: { color: 'var(--bad)' } }, `Không kết nối được máy chủ: ${Store.serverError}`) : null,
-          tg && tg.initData ? h('div', {}, h('button', { class: 'btn sm', style: { marginTop: '6px' }, onclick: () => { Store.setConsent(Store.mode !== 'server'); location.reload(); } }, Store.mode === 'server' ? 'Chuyển sang chỉ lưu trên thiết bị' : 'Cho phép đồng bộ với bot')) : null))),
+        h('dt', {}, 'Lưu trữ'), h('dd', {}, Store.mode === 'server' ? 'Đồng bộ với dữ liệu học trên máy (bạn đã đồng ý)' : 'Chỉ lưu trên thiết bị này (IndexedDB)', Store.serverError ? h('div', { class: 'tiny', style: { color: 'var(--bad)' } }, `Không kết nối được máy chủ: ${Store.serverError}`) : null,
+          wv && wv.initData ? h('div', {}, h('button', { class: 'btn sm', style: { marginTop: '6px' }, onclick: () => { Store.setConsent(Store.mode !== 'server'); location.reload(); } }, Store.mode === 'server' ? 'Chuyển sang chỉ lưu trên thiết bị' : 'Cho phép đồng bộ với dữ liệu học trên máy')) : null))),
     h('div', { class: 'card', style: { marginTop: '12px' } }, h('h3', {}, 'Sao lưu & khôi phục'),
       h('div', { class: 'row' },
         h('button', { class: 'btn pri', onclick: async () => { const data = await Store.exportBackup(); const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }); const a = h('a', { href: URL.createObjectURL(blob), download: `vocab6000-backup-${new Date().toISOString().slice(0, 10)}.json` }); document.body.append(a); a.click(); a.remove(); toast('Đã xuất file sao lưu'); } }, '⬇ Xuất bản sao lưu'),
@@ -302,10 +302,10 @@ async function renderSettings() {
 }
 
 function pushBox(s) {
-  if (Store.mode !== 'server') return h('span', { class: 'small muted' }, 'Mở trong Telegram và bật đồng bộ để bot tự gửi danh sách từ mỗi ngày.');
+  if (Store.mode !== 'server') return h('span', { class: 'small muted' }, 'Bật đồng bộ để gia sư tự gửi danh sách từ mỗi ngày.');
   const p = s.push || { enabled: false, time: '20:00' };
   const save = async (patch, msg) => {
-    try { await Store.setSettings(patch); const np = Store.state.settings.push || {}; toast(msg || (np.enabled ? `Bot sẽ gửi lúc ${np.time}, lần đầu ${np.first_send === 'today' ? 'hôm nay' : 'ngày mai'}` : 'Đã tắt lịch gửi')); }
+    try { await Store.setSettings(patch); const np = Store.state.settings.push || {}; toast(msg || (np.enabled ? `Gia sư sẽ gửi lúc ${np.time}, lần đầu ${np.first_send === 'today' ? 'hôm nay' : 'ngày mai'}` : 'Đã tắt lịch gửi')); }
     catch (e) { toast(`Không lưu được: ${e.message}`); }
   };
   const on = h('input', { type: 'checkbox', checked: !!p.enabled, onchange: (e) => save({ push_enabled: e.target.checked, push_time: at.value }) });
@@ -317,8 +317,8 @@ function pushBox(s) {
 function askConsent() {
   return new Promise((resolve) => {
     const m = modal(h('div', {}, h('h3', {}, 'Lưu tiến độ học ở đâu?'),
-      h('p', { class: 'small' }, 'Bạn có muốn lưu tiến độ 6000 từ trên máy chủ của bot để học tiếp trong Telegram (lệnh /tumoi) và trên thiết bị khác không?'),
-      h('p', { class: 'tiny muted' }, 'Dữ liệu gửi đi gồm: từ đã học, kết quả ôn/kiểm tra, mục tiêu. Không gửi bản ghi âm giọng nói. Bạn có thể đổi lựa chọn trong Settings.'),
+      h('p', { class: 'small' }, 'Bạn có muốn lưu tiến độ 6000 từ vào dữ liệu học của ứng dụng (dùng cho Từ hôm nay, nhắc ôn, báo cáo tuần và sao lưu) không?'),
+      h('p', { class: 'tiny muted' }, 'Dữ liệu chỉ lưu trên điện thoại này: từ đã học, kết quả ôn/kiểm tra, mục tiêu. Bạn có thể đổi lựa chọn trong Cài đặt.'),
       h('div', { class: 'row' }, h('button', { class: 'btn pri', onclick: () => { Store.setConsent(true); m.close(); resolve(true); } }, 'Đồng ý đồng bộ'), h('button', { class: 'btn', onclick: () => { Store.setConsent(false); m.close(); resolve(false); } }, 'Chỉ lưu trên thiết bị'))), { closable: false });
   });
 }
@@ -334,13 +334,13 @@ function keyboardHelper() {
 }
 
 async function boot() {
-  if (tg) { try { tg.ready(); tg.expand(); } catch {} }
+  if (wv) { try { wv.ready(); wv.expand(); } catch {} }
   applyTheme();
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
   keyboardHelper();
   document.body.replaceChildren(h('div', { class: 'view' }, h('p', { class: 'muted' }, 'Đang tải 6000 từ…')));
   await Vocab.init();
-  const initData = tg && tg.initData ? tg.initData : '';
+  const initData = wv && wv.initData ? wv.initData : '';
   if (initData && Store.consent() === null) await askConsent();
   await Store.init({ initData });
   shell();

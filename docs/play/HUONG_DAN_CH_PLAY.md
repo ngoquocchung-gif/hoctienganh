@@ -32,7 +32,7 @@ CH Play chỉ nhận file **`.aab`** đã ký. Repo đã có sẵn 2 workflow:
 
 Mỗi lần build, số `versionCode` tự tăng theo số lần chạy, nên mỗi file `.aab` mới đều tải lên được. Muốn đặt tên phiên bản đẹp (ví dụ 1.0.0), tạo tag `v1.0.0` trên GitHub.
 
-> App phát hành công khai thì ai cũng giải nén được file APK. Bản build tự **xóa mọi token và key** (Telegram, Gemini, PayOS, Groq, Cloudflare…) khỏi `bot/env.example` trước khi đóng gói. Dù vậy, đừng để key thật trong file đó.
+> App phát hành công khai thì ai cũng giải nén được file APK. Bản build tự **xóa mọi token và key** (Gemini, Groq, Cloudflare…) khỏi `bot/env.example` trước khi đóng gói. Dù vậy, đừng để key thật trong file đó.
 
 ## B. Chính sách quyền riêng tư và trang web nhà phát triển
 
@@ -127,7 +127,7 @@ Tài khoản cá nhân tạo sau 13/11/2023 phải chạy **thử nghiệm kín 
 3. Sau khi duyệt, gửi **link tham gia** cho người thử. Họ bấm link → **Trở thành người thử nghiệm** → cài app từ CH Play. Họ phải **giữ trạng thái tham gia đủ 14 ngày** và nên mở app vài lần.
 4. Trong 14 ngày, nếu sửa lỗi thì tải `.aab` mới lên **đúng kênh thử nghiệm kín đó** (versionCode tự tăng). Điều quan trọng là người thử không rời chương trình, đừng xóa kênh hay danh sách người thử.
 5. Đủ 14 ngày → **Bảng điều khiển → Xin quyền truy cập bản chính thức**, trả lời câu hỏi (gợi ý):
-   - *Bạn tuyển người thử thế nào?* Bạn bè, đồng nghiệp và người học tiếng Anh trong nhóm Telegram của tôi.
+   - *Bạn tuyển người thử thế nào?* Bạn bè, đồng nghiệp và người học tiếng Anh trong các nhóm học tôi tham gia.
    - *Họ dùng app thế nào, phản hồi gì?* Học 6000 từ mỗi ngày, tạo bài học, luyện nói Live. Phản hồi về giao diện, tốc độ tải và hướng dẫn lấy API key, tôi đã cập nhật theo phản hồi.
    - *App dành cho ai?* Người Việt từ 18 tuổi học tiếng Anh giao tiếp và từ vựng.
    - *Khác biệt?* Lộ trình 6.000 từ theo Mindmap có sẵn, chạy trên máy, AI dùng key riêng của người học.

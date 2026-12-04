@@ -81,7 +81,7 @@
         if (e) Chat.noteError(e[1]);
         return;
       }
-      if (m.type === 'tg') { Chat.fromBot(m); return; }
+      if (m.type === 'chat') { Chat.fromBot(m); return; }
       if (m.type === 'bridge') { Bridge.handle(m); return; }
       const w = this.waits.get(m.id);
       if (!w) return;
@@ -116,7 +116,7 @@
   };
 
   // ------------------------------------------------------------- formatting
-  const ALLOWED = { B: 'b', STRONG: 'b', I: 'i', EM: 'i', U: 'u', INS: 'u', S: 's', STRIKE: 's', DEL: 's', CODE: 'code', PRE: 'pre', A: 'a', BLOCKQUOTE: 'blockquote', 'TG-SPOILER': 'span', SPAN: 'span', BR: 'br' };
+  const ALLOWED = { B: 'b', STRONG: 'b', I: 'i', EM: 'i', U: 'u', INS: 'u', S: 's', STRIKE: 's', DEL: 's', CODE: 'code', PRE: 'pre', A: 'a', BLOCKQUOTE: 'blockquote', SPAN: 'span', BR: 'br' };
   function sanitizeHtml(src) {
     const tpl = document.createElement('template');
     tpl.innerHTML = String(src).replace(/\r/g, '');
@@ -127,8 +127,7 @@
         const tag = ALLOWED[ch.tagName];
         if (!tag) { walk(ch, out); continue; }
         const el = document.createElement(tag);
-        if (tag === 'a') { const href = ch.getAttribute('href') || ''; if (/^(https?:|tg:|mailto:)/i.test(href)) { el.href = href; el.target = '_blank'; el.rel = 'noopener'; } }
-        if (ch.tagName === 'TG-SPOILER' || (tag === 'span' && /tg-spoiler/.test(ch.className))) el.className = 'spoiler';
+        if (tag === 'a') { const href = ch.getAttribute('href') || ''; if (/^(https?:|mailto:)/i.test(href)) { el.href = href; el.target = '_blank'; el.rel = 'noopener'; } }
         walk(ch, el); out.appendChild(el);
       }
     };
@@ -136,19 +135,19 @@
     const div = document.createElement('div'); div.appendChild(frag); return div.innerHTML;
   }
   function markdown(src) {
-    // Telegram legacy Markdown (+ the **bold** the bot authors use).
+    // Markdown đơn giản của tin nhắn gia sư (*đậm*, **đậm**, _nghiêng_, `code`, [link](url)).
     let s = esc(src);
     const blocks = [];
     s = s.replace(/```(?:[a-z]*\n)?([\s\S]*?)```/g, (_, c) => { blocks.push('<pre>' + c + '</pre>'); return '\u0000' + (blocks.length - 1) + '\u0000'; });
     s = s.replace(/`([^`\n]+)`/g, (_, c) => { blocks.push('<code>' + c + '</code>'); return '\u0000' + (blocks.length - 1) + '\u0000'; });
-    s = s.replace(/\[([^\]\n]+)\]\(((?:https?:|tg:)[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    s = s.replace(/\[([^\]\n]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
     s = s.replace(/\*\*([^*\n][^*]*?)\*\*/g, '<b>$1</b>');
     s = s.replace(/\*([^*\n]+)\*/g, '<b>$1</b>');
     s = s.replace(/(^|[\s(>])_([^_\n]+)_(?=[\s.,!?:;)<]|$)/gm, '$1<i>$2</i>');
     s = s.replace(/\u0000(\d+)\u0000/g, (_, i) => blocks[Number(i)]);
     return s;
   }
-  function formatTg(text, mode) {
+  function formatMsg(text, mode) {
     if (text == null) return '';
     const m = String(mode || '').toLowerCase();
     if (m === 'html') return sanitizeHtml(text);
@@ -198,7 +197,7 @@
     .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
   const niceTitle = (m) => {
     const raw = (m.kind === 'text' ? m.text : m.caption) || '';
-    const first = formatTg(raw, m.parse_mode).split('\n').find((x) => Pretty.text(x).trim());
+    const first = formatMsg(raw, m.parse_mode).split('\n').find((x) => Pretty.text(x).trim());
     if (!first) return { emo: { audio: '🎧', voice: '🔊', photo: '🖼️', document: '📎' }[m.kind] || '📄', title: titleOf(m) };
     const T = Pretty.parseTitle(first);
     return { emo: T.emo, title: (T.title || titleOf(m)) + (T.sub ? ' · ' + T.sub : '') };
@@ -283,7 +282,7 @@
         this.awaiting = Math.max(0, this.awaiting - 1);
         if (!this.awaiting) {
           UI.status('');
-          // Bot gặp lỗi mà không gửi gì: hiện thẻ lỗi dễ hiểu + nút Thử lại (trên Telegram người học chỉ thấy im lặng)
+          // Gia sư gặp lỗi mà không trả lời gì: hiện thẻ lỗi dễ hiểu + nút Thử lại
           if (!this.outputs && this.errs.length) { Lesson.error = { text: this.errs[this.errs.length - 1], last: this.lastUpdate }; if (UI.view !== 'lesson') UI.show('lesson'); }
           else if (!this.outputs && (update.kind === 'message' || update.kind === 'voice') && !String(update.text || '').startsWith('/')) Lesson.error = { info: true, voice: update.kind === 'voice' };
           if (/lichtu|guitu|v6:p|notif/.test(update.data || update.text || '')) Notify.refresh();
@@ -360,7 +359,7 @@
   const Lesson = {
     ctx: null, wants: false, quiet: false, autoplay: null,
     context() {
-      return this.ctx || (this.ctx = { format: formatTg, press: (m, b, el) => Chat.press(m, b, el), player: (blob, title) => player(blob, { title }), zoom });
+      return this.ctx || (this.ctx = { format: formatMsg, press: (m, b, el) => Chat.press(m, b, el), player: (blob, title) => player(blob, { title }), zoom });
     },
     meChip(m) {
       const d = document.createElement('div'); d.className = 'mine'; d.dataset.id = m.id;
@@ -437,7 +436,7 @@
     replace(m) { this.render(m.id); },
     error: null,
     infoCard(err) {
-      // Bước hiện tại không nhận câu trả lời gõ/nói (trên Telegram bot cũng im lặng): giải thích và chỉ đường
+      // Bước hiện tại không nhận câu trả lời gõ/nói: giải thích và chỉ đường
       const focus = document.querySelector('#screen .pscreen.focus');
       const speak = focus && focus.dataset.theme === 'pink';
       const d = document.createElement('div'); d.className = 'perr info';

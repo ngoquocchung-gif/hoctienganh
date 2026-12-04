@@ -1,6 +1,7 @@
-/* Loaded first in every WebApp page (iframe). Makes the Telegram WebApp pages run
- * against the on-device bot: Telegram.WebApp stub, /api/* -> local Python server,
- * native TTS / speech recognition on Android.
+/* Nạp đầu tiên trong mọi trang WebApp (iframe) của app:
+ * - window.AppWebView: thông tin người học trên máy + các hàm giao diện (đóng trang, mở link…),
+ * - fetch('/api/…') -> máy chủ Python chạy ngay trong app,
+ * - đọc văn bản / nhận dạng giọng nói bằng dịch vụ native của Android.
  */
 (function () {
   'use strict';
@@ -8,7 +9,8 @@
   const name = (host && host.userName()) || 'Bạn';
   const uid = (host && host.userId) || 1000001;
   const user = { id: uid, first_name: name, language_code: 'vi', is_premium: false };
-  const initData = 'query_id=local&user=' + encodeURIComponent(JSON.stringify(user)) + '&auth_date=' + Math.floor(Date.now() / 1000) + '&hash=local';
+  // Mã phiên cục bộ: các trang gửi kèm trong header X-App-Session (máy chủ trong app không cần xác thực).
+  const initData = 'app-local&user=' + encodeURIComponent(JSON.stringify(user));
 
   // The 6000-word Mindmap keeps progress in the on-device bot DB (same as "Đồng ý đồng bộ").
   try { if (localStorage.getItem('v6_consent') === null) localStorage.setItem('v6_consent', 'true'); } catch (_) {}
@@ -16,9 +18,8 @@
   const noop = () => {};
   const btn = () => { const b = { isVisible: false, text: '', show() { b.isVisible = true; return b; }, hide() { b.isVisible = false; return b; }, onClick: noop, offClick: noop, setText(t) { b.text = t; return b; }, enable: noop, disable: noop, showProgress: noop, hideProgress: noop, setParams: noop }; return b; };
   const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  window.Telegram = window.Telegram || {};
-  window.Telegram.WebApp = {
-    initData, initDataUnsafe: { user, auth_date: Math.floor(Date.now() / 1000), query_id: 'local' },
+  window.AppWebView = {
+    initData, user,
     version: '8.0', platform: 'android', colorScheme: dark ? 'dark' : 'light', isExpanded: true,
     viewportHeight: window.innerHeight, viewportStableHeight: window.innerHeight,
     themeParams: dark ? { bg_color: '#17212b', text_color: '#f5f7fa', hint_color: '#8a9aa9', link_color: '#6ab3f3', button_color: '#5eb5f7', button_text_color: '#ffffff', secondary_bg_color: '#0e1621' }
@@ -34,7 +35,6 @@
     showConfirm(msg, cb) { const r = confirm(msg); cb && cb(r); },
     showPopup(p, cb) { const r = confirm((p.title ? p.title + '\n\n' : '') + (p.message || '')); cb && cb(r ? ((p.buttons && p.buttons[0] && p.buttons[0].id) || 'ok') : 'cancel'); },
     openLink(url) { host ? host.openExternal(url) : window.open(url, '_blank'); },
-    openTelegramLink(url) { host ? host.openExternal(url) : window.open(url, '_blank'); },
     isVersionAtLeast: () => true,
   };
 
