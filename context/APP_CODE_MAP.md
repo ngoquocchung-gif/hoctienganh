@@ -1,0 +1,949 @@
+# ENGLISH AI TUTOR — APP CODE MAP FOR AI / CLAUDE CODE
+
+> **Vai trò của tài liệu:** Bản đồ điều hướng mã nguồn để AI xác định đúng khu vực, đúng luồng phụ thuộc và yêu cầu người dùng cung cấp đúng các file cần thiết trước khi sửa. Tài liệu này không thay thế source code, không phải đặc tả bất biến, và không cho phép AI sửa dựa trên suy đoán.
+>
+> **Snapshot được lập từ:** `hoctienganh-main(5).zip`  
+> **Git commit trong ZIP:** `2841f65ec419a2ee705cabed1923d9a0a51410ce`  
+> **Mốc cấu trúc:** 04/12/2026 (theo timestamp trong ZIP)  
+> **Ngôn ngữ tài liệu:** Tiếng Việt; tên file, API, symbol giữ nguyên như source.
+
+---
+
+## 0. CHỈ DẪN BẮT BUỘC CHO CLAUDE CODE
+
+### 0.1. Đọc tài liệu đúng thứ tự
+
+Khi nhận bất kỳ yêu cầu sửa chữa/nâng cấp nào:
+
+1. Đọc `context/AI_CONTEXT_CORE.md` để nắm kiến trúc và các hợp đồng tích hợp cốt lõi.
+2. Đọc `context/APP_CODE_MAP.md` (tài liệu này) để định vị chức năng và chọn nhóm file.
+3. Phân loại yêu cầu vào một hoặc nhiều nhóm trong **Mục 7 — Bản đồ chọn file theo chức năng**.
+4. Kiểm tra tên file/đường dẫn thực tế trong workspace hiện tại. Bản đồ chỉ là snapshot; không được giả định mọi file vẫn tồn tại hoặc chưa đổi.
+5. Đọc **nhóm file tối thiểu** trước. Sau đó lần theo import, API, DOM ID, event, database, bridge và file override để xác định dependency thực tế.
+6. Chỉ mở rộng phạm vi khi có bằng chứng cụ thể: import trực tiếp, gọi hàm, endpoint, selector DOM, schema, build-copy/override, test thất bại hoặc dữ liệu được chia sẻ.
+7. Không yêu cầu người dùng upload toàn bộ source code. Nếu Claude Code có quyền đọc workspace, tự mở các file cần thiết. Nếu không có quyền truy cập file, yêu cầu người dùng upload **danh sách file cụ thể** ở cột “Cần yêu cầu upload”. Chỉ yêu cầu bổ sung khi đã xem các file đầu tiên và phát hiện dependency còn thiếu.
+
+### 0.2. Quy tắc chọn file và yêu cầu upload
+
+- **Không đoán nội dung file từ tên file.** Mở file thật trước khi kết luận.
+- **Không yêu cầu upload cả thư mục** khi một số file cụ thể là đủ.
+- Khi yêu cầu upload, ghi rõ đường dẫn tương đối từ thư mục gốc dự án, ví dụ `bot/system/tts.py`; không nói chung chung “upload thư mục bot”.
+- Chia yêu cầu thành `Bắt buộc` và `Chỉ khi cần đối chiếu`. Không yêu cầu tất cả file dự phòng ngay từ đầu.
+- Nếu có 2 bản cùng chức năng hoặc file override, yêu cầu đúng cả hai bản để đối chiếu. Không được bỏ qua bản đang được build sử dụng.
+- Nếu source code không có trong workspace và file chưa được upload, **dừng trước khi sửa**; yêu cầu đúng file còn thiếu. Không tự viết lại module từ mô tả hoặc dùng bản code cũ trong trí nhớ.
+- Nếu user chỉ yêu cầu phân tích/đề xuất, không sửa code thì chỉ yêu cầu file cần đọc, không yêu cầu các file test/build không liên quan.
+
+### 0.3. Phạm vi sửa đổi an toàn
+
+- Giữ tương thích với API, dữ liệu cũ, tên cột SQLite, DOM ID đang được JS/test dùng, `data-*` điều hướng, `Server.call(...)`, message protocol của Worker, `window.AppWebView`, đường dẫn WebApp và luồng build.
+- Không đổi tên/xóa bảng hoặc cột cơ sở dữ liệu chỉ để “làm sạch”. Nếu bắt buộc thay đổi, phải có migration tương thích và kiểm tra backup/restore.
+- Không sửa trực tiếp `www/` như source chính. `www/` là đầu ra được tạo bởi `tools/build.py` (nếu có mặt trong workspace); sửa source ở `src/`, `bot/`, `pyshims/`, rồi build lại.
+- Không sửa `vendor/pyodide/` hoặc dependency native nếu chưa chứng minh lỗi nằm ở đó.
+- Không đưa API key, token, keystore, mật khẩu hoặc dữ liệu cá nhân vào context/log/commit.
+
+### 0.4. Báo cáo sau mỗi yêu cầu
+
+Claude cần báo:
+
+1. File đã đọc (đường dẫn đầy đủ).
+2. File đã sửa và lý do.
+3. Luồng xử lý đã truy vết.
+4. Hợp đồng dữ liệu/API/DOM nào được giữ nguyên hoặc phải thay đổi.
+5. Test đã chạy, kết quả và phần chưa test được.
+6. Có cần cập nhật `AI_CONTEXT_CORE.md` hoặc `APP_CODE_MAP.md` không.
+
+---
+
+## 1. TỔNG QUAN CẤU TRÚC HỆ THỐNG
+
+Ứng dụng là **Android Capacitor WebView + JavaScript UI + Web Worker + Pyodide (Python/WebAssembly) + SQLite trên thiết bị**. Phần lớn nghiệp vụ gia sư viết bằng Python. Không có backend VPS bắt buộc trong kiến trúc của snapshot này.
+
+```text
+ANDROID APP (Capacitor)
+└── WebView
+    ├── src/index.html              Khung UI, DOM và các điểm móc
+    ├── src/app.js                  Điều hướng, chat, màn học, cài đặt, iframe
+    ├── src/app.css + tokens.css    Giao diện app chính
+    ├── src/pretty.js               Render message/keyboard thành UI bài học
+    ├── src/guide.js                Nội dung hướng dẫn
+    ├── src/ads.js                  AdMob và quy tắc chặn quảng cáo
+    ├── src/inpage.js               Bridge cho WebApp iframe: window.AppWebView
+    └── src/worker.js               Worker quản lý Pyodide, HTTP/API, lưu bền
+        ├── vendor/pyodide/*        Pyodide/WASM và wheel
+        └── bot.zip                 Được tạo bởi tools/build.py
+            ├── bot/commands/*      Router/handler các tính năng học
+            ├── bot/system/*        Nghiệp vụ, AI, SQLite, TTS, Live, 6000 từ
+            ├── bot/webapp/*        HTML/JS/CSS và dữ liệu WebApp
+            └── shims/*             pyshims: app_runtime + compatibility layers
+```
+
+### 1.1. Luồng khởi động
+
+```text
+src/app.js
+  └─ tạo Worker('worker.js')
+       └─ src/worker.js: boot()
+            ├─ loadPyodide() từ vendor/pyodide/
+            ├─ loadPackage(sqlite3, ssl, requests, pillow)
+            ├─ mount IDBFS tại /app/bot/data và syncfs(true)
+            ├─ fetch bot.zip và giải nén vào /app
+            ├─ registerJsModule('appbridge')
+            ├─ import app_runtime
+            ├─ app_runtime.boot(meta)
+            │    ├─ nạp biến môi trường và sys.path
+            │    ├─ apply patches cho môi trường app
+            │    ├─ khởi tạo schema của learner/billing/teacher_memory/vocab6000
+            │    ├─ tạo Transport, Dispatcher và API routes
+            │    └─ đánh dấu runtime ready
+            ├─ syncfs(false)
+            └─ app_runtime.start_background()
+```
+
+**Khi sửa khởi động, dữ liệu lưu bền hoặc lỗi app không ready:** tối thiểu đọc `src/app.js`, `src/worker.js`, `pyshims/app_runtime.py`, `tools/build.py`; chỉ đọc `vendor/pyodide/` nếu log chỉ ra lỗi runtime/package/WASM.
+
+### 1.2. Hai luồng xử lý chính
+
+**A. Chat / màn học dùng Python commands**
+
+```text
+Người dùng bấm tile/nút hoặc gửi text/voice
+  → src/app.js (Chat.tile / command / press / sendText / sendVoice)
+  → Server gửi Worker message type='update'
+  → src/worker.js handle(update)
+  → app_runtime.handle_update()
+  → appchat Dispatcher / Router
+  → bot/commands/<feature>.py
+  → bot/system/<service>.py
+  → SQLite qua bot/system/learner.py hoặc service DB riêng
+  → Transport lưu app_messages và gửi message về Worker/UI
+  → src/app.js + src/pretty.js render
+```
+
+**B. WebApp trong iframe gọi API Python nội bộ**
+
+```text
+src/app.js WebApp.open(url)
+  → ROUTES đổi logical URL thành file HTML trong /webapp
+  → iframe tải trang WebApp
+  → tools/build.py đã chèn src/inpage.js và CSS/theme cần thiết
+  → src/inpage.js tạo window.AppWebView và intercept fetch('/api/...')
+  → Worker message type='http'
+  → app_runtime.handle_http() / _handle_http()
+  → route được đăng ký từ system.live_webapp.add_routes(app)
+  → handler trong live_webapp.py / vocab6000_web.py / vocab6000_smart_web.py
+  → dữ liệu SQLite hoặc file dữ liệu tĩnh
+  → response trả về iframe
+```
+
+### 1.3. Các vùng lưu dữ liệu
+
+| Nơi lưu | Dùng cho | File/điểm cần đọc khi thay đổi |
+|---|---|---|
+| SQLite `/app/bot/data/` (IDBFS) | Hồ sơ học, tiến độ, từ vựng, bài học, session, lịch sử, 6000 từ, job tạo bài và các bảng service | `src/worker.js`, `pyshims/app_runtime.py`, `bot/system/learner.py` và module sở hữu bảng cụ thể |
+| IndexedDB `english_ai_tutor_chat` | Lưu kho bài/chat UI phía app | `src/app.js` (`Store`) |
+| `localStorage` | Gemini keys, Cloudflare settings, tên, trạng thái màn hình/onboarding và một số tuỳ chọn app | `src/app.js` (khối `LS`, `appKeys`, `renderSettings`, `onboarding`) |
+| JSON files trong `bot/webapp/vocab6000/data/` | Từ vựng, topic, plan, dialogues, expressions, quiz và smart data của 6000 từ | Các module `bot/webapp/vocab6000/modules/*` và API 6000 từ |
+| File assets/job | WAV/ảnh/bài AI được lưu trên thiết bị | `bot/system/lesson_factory.py`, `bot/system/vip_lesson.py`, `bot/system/backup.py` |
+
+**Cảnh báo tương thích:** README ghi rõ một số tên cột/nguồn có chữ `telegram` là tên cũ nhưng phải giữ để tương thích dữ liệu/backup; không tự ý đổi tên.
+
+---
+
+## 2. THƯ MỤC VÀ VAI TRÒ
+
+### 2.1. Source chính
+
+| Đường dẫn | Vai trò | Nguyên tắc đọc |
+|---|---|---|
+| `src/` | App shell, UI, worker, bridge, ads, theme và các override WebApp | Đọc khi sửa giao diện chính, luồng WebView, bridge, native integration hoặc override |
+| `bot/commands/` | Các Router/handler cho chức năng học kiểu chat | Đọc module command tương ứng với feature |
+| `bot/system/` | Nghiệp vụ dùng chung, AI, DB, TTS, giáo viên Live, lesson, 6000 từ | Đọc module chịu trách nhiệm dữ liệu/logic liên quan |
+| `bot/webapp/` | Các WebApp HTML/JS/CSS và dữ liệu | Đọc trang đang chạy và các script trực tiếp được trang nạp |
+| `pyshims/` | Runtime app, appchat, aiohttp shim và compatibility modules cho Pyodide | Đọc khi sửa lớp tích hợp Python/Pyodide, router, dispatcher hoặc transport |
+| `tools/` | Build, kiểm tra, test E2E, sinh icon/assets | Đọc đúng script build/test liên quan |
+| `android/` | Android native/Gradle/resources/manifest | Chỉ mở khi lỗi hoặc yêu cầu liên quan native/plugin/permission/build Android |
+| `.github/workflows/` | CI build Android, signing workflow | Chỉ mở khi sửa pipeline hoặc phát hành |
+| `vendor/pyodide/` | Runtime Pyodide + wheel WASM | Không đọc mặc định; mở khi lỗi runtime/dependency |
+| `docs/` | README, hướng dẫn, audit, báo cáo UI, Play Store, chính sách | Dùng làm tài liệu bổ trợ; source code thực tế vẫn là căn cứ cuối cùng |
+
+### 2.2. File app shell chính
+
+| File | Vai trò / khu vực trong file | Cần đọc khi |
+|---|---|---|
+| `src/index.html` | DOM app; các vùng `#vHome`, `#vLearn`, `#vTutor`, `#vProgress`, `#vSettings`, `#vLesson`, `#vLibrary`, `#vGuide`, composer, tabbar, sheet, iframe | Sửa cấu trúc màn hình, selector, DOM ID, accessibility, điều hướng |
+| `src/app.js` | `Server`, `Store`, `Chat`, `Lesson`, `Answer`, `Data`, `Home`, `Hubs`, `Progress`, `Library`, `UI`, `WebApp`, `Bridge`, `Report`, `Notify`, Settings, onboarding, recorder và boot | Hầu hết thay đổi hành vi app shell; khi chỉ sửa feature Python vẫn phải đọc đoạn call path liên quan |
+| `src/app.css` | CSS cho app shell và component giao diện | Sửa giao diện app chính |
+| `src/tokens.css` | Design tokens sáng/tối, màu, spacing, typography, radius, shadow | Sửa palette/theme hoặc đồng bộ theme giữa app/WebApp |
+| `src/pretty.js` | Chuyển message/HTML/Markdown + inline keyboard thành thẻ bài học và hành động | Sửa cách hiển thị phản hồi gia sư, nút, audio/image/lesson card |
+| `src/guide.js` | Nội dung hướng dẫn app | Sửa nội dung trợ giúp/hướng dẫn |
+| `src/ads.js` | AdMob: banner, interstitial, rewarded, app-open/native slot, block theo trạng thái | Sửa quảng cáo hoặc xung đột quảng cáo với thao tác |
+| `src/inpage.js` | Bridge và fetch API cho WebApp iframe, `window.AppWebView` | Sửa WebApp API, session/headers, fetch, file/blob/audio bridge |
+| `src/worker.js` | Protocol Worker, Pyodide boot, IDBFS persistence, HTTP, calls, native bridge, Live one-shot | Sửa runtime, lưu DB, call worker, HTTP, voice one-shot |
+| `src/privacy.html` | Trang quyền riêng tư trong app | Sửa nội dung/chính sách hiển thị trong app |
+
+### 2.3. Python shim/runtime
+
+| File | Vai trò | Cần đọc khi |
+|---|---|---|
+| `pyshims/app_runtime.py` | Cầu nối chính; patch môi trường; Transport; Dispatcher; boot; API router; handle_update; handle_http; background loops; dashboard/insights; import/export DB; API key và Cloudflare test | Sửa bất kỳ hợp đồng UI ↔ Python, Worker ↔ Python, routing, message transport, boot, background |
+| `pyshims/appchat/` | Mô phỏng thư viện hội thoại: Bot/Dispatcher/Router/filters/types/exceptions | Sửa loại message, markup, filter, callback, command dispatch |
+| `pyshims/aiohttp/web.py` | Tập con `aiohttp.web` cho route/API handler chạy trong Pyodide | Sửa cách đăng ký/dispatch HTTP, request/response/file response |
+| `pyshims/dotenv/` | Đọc `.env` trong runtime | Chỉ khi lỗi config/environment |
+| `pyshims/imageio_ffmpeg/` | Shim nhỏ cho môi trường Pyodide | Chỉ khi module audio gọi tới và lỗi đúng shim này |
+
+---
+
+## 3. BẢN ĐỒ APP SHELL — GIAO DIỆN VÀ ĐIỀU HƯỚNG
+
+### 3.1. Các màn chính (snapshot sau UI redesign)
+
+| Màn | DOM / route | Vị trí giao diện | Logic chính |
+|---|---|---|---|
+| Trang chủ | `#vHome`, `data-view="home"` | `src/index.html` | `Home` trong `src/app.js`; dữ liệu qua `Data` và `Server.call('dashboard'/'notification_plan')` |
+| Học tập | `#vLearn`, `data-view="learn"` | `src/index.html` | `Hubs` trong `src/app.js`; mở các tính năng Python/WebApp |
+| Gia sư AI | `#vTutor`, `data-view="tutor"` | `src/index.html` | `Hubs` trong `src/app.js`; liên kết Live teacher, voice, chat, roleplay, exam, translator |
+| Tiến độ | `#vProgress`, `data-view="progress"` | `src/index.html` | `Progress` trong `src/app.js`; `dashboard()` và `insights()` trong `app_runtime.py` |
+| Cá nhân | `#vSettings`, `data-view="settings"` | `src/index.html` | `renderSettings()` trong `src/app.js`; hồ sơ, key, dịch vụ AI, reminder, ads, backup |
+| Bài học đang học | `#vLesson` | `src/index.html` | `Chat`/`Lesson` trong `src/app.js`; `src/pretty.js` render message |
+| Kho bài đã học | `#vLibrary` | `src/index.html` | `Library`/`Store` trong `src/app.js`; IndexedDB |
+| Hướng dẫn | `#vGuide` | `src/index.html` | `src/guide.js`, `renderGuide()` trong `src/app.js` |
+
+### 3.2. Điều hướng
+
+- Một hệ thống điều hướng: `UI.show(view)`, `UI.back()` trong `src/app.js`.
+- `window.AppNav = {show, back, view}` để WebApp/test gọi.
+- Các màn con được ghi nhận tab gốc: `lesson`/`library` thuộc `learn`; `guide` thuộc `settings`.
+- Event delegation trên `#views` dựa trên `data-tile`, `data-cmd`, `data-webapp`, `data-guide`, `data-view`.
+- `src/index.html` chứa `data-*` và ID; `src/app.js` là nơi bind/catch events.
+
+**Khi sửa nút không hoạt động:** đọc cả `src/index.html` và vùng event delegation trong `src/app.js`; kiểm tra đúng thuộc tính `data-*`, không chỉ thay CSS/HTML.
+
+### 3.3. Rendering message/bài học
+
+| Thành phần | File | Trách nhiệm |
+|---|---|---|
+| Nhận message từ runtime | `src/app.js` (`Server`, `Bridge`, `Chat`) | Nhận message/keyboard/bytes và cập nhật state |
+| Lưu kho chat UI | `src/app.js` (`Store`) | IndexedDB `english_ai_tutor_chat` |
+| Format/sanitize | `src/app.js` | Format text, HTML/Markdown, media helpers |
+| Render thẻ bài học | `src/pretty.js` | Hero/card/section/quiz/audio/image/keyboard actions |
+| DOM khung bài học | `src/index.html` (`#vLesson`, `#screen`) | Nơi render kết quả |
+
+**File set tối thiểu:** `src/app.js`, `src/pretty.js`, `src/index.html`; thêm `src/app.css` khi lỗi giao diện.
+
+---
+
+## 4. BẢN ĐỒ PYTHON — COMMANDS VÀ SYSTEM
+
+### 4.1. `bot/commands/` — điểm vào người học
+
+| File | Chức năng chính | Service/module liên quan thường cần đối chiếu |
+|---|---|---|
+| `bot/commands/home.py` | Start/home/menu; mở progress, exam, Live, webapp; điểm vào các lệnh chính | `bot/commands/common.py`, `bot/system/menu.py`, `bot/system/billing.py`, `src/app.js` |
+| `bot/commands/common.py` | Helper chung cho commands, VIP text/markup, safe edit, require_vip | Bất kỳ command nào dùng helper chung |
+| `bot/commands/lesson.py` | Tạo/gửi bài học theo level, xử lý lựa chọn và hoàn thành bài | `lesson_engine.py`, `teacher.py`, `lesson_factory.py`, `learner.py`, `language.py`, `lesson_audio.py` |
+| `bot/commands/vocab.py` | Học từ vựng thường, tạo thẻ, audio/TTS và đánh dấu kết quả | `learner.py`, `ai.py`, `tts.py`, `language.py`, `review_coach.py` |
+| `bot/commands/grammar.py` | Bài ngữ pháp, tạo câu hỏi, feedback, audio | `learner.py`, `ai.py`, `tts.py`, `teacher.py` |
+| `bot/commands/listening.py` | Tạo bài nghe, TTS, phát audio, câu hỏi và chấm nghe | `learner.py`, `ai.py`, `tts.py`, `lesson_audio.py`, `config.py` |
+| `bot/commands/speaking.py` | Challenge nói, ghi nhận phiên nói/turn, voice feedback, picture mode | `learner.py`, `voice_coach.py`, `live_audio.py`, `live_teacher.py`, `teacher_memory.py` |
+| `bot/commands/writing.py` | Challenge viết, nhận bài nộp và lưu feedback/score | `learner.py`, `ai.py`, `teacher.py`, `error_taxonomy.py` |
+| `bot/commands/quiz.py` | Quiz theo chủ đề/kỹ năng, tạo question batch và session | `learner.py`, `ai.py`, `language.py` |
+| `bot/commands/roleplay.py` | Chọn nhóm địa điểm/tình huống, chạy roleplay | `situations.py`, `voice_coach.py`, `tts.py`, `config.py`, `teacher.py` |
+| `bot/commands/review.py` | Ôn tập đến hạn, đánh giá Again/Hard/Good/Easy, nhắc ôn | `review_coach.py`, `srs.py`, `learner.py` |
+| `bot/commands/chat.py` | Hội thoại tự do, session/chat memory, prompt/TTS | `learner.py`, `ai.py`, `teacher.py`, `teacher_memory.py`, `language.py` |
+| `bot/commands/settings.py` | Hồ sơ, level, goal, sửa lỗi, language, teacher, audio, notification preferences | `learner.py`, `language.py`, `review_coach.py`, `menu.py` |
+| `bot/commands/vocab6000.py` | Entry/menu và gửi danh sách từ 6000 từ hàng ngày/tuần, archive, scheduled push | `vocab6000.py`, `tts.py`, `config.py`, `app_runtime.py` |
+
+### 4.2. `bot/system/` — dịch vụ nghiệp vụ
+
+| File | Trách nhiệm / dữ liệu chính | Khi cần đọc |
+|---|---|---|
+| `ai.py` | Gemini text/JSON/audio/conversation, retry, key/model rotation, transcribe/feedback | Mọi chức năng gọi Gemini qua Python |
+| `config.py` | Đọc env, key pool, Cloudflare credentials, model/config flags, local user config | Lỗi cấu hình, key rotation, model list, feature flag |
+| `learner.py` | SQLite chính; schema/migrations; users/students, lesson history/progress, vocab/grammar, mistakes, chat, speaking/writing, quiz bank | Bất kỳ thay đổi dữ liệu học tập hoặc dashboard |
+| `teacher.py` | Xây context/prompt gia sư, quyết định kỹ năng/độ khó, đánh giá năng lực và ưu tiên học | Chất lượng/logic phản hồi gia sư, thích ứng trình độ |
+| `teacher_memory.py` | Schema và bộ nhớ dài hạn, event/session, summary, taxonomy kỹ năng/trình độ | Bộ nhớ giáo viên Live, lưu session hoặc thông tin học viên |
+| `menu.py` | Menu và cấu trúc nút/luồng điều hướng kiểu bot | Thay đổi callback/menu trong commands |
+| `language.py` | Ngôn ngữ hỗ trợ, text/prompt/feedback theo ngôn ngữ | Giải thích tiếng Việt/Anh, language preference |
+| `middleware.py` | ChatContext middleware | Xử lý context/user ID cho command |
+| `quota.py` | Context var chat ID cho quota/billing | Thay đổi quota/AI usage context |
+| `billing.py` | VIP, plan, quota, orders/payment lifecycle | Billing/quota/VIP. Lưu ý runtime hiện có patch app-specific; đọc cả `app_runtime.py` |
+| `review_coach.py` | Item đến hạn, reminder plan, record result, daily window | Nhắc ôn/đến hạn và tích hợp review |
+| `srs.py` | Hàm tính interval/next review | Đổi thuật toán ôn tập; đọc thêm nơi gọi/ghi lịch |
+| `lesson_engine.py` | Chọn bài học daily/alternative và shared lesson | Chọn bài hôm nay, nội dung lesson |
+| `lesson_factory.py` | Sinh bài định kỳ/cá nhân, scheduler, chống trùng, validate lesson, ghi audio/image assets | Tạo bài tự động, lịch nhắc, chất lượng bài, assets |
+| `lesson_audio.py` | Tạo script audio/đồng bộ audio theo lesson | Audio trong bài học |
+| `tts.py` | Gemini TTS discovery/order/synthesize/convert WAV/voice | Phát âm, giọng đọc, TTS model, audio output |
+| `voice_coach.py` | Hướng dẫn và feedback cho speaking/roleplay | Prompt nói, phản hồi giọng nói |
+| `live_audio.py` | Chuyển audio, PCM/WAV/OGG, xử lý voice một lượt | Ghi âm và gửi voice qua command |
+| `live_model_registry.py` | Discovery và verify model Gemini Live | Model Live/khả năng model |
+| `live_teacher.py` | Prompt và cấu hình giáo viên Live, tool declarations/policy, session setup, handle tool/end | Gặp giáo viên, Live teacher, tool call |
+| `transcript_analysis.py` | Queue/phân tích transcript, validate, cập nhật lỗi và process loop | Phân tích phiên nói, lưu lỗi/đề xuất |
+| `translator_history.py` | Lưu/lấy lịch sử phiên dịch và cặp ngôn ngữ | Lịch sử phiên dịch |
+| `live_webapp.py` | Trang WebApp Live + API handlers cho teacher, translator, lesson AI, access/config | Hầu hết API WebApp không thuộc 6000 từ |
+| `vip_lesson.py` | Job tạo bài AI, validate/reuse, save image/asset, list/delete/cleanup | Tạo bài AI, kho bài AI, trạng thái job/ảnh |
+| `image.py` | Prompt/credential rotation/Cloudflare image generation | Tạo ảnh minh họa |
+| `backup.py` | Backup SQLite, prune, startup/run loop | Sao lưu và phục hồi |
+| `error_taxonomy.py` | Phân loại/chuẩn hóa lỗi ngôn ngữ | Tính năng phân tích lỗi, error insights |
+| `situations.py` | Danh mục tình huống và địa điểm roleplay | Tình huống/địa điểm đóng vai |
+| `vocab6000.py` | Dataset access, state/progress, SM-2, favorites, quota và settings 6000 từ | Học/ôn tập/tiến độ 6000 từ và API state |
+| `vocab6000_ai.py` | AI enrichment, word forms, sentence validation, conversation chat | AI cho 6000 từ, ví dụ/đối thoại/chấm câu |
+| `vocab6000_pron.py` | Phoneme/pronunciation metadata | Phát âm và phân tích âm vị 6000 từ |
+| `vocab6000_smart.py` | Smart learning DB, FSRS, event/error intelligence, placement/palace/sentence logic | Các công cụ thông minh và tiến độ nâng cao 6000 từ |
+| `vocab6000_web.py` | Static handler và API `/api/v6/*` cơ bản | API state/review/favorite/settings/quiz/skill/time/backup |
+| `vocab6000_smart_web.py` | API `/api/v6/s/*` cho smart tools | AI chat, events, settings, errors, placement, analytics, palace, sentence, pronunciation |
+
+### 4.3. `learner.py` — lưu ý database
+
+`bot/system/learner.py` là một module lớn và là nguồn schema quan trọng. Nó chứa các bảng liên quan tới học viên, lesson, quiz, listening, speaking, writing, vocab, grammar, sessions, messages, mistakes và tiến độ. Khi sửa DB:
+
+1. Đọc phần `init_db()` và các helper migration trong `learner.py`.
+2. Đọc các hàm CRUD cụ thể đang dùng bảng đó.
+3. Đọc module feature gọi các hàm này.
+4. Đọc backup/export/import trong `backup.py` và `app_runtime.py` nếu có thay đổi dữ liệu persisted.
+5. Kiểm tra dữ liệu cũ và migration trong test; không chỉ test DB mới.
+
+Không tự suy luận toàn bộ schema từ tên hàm; đọc câu lệnh SQL thực tế và migration.
+
+---
+
+## 5. BẢN ĐỒ WEBAPP — TRANG, SCRIPT, API
+
+### 5.1. Trang WebApp chính
+
+| URL trong app | HTML source | JS/CSS liên quan | Backend/API chính |
+|---|---|---|---|
+| `/webapp/api-key` | `bot/webapp/api-key.html` | Trang nhập/quản lý key; phụ thuộc `src/inpage.js` sau build | `pyshims/app_runtime.py` (set_keys) và localStorage/Worker key flow |
+| `/webapp/voice` | `bot/webapp/voice.html` | `bot/webapp/live_teacher.js`, `bot/webapp/live_translator.js`; `src/webapp_overrides/app-theme-dark.css` | `bot/system/live_webapp.py`, `live_teacher.py`, `teacher_memory.py`, `live_audio.py`, `transcript_analysis.py` |
+| `/webapp/translator` | `bot/webapp/translator.html` | `bot/webapp/live_interpreter.js`; theme light override | `live_webapp.py`, `translator_history.py` |
+| `/webapp/vip` hoặc `/webapp/vip-content` | `bot/webapp/vip.html` | `live_teacher.js`, `live_translator.js`, `teacher_topics.js`, `teacher_room.js`, `teacher_room.css` | `live_webapp.py`, `live_teacher.py`, `teacher_memory.py`, `teacher.py`, `transcript_analysis.py` |
+| `/webapp/hoc-homnay` | `bot/webapp/hoc_homnay.html` | `vip_lesson_core.js`, `lesson_view.js`, `lesson_view.css` | `live_webapp.py`, `vip_lesson.py`, `lesson_factory.py`, `image.py`, `ai.py` |
+| `/webapp/taobai` | `bot/webapp/taobai.html` | `vip_lesson_core.js`, `lesson_view.js`, `lesson_view.css` | `live_webapp.py`, `vip_lesson.py`, `image.py`, `ai.py` |
+| `/webapp/tu6000/` | `bot/webapp/vocab6000/index.html` | Nhiều module ES trong `bot/webapp/vocab6000/modules/`, nhưng một số file được override từ `src/webapp_overrides/` | `vocab6000_web.py`, `vocab6000_smart_web.py`, các service vocab6000 |
+
+**Ghi chú:** `app.js` có logical route `/webapp/app-settings` trỏ tới `/webapp/app_settings.html`, nhưng snapshot source không có `bot/webapp/app_settings.html` và `tools/build.py` không có mục `app-settings` trong `ROUTE_MAP`. Nếu yêu cầu liên quan trang này, phải xác minh hiện trạng/đường đi trước khi sửa; không giả định route này hoạt động.
+
+### 5.2. Trang Gặp giáo viên / Live / Luyện thi
+
+- `bot/webapp/vip.html`: trang nhiều chế độ; kiểm tra query `teacher=1` hoặc `mode=teacher` để phân biệt tiêu đề/luồng. Có script giáo viên và các module phòng học/chủ đề.
+- `bot/webapp/voice.html`: phòng hội thoại Live, dùng `live_teacher.js` và `live_translator.js`.
+- `bot/webapp/live_teacher.js`: logic phía trình duyệt liên quan giáo viên Live, realtime/session UI.
+- `bot/webapp/teacher_room.js` + `teacher_room.css`: giao diện phòng/room.
+- `bot/webapp/teacher_topics.js`: danh sách/chủ đề/flow chọn bài/chủ đề giáo viên.
+- `bot/webapp/live_translator.js`: client xử lý Live translator/voice feature được nạp trong một số trang Live.
+
+**Khi lỗi chỉ xuất hiện trong phòng giáo viên:** không chỉ đọc Python backend. Đọc HTML + script được include + API handler tương ứng + theme override + bridge nếu gọi API.
+
+### 5.3. Phiên dịch
+
+- Trang: `bot/webapp/translator.html`.
+- Script: `bot/webapp/live_interpreter.js`.
+- Backend: `bot/system/live_webapp.py` (translator config/history/page/script endpoints), `bot/system/translator_history.py`.
+- Bridge: `src/inpage.js` và `src/worker.js` nếu request bị fail hoặc response/audio không về.
+- Nếu chức năng dùng Live model, kiểm tra model setup và service/model registry liên quan; đừng nhầm `live_interpreter.js` với `live_translator.js`.
+
+### 5.4. Bài học AI / Xưởng tạo bài
+
+Hai giao diện tạo bài khác nhau nhưng dùng chung một số thành phần:
+
+| Luồng | Frontend | Dịch vụ chính |
+|---|---|---|
+| Bài học AI (Học hôm nay / Bài của tôi / Tạo bài) | `hoc_homnay.html` | `vip_lesson_core.js`, `lesson_view.js/css` |
+| Xưởng tạo bài từng bước | `taobai.html` | `vip_lesson_core.js`, `lesson_view.js/css` |
+| Job, trạng thái, thư viện, ảnh, lưu bài | — | `bot/system/vip_lesson.py` |
+| API endpoints và HTML serving | — | `bot/system/live_webapp.py` |
+| Sinh prompt/lesson, lịch tạo lesson | — | `lesson_factory.py`, `ai.py`, `teacher.py`, có thể `image.py` |
+| Tạo ảnh | Frontend gọi API | `image.py` + Cloudflare/native HTTP integration ở `app_runtime.py` |
+
+**Không gộp hai kho bài hoặc hai luồng lưu chỉ vì nhãn giao diện tương tự.** Khi sửa, truy vết endpoint và hàm save/load thực tế để biết bài đang lưu ở đâu.
+
+### 5.5. WebApp API route groups
+
+API routes được đăng ký bởi `live_webapp.add_routes(app)`, sau đó `app_runtime._build_routes()` thu thập các route `/api/*` để dispatch trong Pyodide.
+
+**VIP / giáo viên / lesson / translator (`bot/system/live_webapp.py`):**
+
+- Translator: `/api/vip/translator/config`, `/api/vip/translator/history` (GET/POST).
+- VIP access/context: `/api/vip/access`, `/api/vip/learning/context`.
+- Teacher live: `/api/vip/teacher/live`, `/api/vip/teacher/progress`, `/api/vip/teacher/tool`, `/api/vip/teacher/live/setup`, `/api/vip/teacher/live/end`, `/api/vip/teacher/session/analysis`, `/api/vip/teacher/instruction`.
+- Lesson library: `/api/vip/lesson/library`, `/api/vip/lesson/library/{lesson_id}`, `/api/vip/lesson/library/{lesson_id}/asset/{asset}`.
+- AI lesson job: `/api/vip/lesson/context`, `/api/vip/lesson/submit`, `/api/vip/lesson/status`, `/api/vip/lesson/stage`, `/api/vip/lesson/image` (POST/GET), `/api/vip/lesson/result`, `/api/vip/lesson/jobs`, `/api/vip/lesson/config`, `/api/vip/lesson/delete`.
+
+**6000 từ cơ bản (`bot/system/vocab6000_web.py`):**
+
+- `/api/v6/state` (GET), `/api/v6/review` (POST), `/api/v6/favorite` (POST), `/api/v6/settings` (GET/POST), `/api/v6/quiz` (POST), `/api/v6/skill` (POST), `/api/v6/time` (POST), `/api/v6/word/{word_id}/enrich` (GET), `/api/v6/word/{word_id}/cached` (GET), `/api/v6/backup` (GET/POST).
+- Static app route: `/webapp/tu6000`, `/webapp/tu6000/`, `/webapp/tu6000/{path:.+}`.
+
+**6000 từ smart (`bot/system/vocab6000_smart_web.py`):**
+
+- `/api/v6/s/state`, `/api/v6/s/events`, `/api/v6/s/settings`, `/api/v6/s/errors`, `/api/v6/s/placement`, `/api/v6/s/weekly`, `/api/v6/s/analytics`, `/api/v6/s/palace`, `/api/v6/s/sentence`, `/api/v6/s/elaborate/{word_id}`, `/api/v6/s/chat/start`, `/api/v6/s/chat/turn`, `/api/v6/s/chat/end`, `/api/v6/s/chat/history`, `/api/v6/s/pron`.
+
+Khi sửa API: đọc cả frontend gọi API, file handler đăng ký route, module service được gọi và `src/inpage.js`/`pyshims/app_runtime.py` nếu lỗi nằm trên đường truyền.
+
+---
+
+## 6. BẢN ĐỒ 6000 TỪ — MINDMAP / HỌC TỪ / SMART LEARNING
+
+### 6.1. Quy tắc đặc biệt: file override
+
+Có hai lớp source:
+
+1. Bản gốc: `bot/webapp/vocab6000/`.
+2. Bản app override: `src/webapp_overrides/vocab6000/`.
+
+`tools/build.py` copy WebApp từ `bot/webapp/` trước, rồi copy nội dung `src/webapp_overrides/` đè lên đúng đường dẫn tương ứng. Trong snapshot này:
+
+- `src/webapp_overrides/vocab6000/modules/app.js` **ghi đè** `bot/webapp/vocab6000/modules/app.js`.
+- `src/webapp_overrides/vocab6000/index.html` ghi đè `bot/webapp/vocab6000/index.html`.
+- `src/webapp_overrides/vocab6000/assets/css/skin.css` là CSS override.
+- `src/webapp_overrides/vocab6000/modules/home.js` và `learn.js` là module giao diện bổ sung được import bởi app override.
+- Module chức năng còn lại thường được dùng từ bản gốc trong `bot/webapp/vocab6000/modules/`.
+
+**Vì vậy:** khi sửa router, tab, Home, Learn, nav, trang từ hoặc layout 6000 từ, luôn kiểm tra cả source gốc và override; xác nhận file nào được import và file nào thắng khi build. Không chỉ sửa `bot/.../modules/app.js` rồi kết luận xong.
+
+### 6.2. Router/UI hiện hành
+
+`src/webapp_overrides/vocab6000/modules/app.js` là app shell thay cho bản gốc trong build. Nó import các module dưới `./` và điều hướng theo hash (`#/dashboard`, `#/topics`, `#/mindmap`, `#/more`, `#/analytics`, và các trang con/công cụ). `home.js` và `learn.js` cung cấp `renderHome`, `renderLearn` và các helper cho trải nghiệm chính.
+
+File chính:
+
+- `bot/webapp/vocab6000/index.html`: entry gốc.
+- `src/webapp_overrides/vocab6000/index.html`: entry override.
+- `src/webapp_overrides/vocab6000/modules/app.js`: app shell hiện hành.
+- `src/webapp_overrides/vocab6000/modules/home.js`: dashboard/home.
+- `src/webapp_overrides/vocab6000/modules/learn.js`: luồng học từng từ, grade Again/Hard/Good/Easy.
+- `bot/webapp/vocab6000/modules/*`: module chức năng.
+- `bot/webapp/vocab6000/assets/css/app.css`: style gốc.
+- `src/webapp_overrides/vocab6000/assets/css/skin.css`: skin override.
+- `src/webapp_overrides/app-theme-light.css`, `app-theme-dark.css`: style phủ cho nhóm WebApp của app.
+
+### 6.3. Bản đồ module 6000 từ
+
+| Module | Vai trò theo code/import/cách sử dụng | Khi cần mở |
+|---|---|---|
+| `modules/app.js` (override trước) | Router, shell, tabs/nav, điều hướng, mount các màn | Sửa điều hướng/tab/layout gốc |
+| `modules/home.js` (override) | Dashboard hôm nay, tiến độ nhanh, từ và topic gợi ý | Sửa Trang Hôm nay |
+| `modules/learn.js` (override) | Học từ mới/ôn tập theo phiên, phát âm, chấm nhớ | Sửa màn học từng từ |
+| `modules/vocabulary.js` | Nạp index/topic/word và tra cứu từ | Sửa lookup/dataset contract |
+| `modules/storage.js` | Local/API state, record/review/favorite/settings/persistence | Sửa lưu tiến độ, đồng bộ, backup hoặc cache |
+| `modules/engine.js` | Logic lập phiên/engine chọn từ hoặc state học | Sửa thứ tự/chọn từ/plan; đọc call sites |
+| `modules/statistics.js` | Counts, streak, topic stats, daily progress/queues | Sửa dashboard/analytics/quota học |
+| `modules/spaced-repetition.js` | Status/mastery/grade labels và lịch ôn phía frontend | Sửa Again/Hard/Good/Easy, hiển thị trạng thái ôn |
+| `modules/pronunciation.js` | Phát audio/pronunciation frontend | Sửa phát âm trong 6000 từ |
+| `modules/audio.js` | Audio utilities | Sửa xử lý/điều khiển audio |
+| `modules/search.js` | Search UI và results | Sửa tìm từ/toàn cục |
+| `modules/mindmap.js` | Render/interaction Mindmap | Sửa sơ đồ tư duy/zoom/pan/layout |
+| `modules/flashcards.js` | Flashcards và daily review card pools | Sửa thẻ từ/ôn tập |
+| `modules/quiz.js` | Quiz/testing UI | Sửa quiz |
+| `modules/listening.js` | Listening lab | Sửa bài nghe 6000 từ |
+| `modules/speaking.js` | Speaking lab | Sửa luyện nói 6000 từ |
+| `modules/conversation.js` | Communication practice | Sửa thực hành giao tiếp/đối thoại |
+| `modules/dashboard.js` | Dashboard analytics/favorites renderer dùng chung | Sửa analytics/favorites; xem override Home trước |
+| `modules/enrich.js` | Gọi/đọc dữ liệu enrichment cho từ | Sửa ví dụ/cụm bổ sung/AI enrichment |
+| `modules/recall.js` | Active recall | Sửa tự nhớ lại |
+| `modules/reverse.js` | Reverse mindmap | Sửa bản đồ ngược |
+| `modules/semantic.js` | Semantic network | Sửa mạng ngữ nghĩa |
+| `modules/palace.js` | Memory palace | Sửa cung điện trí nhớ |
+| `modules/knowledge.js` | My Knowledge Map | Sửa bản đồ kiến thức cá nhân |
+| `modules/contrast.js` | Contrast learning | Sửa học phân biệt/cặp dễ nhầm |
+| `modules/errors.js` | Error intelligence UI | Sửa hệ thống lỗi |
+| `modules/examples.js` | User's own examples | Sửa ví dụ do người học tạo |
+| `modules/pronlab.js` | Pronunciation lab | Sửa phòng lab phát âm |
+| `modules/plisten.js` | Progressive listening | Sửa nghe tăng dần |
+| `modules/chat.js` | AI conversation UI | Sửa hội thoại AI 6000 từ |
+| `modules/placement.js` | Placement test | Sửa kiểm tra đầu vào |
+| `modules/session.js` | Today's session và weekly review UI | Sửa buổi học và tổng kết tuần |
+| `modules/smartdash.js` | Smart dashboard/insights/challenge | Sửa số liệu và công cụ thông minh |
+| `modules/wordsmart.js` | Smart word card | Sửa thẻ từ thông minh |
+| `modules/util.js` | DOM/render/helper functions dùng chung | Sửa UI helper dùng chung |
+| `modules/errors.js` | Error handling/UI for learning data | Lỗi trong công cụ học thông minh |
+
+> Bảng trên là bản đồ điều hướng theo module, không phải phân tích từng hàm. Trước khi sửa, xem import/export và API call thực tế trong module tương ứng.
+
+### 6.4. Dữ liệu 6000 từ
+
+`bot/webapp/vocab6000/data/` chứa JSON data, không phải source logic. Các nhóm chính:
+
+- `index.json`: chỉ mục/lookup tổng.
+- `topics.json`: cấu trúc chủ đề.
+- `plan.json`: kế hoạch học.
+- `vocabulary/topic-01.json` … `topic-30.json`: dữ liệu từ theo topic.
+- `dialogues/topic-01.json` … `topic-30.json`: dữ liệu hội thoại.
+- `expressions/topic-01.json` … `topic-30.json`: cụm/tổ hợp diễn đạt.
+- `quizzes/topic-01.json` … `topic-30.json`: câu hỏi/quiz theo topic.
+- `smart/contrast.json`, `pron.json`, `relations.json`, `visuals.json`, `smart_report.json`: dữ liệu hỗ trợ smart/phoneme/semantic/visual.
+- `build_report.json`, `packs_report.json`: báo cáo build/dataset.
+
+Khi sửa nội dung từ hoặc dữ liệu: yêu cầu các JSON topic cụ thể liên quan và `index.json`/`topics.json` khi cần; không cần upload toàn bộ 120 file data. Khi sửa engine, ưu tiên module JS/Python/API, không yêu cầu data hàng loạt.
+
+---
+
+## 7. BẢN ĐỒ CHỌN FILE THEO CHỨC NĂNG — DÙNG ĐỂ YÊU CẦU UPLOAD
+
+> Đây là phần quan trọng nhất khi dùng trong chat không có quyền truy cập repo. Cột “Bắt buộc” là nhóm nhỏ nhất để bắt đầu đối chiếu. Chỉ yêu cầu nhóm “Mở rộng” sau khi đọc nhóm bắt buộc và chứng minh dependency liên quan.
+
+### 7.1. App khởi động / màn trắng / loading / Pyodide không ready
+
+**Bắt buộc:**
+- `src/app.js`
+- `src/worker.js`
+- `pyshims/app_runtime.py`
+- `tools/build.py`
+- `capacitor.config.json`
+
+**Mở rộng nếu log chỉ ra:** `vendor/pyodide/pyodide-lock.json`, `.github/workflows/android.yml`, `android/app/build.gradle`, `android/app/src/main/AndroidManifest.xml`.
+
+### 7.2. Điều hướng, tab, Back Android, mở WebApp hoặc iframe
+
+**Bắt buộc:**
+- `src/index.html`
+- `src/app.js`
+- `src/inpage.js`
+- `tools/build.py`
+
+**Mở rộng:** `src/worker.js`, `pyshims/app_runtime.py`, trang HTML cụ thể trong `bot/webapp/`, `android/app/src/main/AndroidManifest.xml` nếu Back/lifecycle native.
+
+### 7.3. Trang chủ / Học tập / Gia sư AI / Tiến độ / Cá nhân
+
+**Bắt buộc:**
+- `src/index.html`
+- `src/app.js`
+- `src/app.css`
+- `src/tokens.css`
+
+**Mở rộng theo dữ liệu:** `pyshims/app_runtime.py` (dashboard/insights/notification_plan), `bot/system/learner.py`, các command/service liên quan.
+
+### 7.4. Kho bài đã học / lịch sử bài học / tìm kiếm / bộ lọc ngày
+
+**Bắt buộc:**
+- `src/app.js` (Store + Library)
+- `src/index.html`
+- `src/app.css`
+
+**Mở rộng:** `src/pretty.js` (mở lại/render), `bot/system/learner.py` (nếu dữ liệu gốc), `tools/e2e.py` (test).
+
+### 7.5. Màn học, tin nhắn gia sư, nút bấm, câu trả lời không hiển thị đúng
+
+**Bắt buộc:**
+- `src/app.js`
+- `src/pretty.js`
+- `src/index.html`
+
+**Mở rộng:** `bot/commands/<module>.py`, `pyshims/app_runtime.py` (Transport), CSS nếu lỗi style.
+
+### 7.6. Sửa một kỹ năng học dạng chat
+
+Chọn đúng nhóm theo yêu cầu:
+
+| Feature | Bắt buộc | Mở rộng khi cần |
+|---|---|---|
+| Bài học theo trình độ / Bài hôm nay | `bot/commands/lesson.py`, `bot/system/lesson_engine.py`, `bot/system/learner.py` | `teacher.py`, `language.py`, `lesson_factory.py`, `src/pretty.js`, `src/app.js` |
+| Từ vựng thường | `bot/commands/vocab.py`, `bot/system/learner.py` | `ai.py`, `tts.py`, `review_coach.py`, `src/pretty.js` |
+| Ngữ pháp | `bot/commands/grammar.py`, `bot/system/learner.py` | `ai.py`, `teacher.py`, `tts.py` |
+| Luyện nghe | `bot/commands/listening.py`, `bot/system/learner.py` | `ai.py`, `tts.py`, `lesson_audio.py`, `src/app.js` |
+| Luyện nói | `bot/commands/speaking.py`, `bot/system/learner.py` | `voice_coach.py`, `live_audio.py`, `live_teacher.py`, `teacher_memory.py`, `transcript_analysis.py` |
+| Luyện viết | `bot/commands/writing.py`, `bot/system/learner.py` | `ai.py`, `teacher.py`, `error_taxonomy.py` |
+| Quiz/kiểm tra | `bot/commands/quiz.py`, `bot/system/learner.py` | `ai.py`, `language.py` |
+| Đóng vai | `bot/commands/roleplay.py`, `bot/system/situations.py` | `voice_coach.py`, `tts.py`, `ai.py`, `teacher.py` |
+| Chat tự do | `bot/commands/chat.py`, `bot/system/learner.py` | `ai.py`, `teacher.py`, `teacher_memory.py`, `language.py` |
+| Ôn tập nhắc lại | `bot/commands/review.py`, `bot/system/review_coach.py`, `bot/system/srs.py` | `learner.py`, `app_runtime.py`, `worker.js` |
+| Hồ sơ/cài đặt học | `bot/commands/settings.py`, `bot/system/learner.py`, `bot/system/language.py` | `bot/system/menu.py`, `src/app.js` |
+
+### 7.7. Gemini API key, model text, model rotation, lỗi quota/API
+
+**Bắt buộc:**
+- `bot/system/ai.py`
+- `bot/system/config.py`
+- `pyshims/app_runtime.py` (set_keys, tune model, patch)
+- `src/app.js` (quản lý key/đẩy key xuống Worker)
+- `src/worker.js` (message `keys`)
+
+**Mở rộng:** `bot/env.example`, `tools/build.py` (scrub env, build bot.zip), `tools/test_models.py`, trang `bot/webapp/api-key.html`.
+
+### 7.8. TTS / phát âm / giọng đọc không đúng / audio bị lỗi
+
+**Bắt buộc cho TTS backend:**
+- `bot/system/tts.py`
+- `bot/system/config.py`
+- `bot/commands/<feature>.py` hoặc service gọi TTS cụ thể
+
+**Nếu frontend/voice message:**
+- `src/app.js`
+- `src/worker.js`
+- `pyshims/app_runtime.py`
+
+**Nếu 6000 từ:**
+- `bot/webapp/vocab6000/modules/pronunciation.js`
+- `bot/webapp/vocab6000/modules/audio.js`
+- `src/webapp_overrides/vocab6000/modules/learn.js` (nếu phát âm ở luồng học)
+- API/Pron service 6000 từ nếu audio được tạo qua backend
+
+**Nếu Live teacher/translator:** đọc thêm page/script tương ứng trong Mục 5; không gộp TTS thường với Live audio.
+
+### 7.9. Ghi âm / speech recognition / gửi voice message / một lượt Gemini Live
+
+**Bắt buộc:**
+- `src/app.js` (Recorder, sendVoice)
+- `src/worker.js` (liveOneShot nếu dùng)
+- `pyshims/app_runtime.py` (audio conversion/handle update)
+- `bot/commands/speaking.py` hoặc `listening.py` tùy luồng
+- `bot/system/live_audio.py`
+
+**Mở rộng:** `bot/system/voice_coach.py`, `bot/system/ai.py`, Android permission manifest và plugin config khi lỗi quyền/native.
+
+### 7.10. Giáo viên AI Live / cô Lily / công cụ trong buổi học / memory
+
+**Bắt buộc:**
+- `bot/webapp/vip.html` hoặc `bot/webapp/voice.html` (đúng trang)
+- `bot/webapp/live_teacher.js`
+- `bot/system/live_webapp.py`
+- `bot/system/live_teacher.py`
+- `bot/system/teacher_memory.py`
+
+**Mở rộng:** `bot/webapp/teacher_room.js`, `teacher_room.css`, `teacher_topics.js`, `bot/system/teacher.py`, `transcript_analysis.py`, `live_model_registry.py`, `src/inpage.js`, `pyshims/app_runtime.py`.
+
+### 7.11. Hội thoại Live / voice room / xử lý âm thanh realtime
+
+**Bắt buộc:**
+- `bot/webapp/voice.html`
+- `bot/webapp/live_teacher.js`
+- `bot/system/live_webapp.py`
+- `bot/system/live_teacher.py`
+
+**Mở rộng:** `live_audio.py`, `live_model_registry.py`, `teacher_memory.py`, `transcript_analysis.py`, `src/inpage.js`, `src/worker.js`.
+
+### 7.12. Phiên dịch Live
+
+**Bắt buộc:**
+- `bot/webapp/translator.html`
+- `bot/webapp/live_interpreter.js`
+- `bot/system/live_webapp.py`
+- `bot/system/translator_history.py`
+
+**Mở rộng:** `src/inpage.js`, `src/worker.js`, `pyshims/app_runtime.py`, `live_model_registry.py` nếu có liên quan model.
+
+### 7.13. Bài học AI / Học hôm nay / tạo bài / thư viện bài AI
+
+**Bắt buộc:**
+- `bot/webapp/hoc_homnay.html`
+- `bot/webapp/vip_lesson_core.js`
+- `bot/webapp/lesson_view.js`
+- `bot/webapp/lesson_view.css`
+- `bot/system/live_webapp.py`
+- `bot/system/vip_lesson.py`
+
+**Mở rộng:** `bot/system/lesson_factory.py`, `bot/system/ai.py`, `bot/system/image.py`, `pyshims/app_runtime.py` (Cloudflare/native HTTP), `tools/build.py`.
+
+### 7.14. Xưởng tạo bài từng bước
+
+**Bắt buộc:**
+- `bot/webapp/taobai.html`
+- `bot/webapp/vip_lesson_core.js`
+- `bot/webapp/lesson_view.js`
+- `bot/webapp/lesson_view.css`
+- `bot/system/live_webapp.py`
+- `bot/system/vip_lesson.py`
+
+**Mở rộng:** `ai.py`, `image.py`, `lesson_factory.py`, `src/inpage.js`, `pyshims/app_runtime.py`, `tools/build.py`.
+
+### 7.15. Ảnh minh họa / Cloudflare FLUX
+
+**Bắt buộc:**
+- `bot/system/image.py`
+- `pyshims/app_runtime.py` (native HTTP bridge / Cloudflare config)
+- `src/app.js` (key/settings/test UI nếu có)
+- `src/worker.js` và `src/inpage.js` khi request/bytes bridge có vấn đề
+
+**Mở rộng:** `bot/webapp/vip_lesson_core.js`, `bot/webapp/lesson_view.js`, `bot/system/live_webapp.py`, `bot/system/vip_lesson.py`, `tools/e2e_image.py`.
+
+### 7.16. 6000 từ — Home / Mindmap / học từ / review / search
+
+| Yêu cầu | Bắt buộc |
+|---|---|
+| Giao diện Home / tab / routing | `src/webapp_overrides/vocab6000/modules/app.js`, `src/webapp_overrides/vocab6000/modules/home.js`, `bot/webapp/vocab6000/modules/app.js` để đối chiếu bản bị override |
+| Màn Học từ | `src/webapp_overrides/vocab6000/modules/learn.js`, `src/webapp_overrides/vocab6000/modules/app.js`, `bot/webapp/vocab6000/modules/storage.js`, `vocabulary.js`, `flashcards.js`, `pronunciation.js` tùy behavior |
+| Mindmap | `bot/webapp/vocab6000/modules/mindmap.js`, `src/webapp_overrides/vocab6000/assets/css/skin.css`, `src/tokens.css`; thêm router override app.js |
+| 30 chủ đề / danh sách từ | `modules/vocabulary.js`, `modules/statistics.js`, `modules/storage.js`, data topic JSON liên quan |
+| Flashcards / ôn tập | `modules/flashcards.js`, `modules/spaced-repetition.js`, `modules/storage.js`, `modules/statistics.js` |
+| Phát âm 6000 từ | `modules/pronunciation.js`, `modules/audio.js`, data/index JSON phù hợp; thêm `learn.js` nếu từ màn học |
+| Search | `modules/search.js`, `modules/vocabulary.js`, `modules/util.js` |
+| Dashboard / analytics | `src/webapp_overrides/vocab6000/modules/home.js`, `modules/dashboard.js`, `modules/statistics.js`, `modules/smartdash.js`, `modules/storage.js` |
+
+**Khi sửa backend/API của 6000 từ:** thêm `bot/system/vocab6000.py`, `vocab6000_web.py`; nếu smart API thì thêm `vocab6000_smart.py`, `vocab6000_smart_web.py`; nếu AI thì `vocab6000_ai.py`.
+
+### 7.17. 6000 từ — công cụ nâng cao
+
+| Công cụ | Frontend tối thiểu | Backend/API cần đối chiếu khi có dữ liệu server |
+|---|---|---|
+| Active Recall | `modules/recall.js` | `vocab6000_smart_web.py`, `vocab6000_smart.py` |
+| Reverse Mindmap | `modules/reverse.js`, `mindmap.js` nếu dùng layout | `vocab6000_smart_web.py`, `vocab6000_smart.py` |
+| Semantic Network | `modules/semantic.js` | smart API/service và data smart liên quan |
+| Memory Palace | `modules/palace.js` | `vocab6000_smart_web.py`, `vocab6000_smart.py` |
+| My Knowledge Map | `modules/knowledge.js` | smart state/events API/service |
+| Contrast Learning | `modules/contrast.js` | smart errors/relations data/API |
+| Error Intelligence | `modules/errors.js` | `vocab6000_smart_web.py`, `vocab6000_smart.py`, `error_taxonomy.py` nếu dùng chung taxonomy |
+| My Own Examples | `modules/examples.js` | smart sentence API/service nếu persist/AI validation |
+| Pronunciation Lab | `modules/pronlab.js`, `modules/pronunciation.js` | `/api/v6/s/pron`, `vocab6000_smart_web.py`, `vocab6000_pron.py` |
+| Progressive Listening | `modules/plisten.js`, `modules/listening.js`, `modules/audio.js` | AI/audio endpoint nếu feature gọi server |
+| AI Conversation | `modules/chat.js`, `modules/conversation.js` | `/api/v6/s/chat/*`, `vocab6000_ai.py`, `vocab6000_smart_web.py` |
+| Placement | `modules/placement.js` | `/api/v6/s/placement`, smart service |
+| Today's Session / Weekly | `modules/session.js` | `/api/v6/s/weekly`, smart service, statistics/storage |
+| Challenge / Smart dashboard | `modules/smartdash.js`, `modules/wordsmart.js` | `/api/v6/s/state`, `/events`, `/analytics`, smart service |
+
+### 7.18. Quảng cáo AdMob / freemium / bỏ quảng cáo
+
+**Bắt buộc:**
+- `src/ads.js`
+- `src/app.js` (các điểm gọi `Ads.block`, `onView`, `onWebApp`, `beforeAction`)
+- `src/index.html` (slot/container)
+- `android/app/src/main/AndroidManifest.xml`
+- `android/app/build.gradle`
+- `tools/build.py` hoặc workflow nếu App ID lấy từ môi trường build
+
+**Mở rộng:** `docs/QUANG_CAO_ADMOB.md`, `tools/e2e_ads.py`, `tools/e2e_ads_open.py`, `tools/e2e_contrast.py` (nếu ảnh hưởng layout).
+
+**Ghi chú trạng thái của snapshot:** `README.md` mô tả bản A mở tính năng qua API key của người dùng; billing trong `billing.py` tồn tại nhưng `app_runtime.py` có patch/app-specific behavior. Nếu triển khai thu phí/Google Play Billing hoặc gói remove-ads, phải audit lại toàn bộ patch/quota/access flow; không chỉ thêm nút mua ở UI.
+
+### 7.19. Nhắc học / notifications / background tasks
+
+**Bắt buộc:**
+- `src/app.js` (`Notify`)
+- `src/worker.js`
+- `pyshims/app_runtime.py` (`start_background`, `notification_plan`)
+- `bot/commands/review.py`
+- `bot/commands/vocab6000.py`
+- `bot/system/review_coach.py`
+
+**Mở rộng:** `bot/system/lesson_factory.py`, `bot/system/backup.py`, `android/app/src/main/AndroidManifest.xml`, plugin Local Notifications config trong `capacitor.config.json`, các test reminder nếu có.
+
+### 7.20. Tiến độ tổng quan / thống kê / báo cáo tuần
+
+**Bắt buộc:**
+- `src/app.js` (Data/Progress)
+- `pyshims/app_runtime.py` (`dashboard`, `insights`)
+- `bot/system/learner.py`
+
+**Mở rộng:** `bot/system/review_coach.py`, `bot/system/vocab6000.py`, `bot/system/vocab6000_smart.py`, commands `home.py`/`review.py`, `worker.js` (call routing), test E2E.
+
+### 7.21. Sao lưu / khôi phục / xóa dữ liệu
+
+**Bắt buộc:**
+- `pyshims/app_runtime.py` (`export_db`, `import_db`)
+- `src/app.js` (`exportDb`, `importDb`, `renderSettings`)
+- `src/worker.js` (call `export_db`/`import_db`, IDBFS sync)
+- `bot/system/learner.py` (schema/migrations)
+
+**Mở rộng:** `bot/system/backup.py`, API backup 6000 từ (`vocab6000_web.py`), `tools/e2e.py`.
+
+### 7.22. Giao diện/theme/màu sắc của WebApp
+
+**Bắt buộc:**
+- Trang HTML đang sửa (ví dụ `bot/webapp/vip.html`)
+- `src/webapp_overrides/app-theme-dark.css` hoặc `app-theme-light.css` đúng loại trang
+- `src/tokens.css`
+- `tools/build.py` (chèn CSS/token)
+
+**Mở rộng:** script JS của trang và `src/app.css` nếu trang bị ảnh hưởng bởi container/iframe ngoài.
+
+### 7.23. Build APK/AAB, app icon, splash, signing, Play Store
+
+| Yêu cầu | Bắt buộc |
+|---|---|
+| Tạo www/bot.zip | `tools/build.py`, `package.json`, `src/`, `bot/`, `pyshims/` (chỉ phần copy liên quan) |
+| Capacitor sync | `capacitor.config.json`, `package.json`, `android/` Gradle files |
+| APK/AAB / version / signing | `android/app/build.gradle`, `android/variables.gradle`, `.github/workflows/android.yml`, `.github/workflows/keystore.yml` |
+| Permission/native plugin | `android/app/src/main/AndroidManifest.xml`, `android/app/build.gradle`, `capacitor.config.json`, native plugin source trong Android project nếu có |
+| App icon | `tools/make_icons.py`, `android/app/src/main/res/mipmap-*`, `android/app/src/main/res/drawable*`, `values/ic_launcher_background.xml` nếu được dùng |
+| Splash screen | Android drawable resources, `android/app/src/main/res/values/styles.xml` (nếu có), `capacitor.config.json`, `tools/make_icons.py` nếu sinh |
+| Store assets | `tools/make_store_assets.py`, `docs/play/assets/`, `docs/play/NOI_DUNG_TRANG_CUA_HANG.md` |
+| Privacy/Data Safety | `docs/privacy-policy.md`, `docs/play/website/`, `docs/play/HUONG_DAN_CH_PLAY.md`, manifest/SDK behavior |
+
+Không yêu cầu upload toàn bộ `android/app/src/main/res/` nếu chỉ sửa một icon size; yêu cầu đúng resource family cần thay.
+
+---
+
+## 8. FILE BUILD, ROUTING VÀ FILE DỄ SỬA NHẦM
+
+### 8.1. `tools/build.py` là điểm đóng gói trung tâm
+
+Script này:
+
+- Lấy Python source từ `bot/system/`, `bot/commands/` và `pyshims/` để đóng vào `bot.zip`.
+- Đưa data 6000 từ vào `bot.zip`.
+- Copy WebApp từ `bot/webapp/` sang output `www/webapp/` và patch URL.
+- Chèn `inpage.js` vào trang HTML.
+- Chèn token/theme cho một số trang.
+- Copy `src/webapp_overrides/` sau cùng để đè các file trùng đường dẫn.
+- Scrub biến bí mật từ `bot/env.example` trước khi đưa vào APK.
+
+Khi thêm một WebApp route mới, phải xác minh đồng bộ tối thiểu:
+
+1. `src/app.js` — danh sách `ROUTES`/`mapWebAppUrl()` (nếu mở từ app shell).
+2. `tools/build.py` — `ROUTE_MAP` để đổi URL logic sang file đóng gói.
+3. `bot/system/live_webapp.py` — đăng ký page/API nếu cần phục vụ động.
+4. HTML source và script/CSS được include.
+5. `src/inpage.js` — nếu trang gọi `/api/*` hoặc native bridge.
+6. Test `tools/webcheck.py`/E2E phù hợp.
+
+### 8.2. Danh sách mapping đường dẫn được `tools/build.py` xử lý
+
+`ROUTE_MAP` trong snapshot:
+
+- `api-key` → `api-key.html`
+- `voice` → `voice.html`
+- `translator` → `translator.html`
+- `taobai` → `taobai.html`
+- `hoc-homnay` → `hoc_homnay.html`
+- `vip-content` và `vip` → `vip.html`
+- `tu6000/` và `tu6000` → `vocab6000/index.html`
+- `live-translator.js` → `live_translator.js`
+- `live-interpreter.js` → `live_interpreter.js`
+- `live-teacher.js` → `live_teacher.js`
+- `vip-lesson-core.js` → `vip_lesson_core.js`
+- `lesson-view.js` → `lesson_view.js`
+- `lesson-view.css` → `lesson_view.css`
+
+Không thêm/bớt mapping mà không kiểm tra string URL được sử dụng ở HTML/JS.
+
+### 8.3. Những file có bản gốc và bản ghi đè
+
+| Source base | Override | Hành vi build |
+|---|---|---|
+| `bot/webapp/vocab6000/index.html` | `src/webapp_overrides/vocab6000/index.html` | Override copy sau và thay file cùng đường dẫn |
+| `bot/webapp/vocab6000/modules/app.js` | `src/webapp_overrides/vocab6000/modules/app.js` | App shell override thay bản gốc |
+| `bot/webapp/vocab6000/assets/css/…` / `app.css` | `src/webapp_overrides/vocab6000/assets/css/skin.css` | CSS override được copy thêm; kiểm tra CSS link thật |
+| `bot/webapp/vip.html`, `voice.html`, `translator.html`, `taobai.html`, `hoc_homnay.html`, `api-key.html` | `app-theme-dark.css` / `app-theme-light.css` | Build chèn tokens và theme links; không có HTML override cùng tên trong snapshot |
+
+### 8.4. File không phải source thường xuyên
+
+Không nạp mặc định:
+
+- `vendor/pyodide/` (WASM, stdlib, wheels, lock file).
+- `node_modules/`, Gradle cache và binary.
+- Toàn bộ `bot/webapp/vocab6000/data/` nếu không sửa dataset.
+- Toàn bộ ảnh/icon/splash resources nếu không sửa giao diện native.
+- `package-lock.json` nếu không sửa dependency; khi sửa package thì đọc `package.json` và lockfile đúng phạm vi.
+- `www/` nếu chỉ muốn sửa source; chỉ đọc output `www/` để xác minh kết quả build hoặc debug khác biệt source/output.
+
+---
+
+## 9. BẢN ĐỒ KIỂM THỬ
+
+| Loại test | Lệnh/file | Dùng khi |
+|---|---|---|
+| E2E luồng app chính | `python3 tools/e2e.py` | Điều hướng, onboarding, học, bài học, kho bài, dữ liệu bền vững, 6000 từ, back |
+| E2E bài học AI/tạo bài/ảnh | `python3 tools/e2e_lesson.py`, `python3 tools/e2e_image.py` | Học hôm nay, create lesson, image flow |
+| E2E quảng cáo | `python3 tools/e2e_ads.py`, `python3 tools/e2e_ads_open.py` | Banner/interstitial/rewarded/app-open behavior |
+| E2E contrast | `python3 tools/e2e_contrast.py` | Theme sáng/tối, tương phản và button dimensions |
+| E2E WebApp crawl/check | `python3 tools/webcheck.py` | Tất cả trang WebApp và màn 6000 từ |
+| E2E không auth Telegram | `python3 tools/e2e_noauth.py` | WebApp không đòi Telegram initData/auth |
+| E2E Play Store/report | `python3 tools/e2e_play.py` | Cấu hình báo cáo nội dung AI/CH Play |
+| E2E lesson | `python3 tools/e2e_lesson.py` | Tạo và hiển thị bài AI |
+| E2E contrast learning | `python3 tools/e2e_contrast.py` | Contrast learning trong vocab6000 nếu test này có selector liên quan |
+| Test model registry/order | `python3 tools/test_models.py` | Gemini text/TTS model order, lifecycle |
+| Crawl/snapshot | `python3 tools/crawl.py` | Crawl WebApp để đối chiếu nội dung/route |
+| Build package | `python3 tools/build.py bot` | Build lại source thành `www/` và `bot.zip` |
+
+**Nguyên tắc:** chạy test nhỏ/phù hợp trước; chạy E2E chính sau khi đụng shell, Worker, database hoặc nhiều module. Không tuyên bố test pass nếu chưa chạy.
+
+---
+
+## 10. CÁC HỢP ĐỒNG TÍCH HỢP CẦN TRUY VẾT KHI CÓ LIÊN QUAN
+
+### 10.1. Worker message protocol
+
+`src/worker.js` nhận message types gồm:
+
+- `boot`
+- `keys`
+- `update`
+- `http`
+- `call`
+- `bridge_res`
+
+Worker gửi các message types như:
+
+- `progress`, `ready`, `chat`, `http_res`, `update_res`, `call_res`, `bridge`, `log`, `fatal`.
+
+Khi thêm `Server.call('some_name')`, phải kiểm tra **cả ba nơi**:
+
+1. `src/app.js` nơi gửi call.
+2. `src/worker.js` nơi switch `msg.fn`.
+3. `pyshims/app_runtime.py` nơi có function được gọi.
+
+Trong snapshot, worker có call `notification_plan`, `dashboard`, `insights`, `export_db`, `import_db`, `flush`, `test_image`.
+
+### 10.2. Transport và chat message
+
+- `app_runtime.Transport` lưu outgoing messages trong bảng `app_messages` và gửi qua `appbridge.post(...)`.
+- `app_runtime.handle_update()` đưa update qua appchat dispatcher.
+- `src/app.js` nhận và render; `src/pretty.js` tạo UI cho message dạng lesson.
+
+Nếu nút callback không phản hồi, xem cả handler command và cách serialize/restore `reply_markup` trong Transport/UI.
+
+### 10.3. API WebApp
+
+- `src/inpage.js` là bridge WebApp → app; `fetch('/api/...')` có thể được chuyển vào Worker.
+- `app_runtime._build_routes()` chỉ đăng ký route `/api/*` từ `live_webapp.add_routes(app)`.
+- `FakeRequest` và `pyshims/aiohttp/web.py` là compatibility layer cho request/response.
+
+Nếu API trả 404, phân biệt: endpoint chưa đăng ký, method không khớp, pattern path không khớp, hoặc request chưa qua inpage bridge.
+
+### 10.4. Native HTTP / Cloudflare
+
+Cloudflare FLUX có đoạn native HTTP path do CORS trong WebView; xử lý native bridge ở `app_runtime.py` và phần nhận bridge ở `src/app.js`/`src/worker.js`. Khi lỗi chỉ xảy ra gọi Cloudflare, không sửa prompt/lesson trước khi kiểm tra bridge, credential và HTTP response.
+
+### 10.5. Build secrets
+
+`tools/build.py` scrub những biến môi trường nhạy cảm khỏi env đi vào APK. Không thay cơ chế này để nhét key riêng vào app public. Người dùng nhập Gemini key/Cloudflare token vào app và key phải được xử lý theo local-user flow.
+
+---
+
+## 11. TEMPLATE YÊU CẦU FILE CỤ THỂ — CLAUDE DÙNG KHI KHÔNG ĐỌC ĐƯỢC WORKSPACE
+
+Khi phát hiện file không sẵn có, Claude phải gửi yêu cầu dạng:
+
+```text
+Để sửa [TÊN CHỨC NĂNG], tôi chỉ cần bạn cung cấp các file sau:
+
+BẮT BUỘC:
+1. [đường dẫn tương đối 1]
+2. [đường dẫn tương đối 2]
+3. [đường dẫn tương đối 3]
+
+CHỈ CẦN THÊM NẾU:
+4. [đường dẫn phụ] — chỉ khi [điều kiện cụ thể].
+
+Không cần upload toàn bộ app hoặc các thư mục không liên quan.
+Sau khi đối chiếu nhóm bắt buộc, tôi sẽ xác định có cần file bổ sung hay không.
+```
+
+Claude phải điền đường dẫn từ **Mục 7** và dependency đã xác nhận; không được để placeholder trong yêu cầu gửi user.
+
+---
+
+## 12. KHI NÀO CẦN CẬP NHẬT BẢN ĐỒ NÀY?
+
+Cập nhật `context/APP_CODE_MAP.md` khi có một trong các thay đổi:
+
+- Thêm/xóa/đổi tên module hoặc thư mục source.
+- Thay đổi route WebApp, API endpoint, Worker message type hoặc `Server.call`.
+- Thay đổi file nào ghi đè file nào ở build.
+- Di chuyển feature sang module khác.
+- Đổi cơ chế persistence/database hoặc thêm bảng/migration quan trọng.
+- Thêm plugin native/permission/build workflow.
+- Test suite hoặc lệnh build thay đổi.
+
+Không cần cập nhật bản đồ chỉ vì sửa một câu chữ, prompt nội bộ hoặc CSS nhỏ không ảnh hưởng vị trí/chức năng file.
+
+Khi cập nhật, ghi lại commit/snapshot mới và rà lại các mục 1, 5, 6, 7, 8, 9, 10 có bị ảnh hưởng không.
+
+---
+
+## 13. GIỚI HẠN CỦA BẢN ĐỒ
+
+- Bản đồ được dựng từ snapshot ZIP nêu ở đầu tài liệu; repo hiện tại có thể đã thay đổi.
+- Bảng chức năng là chỉ dẫn định vị. File được thực thi thực tế, import graph, route đăng ký và luồng build mới là căn cứ quyết định.
+- Một chức năng có thể liên quan nhiều file hơn khi dùng chung helper, database hoặc bridge. Chỉ mở rộng khi có bằng chứng.
+- Không có bản đồ tĩnh nào bảo đảm 100% mọi dependency của một bug. Claude phải đọc code, tìm call sites, và chạy test phù hợp trước khi kết luận.
+
+**Nguyên tắc tối ưu context:** Bản đồ này + `AI_CONTEXT_CORE.md` là tài liệu định hướng cố định; source code chỉ được nạp theo từng tính năng cần sửa. Không dùng hai tài liệu này làm lý do bỏ qua việc kiểm tra source code thật.
