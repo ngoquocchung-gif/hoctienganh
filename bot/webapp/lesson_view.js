@@ -488,7 +488,7 @@
   function playableSeg(id) {
     var A = state.audio, seg = A.map[id], Core = root.VipLessonCore;
     if (!seg) return null;
-    var ok = Core && Core.segmentPlayable ? Core.segmentPlayable(seg, A.durationMs) : (seg.timing_status === 'matched' && seg.end_ms > seg.start_ms);
+    var ok = Core && Core.segmentPlayable ? Core.segmentPlayable(seg, A.durationMs) : ((seg.timing_status === 'matched' || seg.timing_status === 'estimated') && seg.end_ms > seg.start_ms);
     return ok ? seg : null;
   }
   function refreshSegButtons() {
@@ -592,7 +592,7 @@
       if (A.seg) { if (!el.seeking && !A.selfSeek && el.currentTime >= A.seg.end - 0.02) finishSegment(true); return; }
       // Phát toàn bài: tô sáng đoạn đang đọc (chỉ đoạn đã đồng bộ).
       var t = el.currentTime * 1000, cur = '';
-      if (A.timeline && !el.paused) (A.timeline.segments || []).some(function (sg) { if (sg.timing_status === 'matched' && t >= sg.start_ms && t < sg.end_ms) { cur = sg.id; return true; } return false; });
+      if (A.timeline && !el.paused) (A.timeline.segments || []).some(function (sg) { if (playableSeg(sg.id) && t >= sg.start_ms && t < sg.end_ms) { cur = sg.id; return true; } return false; });
       setNow(cur);
     });
     el.addEventListener('seeking', function () { var A = state.audio; if (!A.selfSeek && A.seg) { setPlaying(A.seg.id, false); A.seg = null; A.token++; } });
@@ -636,7 +636,7 @@
       else if (o.syncing) note = '⏳ Audio đã sẵn sàng. Đang căn thời gian từng đoạn...';
       else if (!tl || tl.transcribe_status !== 'completed') note = '⚠️ Audio đã sẵn sàng; phần căn thời gian từng câu chưa hoàn tất. Bạn vẫn nghe được cả bài.';
       else if (tl.alignment_status === 'ok') note = '';
-      else if (tl.alignment_status === 'partial' && sum) note = 'Đã đồng bộ ' + sum.matched + '/' + sum.segments + ' đoạn. Đoạn có biểu tượng mờ chưa phát riêng được.';
+      else if (tl.alignment_status === 'partial' && sum) note = 'Đã đồng bộ ' + (sum.playable != null ? sum.playable : sum.matched) + '/' + sum.segments + ' đoạn. Đoạn có biểu tượng mờ chưa phát riêng được.';
       else note = '⚠️ Chưa khớp được đoạn nào với audio. Bạn vẫn nghe được cả bài.';
     }
     baseStatus(note, /⚠️/.test(note) ? 'warn' : '');

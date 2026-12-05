@@ -138,6 +138,34 @@ let ok = 0; const pass = m => { ok++; console.log('  ✓ ' + m); };
   await page.waitForTimeout(200);
   const un = await page.evaluate(() => ({ paused: document.getElementById('lvAudioLesson').paused, toast: (document.querySelector('.lv-toast') || {}).textContent || '', off: document.querySelector('[data-audio-segment-id="dlg-s1-l3"].lv-bubble').classList.contains('lv-seg-off') }));
   assert.ok(un.paused && /chưa đồng bộ/.test(un.toast) && un.off); pass('câu chưa đồng bộ: không phát sai, báo rõ “chưa đồng bộ”');
+  await page.waitForTimeout(4700);                                  // chờ thông báo tạm (flash) hết để đọc dòng trạng thái nền
+
+  // 7b) Câu tiếng Anh căn theo khoảng lặng (timing_status=estimated): phát được như câu khớp chữ, dòng trạng thái đếm cả câu này
+  const est = await page.evaluate(async () => {
+    const rec = await store.getAudio('new1'), tl = JSON.parse(JSON.stringify(rec.audioTimeline));
+    const ids = VipLessonCore.buildLessonAudioScript((await store.getLesson('new1')).lesson).segments.map(s => s.id), i = ids.indexOf('dlg-s1-l3'), j = ids.indexOf('guide-coach');
+    tl.segments[i] = { id: 'dlg-s1-l3', start_ms: i * 1000 + 50, end_ms: i * 1000 + 950, timing_status: 'estimated', timing_method: 'gap_fill_audio', alignment_confidence: 0.7 };
+    tl.segments[j] = { id: 'guide-coach', start_ms: null, end_ms: null, timing_status: 'unmatched', alignment_confidence: 0 };
+    tl.audio_timeline_version = 2; tl.summary = { matched: tl.segments.length - 2, estimated: 1, playable: tl.segments.length - 1, segments: tl.segments.length };
+    await store.saveLessonAudioMeta('new1', { audioTimeline: tl });
+    await openMine('new1');
+    return { seg: tl.segments[i], n: tl.segments.length };
+  });
+  await page.waitForTimeout(300);
+  await page.evaluate(() => document.getElementById('lv-s-dialogue').classList.add('open'));
+  const es0 = await page.evaluate(() => ({ off: document.querySelector('[data-audio-segment-id="dlg-s1-l3"].lv-bubble').classList.contains('lv-seg-off'), status: document.getElementById('lvAudioLessonStatus').textContent }));
+  assert.ok(!es0.off, 'câu estimated không bị làm mờ');
+  assert.ok(es0.status.indexOf('Đã đồng bộ ' + (est.n - 1) + '/' + est.n) >= 0, 'dòng trạng thái đếm cả câu estimated: ' + es0.status);
+  await page.click('[data-audio-segment-id="dlg-s1-l3"].lv-bubble'); await page.waitForTimeout(250);
+  const es1 = await page.evaluate(() => { const a = document.getElementById('lvAudioLesson'); return { t: a.currentTime, paused: a.paused }; });
+  assert.ok(!es1.paused && es1.t >= est.seg.start_ms / 1000 - 0.05 && es1.t < est.seg.end_ms / 1000, JSON.stringify(es1));
+  await page.waitForTimeout(1200);
+  const es2 = await page.evaluate(() => { const a = document.getElementById('lvAudioLesson'), b = document.querySelector('[data-audio-segment-id="dlg-s1-l3"].lv-bubble'); return { t: a.currentTime, paused: a.paused, heard: b.classList.contains('heard') }; });
+  assert.ok(es2.paused && es2.heard && es2.t <= est.seg.end_ms / 1000 + 0.12, JSON.stringify(es2));
+  pass('câu căn theo khoảng lặng (estimated): không mờ, phát đúng ' + (est.seg.start_ms / 1000) + '–' + (est.seg.end_ms / 1000) + 's rồi tự dừng; trạng thái “' + es0.status.slice(0, 22) + '…”');
+  const now = await page.evaluate(async (s) => { const a = document.getElementById('lvAudioLesson'); a.currentTime = (s.start_ms + 300) / 1000; await a.play(); await new Promise(r => setTimeout(r, 350)); const on = document.querySelector('[data-audio-segment-id="dlg-s1-l3"].lv-bubble').classList.contains('lv-now'); a.pause(); return on; }, est.seg);
+  assert.ok(now); pass('phát toàn bài: câu estimated cũng được tô sáng khi đang đọc');
+  await page.evaluate(() => View.stopAudio());
 
   // 8) Bấm đoạn hướng dẫn
   await page.click('.lv-step-head[data-toggle="guide"]').catch(() => {});

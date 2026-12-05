@@ -65,7 +65,10 @@ function makeFetch(cfg) {
     if (/upload\/v1beta\/files$/.test(url)) { calls.uploadStart++; if (cfg.uploadFail) return resp(403, { error: { message: 'denied' } }); return resp(200, {}, { 'x-goog-upload-url': 'https://upload.example/u1' }); }
     if (url === 'https://upload.example/u1') { calls.upload++; return resp(200, { file: { name: 'files/abc', uri: 'https://generativelanguage.googleapis.com/v1beta/files/abc', state: 'ACTIVE' } }); }
     if (/v1beta\/interactions$/.test(url)) {
-      calls.interactions++; calls.interactionBodies.push(JSON.parse(init.body));
+      calls.interactions++; const ib = JSON.parse(init.body); calls.interactionBodies.push(ib);
+      const codes = ib.generation_config.transcription_config.language_codes || [];
+      if (cfg.rejectCodes && codes.length) return resp(400, { error: { message: 'Invalid language code', status: 'INVALID_ARGUMENT' } });
+      if (typeof cfg.transcribeFn === 'function') return cfg.transcribeFn(calls.interactions, ib, calls);
       if (cfg.transcribe === 'fail') return resp(500, { error: { message: 'boom' } });
       if (cfg.transcribe === 'empty') return resp(200, { id: 'i1', status: 'completed', steps: [{ type: 'model_output', content: [{ type: 'text', text: '', annotations: [] }] }] });
       const ann = (cfg.words || []).map(w => Object.assign({ type: 'word_info' }, w));
@@ -185,7 +188,7 @@ function checkInvariants(al, dur) {
   al.segments.forEach(s => {
     if (s.timing_status === 'unmatched') { assert.strictEqual(s.start_ms, null); assert.strictEqual(s.end_ms, null); return; }
     assert.ok(s.start_ms >= 0 && s.start_ms < s.end_ms && s.end_ms <= dur, 'trong duration: ' + JSON.stringify(s));
-    if (s.timing_status === 'matched') { assert.ok(s.start_ms >= prev - 1, 'không đảo thứ tự ' + s.id); prev = s.end_ms; }
+    if (s.timing_status === 'matched' || s.timing_status === 'estimated') { assert.ok(s.start_ms >= prev - 1, 'không đảo thứ tự ' + s.id); prev = s.end_ms; }
   });
 }
 test('align: khớp chính xác -> mọi đoạn matched, thời gian hợp lệ', () => {
@@ -229,8 +232,10 @@ test('align: duration lỗi (0) -> dùng mốc từ cuối, đánh dấu duratio
   const words = Core.parseTranscribeWords({ steps: [{ content: [{ annotations: fw.words.map(w => Object.assign({ type: 'word_info' }, w)) }] }] }).words;
   const al = Core.alignLessonTimeline(sc.segments, words, 0); assert.strictEqual(al.summary.duration_source, 'words'); checkInvariants(al, al.summary.duration_ms);
 });
-test('segmentPlayable chỉ nhận matched + thời gian hợp lệ', () => {
+test('segmentPlayable chỉ nhận matched/estimated + thời gian hợp lệ', () => {
   assert.ok(Core.segmentPlayable({ timing_status: 'matched', start_ms: 1, end_ms: 5 }, 10));
+  assert.ok(Core.segmentPlayable({ timing_status: 'estimated', start_ms: 1, end_ms: 5 }, 10));
+  assert.ok(!Core.segmentPlayable({ timing_status: 'unmatched', start_ms: null, end_ms: null }, 10));
   assert.ok(!Core.segmentPlayable({ timing_status: 'low_confidence', start_ms: 1, end_ms: 5 }, 10));
   assert.ok(!Core.segmentPlayable({ timing_status: 'matched', start_ms: 5, end_ms: 5 }, 10));
   assert.ok(!Core.segmentPlayable({ timing_status: 'matched', start_ms: 1, end_ms: 50 }, 10));
@@ -294,6 +299,204 @@ test('finishLesson: cả quy trình tạo bài chỉ 1 TTS POST', async () => {
   const d = deps(f, st); d.api = { post: async () => { throw new Error('no image'); }, blob: async () => null };
   const res = await Core.finishLesson(d, 'job5', L, gem(f), null, null);
   assert.strictEqual(f.calls.tts, 1); assert.strictEqual(res.audio.main, 'ok'); assert.strictEqual(res.audio.ttsHttpRequestCount, 1); assert.strictEqual(res.audio.alignment, 'ok');
+});
+
+// ================================================================== Câu tiếng Anh không khớp theo chữ (lỗi 2026-12-05: chỉ căn được tiếng Việt)
+// Bài giống thực tế: hướng dẫn tiếng Việt + mỗi cảnh có lời dẫn tiếng Việt và vài câu thoại tiếng Anh.
+function lessonCheckin() {
+  return {
+    title: 'Airport check-in', level: 'A2', place: 'Changi Airport',
+    introduction_vi: 'Bài học này giúp bạn tự tin làm thủ tục tại quầy check-in sân bay bằng tiếng Anh cơ bản.',
+    study_guide_vi: { hook: 'Hãy tưởng tượng bạn đang đứng trước quầy check-in tại sân bay Changi.', steps: [{ title: 'Chào hỏi', action: "Nói rõ ràng câu: 'Good morning. Here is my passport.'" }, { title: 'Chọn ghế', action: "Yêu cầu ghế cửa sổ: 'Can I have a window seat, please?'" }], speaking_coach: 'Hãy nói chậm và rõ ràng.', challenge: 'Tự đóng vai hành khách mà không nhìn lời thoại' },
+    situations: [
+      { title: 'Hộ chiếu', context_vi: 'Bạn bước đến quầy và đưa hộ chiếu cho nhân viên.', dialogue: [{ speaker: 'Agent', text: 'Good morning. May I see your passport and ticket, please?' }, { speaker: 'You', text: 'Good morning. Here is my passport and ticket.' }, { speaker: 'Agent', text: 'Thank you. Where are you flying today?' }, { speaker: 'You', text: 'I am flying to Tokyo.' }] },
+      { title: 'Hành lý', context_vi: 'Nhân viên hỏi về hành lý ký gửi của bạn.', dialogue: [{ speaker: 'Agent', text: 'Do you have any bags to check in?' }, { speaker: 'You', text: 'Yes, I have one suitcase.' }, { speaker: 'Agent', text: 'Please put it on the scale.' }, { speaker: 'You', text: 'Okay. Is it too heavy?' }] },
+      { title: 'Chọn ghế', context_vi: 'Bạn muốn chọn chỗ ngồi gần cửa sổ.', dialogue: [{ speaker: 'Agent', text: 'Would you like a window or an aisle seat?' }, { speaker: 'You', text: 'Can I have a window seat, please?' }, { speaker: 'Agent', text: 'Of course. Here is your boarding pass.' }, { speaker: 'You', text: 'Thank you very much.' }, { speaker: 'Agent', text: 'Goodbye.' }] },
+    ],
+    vocabulary: [{ word: 'passport' }, { word: 'boarding pass' }, { word: 'aisle' }],
+  };
+}
+function lcg(seed) { let x = seed >>> 0; return () => ((x = (x * 1664525 + 1013904223) >>> 0) / 4294967296); }
+// Mô phỏng TTS đọc script: thời lượng theo âm tiết, nghỉ sau dấu câu, nghỉ giữa các đoạn. Trả sự thật (truth), từ Transcribe
+// theo kiểu en: 'correct' | 'missing' (không có từ tiếng Anh) | 'translate' (tiếng Anh bị trả thành tiếng Việt), và file WAV.
+function speechSim(sc, o) {
+  o = o || {}; const R = lcg(o.seed || 3), words = [], truth = [], spans = [];
+  let t = 300;
+  sc.segments.forEach(seg => {
+    const ws = seg.text.split(/\s+/).filter(Boolean), isEn = seg.language === 'en-US', st = t, skip = o.skip === seg.id; let last = t;
+    if (!skip) ws.forEach(w => {
+      const syl = Math.max(1, (w.toLowerCase().match(/[aeiouyàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹ]+/g) || []).length);
+      const d = Math.round((isEn ? 250 : 190) * syl * (0.85 + R() * 0.3));
+      spans.push([t, t + d]); last = t + d;
+      if (!isEn || o.en === 'correct') words.push({ word: w, start_ms: t, end_ms: t + d });
+      t += d + 20 + Math.round(R() * 30);
+      if (/[.?!]$/.test(w)) t += 250 + Math.round(R() * 200); else if (/[,:;]$/.test(w)) t += 120;
+    });
+    if (!skip && isEn && o.en === 'translate') { const n = ws.length + 2; for (let k = 0; k < n; k++) words.push({ word: ['chào', 'buổi', 'sáng', 'cho', 'tôi', 'xem', 'hộ', 'chiếu'][k % 8], start_ms: Math.round(st + (last - st) * k / n), end_ms: Math.round(st + (last - st) * (k + 0.9) / n) }); }
+    truth.push({ id: seg.id, lang: seg.language, s: st, e: last, skipped: skip });
+    if (!skip) t += 450 + Math.round(R() * 450);
+  });
+  let dur = t + 300, sp = spans, wd = words;
+  if (o.cutAt) { dur = o.cutAt; sp = spans.filter(x => x[0] < dur).map(x => [x[0], Math.min(x[1], dur)]); wd = words.filter(w => w.end_ms <= dur); }
+  words.sort((a, b) => a.start_ms - b.start_ms);
+  const rate = 16000, n = Math.round(rate * dur / 1000), pcm = new Int16Array(n);
+  for (let i = 0; i < n; i++) pcm[i] = Math.round((R() - 0.5) * 10);
+  sp.forEach(([s0, e0]) => {
+    const a = Math.round(s0 * rate / 1000), b = Math.min(n, Math.round(e0 * rate / 1000)), f0 = 110 + R() * 90;
+    for (let i = a; i < b; i++) { const tt = (i - a) / rate, env = Math.sin(Math.PI * (i - a) / (b - a)) * (0.6 + 0.4 * Math.sin(2 * Math.PI * 4.5 * tt)); pcm[i] += Math.round(env * (Math.sin(2 * Math.PI * f0 * tt) * 6000 + (R() - 0.5) * 1200)); }
+  });
+  return { words: wd, truth, dur, wav: Core.pcmToWav([new Uint8Array(pcm.buffer)], rate, 1), allWords: words };
+}
+// Kiểm tra: đoạn được phát phải nằm đúng câu của nó (sai số ≤ 300ms), không lấn sang câu kề, không phát câu bị TTS bỏ sót.
+function wrongPlays(al, sim) {
+  const bad = [];
+  al.segments.forEach((x, k) => {
+    if (!Core.segmentPlayable(x, sim.dur)) return;
+    const tr = sim.truth[k];
+    if (tr.skipped) { bad.push(x.id + ' (câu bị bỏ mà vẫn phát)'); return; }
+    if (x.start_ms > tr.s + 300 || x.end_ms < tr.e - 300) bad.push(x.id + ' cắt mất lời');
+    const nx = sim.truth.slice(k + 1).find(z => !z.skipped), pv = sim.truth.slice(0, k).reverse().find(z => !z.skipped);
+    if ((nx && x.end_ms > nx.s + 50) || (pv && x.start_ms < pv.e - 50)) bad.push(x.id + ' lấn câu kề');
+  });
+  return bad;
+}
+function langCount(al, sc, lang) { let ok = 0, n = 0; al.segments.forEach((x, k) => { if (sc.segments[k].language !== lang) return; n++; if (Core.segmentPlayable(x, al.summary.duration_ms)) ok++; }); return ok + '/' + n; }
+
+test('tái hiện lỗi: Transcribe không trả chữ tiếng Anh, không có PCM -> tiếng Anh KHÔNG được bịa thời gian', () => {
+  const sc = Core.buildLessonAudioScript(lessonCheckin()), sim = speechSim(sc, { en: 'missing' });
+  const al = Core.alignLessonTimeline(sc.segments, sim.words, sim.dur);
+  assert.strictEqual(langCount(al, sc, 'en-US'), '0/13'); assert.strictEqual(langCount(al, sc, 'vi-VN'), '9/9');
+  assert.strictEqual(al.status, 'partial'); checkInvariants(al, sim.dur);
+});
+test('sửa lỗi: Transcribe không trả chữ tiếng Anh + có PCM -> câu tiếng Anh căn theo khoảng lặng thật, đúng câu', () => {
+  const sc = Core.buildLessonAudioScript(lessonCheckin());
+  for (const seed of [3, 5, 9]) {
+    const sim = speechSim(sc, { en: 'missing', seed }), act = Core.audioActivity(sim.wav);
+    assert.ok(act && act.source === 'audio' && act.speech.length > 20);
+    const al = Core.alignLessonTimeline(sc.segments, sim.words, sim.dur, { activity: act });
+    assert.strictEqual(langCount(al, sc, 'en-US'), '13/13', 'seed ' + seed); assert.strictEqual(al.status, 'ok');
+    assert.deepStrictEqual(wrongPlays(al, sim), [], 'seed ' + seed);
+    assert.ok(al.segments.filter(x => x.timing_status === 'estimated').every(x => x.timing_method === 'gap_fill_audio'));
+    assert.strictEqual(al.summary.by_language['en-US'].playable, 13); checkInvariants(al, sim.dur);
+  }
+});
+test('sửa lỗi: Transcribe trả câu tiếng Anh dưới dạng tiếng Việt (dịch) -> vẫn căn đúng từng câu', () => {
+  const sc = Core.buildLessonAudioScript(lessonCheckin()), sim = speechSim(sc, { en: 'translate', seed: 4 });
+  const al = Core.alignLessonTimeline(sc.segments, sim.words, sim.dur, { activity: Core.audioActivity(sim.wav) });
+  assert.strictEqual(langCount(al, sc, 'en-US'), '13/13'); assert.deepStrictEqual(wrongPlays(al, sim), []); checkInvariants(al, sim.dur);
+});
+test('khoảng lặng: TTS bỏ sót 1 câu tiếng Anh -> không gán lệch câu nào', () => {
+  const sc = Core.buildLessonAudioScript(lessonCheckin());
+  for (const skip of ['dlg-s1-l2', 'dlg-s2-l3', 'dlg-s3-l2']) {
+    const sim = speechSim(sc, { en: 'missing', skip, seed: 7 });
+    const al = Core.alignLessonTimeline(sc.segments, sim.words, sim.dur, { activity: Core.audioActivity(sim.wav) });
+    assert.deepStrictEqual(wrongPlays(al, sim), [], 'bỏ ' + skip); checkInvariants(al, sim.dur);
+    assert.ok(!Core.segmentPlayable(al.segments[sc.segments.findIndex(x => x.id === skip)], sim.dur));
+  }
+});
+test('khoảng lặng: audio bị cắt cụt cuối bài -> đoạn không có trong audio không được phát', () => {
+  const sc = Core.buildLessonAudioScript(lessonCheckin()), full = speechSim(sc, { en: 'missing', seed: 2 });
+  const cut = full.truth.find(x => x.id === 'dlg-s3-l2').s + 100, sim = speechSim(sc, { en: 'missing', seed: 2, cutAt: cut });
+  const al = Core.alignLessonTimeline(sc.segments, sim.words, sim.dur, { activity: Core.audioActivity(sim.wav) });
+  ['dlg-s3-l3', 'dlg-s3-l4', 'dlg-s3-l5'].forEach(id => assert.ok(!Core.segmentPlayable(al.segments[sc.segments.findIndex(x => x.id === id)], sim.dur), id));
+  assert.deepStrictEqual(wrongPlays(al, sim).filter(x => !/dlg-s3-l2/.test(x)), []); checkInvariants(al, sim.dur);
+});
+test('khớp chữ: hai đoạn kề cùng kết thúc bằng "the bill" -> không cướp từ của đoạn trước', () => {
+  const sc = Core.buildLessonAudioScript(lessonFull()), fw = fakeWords(sc, { mutate: (seg, ws) => seg.id === 'dlg-s2-l1' ? [] : ws });
+  const words = Core.parseTranscribeWords({ steps: [{ content: [{ annotations: fw.words.map(w => Object.assign({ type: 'word_info' }, w)) }] }] }).words;
+  const al = Core.alignLessonTimeline(sc.segments, words, fw.end), ctx = al.segments.find(x => x.id === 'ctx-s2');
+  const bill = words.filter(w => /bill/.test(w.word))[0];
+  assert.strictEqual(ctx.timing_status, 'matched'); assert.ok(ctx.end_ms >= bill.end_ms, 'ctx-s2 phải gồm cả "the bill."');
+  assert.ok(!Core.segmentPlayable(al.segments.find(x => x.id === 'dlg-s2-l1'), fw.end));
+});
+test('audioActivity: đọc được lời/lặng từ WAV PCM16; tín hiệu phẳng hoặc không phải WAV -> null', () => {
+  const rate = 16000, pcm = new Int16Array(rate * 3);
+  for (let i = rate * 0.5; i < rate * 1.2; i++) pcm[i] = Math.round(Math.sin(i / 7) * 8000);
+  for (let i = rate * 1.8; i < rate * 2.4; i++) pcm[i] = Math.round(Math.sin(i / 7) * 8000);
+  const act = Core.audioActivity(Core.pcmToWav([new Uint8Array(pcm.buffer)], rate, 1));
+  assert.strictEqual(act.speech.length, 2);
+  assert.ok(Math.abs(act.speech[0].s - 500) <= 20 && Math.abs(act.speech[0].e - 1200) <= 20 && Math.abs(act.speech[1].s - 1800) <= 20 && Math.abs(act.speech[1].e - 2400) <= 20, JSON.stringify(act.speech));
+  const flat = new Int16Array(rate); for (let i = 0; i < flat.length; i++) flat[i] = Math.round(Math.sin(i / 7) * 8000);
+  assert.strictEqual(Core.audioActivity(Core.pcmToWav([new Uint8Array(flat.buffer)], rate, 1)), null);
+  assert.strictEqual(Core.audioActivity(new Uint8Array([1, 2, 3, 4])), null);
+});
+test('file ghép nghe lại tiếng Anh: cắt đúng cửa sổ, quy đổi mốc thời gian về file gốc', () => {
+  const rate = 8000, pcm = new Int16Array(rate * 10); for (let i = 0; i < pcm.length; i++) pcm[i] = i % 1000;
+  const wav = Core.pcmToWav([new Uint8Array(pcm.buffer)], rate, 1);
+  const sl = Core.buildSliceWav(wav, [{ a: 1000, b: 3000 }, { a: 6000, b: 7500 }]);
+  assert.strictEqual(sl.map.length, 2); assert.strictEqual(sl.duration_ms, 2000 + Core.ENGLISH_PASS_GAP_MS + 1500);
+  assert.strictEqual(Core.wavDurationMs(sl.bytes), sl.duration_ms);
+  const back = Core.mapSliceWords([{ word: 'a', start_ms: 100, end_ms: 400 }, { word: 'gap', start_ms: 2200, end_ms: 2400 }, { word: 'b', start_ms: 2900, end_ms: 3200 }], sl.map);
+  assert.deepStrictEqual(back.map(w => [w.word, w.start_ms, w.end_ms]), [['a', 1100, 1400], ['b', 6100, 6400]]);
+});
+test('Transcribe: mặc định gợi ý language_codes vi-VN + en-US', async () => {
+  const f = makeFetch({ words: [{ text: 'xin', start_offset: '0.1s', end_offset: '0.3s' }] });
+  const r = await Core.transcribeLessonAudio(new Blob([new Uint8Array(100)], { type: 'audio/wav' }), { fetch: f, keys: ['k'], sleep: async () => {} });
+  assert.deepStrictEqual(f.calls.interactionBodies[0].generation_config.transcription_config.language_codes, ['vi-VN', 'en-US']);
+  assert.deepStrictEqual(r.languageCodes, ['vi-VN', 'en-US']); assert.strictEqual(f.calls.interactions, 1);
+});
+test('Transcribe: API từ chối language_codes (400) -> gửi lại đúng 1 lần không kèm codes, không TTS', async () => {
+  const f = makeFetch({ rejectCodes: true, words: [{ text: 'xin', start_offset: '0.1s', end_offset: '0.3s' }] }), counter = { upload: 0, transcribe: 0 };
+  const r = await Core.transcribeLessonAudio(new Blob([new Uint8Array(100)], { type: 'audio/wav' }), { fetch: f, keys: ['k'], counter, sleep: async () => {} });
+  assert.strictEqual(f.calls.interactions, 2); assert.strictEqual(f.calls.tts, 0); assert.strictEqual(f.calls.uploadStart, 1, 'không upload lại');
+  assert.ok(!('language_codes' in f.calls.interactionBodies[1].generation_config.transcription_config));
+  assert.deepStrictEqual(r.languageCodes, []); assert.strictEqual(counter.language_fallback, 1); assert.strictEqual(r.words.length, 1);
+});
+test('Transcribe: lỗi 500 -> không gửi lại', async () => {
+  const f = makeFetch({ transcribe: 'fail' });
+  await assert.rejects(Core.transcribeLessonAudio(new Blob([new Uint8Array(100)], { type: 'audio/wav' }), { fetch: f, keys: ['k'], sleep: async () => {} }));
+  assert.strictEqual(f.calls.interactions, 1);
+});
+// fetch Transcribe 2 lượt: lượt 1 nghe được tiếng Việt, không có chữ tiếng Anh; lượt 2 (file ghép, en-US) nghe đúng tiếng Anh.
+function twoPassFetch(sc, sim, pass2) {
+  return makeFetch({ transcribeFn: (n, body) => {
+    const ann = ws => ws.map(w => ({ type: 'word_info', text: w.word, start_offset: (w.start_ms / 1000) + 's', end_offset: (w.end_ms / 1000) + 's' }));
+    if (n === 1) return resp(200, { id: 'i1', status: 'completed', steps: [{ content: [{ text: 'x', annotations: ann(sim.words) }] }] });
+    if (pass2 === 'fail') return resp(500, { error: { message: 'boom' } });
+    assert.deepStrictEqual(body.generation_config.transcription_config.language_codes, ['en-US']);
+    // dựng lại bản đồ cắt như core (tất định) để biết mốc trong file ghép
+    const al = Core.alignLessonTimeline(sc.segments, sim.words, sim.dur, { activity: Core.audioActivity(sim.wav) });
+    const sl = Core.buildSliceWav(sim.wav, Core.englishRetryWindows(sc.segments, al.segments, sim.dur)), out = [];
+    sim.allWords.forEach(w => { const mid = (w.start_ms + w.end_ms) / 2, m = sl.map.find(x => mid >= x.a && mid <= x.b); if (m) out.push({ word: w.word, start_ms: Math.round(m.off + w.start_ms - m.a), end_ms: Math.round(m.off + w.end_ms - m.a) }); });
+    return resp(200, { id: 'i2', status: 'completed', steps: [{ content: [{ text: 'x', annotations: ann(out) }] }] });
+  } });
+}
+test('đồng bộ đầy đủ: lượt 1 thiếu tiếng Anh -> nghe lại phần tiếng Anh (en-US) -> mọi câu khớp theo chữ; 2 Transcribe, 0 TTS', async () => {
+  const sc = Core.buildLessonAudioScript(lessonCheckin()), sim = speechSim(sc, { en: 'correct', seed: 6 });
+  sim.words = sim.words.filter(w => { const k = sim.truth.findIndex(t => w.start_ms >= t.s && w.end_ms <= t.e); return k < 0 || sc.segments[k].language !== 'en-US'; });
+  const f = twoPassFetch(sc, sim), st = memStore(), logs = [];
+  const r = await Core.syncLessonAudio(deps(f, st, logs), 'jobE', gem(f), new Blob([sim.wav], { type: 'audio/wav' }), sim.dur, sc, { bytes: sim.wav });
+  const tl = r.timeline;
+  assert.strictEqual(f.calls.tts, 0); assert.strictEqual(f.calls.interactions, 2); assert.strictEqual(f.calls.uploadStart, 2);
+  assert.strictEqual(tl.english_pass.status, 'completed'); assert.strictEqual(tl.english_pass.used, true);
+  assert.strictEqual(tl.alignment_status, 'ok'); assert.strictEqual(tl.summary.matched, sc.segments.length, 'mọi đoạn khớp theo chữ');
+  assert.deepStrictEqual(wrongPlays({ segments: tl.segments }, sim), []);
+  assert.strictEqual(tl.audio_timeline_version, 2); assert.ok(Array.isArray(tl.transcript_words) && tl.transcript_words.length > 50);
+  assert.deepStrictEqual(tl.transcribe_language_codes, ['vi-VN', 'en-US']);
+  assert.strictEqual(st.recs.jobE.audioTimeline.alignment_status, 'ok');
+  assert.ok(logs.some(m => /english_pass=completed\(used/.test(m) && /en=13\/13/.test(m) && /tts_http_request_count_in_sync=0/.test(m)), logs.join('\n'));
+});
+test('đồng bộ đầy đủ: lượt nghe lại tiếng Anh lỗi -> vẫn căn theo khoảng lặng, 0 TTS, không gán lệch', async () => {
+  const sc = Core.buildLessonAudioScript(lessonCheckin()), sim = speechSim(sc, { en: 'missing', seed: 8 });
+  const f = twoPassFetch(sc, sim, 'fail'), st = memStore();
+  const r = await Core.syncLessonAudio(deps(f, st), 'jobF', gem(f), new Blob([sim.wav], { type: 'audio/wav' }), sim.dur, sc, {});
+  const tl = r.timeline;
+  assert.strictEqual(f.calls.tts, 0); assert.strictEqual(f.calls.interactions, 2); assert.strictEqual(tl.english_pass.status, 'failed');
+  assert.strictEqual(tl.transcribe_status, 'completed'); assert.strictEqual(tl.alignment_status, 'ok');
+  assert.strictEqual(tl.summary.estimated, 13); assert.deepStrictEqual(wrongPlays({ segments: tl.segments }, sim), []);
+});
+test('đồng bộ đầy đủ: lượt 1 đã khớp hết -> không nghe lại (đúng 1 Transcribe)', async () => {
+  const sc = Core.buildLessonAudioScript(lessonCheckin()), sim = speechSim(sc, { en: 'correct', seed: 1 });
+  const f = twoPassFetch(sc, sim), r = await Core.syncLessonAudio(deps(f, memStore()), 'jobG', gem(f), new Blob([sim.wav], { type: 'audio/wav' }), sim.dur, sc, {});
+  assert.strictEqual(f.calls.interactions, 1); assert.strictEqual(r.timeline.english_pass, undefined); assert.strictEqual(r.timeline.alignment_status, 'ok');
+});
+test('Căn lại thời gian trên bài cũ chỉ đồng bộ được tiếng Việt: sửa được tiếng Anh, 0 TTS', async () => {
+  const L = lessonCheckin(), sc = Core.buildLessonAudioScript(L), sim = speechSim(sc, { en: 'missing', seed: 5 }), st = memStore();
+  const old = Core.alignLessonTimeline(sc.segments, sim.words, sim.dur);   // timeline của bản cũ: tiếng Anh chưa đồng bộ
+  st.recs.jobH = { jobId: 'jobH', audioBlob: new Blob([sim.wav], { type: 'audio/wav' }), audioDurationMs: sim.dur, audioTimeline: { alignment_status: old.status, segments: old.segments, summary: old.summary } };
+  const f = twoPassFetch(sc, sim, 'fail'), r = await Core.retimeLessonAudio(deps(f, st), 'jobH', L, gem(f));
+  assert.strictEqual(f.calls.tts, 0); assert.strictEqual(r.alignment, 'ok');
+  assert.strictEqual(st.recs.jobH.audioTimeline.summary.by_language['en-US'].playable, 13);
 });
 
 (async () => {

@@ -362,9 +362,11 @@ Hai giao diện tạo bài khác nhau nhưng dùng chung một số thành phầ
 |---|---|
 | Dựng script thống nhất (guide → context → hội thoại), ID ổn định | `vip_lesson_core.js`: `buildLessonAudioScript()`, `lessonDialogueScenes()` (LessonView dùng chung để ID khớp) |
 | TTS đúng **1 HTTP POST**, không chunk/join/retry/xoay key | `vip_lesson_core.js`: `createGemini().synthesizeOnce()`, `createSingleLessonAudio()`, `preflightSingleTts()` |
-| Transcribe `gemini-3.5-transcribe` (Files API + `v1beta/interactions`, VERBATIM + word timestamps) | `vip_lesson_core.js`: `transcribeLessonAudio()`, `parseTranscribeWords()` |
-| Alignment word → segment (Needleman–Wunsch), trạng thái matched/low_confidence/unmatched | `vip_lesson_core.js`: `alignLessonTimeline()`, `segmentPlayable()` |
-| Điều phối + retry riêng | `makeLessonAudio()` (TTS + sync), `syncLessonAudio()`, `retimeLessonAudio()` (chỉ Transcribe, không TTS) |
+| Transcribe `gemini-3.5-transcribe` (Files API + `v1beta/interactions`, VERBATIM + word timestamps). Mặc định gợi ý `language_codes=['vi-VN','en-US']` (`TRANSCRIBE_LANGUAGE_HINT`); API trả 400 thì gửi lại 1 lần không kèm codes | `vip_lesson_core.js`: `transcribeLessonAudio()`, `transcribeBody()`, `parseTranscribeWords()` |
+| Alignment word → segment (Needleman–Wunsch) + sửa hòa điểm ở mép đoạn (`reclaim`) + chọn cụm từ khớp lớn nhất. Trạng thái `matched` / `estimated` / `low_confidence` / `unmatched`; phát được = `matched` hoặc `estimated` | `vip_lesson_core.js`: `alignLessonTimeline()`, `segmentPlayable()` |
+| Lấp đoạn không khớp theo chữ (cập nhật 2026-12-05, sửa lỗi "chỉ căn được tiếng Việt"): khoảng lặng thật trong WAV PCM16 giữa hai mốc chắc chắn, quy hoạch động chọn ranh giới, từ chối khi giả thuyết "TTS bỏ sót 1 câu" hợp lý hơn | `vip_lesson_core.js`: `audioActivity()`, `parseWavPcm()`, `wordsActivity()` (khi không có PCM), `runWindow()`, `dpSplit()`, `splitRun()`, `calibrateRates()` |
+| Lượt nghe lại phần tiếng Anh (chỉ khi còn câu tiếng Anh chưa khớp chữ và có PCM): cắt các cửa sổ ra một WAV nhỏ, Transcribe `en-US`, quy đổi mốc về file gốc, căn lại; tối đa thêm 1 Transcribe, 0 TTS | `vip_lesson_core.js`: `englishRetryWindows()`, `buildSliceWav()`, `mapSliceWords()`, gọi trong `syncLessonAudio()` |
+| Điều phối + retry riêng | `makeLessonAudio()` (TTS + sync), `syncLessonAudio()`, `retimeLessonAudio()` (chỉ Transcribe, không TTS). Timeline (`AUDIO_TIMELINE_VERSION = 2`) lưu thêm `summary.estimated/playable/by_language/gap_fill`, `english_pass`, `transcribe_language_codes`, `audio_activity`, `transcript_words` |
 | Một player chung, phát theo đoạn | `lesson_view.js`: `setLessonAudio()`, `playSegment()`, `stopAudio()`; bubble/nút đoạn dùng `data-audio-segment-id` (từ vựng vẫn `data-say` + giọng thiết bị) |
 | Lưu trên máy | `taobai.html`, `hoc_homnay.html`: IndexedDB `english_coach_vip_audio` **v3**, store `audio` thêm `audioBlob`, `audioMime`, `audioDurationMs`, `audioTimeline`, `audioScript`, `ttsStatus`, `transcribeStatus`, `ttsHttpRequestCount`… (giữ `viBlob`/`enBlob`) |
 | Kho bài server | `live_webapp.py`: asset `audio_main` (`audio_main_path`), detail trả `audio_main_url`, `audio_timeline`, `audio_duration_ms`; bài cũ vẫn `audio_vi_url`/`audio_en_url` |
@@ -861,9 +863,9 @@ Không nạp mặc định:
 | Test model registry/order | `python3 tools/test_models.py` | Gemini text/TTS model order, lifecycle |
 | Crawl/snapshot | `python3 tools/crawl.py` | Crawl WebApp để đối chiếu nội dung/route |
 | Build package | `python3 tools/build.py bot` | Build lại source thành `www/` và `bot.zip` |
-| Audio một file + timeline (lõi JS) | `node tools/test_single_audio.js` | Script, 1 request TTS, Transcribe, alignment, retry không gọi TTS |
+| Audio một file + timeline (lõi JS) | `node tools/test_single_audio.js` | Script, 1 request TTS, Transcribe (gợi ý ngôn ngữ, fallback 400), alignment, lấp khoảng trống theo khoảng lặng (WAV tổng hợp), lượt nghe lại tiếng Anh, retry không gọi TTS |
 | Kho bài audio_main (server) | `python3 tools/test_live_webapp_audio.py` | Route detail/asset audio_main + tương thích audio_vi/audio_en (giả lập aiohttp) |
-| Player chung trên Chrome | `node tools/browser_test_single_audio.js` | Phát theo đoạn, IndexedDB v2→v3, kho bài cũ/mới (cần Playwright + Chrome, không thuộc build) |
+| Player chung trên Chrome | `node tools/browser_test_single_audio.js` | Phát theo đoạn (cả đoạn `estimated`), IndexedDB v2→v3, kho bài cũ/mới (cần Playwright + Chrome, không thuộc build) |
 
 **Nguyên tắc:** chạy test nhỏ/phù hợp trước; chạy E2E chính sau khi đụng shell, Worker, database hoặc nhiều module. Không tuyên bố test pass nếu chưa chạy.
 

@@ -813,7 +813,12 @@
   // ==================================================================== MỘT FILE AUDIO + TIMELINE (v3)
   // Luồng bài học mới: buildLessonAudioScript -> 1 request TTS (synthesizeOnce) -> lưu 1 Blob
   // -> gemini-3.5-transcribe (word timestamps, VERBATIM) -> alignLessonTimeline -> lưu timeline theo jobId.
-  var AUDIO_SCRIPT_VERSION = 3, AUDIO_TIMELINE_VERSION = 1, TRANSCRIBE_MODEL = 'gemini-3.5-transcribe';
+  // AUDIO_TIMELINE_VERSION 2: thêm trạng thái 'estimated' (căn theo khoảng lặng giữa hai mốc chắc chắn) và transcript_words.
+  var AUDIO_SCRIPT_VERSION = 3, AUDIO_TIMELINE_VERSION = 2, TRANSCRIBE_MODEL = 'gemini-3.5-transcribe';
+  // Gợi ý ngôn ngữ cho Transcribe: audio bài học là tiếng Việt xen tiếng Anh. Để trống thì model tự nhận diện theo
+  // từng đoạn nói và có thể trả câu tiếng Anh dưới dạng tiếng Việt (dịch/phiên âm) -> không khớp được theo chữ.
+  // Nếu API từ chối danh sách này (HTTP 400) thì gửi lại đúng 1 lần không kèm language_codes (không phải TTS).
+  var TRANSCRIBE_LANGUAGE_HINT = ['vi-VN', 'en-US'];
   var GEMINI_ROOT = 'https://generativelanguage.googleapis.com/';
   var SINGLE_AUDIO_DEFAULTS = {
     single_tts_max_chars: 9000,            // chặn trước khi gửi; không tự chia nhỏ
@@ -970,14 +975,24 @@
     var keys = (opts.keys || []).filter(Boolean);
     if (!keys.length) throw LessonError('no_key', 'Chưa có Gemini API key.');
     var mime = String(blob.type || 'audio/wav').split(';')[0].trim() || 'audio/wav', last = null;
+    var codes = opts.languageCodes === undefined ? TRANSCRIBE_LANGUAGE_HINT.slice() : (Array.isArray(opts.languageCodes) ? opts.languageCodes.slice() : []);
     for (var i = 0; i < keys.length; i++) {
       var key = keys[i], file = null;
       try {
         file = await uploadAudioFile(fetchFn, key, blob, mime, ms, counter);
         file = await waitFileActive(fetchFn, key, file, sleep, ms);
-        counter.transcribe++;
-        var res = await geminiJson(fetchFn, GEMINI_ROOT + 'v1beta/interactions', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-          body: JSON.stringify(transcribeBody(model, file.uri, mime, opts)) }, ms, model);
+        var post = function (langs) {
+          counter.transcribe++;
+          return geminiJson(fetchFn, GEMINI_ROOT + 'v1beta/interactions', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+            body: JSON.stringify(transcribeBody(model, file.uri, mime, { languageCodes: langs })) }, ms, model);
+        };
+        var res, usedCodes = codes;
+        try { res = await post(codes); }
+        catch (e1) {
+          if (!(codes.length && e1.kind === 'bad_request')) throw e1;
+          counter.language_fallback = (counter.language_fallback || 0) + 1;   // model không nhận language_codes: thử 1 lần tự nhận diện
+          usedCodes = []; res = await post([]);
+        }
         var d = res.d || {};
         for (var p = 0; p < 40 && d && d.id && /^(in_progress|queued|running|pending)$/i.test(String(d.status || '')); p++) {
           await sleep(2000);
@@ -986,7 +1001,7 @@
         if (d.status && /^(failed|cancelled|incomplete)$/i.test(String(d.status))) throw LessonError('transcribe_failed', 'Transcribe trả trạng thái ' + d.status + '.', { model: model });
         var out = parseTranscribeWords(d);
         if (!out.words.length) throw LessonError('no_timestamps', 'Transcribe không trả word timestamps.', { model: model });
-        return { words: out.words, text: out.text, model: model, rawMetadata: { id: d.id || '', status: d.status || '' }, counter: counter };
+        return { words: out.words, text: out.text, model: model, languageCodes: usedCodes, rawMetadata: { id: d.id || '', status: d.status || '' }, counter: counter };
       } catch (e) {
         last = e;
         if (!(e.kind === 'key_invalid' || e.kind === 'quota' || e.kind === 'forbidden')) throw e;
@@ -1035,7 +1050,194 @@
     if (a.f.length >= 3 && b.f.length >= 3 && editRatio(a.f, b.f) >= 0.75) return 1;
     return -2;
   }
-  // Global alignment (Needleman–Wunsch) giữa chuỗi token của toàn bộ script và chuỗi từ Transcribe.
+
+  // ------------------------------------------------------------ hoạt động âm thanh (không gọi mạng)
+  // Transcribe có thể trả phần tiếng Anh dưới dạng dịch/phiên âm tiếng Việt hoặc bỏ timestamp, nên câu tiếng Anh
+  // không khớp được theo chữ. Khi đó biên từng câu được lấy từ KHOẢNG LẶNG THẬT trong file WAV (TTS nghỉ giữa
+  // các đoạn "\n\n"), nằm giữa hai mốc đã khớp chắc chắn. Nếu không có PCM thì dùng khoảng trống giữa các từ Transcribe.
+  var ACT_FRAME_MS = 10, ACT_MIN_GAP_MS = 60;
+  function parseWavPcm(bytes) {
+    try {
+      if (!bytes || bytes.length < 44 || ascii(bytes, 0, 4) !== 'RIFF' || ascii(bytes, 8, 4) !== 'WAVE') return null;
+      var v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), pos = 12, fmt = null;
+      while (pos + 8 <= bytes.length) {
+        var id = ascii(bytes, pos, 4), size = v.getUint32(pos + 4, true);
+        if (id === 'fmt ' && pos + 24 <= bytes.length) fmt = { format: v.getUint16(pos + 8, true), channels: v.getUint16(pos + 10, true) || 1, rate: v.getUint32(pos + 12, true), bits: v.getUint16(pos + 22, true) };
+        if (id === 'data') return fmt ? { format: fmt.format, channels: fmt.channels, rate: fmt.rate, bits: fmt.bits, offset: pos + 8, length: Math.min(size, bytes.length - pos - 8) } : null;
+        pos += 8 + size + (size % 2);
+      }
+    } catch (e) {}
+    return null;
+  }
+  // Trả { source:'audio', speech:[{s,e}] (ms, tăng dần, cách nhau ≥ 60ms), threshold_db... } hoặc null nếu không đọc được.
+  function audioActivity(bytes) {
+    var w = parseWavPcm(bytes);
+    if (!w || w.bits !== 16 || !(w.format === 1 || w.format === 65534) || !(w.rate > 0)) return null;
+    var ch = w.channels, fs = Math.max(1, Math.round(w.rate * ACT_FRAME_MS / 1000)), frameBytes = fs * ch * 2;
+    var nFrames = Math.floor(w.length / frameBytes);
+    if (nFrames < 20) return null;
+    var abs = bytes.byteOffset + w.offset, i16 = null, dv = null;
+    if (abs % 2 === 0) i16 = new Int16Array(bytes.buffer, abs, nFrames * fs * ch); else dv = new DataView(bytes.buffer, abs, nFrames * frameBytes);
+    var step = w.rate >= 16000 ? 2 : 1, db = new Float32Array(nFrames), f, s;
+    for (f = 0; f < nFrames; f++) {
+      var sum = 0, cnt = 0, base = f * fs;
+      for (s = 0; s < fs; s += step) { var idx = (base + s) * ch, x = i16 ? i16[idx] : dv.getInt16(idx * 2, true); sum += x * x; cnt++; }
+      db[f] = 10 * Math.log10(sum / Math.max(1, cnt) / 1073741824 + 1e-12);
+    }
+    var sorted = Array.prototype.slice.call(db).sort(function (a, b) { return a - b; });
+    var floor = sorted[Math.floor(nFrames * 0.1)], peak = sorted[Math.min(nFrames - 1, Math.floor(nFrames * 0.97))];
+    if (!(peak - floor >= 12)) return null;                         // không phân biệt được lời và lặng
+    var thr = Math.max(floor + 10, peak - 38), speech = [], cur = null;
+    for (f = 0; f < nFrames; f++) {
+      if (!(db[f] > thr)) continue;
+      var t0 = f * ACT_FRAME_MS;
+      if (cur && t0 - cur.e < ACT_MIN_GAP_MS) cur.e = t0 + ACT_FRAME_MS; else { cur = { s: t0, e: t0 + ACT_FRAME_MS }; speech.push(cur); }
+    }
+    speech = speech.filter(function (x) { return x.e - x.s > 20; });  // bỏ tiếng click lẻ
+    if (!speech.length) return null;
+    var r1 = function (v) { return Math.round(v * 10) / 10; };
+    return { source: 'audio', frame_ms: ACT_FRAME_MS, duration_ms: nFrames * ACT_FRAME_MS, threshold_db: r1(thr), floor_db: r1(floor), peak_db: r1(peak), speech: speech };
+  }
+  function wordsActivity(words) {
+    var speech = [], cur = null;
+    (words || []).filter(function (w) { return w && w.start_ms >= 0 && w.end_ms >= w.start_ms; }).sort(function (a, b) { return a.start_ms - b.start_ms; }).forEach(function (w) {
+      var s0 = w.start_ms, e0 = Math.max(w.end_ms, w.start_ms + 40);
+      if (cur && s0 - cur.e < ACT_MIN_GAP_MS) cur.e = Math.max(cur.e, e0); else { cur = { s: s0, e: e0 }; speech.push(cur); }
+    });
+    return speech.length ? { source: 'words', speech: speech } : null;
+  }
+  async function audioActivityFromBlob(blob, bytes) {
+    try {
+      if (!bytes && blob && typeof blob.arrayBuffer === 'function') bytes = new Uint8Array(await blob.arrayBuffer());
+      return bytes ? audioActivity(bytes) : null;
+    } catch (e) { return null; }
+  }
+
+  // Âm tiết ước tính (tiếng Việt: mỗi tiếng 1 âm tiết; tiếng Anh: số cụm nguyên âm) và số dấu ngắt bên trong đoạn.
+  function tokSyllables(tok, vi) {
+    if (vi || foldTok(tok) !== tok) return 1;
+    if (/^\d+$/.test(tok)) return Math.max(1, Math.round(tok.length * 1.5));
+    var t = tok.replace(/[^a-z]/g, ''); if (!t) return 1;
+    var n = (t.match(/[aeiouy]+/g) || []).length;
+    if (n > 1 && /[^aeiouyl]e$/.test(t)) n--;                       // e câm: "please", "nice" (không áp dụng "bye", "free", "table")
+    return Math.max(1, n);
+  }
+  function segShape(seg) {
+    var vi = /^vi/i.test(seg.language || ''), syl = 0, txt = String(seg.text || '');
+    alignTokens(txt).forEach(function (t) { syl += tokSyllables(t, vi && foldTok(t) !== t); });
+    var inner = txt.replace(/[.!?…]+["”')]*\s*$/, '');
+    return { lang: vi ? 'vi' : 'en', syl: Math.max(1, syl), stops: (inner.match(/[.!?…]+/g) || []).length, commas: (inner.match(/[,;:]/g) || []).length };
+  }
+  var DEFAULT_MS_PER_SYL = { vi: 200, en: 260 };
+  function expectedMs(shape, rates) { return shape.syl * rates[shape.lang] + shape.stops * 320 + shape.commas * 160; }
+  // Hiệu chỉnh tốc độ đọc theo chính các đoạn đã khớp chắc (mỗi giọng TTS đọc nhanh/chậm khác nhau).
+  function calibrateRates(segs, shapes, out) {
+    var acc = { vi: { ms: 0, syl: 0, n: 0 }, en: { ms: 0, syl: 0, n: 0 } };
+    out.forEach(function (o, k) {
+      if (o.timing_status !== 'matched' || o.raw_start_ms == null) return;
+      var sh = shapes[k], a = acc[sh.lang], d = o.raw_end_ms - o.raw_start_ms - sh.stops * 320 - sh.commas * 160;
+      if (d > 0) { a.ms += d; a.syl += sh.syl; a.n++; }
+    });
+    var rates = { vi: DEFAULT_MS_PER_SYL.vi, en: DEFAULT_MS_PER_SYL.en };
+    ['vi', 'en'].forEach(function (l) { var a = acc[l]; if (a.n >= 2 && a.syl >= 15) rates[l] = Math.min(600, Math.max(90, a.ms / a.syl)); });
+    if (rates.vi !== DEFAULT_MS_PER_SYL.vi && rates.en === DEFAULT_MS_PER_SYL.en && !(acc.en.n >= 2 && acc.en.syl >= 15)) rates.en = DEFAULT_MS_PER_SYL.en * rates.vi / DEFAULT_MS_PER_SYL.vi;
+    if (rates.en !== DEFAULT_MS_PER_SYL.en && !(acc.vi.n >= 2 && acc.vi.syl >= 15)) rates.vi = DEFAULT_MS_PER_SYL.vi * rates.en / DEFAULT_MS_PER_SYL.en;
+    return rates;
+  }
+
+  // Cửa sổ lời nói của một dãy đoạn chưa khớp nằm giữa hai mốc chắc chắn [a, b]: biên lời nói thật và các khoảng lặng bên trong.
+  function runWindow(k, a, b, act, opts) {
+    var sp = [];
+    act.speech.forEach(function (x) { if (x.e > a && x.s < b) sp.push({ s: Math.max(a, x.s), e: Math.min(b, x.e), cs: x.s < a, ce: x.e > b }); });
+    // Bỏ phần đuôi của mốc trước / phần đầu của mốc sau lọt vào cửa sổ (Transcribe hay đặt mốc lệch vài trăm ms).
+    if (sp.length > 1 && opts.leftAnchor && sp[0].cs && sp[0].e - a <= 700 && sp[1].s - sp[0].e >= 200) sp.shift();
+    if (sp.length > 1 && opts.rightAnchor && sp[sp.length - 1].ce && b - sp[sp.length - 1].s <= 700 && sp[sp.length - 1].s - sp[sp.length - 2].e >= 200) sp.pop();
+    var speechMs = sp.reduce(function (n, x) { return n + x.e - x.s; }, 0);
+    if (!sp.length || speechMs < 150 * k) return { ok: false, reason: 'no_speech' };
+    var gaps = [];
+    for (var j = 0; j + 1 < sp.length; j++) { var g = { s: sp[j].e, e: sp[j + 1].s }; g.len = g.e - g.s; g.m = (g.s + g.e) / 2; gaps.push(g); }
+    if (gaps.length > 400) gaps = gaps.slice().sort(function (x, y) { return y.len - x.len; }).slice(0, 400).sort(function (x, y) { return x.s - y.s; });
+    return { ok: true, A: sp[0].s, B: sp[sp.length - 1].e, total: sp[sp.length - 1].e - sp[0].s, gaps: gaps, edge: !(opts.leftAnchor && opts.rightAnchor) };
+  }
+  // Độ dài khoảng nghỉ điển hình giữa n+1 câu = trung bình n khoảng lặng dài nhất trong cửa sổ.
+  function runPause(gaps, n) {
+    if (n <= 0 || !gaps.length) return 0;
+    var top = gaps.map(function (x) { return x.len; }).sort(function (x, y) { return y - x; }).slice(0, n);
+    return Math.min(1500, Math.max(150, top.reduce(function (t, x) { return t + x; }, 0) / top.length));
+  }
+  function sumOf(a) { return a.reduce(function (t, x) { return t + x; }, 0); }
+  // Khoảng chia (giữa khoảng lặng này tới giữa khoảng lặng kế) = lời đọc + nửa khoảng nghỉ mỗi bên, chuẩn hóa về đúng cửa sổ.
+  function runShares(est, total, pauseMs) {
+    var k = est.length, sh = est.map(function (e, i) { return e + pauseMs * (k === 1 ? 0 : (i === 0 || i === k - 1) ? 0.5 : 1); }), t = sumOf(sh);
+    return sh.map(function (x) { return x * total / t; });
+  }
+  // Quy hoạch động chọn k-1 khoảng lặng: thưởng khoảng lặng dài, phạt thời lượng lệch ước tính (log-ratio bình phương).
+  var SPLIT_LAMBDA = 4, SPLIT_MIN_SEG = 200;
+  function dpSplit(share, A, B, gaps) {
+    var k = share.length, P = gaps.length, INF = Infinity, j, p, q;
+    var segCost = function (i, x, y) { var d = y - x; if (d < SPLIT_MIN_SEG) return INF; var l = Math.log(d / share[i]); return SPLIT_LAMBDA * l * l; };
+    var reward = function (gp) { return Math.log(1 + gp.len / 80); };
+    if (k === 1) { var c1 = segCost(0, A, B); return c1 === INF ? null : { cost: c1, chosen: [], durCost: c1 }; }
+    if (P < k - 1) return null;
+    var f = [], bk = [];
+    f[0] = new Float64Array(P); bk[0] = new Int32Array(P).fill(-1);
+    for (p = 0; p < P; p++) f[0][p] = segCost(0, A, gaps[p].m) - reward(gaps[p]);
+    for (j = 1; j < k - 1; j++) {
+      f[j] = new Float64Array(P).fill(INF); bk[j] = new Int32Array(P).fill(-1);
+      for (p = j; p < P; p++) {
+        var best = INF, arg = -1;
+        for (q = j - 1; q < p; q++) { if (f[j - 1][q] === INF) continue; var c = f[j - 1][q] + segCost(j, gaps[q].m, gaps[p].m); if (c < best) { best = c; arg = q; } }
+        if (arg >= 0) { f[j][p] = best - reward(gaps[p]); bk[j][p] = arg; }
+      }
+    }
+    var bestEnd = INF, argEnd = -1;
+    for (p = 0; p < P; p++) { if (f[k - 2][p] === INF) continue; var ce = f[k - 2][p] + segCost(k - 1, gaps[p].m, B); if (ce < bestEnd) { bestEnd = ce; argEnd = p; } }
+    if (argEnd < 0) return null;
+    var chosen = [];
+    for (j = k - 2; j >= 0; j--) { chosen[j] = argEnd; argEnd = bk[j][argEnd]; }
+    // durCost: chỉ phần lệch thời lượng (không gồm thưởng khoảng lặng) — dùng để so giả thuyết có số câu khác nhau.
+    var durCost = 0, prevM = A;
+    for (j = 0; j < k; j++) { var nextM = j < k - 1 ? gaps[chosen[j]].m : B; durCost += segCost(j, prevM, nextM); prevM = nextM; }
+    return { cost: bestEnd, chosen: chosen, durCost: durCost };
+  }
+  // Chia một dãy k đoạn liên tiếp chưa khớp vào cửa sổ đã chuẩn bị (win) theo khoảng lặng thật.
+  // tempo: tỷ lệ "thời lượng thật / ước tính" trung vị của cả bài. Từ chối khi:
+  //  - cửa sổ không khớp độ dài ước tính, không đủ khoảng lặng, hoặc ở mép audio mà khoảng lặng không rõ;
+  //  - giả thuyết "TTS bỏ sót 1 câu trong dãy" giải thích audio tốt hơn giả thuyết "đủ k câu" (tránh gán lệch câu).
+  var SPLIT_TEMPO_W = 6, SPLIT_MISSING_PENALTY = 1, SPLIT_WEAK_W = 2;
+  function splitRun(est, win, tempo) {
+    var k = est.length, W = sumOf(est), gaps = win.gaps, A = win.A, B = win.B, total = win.total;
+    var pauseK = runPause(gaps, k - 1), ratio = total / (W + (k - 1) * (pauseK || 450));
+    var lo = win.edge ? 0.6 : 0.45, hi = win.edge ? 2.0 : 2.5, r2 = function (v) { return Math.round(v * 100) / 100; };
+    if (!(ratio >= lo && ratio <= hi)) return { ok: false, reason: 'window_mismatch', ratio: r2(ratio) };
+    if (k > 1 && gaps.length < k - 1) return { ok: false, reason: 'not_enough_pauses' };
+    if (win.edge && k > 1 && gaps.filter(function (x) { return x.len >= 250; }).length < Math.ceil((k - 1) * 0.6)) return { ok: false, reason: 'edge_unclear' };
+    var share = runShares(est, total, pauseK), full = dpSplit(share, A, B, gaps);
+    if (!full) return { ok: false, reason: 'no_split' };
+    var tdev = function (r) { var l = Math.log(r / tempo); return SPLIT_TEMPO_W * l * l; };
+    if (k >= 2 && k <= 12 && tempo > 0) {
+      // Ranh giới đặt vào khoảng lặng yếu hơn hẳn khoảng nghỉ điển hình giữa các câu cũng bị tính là bằng chứng chống lại.
+      var refR = Math.log(1 + pauseK / 80), weak = function (sol) { return sol.chosen.reduce(function (t, gi) { return t + Math.max(0, refR - Math.log(1 + gaps[gi].len / 80)); }, 0); };
+      var costFull = full.durCost + tdev(ratio) + SPLIT_WEAK_W * weak(full), pauseM = runPause(gaps, k - 2);
+      for (var m = 0; m < k; m++) {
+        var estM = est.filter(function (x, i) { return i !== m; }), rM = total / (sumOf(estM) + (k - 2) * (pauseM || 450));
+        var alt = dpSplit(runShares(estM, total, pauseM), A, B, gaps);
+        if (alt && alt.durCost + tdev(rM) + SPLIT_WEAK_W * weak(alt) + SPLIT_MISSING_PENALTY < costFull) return { ok: false, reason: 'possible_missing_line', ratio: r2(ratio), index: m };
+      }
+    }
+    var parts = [];
+    for (var i = 0; i < k; i++) {
+      var gl = i > 0 ? gaps[full.chosen[i - 1]] : null, gr = i < k - 1 ? gaps[full.chosen[i]] : null;
+      var s0 = gl ? gl.e : A, e0 = gr ? gr.s : B, span = (gr ? gr.m : B) - (gl ? gl.m : A), r = span / share[i];
+      var strongL = !gl || gl.len >= 200, strongR = !gr || gr.len >= 200;
+      var conf = Math.max(0.1, Math.min(0.9, 0.45 + (strongL ? 0.2 : 0) + (strongR ? 0.2 : 0) - 0.25 * Math.min(1, Math.abs(Math.log(r)))));
+      parts.push({ s: s0, e: e0, ok: r >= 0.3 && r <= 3.5 && e0 - s0 >= 120, conf: r2(conf) });
+    }
+    return { ok: true, parts: parts, ratio: r2(ratio) };
+  }
+
+  // Global alignment (Needleman–Wunsch) giữa chuỗi token của toàn bộ script và chuỗi từ Transcribe,
+  // sau đó lấp các đoạn không khớp chữ bằng khoảng lặng thật giữa hai mốc chắc chắn (opts.activity từ audioActivity()).
   function alignLessonTimeline(scriptSegments, words, durationMs, opts) {
     opts = opts || {};
     var segs = (scriptSegments || []).slice().sort(function (a, b) { return (a.sequence || 0) - (b.sequence || 0); });
@@ -1047,7 +1249,7 @@
     });
     var maxWordEnd = T.reduce(function (m, x) { return Math.max(m, x.e); }, 0);
     var dur = durationMs > 0 ? durationMs : maxWordEnd;
-    var summary = { segments: segs.length, matched: 0, low_confidence: 0, unmatched: 0, script_tokens: S.length, transcript_tokens: T.length, duration_ms: dur, duration_source: durationMs > 0 ? 'audio' : 'words' };
+    var summary = { segments: segs.length, matched: 0, estimated: 0, low_confidence: 0, unmatched: 0, playable: 0, script_tokens: S.length, transcript_tokens: T.length, duration_ms: dur, duration_source: durationMs > 0 ? 'audio' : 'words' };
     var out = segs.map(function (sg) { return { id: sg.id, type: sg.type, start_ms: null, end_ms: null, timing_status: 'unmatched', alignment_confidence: 0 }; });
     var N = S.length, M = T.length;
     if (!N || !M || N * M > 12000000) {
@@ -1071,16 +1273,46 @@
       if (b === 0) { pairOf[i - 1] = j - 1; if (tokScore(S[i - 1], T[j - 1]) > 0) good[i - 1] = 1; i--; j--; }
       else if (b === 1) i--; else j--;
     }
-    var segTok = segs.map(function () { return { n: 0, m: 0, s: Infinity, e: -Infinity }; });
-    for (i = 0; i < N; i++) { segTok[S[i].seg].n++; if (good[i]) segTok[S[i].seg].m++; }
-    // Biên đoạn lấy từ các từ khớp tốt; từ bị nhận sai nằm sát một từ khớp tốt (cùng đoạn) cũng được tính để không cắt mất âm đầu/cuối.
-    for (i = 0; i < N; i++) {
-      if (pairOf[i] < 0) continue;
-      var near = (i > 0 && S[i - 1].seg === S[i].seg && good[i - 1]) || (i + 1 < N && S[i + 1].seg === S[i].seg && good[i + 1]);
-      if (!good[i] && !near) continue;
-      var st = segTok[S[i].seg], tw = T[pairOf[i]];
-      st.s = Math.min(st.s, tw.s); st.e = Math.max(st.e, tw.e);
-    }
+    // Sửa hòa điểm của NW: hai đoạn kề nhau cùng kết thúc/bắt đầu bằng mấy từ giống nhau ("...the bill." / "...the bill?")
+    // thì các từ đó có thể bị gán sang đoạn bên cạnh. Nếu các từ khớp ở mép đoạn X nằm sát (≤ 700ms) ngay sau/trước
+    // phần đã khớp của đoạn Y liền kề, và trùng đúng các từ Y còn thiếu ở mép đó, thì trả về cho Y.
+    var segFirst = segs.map(function () { return -1; }), segLast = segs.map(function () { return -1; });
+    for (i = 0; i < N; i++) { if (segFirst[S[i].seg] < 0) segFirst[S[i].seg] = i; segLast[S[i].seg] = i; }
+    var goodIdx = function (k) { var r = []; if (segFirst[k] < 0) return r; for (var x = segFirst[k]; x <= segLast[k]; x++) if (good[x]) r.push(x); return r; };
+    var sameTok = function (a, c) { return a.t === c.t || a.f === c.f; };
+    var reclaim = function (y, x, trailing) {
+      var gy = goodIdx(y), gx = goodIdx(x); if (!gy.length || !gx.length) return;
+      var miss = [], z;
+      if (trailing) { for (z = gy[gy.length - 1] + 1; z <= segLast[y]; z++) miss.push(z); }
+      else { for (z = segFirst[y]; z < gy[0]; z++) miss.push(z); }
+      var m = Math.min(miss.length, gx.length); if (!m) return;
+      var take = trailing ? gx.slice(0, m) : gx.slice(gx.length - m), ys = trailing ? miss.slice(0, m) : miss.slice(miss.length - m);
+      for (z = 0; z < m; z++) if (!sameTok(S[ys[z]], S[take[z]])) return;
+      var edgeT = T[pairOf[trailing ? gy[gy.length - 1] : gy[0]]], nearT = T[pairOf[trailing ? take[0] : take[m - 1]]];
+      if (trailing ? !(nearT.s >= edgeT.e - 50 && nearT.s - edgeT.e <= 700) : !(nearT.e <= edgeT.s + 50 && edgeT.s - nearT.e <= 700)) return;
+      for (z = 0; z < m; z++) { pairOf[ys[z]] = pairOf[take[z]]; good[ys[z]] = 1; pairOf[take[z]] = -1; good[take[z]] = 0; }
+    };
+    for (var ky = 0; ky + 1 < segs.length; ky++) { reclaim(ky, ky + 1, true); reclaim(ky + 1, ky, false); }
+    // Biên đoạn lấy từ CỤM từ khớp tốt lớn nhất của đoạn (cụm tách nhau > 2 giây là khớp nhầm chỗ khác, bỏ qua),
+    // cộng thêm từ bị nhận sai nằm sát mép cụm (≤ 700ms) để không cắt mất âm đầu/cuối.
+    var segTok = segs.map(function () { return { n: 0, list: [] }; });
+    for (i = 0; i < N; i++) { segTok[S[i].seg].n++; if (good[i]) segTok[S[i].seg].list.push(i); }
+    var CLUSTER_GAP_MS = 2000, NEAR_MS = 700;
+    segTok.forEach(function (st) {
+      st.m = 0; st.s = Infinity; st.e = -Infinity;
+      if (!st.list.length) return;
+      var clusters = [], cur = null;
+      st.list.forEach(function (ti) {
+        var tw = T[pairOf[ti]];
+        if (cur && tw.s - cur.e <= CLUSTER_GAP_MS) { cur.toks.push(ti); cur.e = Math.max(cur.e, tw.e); cur.s = Math.min(cur.s, tw.s); }
+        else { cur = { toks: [ti], s: tw.s, e: tw.e }; clusters.push(cur); }
+      });
+      var bestC = clusters.reduce(function (x, y) { return y.toks.length > x.toks.length ? y : x; });
+      st.m = bestC.toks.length; st.s = bestC.s; st.e = bestC.e; st.split = clusters.length > 1;
+      var first = bestC.toks[0], last = bestC.toks[bestC.toks.length - 1], tw;
+      if (first > 0 && S[first - 1].seg === S[first].seg && !good[first - 1] && pairOf[first - 1] >= 0) { tw = T[pairOf[first - 1]]; if (tw.s < st.s && st.s - tw.e <= NEAR_MS) st.s = tw.s; }
+      if (last + 1 < N && S[last + 1].seg === S[last].seg && !good[last + 1] && pairOf[last + 1] >= 0) { tw = T[pairOf[last + 1]]; if (tw.e > st.e && tw.s - st.e <= NEAR_MS) st.e = tw.e; }
+    });
     var minConf = opts.minConfidence || 0.5, lowConf = opts.lowConfidence || 0.25;
     segTok.forEach(function (st, k) {
       var o = out[k]; if (!st.n) return;
@@ -1089,6 +1321,7 @@
       if (st.m === 0 || conf < lowConf || !(st.e > st.s)) return;
       o.raw_start_ms = st.s; o.raw_end_ms = st.e;
       o.timing_status = conf >= minConf ? 'matched' : 'low_confidence';
+      o.timing_method = 'words';
     });
     // Thứ tự thời gian phải tăng dần theo sequence; chồng lấn nhỏ được cắt, lớn thì hạ cấp.
     var prevEnd = 0;
@@ -1100,6 +1333,55 @@
       }
       if (o.timing_status === 'matched') prevEnd = Math.max(prevEnd, o.raw_end_ms);
     });
+    // Lấp khoảng trống: dữ liệu âm thanh thật (PCM) nếu có, nếu không thì khoảng trống giữa các từ Transcribe.
+    var act = opts.activity && opts.activity.speech && opts.activity.speech.length ? opts.activity : null;
+    var anchors = out.filter(function (o) { return o.timing_status === 'matched'; });
+    if (act && act.source === 'audio') {
+      // Nới mép của đoạn đã khớp tới mép tiếng nói thật gần nhất (≤ 350ms), không lấn sang mốc bên cạnh.
+      var inside = function (t) { var sp = act.speech, lo = 0, hi = sp.length - 1; while (lo <= hi) { var mid = (lo + hi) >> 1; if (sp[mid].e <= t) lo = mid + 1; else if (sp[mid].s >= t) hi = mid - 1; else return sp[mid]; } return null; };
+      anchors.forEach(function (o, k) {
+        var pv = anchors[k - 1], nx = anchors[k + 1], I = inside(o.raw_start_ms), J = inside(o.raw_end_ms);
+        if (I && o.raw_start_ms - I.s <= 350 && (!pv || I.s >= pv.raw_end_ms)) o.raw_start_ms = I.s;
+        if (J && J.e - o.raw_end_ms <= 350 && (!nx || J.e <= nx.raw_start_ms) && J.e <= dur) o.raw_end_ms = J.e;
+      });
+    }
+    var fillAct = act || (opts.useWordGaps === false ? null : wordsActivity(words));
+    var gapInfo = { source: fillAct ? fillAct.source : 'none', runs: 0, filled_runs: 0, failed: [] };
+    if (fillAct && anchors.length) {
+      var shapes = segs.map(segShape), rates = calibrateRates(segs, shapes, out);
+      gapInfo.ms_per_syllable = { vi: Math.round(rates.vi), en: Math.round(rates.en) };
+      // Lượt 1: gom các dãy đoạn chưa khớp và cửa sổ lời nói của từng dãy.
+      var runsL = [], k0 = 0, kk;
+      while (k0 < out.length) {
+        if (out[k0].timing_status === 'matched') { k0++; continue; }
+        var k1 = k0; while (k1 + 1 < out.length && out[k1 + 1].timing_status !== 'matched') k1++;
+        var left = k0 > 0 ? out[k0 - 1] : null, right = k1 + 1 < out.length ? out[k1 + 1] : null;
+        var wa = left ? left.raw_end_ms : 0, wb = right ? right.raw_start_ms : dur, est = [];
+        for (kk = k0; kk <= k1; kk++) est.push(expectedMs(shapes[kk], rates));
+        var win = wb - wa >= 200 ? runWindow(k1 - k0 + 1, wa, wb, fillAct, { leftAnchor: !!left, rightAnchor: !!right }) : { ok: false, reason: 'no_window' };
+        runsL.push({ k0: k0, k1: k1, est: est, win: win });
+        k0 = k1 + 1;
+      }
+      // Nhịp đọc thật so với ước tính, lấy trung vị trên các dãy có từ 2 câu (dãy thiếu câu là ngoại lệ, không kéo lệch trung vị).
+      var tr0 = runsL.filter(function (r) { return r.win.ok && r.est.length >= 2; }).map(function (r) { return r.win.total / (sumOf(r.est) + (r.est.length - 1) * (runPause(r.win.gaps, r.est.length - 1) || 450)); }).sort(function (x, y) { return x - y; });
+      var tempo = tr0.length ? tr0[Math.floor((tr0.length - 1) / 2)] : 0;
+      gapInfo.tempo = Math.round(tempo * 100) / 100;
+      // Lượt 2: chia từng dãy.
+      runsL.forEach(function (rn) {
+        gapInfo.runs++;
+        var res = rn.win.ok ? splitRun(rn.est, rn.win, tempo) : rn.win;
+        if (!res.ok) { if (gapInfo.failed.length < 12) gapInfo.failed.push({ from: out[rn.k0].id, to: out[rn.k1].id, reason: res.reason, ratio: res.ratio }); return; }
+        gapInfo.filled_runs++;
+        for (var x = rn.k0; x <= rn.k1; x++) {
+          var pt = res.parts[x - rn.k0], o2 = out[x];
+          if (!pt.ok) { if (gapInfo.failed.length < 12) gapInfo.failed.push({ id: o2.id, reason: 'duration_off' }); continue; }
+          o2.raw_start_ms = pt.s; o2.raw_end_ms = pt.e; o2.timing_status = 'estimated'; o2.overlap = undefined;
+          o2.timing_method = fillAct.source === 'audio' ? 'gap_fill_audio' : 'gap_fill_words';
+          o2.alignment_confidence = pt.conf;
+        }
+      });
+    }
+    summary.gap_fill = gapInfo;
     // Đệm nhỏ (≤120ms đầu, ≤180ms cuối) nhưng không lấn sang đoạn liền kề.
     var timed = out.filter(function (o) { return o.raw_start_ms != null; });
     timed.forEach(function (o, k) {
@@ -1111,16 +1393,73 @@
       if (o.start_ms > o.raw_start_ms) o.start_ms = o.raw_start_ms;
       if (!(o.start_ms >= 0 && o.start_ms < o.end_ms && o.end_ms <= dur)) { o.start_ms = null; o.end_ms = null; o.timing_status = 'unmatched'; }
     });
-    out.forEach(function (o) {
-      delete o.raw_start_ms; delete o.raw_end_ms;
-      if (o.timing_status === 'unmatched') { o.start_ms = null; o.end_ms = null; }
+    var byLang = {};
+    out.forEach(function (o, k) {
+      delete o.raw_start_ms; delete o.raw_end_ms; if (o.overlap === undefined) delete o.overlap;
+      if (o.timing_status === 'unmatched') { o.start_ms = null; o.end_ms = null; delete o.timing_method; }
       summary[o.timing_status]++;
+      var lang = segs[k].language || 'unknown', bl = byLang[lang] || (byLang[lang] = { segments: 0, playable: 0 });
+      bl.segments++; if (o.timing_status === 'matched' || o.timing_status === 'estimated') bl.playable++;
     });
-    var status = summary.matched === segs.length ? 'ok' : summary.matched > 0 ? 'partial' : 'failed';
+    summary.playable = summary.matched + summary.estimated;
+    summary.by_language = byLang;
+    var status = summary.playable === segs.length ? 'ok' : summary.playable > 0 ? 'partial' : 'failed';
     return { segments: out, summary: summary, status: status };
   }
+  // Phát riêng được: khớp theo chữ (matched) hoặc căn theo khoảng lặng giữa hai mốc chắc chắn (estimated).
   function segmentPlayable(seg, durationMs) {
-    return !!seg && seg.timing_status === 'matched' && seg.start_ms >= 0 && seg.end_ms > seg.start_ms && (!(durationMs > 0) || seg.end_ms <= durationMs);
+    return !!seg && (seg.timing_status === 'matched' || seg.timing_status === 'estimated') && seg.start_ms >= 0 && seg.end_ms > seg.start_ms && (!(durationMs > 0) || seg.end_ms <= durationMs);
+  }
+
+  // ------------------------------------------------------------ lượt nghe lại phần tiếng Anh (chỉ khi cần)
+  // Sau lượt Transcribe đầu, các dãy đoạn chưa khớp THEO CHỮ có chứa câu tiếng Anh được cắt ra từ chính file WAV
+  // (cửa sổ giữa hai mốc chắc chắn), ghép thành một file nhỏ và Transcribe lại với language_codes=['en-US'].
+  // Không bao giờ gọi TTS. Mốc thời gian của từ được quy đổi về file gốc rồi căn lại toàn bài.
+  var ENGLISH_PASS_GAP_MS = 800;
+  function englishRetryWindows(scriptSegments, alignedSegments, durationMs) {
+    var segs = (scriptSegments || []).slice().sort(function (a, b) { return (a.sequence || 0) - (b.sequence || 0); });
+    var byId = {}; (alignedSegments || []).forEach(function (o) { if (o && o.id) byId[o.id] = o; });
+    var res = segs.map(function (sg) { return byId[sg.id] || { timing_status: 'unmatched' }; }), wins = [], k0 = 0;
+    while (k0 < segs.length) {
+      if (res[k0].timing_status === 'matched') { k0++; continue; }
+      var k1 = k0, hasEn = false;
+      while (k1 + 1 < segs.length && res[k1 + 1].timing_status !== 'matched') k1++;
+      for (var k = k0; k <= k1; k++) if (!/^vi/i.test(segs[k].language || '')) hasEn = true;
+      var a = k0 > 0 ? res[k0 - 1].end_ms : 0, b = k1 + 1 < segs.length ? res[k1 + 1].start_ms : durationMs;
+      if (hasEn && a >= 0 && b - a >= 400) wins.push({ a: Math.round(a), b: Math.round(b), from: segs[k0].id, to: segs[k1].id });
+      k0 = k1 + 1;
+    }
+    return wins;
+  }
+  // Ghép các cửa sổ [a,b] (ms) của file WAV gốc thành một WAV mới, chèn ENGLISH_PASS_GAP_MS lặng giữa các cửa sổ.
+  function buildSliceWav(bytes, windows) {
+    var w = parseWavPcm(bytes);
+    if (!w || w.bits !== 16 || !(w.format === 1 || w.format === 65534) || !windows || !windows.length) return null;
+    var block = w.channels * 2, frames = Math.floor(w.length / block), chunks = [], map = [], off = 0;
+    var gap = new Uint8Array(Math.round(w.rate * ENGLISH_PASS_GAP_MS / 1000) * block);
+    windows.forEach(function (win) {
+      var f0 = Math.max(0, Math.min(frames, Math.floor(win.a * w.rate / 1000))), f1 = Math.max(f0, Math.min(frames, Math.ceil(win.b * w.rate / 1000)));
+      if (f1 - f0 < w.rate * 0.2) return;
+      if (chunks.length) { chunks.push(gap); off += ENGLISH_PASS_GAP_MS; }
+      var len = (f1 - f0) / w.rate * 1000;
+      chunks.push(bytes.subarray(w.offset + f0 * block, w.offset + f1 * block));
+      map.push({ a: f0 / w.rate * 1000, b: f1 / w.rate * 1000, off: off, len: len });
+      off += len;
+    });
+    if (!map.length) return null;
+    return { bytes: pcmToWav(chunks, w.rate, w.channels), map: map, duration_ms: Math.round(off) };
+  }
+  // Quy đổi từ của file ghép về thời gian của file gốc; bỏ từ rơi vào khoảng lặng chèn thêm.
+  function mapSliceWords(words, map) {
+    var out = [];
+    (words || []).forEach(function (wd) {
+      var mid = (wd.start_ms + wd.end_ms) / 2, m = null;
+      for (var i = 0; i < map.length; i++) if (mid >= map[i].off && mid <= map[i].off + map[i].len) { m = map[i]; break; }
+      if (!m) return;
+      var s0 = Math.max(m.a, Math.min(m.b, m.a + wd.start_ms - m.off)), e0 = Math.max(s0, Math.min(m.b, m.a + wd.end_ms - m.off));
+      out.push({ word: wd.word, start_ms: Math.round(s0), end_ms: Math.round(e0), speaker: wd.speaker || '' });
+    });
+    return out;
   }
 
   function measureBlobDuration(blob) {
@@ -1189,7 +1528,7 @@
     res.tts = 'ok'; res.saved = saved;
     step('audio', saved ? 'ok' : 'warn', saved ? 'Đã tạo audio (1 lượt TTS). ' + (durationMs ? Math.round(durationMs / 1000) + ' giây.' : '') : 'Đã tạo audio nhưng chưa lưu được vào bộ nhớ máy (có thể bộ nhớ đầy). Audio chỉ nghe được trong lần mở này.');
     emit({ phase: 'tts_done', blob: blob, durationMs: durationMs, saved: saved, meta: meta });
-    var sync = await syncLessonAudio(deps, jobId, gemini, blob, durationMs, script, { saved: saved });
+    var sync = await syncLessonAudio(deps, jobId, gemini, blob, durationMs, script, { saved: saved, bytes: a.bytes });
     res.transcribe = sync.transcribe; res.alignment = sync.alignment; res.timeline = sync.timeline;
     return res;
   }
@@ -1207,10 +1546,40 @@
     var counter = { upload: 0, transcribe: 0 };
     try {
       var keys = gemini && gemini.usableKeys ? gemini.usableKeys() : [];
-      var tr = await transcribeLessonAudio(blob, { fetch: deps.fetch || (gemini && gemini.fetch) || (typeof fetch !== 'undefined' ? fetch.bind(root) : null), keys: keys, durationMs: durationMs, counter: counter, sleep: deps.sleep, timeoutMs: (gemini && gemini.limits && gemini.limits.transcribe_timeout_ms) || 0 });
+      var fetchFn = deps.fetch || (gemini && gemini.fetch) || (typeof fetch !== 'undefined' ? fetch.bind(root) : null);
+      var trOpts = { fetch: fetchFn, keys: keys, counter: counter, sleep: deps.sleep, timeoutMs: (gemini && gemini.limits && gemini.limits.transcribe_timeout_ms) || 0 };
+      var tr = await transcribeLessonAudio(blob, Object.assign({}, trOpts, { durationMs: durationMs, languageCodes: opts.languageCodes }));
       timeline.transcribe_status = 'completed'; out.transcribe = 'ok';
-      var al = alignLessonTimeline(script.segments, tr.words, durationMs);
+      timeline.transcribe_language_codes = tr.languageCodes || [];
+      // Khoảng lặng thật trong file WAV: dùng để căn các câu mà transcript không khớp được theo chữ. Chạy cục bộ, không gọi mạng.
+      var bytes = opts.bytes || null;
+      if (!bytes) { try { if (blob && typeof blob.arrayBuffer === 'function') bytes = new Uint8Array(await blob.arrayBuffer()); } catch (e0) { bytes = null; } }
+      var act = await audioActivityFromBlob(null, bytes);
+      var words = tr.words, al = alignLessonTimeline(script.segments, words, durationMs, { activity: act });
+      // Lượt nghe lại tiếng Anh: chỉ khi còn câu tiếng Anh chưa khớp theo chữ và có PCM để cắt. Tối đa 1 lượt Transcribe, 0 TTS.
+      var plan = act && opts.englishPass !== false ? englishRetryWindows(script.segments, al.segments, durationMs || al.summary.duration_ms) : [];
+      if (plan.length) {
+        var ep = { status: 'skipped', windows: plan.length, window_ms: plan.reduce(function (n, x) { return n + x.b - x.a; }, 0) };
+        try {
+          var slice = buildSliceWav(bytes, plan);
+          if (slice) {
+            counter.english_pass = 1;
+            var tr2 = await transcribeLessonAudio(new Blob([slice.bytes], { type: 'audio/wav' }), Object.assign({}, trOpts, { durationMs: slice.duration_ms, languageCodes: ['en-US'] }));
+            var mapped = mapSliceWords(tr2.words, slice.map);
+            var inWin = function (w) { var m = (w.start_ms + w.end_ms) / 2; return slice.map.some(function (x) { return m >= x.a && m <= x.b; }); };
+            var merged = words.filter(function (w) { return !inWin(w); }).concat(mapped).sort(function (x, y) { return x.start_ms - y.start_ms; });
+            var al2 = alignLessonTimeline(script.segments, merged, durationMs, { activity: act });
+            ep.status = 'completed'; ep.words = mapped.length; ep.matched_before = al.summary.matched; ep.matched_after = al2.summary.matched;
+            // Chỉ nhận kết quả mới khi khớp theo chữ được nhiều hơn và không làm giảm số đoạn phát được.
+            if (al2.summary.matched > al.summary.matched && al2.summary.playable >= al.summary.playable) { al = al2; words = merged; ep.used = true; } else ep.used = false;
+          }
+        } catch (e2) { ep.status = 'failed'; ep.error = (e2.kind || 'error') + ': ' + redact(explain(e2)).slice(0, 160); }
+        timeline.english_pass = ep;
+      }
       timeline.segments = al.segments; timeline.summary = al.summary; timeline.alignment_status = al.status;
+      timeline.audio_activity = act ? { source: act.source, threshold_db: act.threshold_db, floor_db: act.floor_db, peak_db: act.peak_db, speech_intervals: act.speech.length } : null;
+      // Lưu gọn transcript (từ + mốc ms) để chẩn đoán và căn lại cục bộ về sau mà không cần gọi lại Transcribe.
+      timeline.transcript_words = words.slice(0, 8000).map(function (w) { return [w.word, w.start_ms, w.end_ms]; });
       if (!(durationMs > 0)) timeline.audio_duration_ms = al.summary.duration_ms;
       out.alignment = al.status;
     } catch (e) {
@@ -1220,11 +1589,14 @@
     }
     timeline.transcribe_http = counter;
     out.timeline = timeline;
-    audioLog(deps, 'job=' + jobId + ' transcribe_model=' + TRANSCRIBE_MODEL + ' transcribe_status=' + timeline.transcribe_status + ' alignment=' + timeline.alignment_status + ' upload_http=' + counter.upload + ' transcribe_http=' + counter.transcribe + ' tts_http_request_count_in_sync=0' + (timeline.summary ? ' matched=' + timeline.summary.matched + '/' + timeline.summary.segments : '') + (timeline.error ? ' err=' + timeline.error : ''));
+    var sm = timeline.summary, lang = function (code) { var x = sm && sm.by_language && sm.by_language[code]; return x ? x.playable + '/' + x.segments : '0/0'; };
+    audioLog(deps, 'job=' + jobId + ' transcribe_model=' + TRANSCRIBE_MODEL + ' transcribe_status=' + timeline.transcribe_status + ' alignment=' + timeline.alignment_status + ' upload_http=' + counter.upload + ' transcribe_http=' + counter.transcribe + (counter.language_fallback ? ' language_fallback=' + counter.language_fallback : '') + ' tts_http_request_count_in_sync=0'
+      + (sm ? ' matched=' + sm.matched + ' estimated=' + sm.estimated + ' playable=' + sm.playable + '/' + sm.segments + ' vi=' + lang('vi-VN') + ' en=' + lang('en-US') + ' gap_source=' + (sm.gap_fill ? sm.gap_fill.source : 'none') : '')
+      + (timeline.english_pass ? ' english_pass=' + timeline.english_pass.status + (timeline.english_pass.used ? '(used ' + timeline.english_pass.matched_before + '->' + timeline.english_pass.matched_after + ')' : '') : '') + (timeline.error ? ' err=' + timeline.error : ''));
     try { if (deps.store && deps.store.saveLessonAudioMeta) await deps.store.saveLessonAudioMeta(jobId, { audioTimeline: timeline, audioTimelineVersion: AUDIO_TIMELINE_VERSION, transcribeStatus: timeline.transcribe_status, alignmentStatus: timeline.alignment_status }); } catch (e) {}
     if (out.transcribe !== 'ok') step('sync', 'warn', 'Audio đã sẵn sàng; phần căn thời gian từng câu chưa hoàn tất (' + out.error + '). Bạn có thể bấm “Căn lại thời gian” — thao tác này không tạo lại audio.');
     else if (out.alignment === 'ok') step('sync', 'ok', 'Đã đồng bộ timeline.');
-    else if (out.alignment === 'partial') step('sync', 'warn', 'Đã đồng bộ ' + timeline.summary.matched + '/' + timeline.summary.segments + ' đoạn. Các đoạn còn lại chưa phát riêng được.');
+    else if (out.alignment === 'partial') step('sync', 'warn', 'Đã đồng bộ ' + sm.playable + '/' + sm.segments + ' đoạn. Các đoạn còn lại chưa phát riêng được.');
     else step('sync', 'warn', 'Chưa khớp được đoạn nào với audio. Audio cả bài vẫn nghe được.');
     emit({ phase: 'done', timeline: timeline, transcribe: out.transcribe, alignment: out.alignment, message: out.error });
     return out;
@@ -1239,8 +1611,10 @@
       return { transcribe: 'fail', alignment: 'failed', error: msg };
     }
     var script = buildLessonAudioScript(lesson);
-    var dur = rec.audioDurationMs || wavDurationMs(new Uint8Array(await rec.audioBlob.arrayBuffer().catch(function () { return new ArrayBuffer(0); }))) || await measureBlobDuration(rec.audioBlob);
-    return syncLessonAudio(deps, jobId, gemini, rec.audioBlob, dur, script, {});
+    var bytes = null;
+    try { if (typeof rec.audioBlob.arrayBuffer === 'function') bytes = new Uint8Array(await rec.audioBlob.arrayBuffer()); } catch (e) { bytes = null; }
+    var dur = rec.audioDurationMs || (bytes && wavDurationMs(bytes)) || await measureBlobDuration(rec.audioBlob);
+    return syncLessonAudio(deps, jobId, gemini, rec.audioBlob, dur, script, { bytes: bytes });
   }
 
   var api = {
@@ -1255,6 +1629,8 @@
     buildLessonAudioScript: buildLessonAudioScript, preflightSingleTts: preflightSingleTts, createSingleLessonAudio: createSingleLessonAudio,
     transcribeLessonAudio: transcribeLessonAudio, parseTranscribeWords: parseTranscribeWords, offsetMs: offsetMs, transcribeBody: transcribeBody,
     alignTokens: alignTokens, alignLessonTimeline: alignLessonTimeline, segmentPlayable: segmentPlayable, wavDurationMs: wavDurationMs,
+    TRANSCRIBE_LANGUAGE_HINT: TRANSCRIBE_LANGUAGE_HINT, audioActivity: audioActivity, wordsActivity: wordsActivity, parseWavPcm: parseWavPcm,
+    englishRetryWindows: englishRetryWindows, buildSliceWav: buildSliceWav, mapSliceWords: mapSliceWords, ENGLISH_PASS_GAP_MS: ENGLISH_PASS_GAP_MS,
     makeLessonAudio: makeLessonAudio, syncLessonAudio: syncLessonAudio, retimeLessonAudio: retimeLessonAudio,
   };
   root.VipLessonCore = api;
