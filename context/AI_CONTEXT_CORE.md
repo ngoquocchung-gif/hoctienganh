@@ -98,6 +98,12 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 - Trước khi đổi schema: đọc `bot/system/learner.py`, `bot/system/backup.py`, các nơi query/insert/update liên quan và thiết kế migration có thể chạy trên database đã tồn tại.
 - IDBFS, IndexedDB, localStorage là ba vùng lưu độc lập; xác định đúng vùng trước khi sửa backup/restore/xóa dữ liệu.
 
+### 4.6b Trình độ khi nói chuyện với giáo viên Live (05/12/2026)
+
+- Hợp đồng: `POST /api/vip/teacher/live/setup` nhận thêm `client_context.live_level` ∈ `A1|A2|B1|B2|C1` (tùy chọn). Giá trị khác/rỗng = Tự động → system instruction giống hệt trước đây (đã kiểm chứng bằng so sánh).
+- Nguồn giá trị: localStorage `english_coach_live_level` qua `window.LiveLevel` trong `bot/webapp/live_teacher.js`; không ghi vào SQLite, không đổi `students.level`, không ảnh hưởng backup/restore.
+- `live_teacher.level_rule()` chèn khối "LEVEL AND LANGUAGE" (A1: tiếng Việt là ngôn ngữ dạy chính) và ghi rõ khối này là lựa chọn của người học cho mục 4 "Language selection" của Master prompt. Chỉ áp dụng kênh Live.
+
 ### 4.7 Model Gemini / TTS
 
 - Cấu hình model gốc nằm trong `bot/env.example`; app điều chỉnh danh sách trong `pyshims/app_runtime.py` (`_tune_gemini_models`, `GEMINI_ROUTED_TEXT`, `GEMINI_TTS_PREFERRED`, `GEMINI_TTS_LEGACY_UNTIL`).

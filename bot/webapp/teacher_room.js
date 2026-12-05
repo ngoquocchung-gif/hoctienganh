@@ -65,6 +65,23 @@
     return T.levels[lv] ? lv : 'A1';
   }
   function fits(t) { return lvOf(t.lv).n <= lvOf(learnerLevel()).n + 1; }
+
+  /* ---------- trình độ khi gọi Live (LiveLevel trong live_teacher.js) ---------- */
+  // Vẽ hàng nút Tự động · A1…C1 vào mọi phần tử .tr-lvl (trang chính, thẻ chủ đề, chủ đề tự nhập).
+  function renderLevels() {
+    var L = window.LiveLevel; if (!L) return;
+    var cur = L.get(), busy = liveActive();
+    document.querySelectorAll('.tr-lvl').forEach(function (box) {
+      box.innerHTML = '<div class="tr-lvl-h">🎯 Trình độ khi nói chuyện</div><div class="tr-lvl-seg" role="radiogroup">'
+        + L.LEVELS.map(function (x) {
+          return '<button type="button" role="radio" aria-checked="' + (x.code === cur) + '" data-live-lv="' + x.code + '" class="' + (x.code === cur ? 'on' : '') + '"' + (busy ? ' disabled' : '') + '>' + esc(x.label) + '</button>';
+        }).join('') + '</div><div class="tr-lvl-hint">' + esc(L.hint(cur)) + (busy ? ' (Áp dụng từ cuộc gọi sau.)' : '') + '</div>';
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-live-lv]'); if (!b || b.disabled || !window.LiveLevel) return;
+    window.LiveLevel.set(b.dataset.liveLv); renderLevels();
+  });
   function favs() { return LS.get(K_FAV, []); }
   function isFav(id) { return favs().indexOf(id) >= 0; }
   function toggleFav(id) { var f = favs(), i = f.indexOf(id); if (i >= 0) f.splice(i, 1); else f.unshift(id); LS.set(K_FAV, f.slice(0, 60)); return i < 0; }
@@ -122,6 +139,7 @@
     if ($('trHello')) $('trHello').textContent = greeting();
     if ($('trStCalls')) $('trStCalls').textContent = String(LS.get(K_CALLS, 0));
     if ($('trStLevel')) $('trStLevel').textContent = learnerLevel();
+    renderLevels();
     var nRole = T.topics.filter(function (t) { return t.t === 'role'; }).length;
     if ($('trCtaSub')) $('trCtaSub').textContent = T.topics.length + ' chủ đề · ' + nRole + ' tình huống đóng vai · nói bằng giọng';
     var box = $('trSuggest');
@@ -194,9 +212,11 @@
       + '<textarea id="trCuText" maxlength="160" placeholder="Ví dụ: chuyến đi Đà Lạt sắp tới, cách nuôi mèo, phỏng vấn vào ngân hàng…"></textarea>'
       + '<label class="tr-check"><input type="checkbox" id="trCuRole"><span>🎭 Muốn ' + TEACHER + ' đóng vai một nhân vật</span></label>'
       + '<div id="trCuRoleBox" class="tr-cu-role" hidden><input id="trCuTeacher" maxlength="120" placeholder="' + TEACHER + ' đóng vai… (vd: nhân viên ngân hàng)"><input id="trCuMe" maxlength="100" placeholder="Bạn là… (vd: khách hàng mở tài khoản)"></div>'
+      + '<div class="tr-lvl"></div>'
       + '<button class="tr-start" id="trCuStart">📞 Bắt đầu gọi ' + TEACHER + '</button><div class="tr-d-tip" id="trCuErr"></div>'
       + '</div></div>';
     while (wrap.firstChild) document.body.appendChild(wrap.firstChild);
+    renderLevels();
 
     $('trQ').addEventListener('input', function () { F.q = this.value; $('trQx').hidden = !this.value; renderList(); });
     $('trQx').onclick = function (e) { e.preventDefault(); $('trQ').value = ''; F.q = ''; this.hidden = true; renderList(); };
@@ -319,8 +339,10 @@
         return '<button class="tr-phrase" data-say="' + i + '"><span><b>' + esc(p[0]) + '</b><small>' + esc(p[1]) + '</small></span><i>🔊</i></button>';
       }).join('') : '')
       + '<div class="tr-d-tip">💡 Cứ nói tự nhiên, sai cũng không sao – ' + TEACHER + ' sẽ gợi ý và sửa nhẹ nhàng. Bạn có thể xin nói chậm hơn hoặc giải thích bằng tiếng Việt bất cứ lúc nào.</div>'
+      + '<div class="tr-lvl"></div>'
       + '<button class="tr-start" id="trDetailStart">📞 Bắt đầu gọi ' + TEACHER + '</button>';
     $('trDetailIn').innerHTML = h;
+    renderLevels();
     $('trDetailIn').querySelectorAll('[data-say]').forEach(function (b) { b.onclick = function () { speak(t.p[+b.dataset.say][0]); b.classList.add('said'); setTimeout(function () { b.classList.remove('said'); }, 900); }; });
     $('trFavBtn').onclick = function () { var on = toggleFav(t.id); this.textContent = on ? '★' : '☆'; this.classList.toggle('on', on); if (!$('trPicker').hidden) renderList(); renderHome(); };
     $('trDetailStart').onclick = function () { startCall(t); };
@@ -404,6 +426,7 @@
     }
   }
   function onButtons(state) {
+    renderLevels();
     if (['connecting', 'live', 'reconnecting', 'ending'].indexOf(state) >= 0) {
       if (view !== 'call') {        // Live mở từ chỗ khác (vd. "Trả lời bằng giọng nói" trong bài học)
         returnView = view;

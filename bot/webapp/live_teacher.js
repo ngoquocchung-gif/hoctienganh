@@ -232,6 +232,9 @@
     try {
       this.createAudioContext();
       var ctxBody = this.opts.clientContext ? this.opts.clientContext() : null;
+      // Trình độ người học chọn trong phòng Live (A1…C1; rỗng = Tự động) → live_teacher.level_rule
+      var liveLevel = typeof this.opts.liveLevel === 'function' ? this.opts.liveLevel() : (this.opts.liveLevel || '');
+      if (liveLevel) ctxBody = Object.assign({}, ctxBody || {}, { live_level: String(liveLevel) });
       var focus = typeof this.opts.focus === 'function' ? this.opts.focus() : (this.opts.focus || '');
       // The server performs Gemini Search discovery and verifies exact model IDs
       // against the authenticated Models API before returning candidates.
@@ -695,4 +698,33 @@
   LiveTeacherClient.Player = Player;
   LiveTeacherClient.version = 'V11_PERSONAL_TEACHER_20261103';
   global.LiveTeacherClient = LiveTeacherClient;
+
+  /* Trình độ khi nói chuyện với giáo viên Live – dùng chung cho "Hội thoại Live" (voice.html)
+   * và "Gặp giáo viên" (vip.html?teacher=1). Lưu localStorage trên máy; rỗng = Tự động. */
+  var LEVEL_KEY = 'english_coach_live_level';
+  var LEVELS = [
+    { code: '', label: 'Tự động', hint: 'Giáo viên tự điều chỉnh theo hồ sơ và cách bạn nói.' },
+    { code: 'A1', label: 'A1', hint: 'Mới bắt đầu – giáo viên nói tiếng Việt là chính, chỉ dạy từng từ / cụm tiếng Anh ngắn và giải nghĩa ngay.' },
+    { code: 'A2', label: 'A2', hint: 'Căn bản – hướng dẫn bằng tiếng Việt, luyện bằng câu tiếng Anh ngắn, từ mới có giải nghĩa.' },
+    { code: 'B1', label: 'B1', hint: 'Giao tiếp – chủ yếu tiếng Anh đơn giản, giải thích bằng tiếng Việt khi cần.' },
+    { code: 'B2', label: 'B2', hint: 'Khá – tiếng Anh tự nhiên, chỉ dùng tiếng Việt khi bạn hỏi.' },
+    { code: 'C1', label: 'C1', hint: 'Nâng cao – hoàn toàn bằng tiếng Anh.' }
+  ];
+  function levelGet() {
+    var v = '';
+    try { v = String(global.localStorage.getItem(LEVEL_KEY) || ''); } catch (e) {}
+    v = v.toUpperCase();
+    return LEVELS.some(function (x) { return x.code && x.code === v; }) ? v : '';
+  }
+  function levelSet(v) {
+    v = String(v || '').toUpperCase();
+    if (!LEVELS.some(function (x) { return x.code === v; })) v = '';
+    try { if (v) global.localStorage.setItem(LEVEL_KEY, v); else global.localStorage.removeItem(LEVEL_KEY); } catch (e) {}
+    return v;
+  }
+  function levelHint(v) {
+    for (var i = 0; i < LEVELS.length; i++) if (LEVELS[i].code === (v || '')) return LEVELS[i].hint;
+    return LEVELS[0].hint;
+  }
+  global.LiveLevel = { KEY: LEVEL_KEY, LEVELS: LEVELS, get: levelGet, set: levelSet, hint: levelHint };
 })(window);

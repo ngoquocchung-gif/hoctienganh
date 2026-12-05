@@ -23,6 +23,7 @@ h1{font-size:23px;margin:0 0 6px}.hint{color:var(--muted);font-size:14px;line-he
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.tabs button{padding:8px 12px;font-size:13px;border-radius:12px;background:#132840}.tabs button.on{background:#1e4a5b;color:#dffaf4}
 .panel{min-height:170px;max-height:46vh;overflow:auto;display:flex;flex-direction:column;gap:10px}.bubble{padding:12px 14px;border-radius:16px;line-height:1.45;white-space:pre-wrap}.you{align-self:flex-end;background:#174c58;max-width:88%}.ai{align-self:flex-start;background:#17283d;max-width:88%}.label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px}
 .notice{text-align:center;color:var(--muted);font-size:13px;margin-top:12px;line-height:1.45}.error{color:#ffb0b0}.item{background:#11253a;border-radius:14px;padding:10px 12px;line-height:1.5}.item small{color:var(--muted)}
+.lvl{margin:14px auto 0;max-width:520px;text-align:left}.lvl-h{font-size:13px;font-weight:750;color:#cfe3f5;margin-bottom:7px}.lvl-seg{display:grid;grid-template-columns:1.7fr repeat(5,1fr);gap:5px}.lvl-seg button{min-width:0;padding:9px 2px;white-space:nowrap;font-size:13.5px;border-radius:12px;background:#132840;border:1px solid rgba(255,255,255,.08)}.lvl-seg button.on{background:var(--accent);color:#06201b;border-color:var(--accent)}.lvl-seg button:disabled{opacity:.5}.lvl-hint{margin-top:7px;font-size:12.5px;line-height:1.45;color:var(--muted)}
 .summary{align-self:stretch;background:#0b2a2a;border:1px solid rgba(85,214,190,.3);border-radius:16px;padding:12px 14px;line-height:1.55}.summary b{color:#9ce9d9}.analysis{margin-top:10px;padding-top:8px;border-top:1px dashed rgba(85,214,190,.3);font-size:14px}.footer{text-align:center;color:#71869e;font-size:12px;margin-top:16px}
 </style>
 </head>
@@ -36,6 +37,7 @@ h1{font-size:23px;margin:0 0 6px}.hint{color:var(--muted);font-size:14px;line-he
 <div id="hint" class="hint">Nói chuyện tự nhiên với giáo viên AI. Giáo viên nhớ lỗi bạn hay gặp, từ bạn đã học và mục tiêu của buổi trước.</div>
 <div id="meter" class="meter" aria-label="Mức micro"><div id="meterFill"></div></div>
 <div id="focus" class="focus"></div>
+<div class="lvl" id="lvlBox"><div class="lvl-h">🎯 Trình độ của bạn</div><div class="lvl-seg" id="lvlSeg" role="radiogroup" aria-label="Trình độ khi nói chuyện"></div><div id="lvlHint" class="lvl-hint"></div></div>
 <div class="controls">
 <button id="start" class="primary">🎙️ Bắt đầu hội thoại</button>
 <button id="review">🔁 Luyện lại lỗi cũ</button>
@@ -80,7 +82,9 @@ function bubble(who,text){clearPlaceholder(transcript);const d=document.createEl
 function setBubble(ref,who,text){if(!text)return ref;if(!ref)return bubble(who,text);ref.textContent=text;transcript.scrollTop=transcript.scrollHeight;return ref}
 function renderList(panelId,items,empty){const p=$(panelId);p.innerHTML=items.length?items.map(x=>'<div class="item">'+x+'</div>').join(''):'<div class="notice">'+empty+'</div>'}
 function phase(){const t=$('phase');if(stateNow==='connecting'||stateNow==='reconnecting'){t.textContent='⏳ Đang kết nối, chờ một chút…';return}if(stateNow==='ending'){t.textContent='🟣 Giáo viên đang tổng kết buổi học…';return}if(stateNow!=='live'){t.textContent='';return}t.textContent=pausedNow?'⏸️ Đã tạm dừng – micro đang tắt':speakingNow?'🔊 Giáo viên đang nói… (bạn có thể nói chen vào)':'🎙️ Đến lượt bạn – cứ nói tự nhiên'}
-function buttons(state){stateNow=state;const live=['connecting','live','reconnecting'].includes(state),ending=state==='ending';start.disabled=live||ending;review.disabled=live||ending;stop.disabled=!(live||ending);stop.textContent=ending?'⏭️ Thoát ngay':'⏹️ Kết thúc';pauseBtn.classList.toggle('hide',state!=='live');orb.classList.toggle('live',state==='live'||ending);orb.classList.toggle('connecting',state==='connecting'||state==='reconnecting');if(!live&&!ending){orb.classList.remove('speaking');orb.classList.remove('paused');$('meter').classList.remove('on');$('meterFill').style.width='0'}phase()}
+function renderLevel(){const seg=$('lvlSeg');if(!seg||!window.LiveLevel)return;const cur=LiveLevel.get(),busy=['connecting','live','reconnecting','ending'].includes(stateNow);seg.innerHTML=LiveLevel.LEVELS.map(x=>'<button type="button" role="radio" aria-checked="'+(x.code===cur)+'" data-lv="'+x.code+'" class="'+(x.code===cur?'on':'')+'"'+(busy?' disabled':'')+'>'+esc(x.label)+'</button>').join('');$('lvlHint').textContent=LiveLevel.hint(cur)+(busy?' (Đổi trình độ sẽ áp dụng từ buổi sau.)':'')}
+$('lvlSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-lv]');if(!b||b.disabled||!window.LiveLevel)return;LiveLevel.set(b.dataset.lv);renderLevel()});
+function buttons(state){stateNow=state;renderLevel();const live=['connecting','live','reconnecting'].includes(state),ending=state==='ending';start.disabled=live||ending;review.disabled=live||ending;stop.disabled=!(live||ending);stop.textContent=ending?'⏭️ Thoát ngay':'⏹️ Kết thúc';pauseBtn.classList.toggle('hide',state!=='live');orb.classList.toggle('live',state==='live'||ending);orb.classList.toggle('connecting',state==='connecting'||state==='reconnecting');if(!live&&!ending){orb.classList.remove('speaking');orb.classList.remove('paused');$('meter').classList.remove('on');$('meterFill').style.width='0'}phase()}
 function tick(){if(!startedAt)return;const s=Math.round((Date.now()-startedAt)/1000);$('statTime').textContent='⏱️ '+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function counters(){$('statTurns').textContent='🗣️ '+turns+' lượt';$('statFix').textContent='✏️ '+fixes.length+' lỗi';$('statWords').textContent='📘 '+words.length+' từ';$('tabFix').textContent='✏️ Sửa lỗi'+(fixes.length?' ('+fixes.length+')':'');$('tabWords').textContent='📘 Từ mới'+(words.length?' ('+words.length+')':'')}
 function savedLabel(c){const el=$('saved');if(!c||(!c.ok&&!c.failed)){el.textContent='💾 Chưa có gì cần lưu';el.className='saved';return}el.textContent=c.failed?('⚠️ Đã lưu '+c.ok+' · '+c.failed+' mục chưa lưu được'):('💾 Đã lưu '+c.ok+' mục vào hồ sơ');el.className='saved'+(c.failed?' bad':'')}
@@ -102,7 +106,7 @@ try{if(navigator.permissions&&navigator.permissions.query){const p=await navigat
 start.disabled=true;review.disabled=true;summaryShown=false;fixes=[];words=[];turns=0;userBubble=null;aiBubble=null;speakingNow=false;pausedNow=false;
 transcript.innerHTML='<div class="notice">Bản ghi hội thoại realtime sẽ xuất hiện ở đây.</div>';renderList('fixes',[],'Các lỗi giáo viên sửa trong buổi này sẽ hiện ở đây.');renderList('words',[],'Từ và cụm từ mới trong buổi này sẽ hiện ở đây.');$('summary').innerHTML='<div class="notice">Tổng kết sẽ xuất hiện khi bạn kết thúc buổi học.</div>';showTab('transcript');counters();savedLabel(null);
 sayNotice(focus==='review'?'Đang mở buổi luyện lại lỗi cũ…':'Đang mở phòng hội thoại…');
-client=new LiveTeacherClient({channel:'voice_live',focus:focus||'',getInitData:()=>APP_SESSION,getKeys:()=>liveKeys,on:{
+client=new LiveTeacherClient({channel:'voice_live',focus:focus||'',liveLevel:()=>window.LiveLevel?LiveLevel.get():'',getInitData:()=>APP_SESSION,getKeys:()=>liveKeys,on:{
 status:(state,text)=>{buttons(state);setStatus(STATE_LABEL[state]||state);if(text)sayNotice(text);if(state==='live'&&!startedAt){startedAt=Date.now();$('stats').classList.remove('hide');timer=setInterval(tick,1000)}if(state==='ended'){clearInterval(timer);timer=null;stopIntegratedTranslation()}$('translateToggle').classList.toggle('hide',state!=='live')},
 ready:(learner,f)=>{const box=$('focus');const parts=[];if(f==='review')parts.push('🔁 <b>Buổi luyện lại lỗi cũ</b> – giáo viên sẽ cho bạn tự nói lại từng điểm trước khi gợi ý.');if(learner&&learner.next_focus_vi)parts.push('🎯 Trọng tâm hôm nay: '+esc(learner.next_focus_vi));if(learner&&(learner.due_reviews||learner.recurring_mistakes))parts.push('📌 '+(learner.recurring_mistakes?esc(learner.recurring_mistakes)+' lỗi hay lặp lại · ':'')+esc(learner.due_reviews||0)+' mục đến hạn ôn');box.innerHTML=parts.join('<br>');box.classList.toggle('show',parts.length>0)},
 userText:t=>{userBubble=setBubble(userBubble,'you',t)},
@@ -125,7 +129,7 @@ review.onclick=()=>startSession('review');
 pauseBtn.onclick=()=>{if(!client)return;if(client.paused)client.resumeMic();else client.pause()};
 stop.onclick=()=>{if(client&&client.active)client.end()};
 window.addEventListener('pagehide',()=>{if(client&&client.active)client.stop('pagehide')});
-{setStatus('⚪ Sẵn sàng')}
+{setStatus('⚪ Sẵn sàng');renderLevel()}
 </script>
 </body>
 </html>

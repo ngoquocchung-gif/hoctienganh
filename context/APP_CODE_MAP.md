@@ -7,6 +7,7 @@
 > **Mốc cấu trúc:** 04/12/2026 (theo timestamp trong ZIP)  
 > **Cập nhật 05/12/2026:** bỏ lớp `src/webapp_overrides/` (file đã chuyển vào `bot/webapp/`), `vocab6000_web.py` chỉ còn API, thiết kế lại giao diện trang Học 6000 từ (Mục 6).  
 > **Cập nhật 05/12/2026 (đợt 2):** thiết kế lại giao diện app chính – 5 khu vực, Kho bài, Hướng dẫn (Mục 3.1–3.4); trang 6000 từ không đổi.  
+> **Cập nhật 05/12/2026 (đợt 3):** thêm chọn trình độ khi nói chuyện cho Hội thoại Live / Gặp giáo viên (Mục 5.2, 7.10, 7.11).  
 > **Ngôn ngữ tài liệu:** Tiếng Việt; tên file, API, symbol giữ nguyên như source.
 
 ---
@@ -336,6 +337,13 @@ Không tự suy luận toàn bộ schema từ tên hàm; đọc câu lệnh SQL 
 - `bot/webapp/teacher_topics.js`: danh sách/chủ đề/flow chọn bài/chủ đề giáo viên.
 - `bot/webapp/live_translator.js`: client xử lý Live translator/voice feature được nạp trong một số trang Live.
 
+**Chọn trình độ khi nói chuyện (thêm 05/12/2026):** cả "Hội thoại Live" và "Gặp giáo viên" có hàng nút `Tự động · A1 · A2 · B1 · B2 · C1`.
+
+- Dữ liệu dùng chung: `window.LiveLevel` (cuối `bot/webapp/live_teacher.js`) – `get/set/hint/LEVELS`, lưu localStorage key `english_coach_live_level` (rỗng = Tự động). Chỉ lưu trên máy, **không** đổi `students.level` trong SQLite.
+- Giao diện: `voice.html` (`#lvlBox/#lvlSeg/#lvlHint`, hàm `renderLevel()`); phòng giáo viên vẽ vào mọi `.tr-lvl` bằng `renderLevels()` trong `teacher_room.js` (trang chính dưới `#trOpenTopics` trong `vip.html`, thẻ chủ đề `#trDetailIn`, sheet chủ đề tự nhập `#trCustom`); CSS `.tr-lvl*` cuối `teacher_room.css`. Nút bị khóa khi đang gọi (đổi áp dụng từ buổi sau).
+- Gửi đi: `LiveTeacherClient` nhận tùy chọn `liveLevel` (hàm/chuỗi) và gộp `live_level` vào `client_context` của `POST /api/vip/teacher/live/setup`. `voice.html` và `teacherStartLive()` trong `vip.html` đều truyền `liveLevel:()=>LiveLevel.get()`.
+- Máy chủ: `live_teacher.chosen_live_level()` + `level_rule()` (`_LEVEL_LANGUAGE_RULES`) chèn khối "LEVEL AND LANGUAGE" vào system instruction chỉ cho kênh Live (`teacher_live`, `voice_live`); A1 = giáo viên nói tiếng Việt là chính, chỉ dạy từng từ/cụm tiếng Anh ngắn kèm nghĩa; A2 = hướng dẫn tiếng Việt + câu Anh ngắn; B1/B2/C1 tăng dần tiếng Anh. Mức chọn cũng quyết định `vad_config()` (A1/A2 chờ im lặng 1200 ms). Khi Tự động/giá trị lạ, instruction giữ nguyên như trước. Kênh chữ `teacher_text` không dùng.
+
 **Khi lỗi chỉ xuất hiện trong phòng giáo viên:** không chỉ đọc Python backend. Đọc HTML + script được include + API handler tương ứng + theme `bot/webapp/app-theme-*.css` + bridge nếu gọi API.
 
 ### 5.3. Phiên dịch
@@ -609,6 +617,8 @@ Chọn đúng nhóm theo yêu cầu:
 
 **Mở rộng:** `bot/webapp/teacher_room.js`, `teacher_room.css`, `teacher_topics.js`, `bot/system/teacher.py`, `transcript_analysis.py`, `live_model_registry.py`, `src/inpage.js`, `pyshims/app_runtime.py`.
 
+**Nếu yêu cầu liên quan trình độ / tỉ lệ tiếng Việt–tiếng Anh của giáo viên Live:** `bot/system/live_teacher.py` (`_LEVEL_LANGUAGE_RULES`, `level_rule`, `build_system_instruction`, `build_live_setup`), `bot/webapp/live_teacher.js` (`LiveLevel`, tùy chọn `liveLevel`), `bot/webapp/teacher_room.js` (`renderLevels`), `bot/webapp/voice.html`, `bot/system/prompts/live_teacher_master.txt` (mục 4 "Language selection").
+
 ### 7.11. Hội thoại Live / voice room / xử lý âm thanh realtime
 
 **Bắt buộc:**
@@ -617,7 +627,7 @@ Chọn đúng nhóm theo yêu cầu:
 - `bot/system/live_webapp.py`
 - `bot/system/live_teacher.py`
 
-**Mở rộng:** `live_audio.py`, `live_model_registry.py`, `teacher_memory.py`, `transcript_analysis.py`, `src/inpage.js`, `src/worker.js`.
+**Mở rộng:** `live_audio.py`, `live_model_registry.py`, `teacher_memory.py`, `transcript_analysis.py`, `src/inpage.js`, `src/worker.js`. Chọn trình độ: xem ghi chú cuối Mục 7.10.
 
 ### 7.12. Phiên dịch Live
 
