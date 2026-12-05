@@ -68,7 +68,7 @@ def _call_json(chat_id, prompt, generate=None, audio=None, mime=None):
         from system import ai
         if audio is not None:
             return ai.generate_json_audio(prompt, audio, mime)
-        return ai.generate_json(prompt)
+        return ai.generate_json(prompt, max_output_tokens=4096)   # câu chấm/hội thoại ngắn (GĐ6)
     except RuntimeError as exc:
         if 'AI_QUOTA_EXCEEDED' in str(exc):
             raise QuotaExceeded('Bạn đã dùng hết lượt AI của tháng theo gói hiện tại. Mở /vip để có thêm lượt.') from exc

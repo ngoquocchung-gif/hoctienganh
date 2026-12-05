@@ -173,11 +173,54 @@ def discover_live_models(
     extra_candidates: Iterable[str] = (),
     force_refresh: bool = False,
 ) -> list[str]:
-    """Search with Gemini, then verify exact IDs/capabilities through Models API.
+    """API cũ, nay gọi sang bộ chọn model chung (system.model_registry): Models API là nguồn sự thật,
+    Google Search tối đa 1 lần/24 giờ cho mọi loại, ID gợi ý phải qua models.get. Chỉ trả model ĐÃ XÁC MINH
+    có bidiGenerateContent (không bao giờ trả danh sách dự phòng chưa xác minh). Registry lỗi → cách cũ bên dưới.
 
     `extra_candidates` are untrusted hints from the browser and are accepted
     only after an exact Models API detail lookup confirms bidiGenerateContent.
     """
+    try:
+        return _discover_via_registry(api_keys, extra_candidates=extra_candidates, force_refresh=force_refresh)
+    except Exception as exc:  # pragma: no cover - registry hỏng: giữ đường cũ
+        _LOG.warning("[Gemini-Live-Discovery] model_registry lỗi, dùng cách cũ: %s", exc)
+    return _discover_legacy(api_keys, extra_candidates=extra_candidates, force_refresh=force_refresh)
+
+
+def _discover_via_registry(api_keys: Iterable[str] = (), *, extra_candidates: Iterable[str] = (), force_refresh: bool = False) -> list[str]:
+    from system import model_registry as reg
+    keys = list(dict.fromkeys(str(key).strip() for key in api_keys if str(key).strip()))
+    if not keys:
+        return []
+    if force_refresh or reg.needs_refresh():
+        reg.refresh(keys, force=force_refresh)
+    if reg.candidates("live")[1] not in ("network", "cache"):
+        return []
+    models = reg.pick("live", "newest")
+    hints = [str(item or "").strip().removeprefix("models/").lower() for item in extra_candidates]
+    added = False
+    for model_id in dict.fromkeys(h for h in hints if h):
+        if model_id in models or reg.is_unavailable(model_id):
+            continue
+        for key in keys:
+            model = reg.verify(key, model_id)
+            if model and _is_live_audio_model(model):
+                with reg._LOCK:
+                    reg._STATE["catalog"][model_id] = reg.model_info(model)
+                added = True
+                break
+    if added:
+        reg.save_cache()
+        models = reg.pick("live", "newest")   # gợi ý không bao giờ vượt model mới hơn đã xác minh
+    return [m for m in models if not any(tok in m.lower() for tok in _NON_TUTOR_TOKENS)]
+
+
+def _discover_legacy(
+    api_keys: Iterable[str] = (),
+    *,
+    extra_candidates: Iterable[str] = (),
+    force_refresh: bool = False,
+) -> list[str]:
     now = time.time()
     with _CACHE_LOCK:
         if not force_refresh and _CACHE["models"] and now - float(_CACHE["at"]) < float(_CACHE.get("ttl", _CACHE_TTL)):

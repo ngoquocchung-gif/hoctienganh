@@ -571,15 +571,15 @@ def _vip_asset_path(shared, asset):
 def _shared_main_audio(shared):
     """Thông tin audio chung (v3) của bài kho, hoặc None nếu bài chỉ có audio_vi/audio_en cũ.
 
-    Không đổi schema DB: chỉ đọc thêm các khóa nếu learner/lesson_factory đã ghi chúng
-    (audio_main_path, audio_timeline, audio_duration_ms). Bài cũ không có các khóa này vẫn đi đường cũ.
+    Đọc cột nullable audio_main_path / audio_timeline_json / audio_format (GĐ7) và vẫn nhận các khóa cũ
+    (audio_timeline, audio_duration_ms). Bài cũ không có các khóa này vẫn đi đường cũ.
     """
     try:
         path = _vip_asset_path(shared, 'audio_main')
     except web.HTTPException:
         return None
     content = shared.get('content') if isinstance(shared.get('content'), dict) else {}
-    timeline = shared.get('audio_timeline') or content.get('audio_timeline')
+    timeline = shared.get('audio_timeline_json') or shared.get('audio_timeline') or content.get('audio_timeline')
     if isinstance(timeline, str):
         try:
             timeline = json.loads(timeline)
@@ -592,7 +592,8 @@ def _shared_main_audio(shared):
     except Exception:
         duration = 0
     return {'path': path, 'timeline': timeline, 'duration_ms': duration,
-            'timeline_version': (timeline or {}).get('audio_timeline_version')}
+            'timeline_version': (timeline or {}).get('audio_timeline_version'),
+            'format': str(shared.get('audio_format') or path.suffix.lstrip('.') or 'wav').lower()}
 
 
 def _shared_assets_ready(shared):
@@ -638,6 +639,7 @@ async def vip_lesson_library_detail(request):
             out['audio_timeline']=main['timeline']
             out['audio_duration_ms']=main['duration_ms']
             out['audio_timeline_version']=main['timeline_version']
+            out['audio_format']=main['format']
         return web.json_response(out)
     except web.HTTPException as exc:
         return _json_http_error(exc.status, exc.text or 'Không thể mở bài học.')
@@ -727,8 +729,19 @@ def _vip_context_payload(row,d,prompt,personal,how=''):
             'reused':bool(how),'reuse_reason':how,'resumed':how=='resumed','attempts':int(row.get('attempts') or 0),
             'context':{'place':d.get('place') or '','situation':d.get('situation') or '','theme':d.get('theme') or '','open_context':bool(d.get('open_context'))},
             'prompt':prompt,'personal':personal,
-            'models':list(config.GEMINI_TEXT_MODELS),'tts_models':list(config.GEMINI_TTS_MODELS),'tts_voices':list(config.GEMINI_TTS_VOICES),
+            'models':_lesson_models('text'),'tts_models':_lesson_models('tts'),'tts_voices':list(config.GEMINI_TTS_VOICES),
             'image_model':config.CLOUDFLARE_IMAGE_MODEL,'limits':_vip_lesson_limits()}
+
+
+def _lesson_models(category):
+    """Tạo bài: hồ sơ newest của bộ chọn model (models.json → features.lesson_create / lesson_tts); lỗi → cấu hình cũ."""
+    fallback=list(config.GEMINI_TEXT_MODELS if category=='text' else config.GEMINI_TTS_MODELS)
+    try:
+        from system import model_registry
+        cat,profile=model_registry.feature_profile('lesson_create' if category=='text' else 'lesson_tts')
+        return model_registry.pick(cat,profile) or fallback
+    except Exception:
+        return fallback
 
 
 def _vip_result_payload(row,include_lesson=True):
@@ -1036,7 +1049,7 @@ async def vip_lesson_jobs(request):
 async def vip_lesson_config(request):
     try:
         _vip_user(request)
-        return web.json_response({'ok':True,'models':list(config.GEMINI_TEXT_MODELS),'tts_models':list(config.GEMINI_TTS_MODELS),
+        return web.json_response({'ok':True,'models':_lesson_models('text'),'tts_models':_lesson_models('tts'),
                                   'tts_voices':list(config.GEMINI_TTS_VOICES),'image_model':config.CLOUDFLARE_IMAGE_MODEL,'limits':_vip_lesson_limits()})
     except _VipRequired:
         return _vip_denied('VIP của bạn không còn hoạt động.')
@@ -1061,6 +1074,60 @@ async def vip_lesson_delete(request):
         return web.json_response({'ok':False,'message':'Không thể xóa bài học lúc này.'},status=500)
 
 
+TIMELINE_MAX_SEGMENTS = 2000
+
+
+def _clean_timeline(raw):
+    """Kiểm tra timeline WebApp gửi về (kết quả syncLessonAudio của vip_lesson_core.js)."""
+    if not isinstance(raw, dict):
+        raise ValueError('Thiếu timeline.')
+    segs = raw.get('segments')
+    if not isinstance(segs, list) or len(segs) > TIMELINE_MAX_SEGMENTS:
+        raise ValueError('Timeline không hợp lệ (segments).')
+    for sg in segs:
+        if not isinstance(sg, dict) or not isinstance(sg.get('id'), str):
+            raise ValueError('Timeline không hợp lệ (segment thiếu id).')
+    try:
+        version = int(raw.get('audio_timeline_version') or 0)
+    except (TypeError, ValueError):
+        version = 0
+    if version < 1:
+        raise ValueError('Timeline không hợp lệ (version).')
+    return raw
+
+
+async def lesson_timeline_save(request):
+    """POST /api/lesson/<id>/timeline: lưu timeline do WebApp căn (Transcribe) cho bài kho một file audio.
+    Chỉ ghi cột audio_timeline_json; không tạo/đổi file audio, không gọi TTS."""
+    try:
+        user = _current_user(request)
+        if not billing.is_vip(int(user['id'])):
+            return _json_http_error(403, 'Tính năng này dành cho thành viên VIP.')
+        lesson_id = int(request.match_info['lesson_id'])
+        shared = learner.get_shared_lesson(lesson_id)
+        if not shared or str(shared.get('status') or '').lower() != 'published':
+            return _json_http_error(404, 'Không tìm thấy bài học trong kho.')
+        if _shared_main_audio(shared) is None:
+            return _json_http_error(409, 'Bài này không dùng audio chung nên không có timeline để lưu.')
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        try:
+            timeline = _clean_timeline((body or {}).get('timeline'))
+        except ValueError as exc:
+            return _json_http_error(400, str(exc))
+        saved = learner.save_shared_lesson_timeline(lesson_id, timeline)
+        return web.json_response({'ok': bool(saved), 'lesson_id': lesson_id,
+                                  'alignment_status': timeline.get('alignment_status'),
+                                  'transcribe_status': timeline.get('transcribe_status')})
+    except web.HTTPException as exc:
+        return _json_http_error(exc.status, exc.text or 'Không thể lưu timeline.')
+    except Exception as exc:
+        config.logger.exception('[VipWebApp] timeline save error: %s', exc)
+        return _json_http_error(500, 'Không thể lưu timeline lúc này.')
+
+
 def add_routes(app):
     app.router.add_get('/webapp/api-key', api_key_page)
     app.router.add_get('/webapp/voice', voice_page)
@@ -1075,6 +1142,7 @@ def add_routes(app):
     app.router.add_get('/api/vip/lesson/library', vip_lesson_library)
     app.router.add_get('/api/vip/lesson/library/{lesson_id}', vip_lesson_library_detail)
     app.router.add_get('/api/vip/lesson/library/{lesson_id}/asset/{asset}', vip_lesson_library_asset)
+    app.router.add_post('/api/lesson/{lesson_id}/timeline', lesson_timeline_save)
     app.router.add_get('/webapp/vip', vip_page)
     app.router.add_get('/webapp/vip-content', vip_content_page)
     app.router.add_get('/api/vip/access', vip_access)

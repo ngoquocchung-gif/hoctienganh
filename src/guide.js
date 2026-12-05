@@ -215,8 +215,8 @@
         { warn: 'Mọi tiến độ học nằm trên điện thoại. **Gỡ app hoặc xóa dữ liệu app là mất tiến độ**, nên hãy sao lưu định kỳ.' },
         {
           steps: [
-            { t: 'Sao lưu', d: 'Tab [[Cá nhân]] → [[Xuất bản sao lưu]] → chọn nơi lưu tệp `english_ai_tutor_….db`: Google Drive, Gmail, hoặc Zalo "Cloud của tôi".' },
-            { t: 'Khôi phục trên máy mới', d: 'Cài app → tab [[Cá nhân]] → [[Khôi phục dữ liệu]] → chọn tệp .db đã lưu. App khởi động lại với tiến độ cũ.' },
+            { t: 'Sao lưu', d: 'Tab [[Cá nhân]] → [[Xuất bản sao lưu]] → [[Sao lưu đầy đủ]] (có thể tick "kèm audio bài học") → chọn nơi lưu tệp `english_ai_tutor_….eatbackup`: Google Drive, Gmail, hoặc Zalo "Cloud của tôi". Tệp không chứa API key.' },
+            { t: 'Khôi phục trên máy mới', d: 'Cài app → tab [[Cá nhân]] → [[Khôi phục dữ liệu]] → chọn tệp .eatbackup (hoặc .db kiểu cũ) đã lưu. App khởi động lại với tiến độ cũ; nhớ dán lại API key.' },
             { t: 'Nhập lại key', d: 'Gemini API key và Kho bài không nằm trong bản sao lưu: nhập lại key theo mục "Lấy Gemini API key".' },
           ],
         },

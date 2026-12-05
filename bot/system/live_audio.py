@@ -81,7 +81,7 @@ def _live_config(model: str, system_instruction: Optional[str] = None):
         "input_audio_transcription": {},
         "output_audio_transcription": {},
     }
-    if model == "gemini-3.8-live-extended-thinking":
+    if "extended-thinking" in str(model):
         config_dict["thinking_config"] = {
             "thinking_level": LIVE_THINKING_LEVEL if LIVE_THINKING_LEVEL in {"low", "medium", "high"} else "low",
         }
@@ -89,7 +89,16 @@ def _live_config(model: str, system_instruction: Optional[str] = None):
 
 
 def _model_order():
-
+    # Bộ chọn model tự động (Models API, mới nhất trước); bản extended-thinking chỉ khi bật cờ như cũ.
+    allow_ext = os.getenv("GEMINI_LIVE_ALLOW_EXTENDED_THINKING", "0").strip() == "1"
+    try:
+        from system import model_registry as _reg
+        picked = _reg.pick("live", "newest")
+    except Exception:
+        picked = []
+    picked = [m for m in picked if allow_ext or "extended-thinking" not in m]
+    if picked:
+        return picked
 
     global _LIVE_TURN_COUNTER
     preferred = ["gemini-3.8-live"]
@@ -187,22 +196,32 @@ async def _run_one(audio_bytes: bytes, model: str, key: str, system_instruction:
     return b"", (output_text or "".join(response_text).strip() or None), (input_text or None)
 
 
+def _report_model(model, ok, exc=None):
+    try:
+        from system import model_registry as _reg
+        _reg.report(model, ok, 0, str(exc or ''))
+    except Exception:
+        pass
+
+
 async def _respond_to_voice_full(audio_bytes: bytes, api_key: Optional[str] = None, system_instruction: Optional[str] = None) -> tuple[bytes, Optional[str], str, Optional[str]]:
     keys = [api_key.strip()] if api_key and api_key.strip() else list(dict.fromkeys(config.GEMINI_KEYS))
     keys = [k for k in keys if k]
     if not keys:
         raise RuntimeError("No Gemini API key available")
     last = None
-    models = _model_order() or ["gemini-3.8-live"]
+    models = _model_order() or list(LIVE_MODELS[:1]) or ["gemini-3.8-live"]
     for model in models:
         for key in keys:
             try:
                 ogg, text, input_text = await asyncio.wait_for(_run_one(audio_bytes, model, key, system_instruction), timeout=15.0)
                 if ogg or text:
                     config.logger.info("[Gemini-Live] OK model=%s key=...%s audio=%s", model, key[-4:], bool(ogg))
+                    _report_model(model, True)
                     return ogg, text, model, input_text
             except Exception as exc:
                 last = exc
+                _report_model(model, False, exc)
                 config.logger.warning("[Gemini-Live] fail model=%s key=...%s type=%s detail=%r", model, key[-4:], type(exc).__name__, str(exc)[:300])
     raise last or RuntimeError("Gemini Live failed")
 

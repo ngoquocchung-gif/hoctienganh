@@ -4,7 +4,10 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "python3 tools/build.py bot",
+    "test": "bash tools/test_all.sh",
+    "sync": "python3 tools/build.py bot && npx cap sync android",
+    "measure": "python3 tools/measure.py"
   },
   "keywords": [],
   "author": "",

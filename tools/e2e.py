@@ -40,6 +40,18 @@ def serve():
     return srv
 
 
+def wait_js(page, expr, timeout=60000):
+    """Như page.wait_for_function nhưng chạy qua page.evaluate (CDP): CSP của app (GĐ8, không có 'unsafe-eval')
+    chặn cách wait_for_function biên dịch biểu thức chuỗi trong trang."""
+    end = time.time() + timeout / 1000
+    while True:
+        if page.evaluate(expr):
+            return
+        if time.time() > end:
+            raise TimeoutError('wait_js hết giờ: ' + expr[:80])
+        page.wait_for_timeout(250)
+
+
 def wav_bytes(seconds=0.6, rate=24000):
     bio = io.BytesIO()
     with wave.open(bio, 'wb') as w:
@@ -271,7 +283,7 @@ def main():
         n_before = page.evaluate("Chat_count()") if False else None
         page.reload()
         page.wait_for_selector('#boot', state='hidden', timeout=120000)
-        page.wait_for_function("document.getElementById('stWords').textContent.trim() !== '–'", timeout=60000)
+        wait_js(page, "document.getElementById('stWords').textContent.trim() !== '–'", timeout=60000)
         words = page.inner_text('#stWords')
         check('Trang chủ hiện số liệu thật từ CSDL sau khi mở lại (từ đã học)', words.strip() not in ('', '0'), 'từ đã học=' + words)
         page.screenshot(path=str(SHOTS / '06_home_after.png'))

@@ -567,7 +567,54 @@ def _make_hash(data: dict[str, Any]) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+def _audio_student(level: str) -> dict[str, str]:
+    return {
+        "level": level,
+        "language_support": "support" if level in ("A1", "A2") else "balanced" if level in ("B1", "B2") else "immersion",
+    }
+
+
+def _wav_duration_ms(wav: bytes) -> int:
+    try:
+        import io
+        import wave
+        with wave.open(io.BytesIO(wav)) as w:
+            return int(w.getnframes() * 1000 / (w.getframerate() or 24000))
+    except Exception:
+        return 0
+
+
 def _write_audio_assets(folder: Path, data: dict[str, Any], level: str) -> dict[str, str]:
+    if getattr(config, "LESSON_AUDIO_MODE", "single") == "legacy":
+        return _write_legacy_audio_assets(folder, data, level)
+    return _write_main_audio_asset(folder, data, level)
+
+
+def _write_main_audio_asset(folder: Path, data: dict[str, Any], level: str) -> dict[str, str]:
+    """Bài kho mới: MỘT file lesson_main.wav (giới thiệu + hướng dẫn tiếng Việt + hội thoại tiếng Anh) từ đúng
+    1 request TTS (tts.synthesize_once: không chia nhỏ, không xoay key/model, không tự thử lại).
+    Timeline từng đoạn do WebApp căn (Transcribe) rồi lưu qua POST /api/lesson/<id>/timeline."""
+    if not lesson_audio.is_synchronized(data):
+        raise RuntimeError("Lesson has no synchronized audio script")
+    script = lesson_audio.prepare_main_script(data, _audio_student(level))
+    reason = lesson_audio.preflight_main_script(script)
+    if reason:
+        raise RuntimeError(reason)
+    wav, voice = tts.synthesize_once(script["ttsText"], "vi-VN")
+    path = folder / "lesson_main.wav"
+    path.write_bytes(wav)
+    if not path.exists() or path.stat().st_size <= 1024:
+        raise RuntimeError("Main lesson audio file was not created correctly")
+    timeline = lesson_audio.pending_timeline(script, _wav_duration_ms(wav))
+    return {
+        "audio_main_path": str(path),
+        "audio_format": "wav",
+        "audio_voice": voice,
+        "audio_timeline_json": json.dumps(timeline, ensure_ascii=False),
+    }
+
+
+def _write_legacy_audio_assets(folder: Path, data: dict[str, Any], level: str) -> dict[str, str]:
     full = lesson_audio.audio_text(data)
     if not full or not lesson_audio.is_synchronized(data):
         raise RuntimeError("Lesson has no synchronized audio script")
@@ -581,10 +628,7 @@ def _write_audio_assets(folder: Path, data: dict[str, Any], level: str) -> dict[
         raise RuntimeError("English audio file was not created correctly")
     result["audio_en_path"] = str(mp3_path)
 
-    student = {
-        "level": level,
-        "language_support": "support" if level in ("A1", "A2") else "balanced" if level in ("B1", "B2") else "immersion",
-    }
+    student = _audio_student(level)
     guide = voice_coach.lesson_guidance(data, student)
     wav_vi, voice_vi = tts.synthesize_vietnamese(guide)
     vi_path = folder / "guide_vi.mp3"
@@ -597,13 +641,11 @@ def _write_audio_assets(folder: Path, data: dict[str, Any], level: str) -> dict[
 
 
 def _verify_asset_folder(folder: Path) -> bool:
-    required = ("lesson_en.mp3", "guide_vi.mp3", "lesson.jpg")
-    for name in required:
-        path = folder / name
-        if not path.exists() or path.stat().st_size <= 1024:
-            config.logger.warning("[LessonFactory] staged asset verification failed file=%s", path)
-            return False
-    return True
+    """Bộ cũ (lesson_en.mp3 + guide_vi.mp3 + lesson.jpg) HOẶC bộ mới (lesson_main.wav + lesson.jpg)."""
+    if learner.staged_asset_kind(folder):
+        return True
+    config.logger.warning("[LessonFactory] staged asset verification failed folder=%s", folder)
+    return False
 
 
 def _write_image_asset(folder: Path, data: dict[str, Any], level: str) -> str:
@@ -650,7 +692,7 @@ def generate_one(level: str, cycle_id: str | None = None) -> dict[str, Any] | No
                 "[LessonFactory] pre-generation memory level=%s place=%s situation=%s prior=%d",
                 level, d["place_id"], d["situation_id"], len(prior),
             )
-            data = ai.generate_json(_prompt(d, generation_memory), 120)
+            data = ai.generate_json(_prompt(d, generation_memory), 120, profile='newest')
             if isinstance(data, dict):
                 data = _normalize_learning_schema(data, level)
                 data["place_id"] = d["place_id"]
@@ -712,7 +754,7 @@ def generate_one(level: str, cycle_id: str | None = None) -> dict[str, Any] | No
             if not config.LESSON_FACTORY_PREGENERATE_IMAGE:
                 raise RuntimeError("LESSON_FACTORY_PREGENERATE_IMAGE must be true")
 
-            _write_audio_assets(staging, data, level)
+            audio_meta = _write_audio_assets(staging, data, level)
             _write_image_asset(staging, data, level)
 
             if not lesson_audio.is_synchronized(data):
@@ -723,7 +765,7 @@ def generate_one(level: str, cycle_id: str | None = None) -> dict[str, Any] | No
             published = learner.commit_shared_lesson_atomic(
                 level=level, category=d["category"], theme=d["theme"],
                 title=data.get("title") or d["title"], content=data,
-                content_hash=content_hash, quality_score=score, staging_dir=staging,
+                content_hash=content_hash, quality_score=score, staging_dir=staging, audio_meta=audio_meta,
             )
             staging = None
             if not published:
@@ -741,8 +783,8 @@ def generate_one(level: str, cycle_id: str | None = None) -> dict[str, Any] | No
                 similarity_max=max_similarity, lesson_id=published.get("id"),
             )
             config.logger.info(
-                "[LessonFactory] COMPLETE/PUBLISHED id=%s level=%s title=%s score=%.1f | text+audio_en+audio_vi+image+db=OK",
-                published.get("id"), level, data.get("title"), score,
+                "[LessonFactory] COMPLETE/PUBLISHED id=%s level=%s title=%s score=%.1f | text+%s+image+db=OK",
+                published.get("id"), level, data.get("title"), score, "audio_main" if published.get("audio_main_path") else "audio_en+audio_vi",
             )
             return published
         except tts.TTSExhaustedError as exc:
@@ -777,7 +819,7 @@ def generate_custom(topic: str, level: str) -> dict[str, Any] | None:
             prior = _custom_memory(topic, level, limit=100) if d.get('open_context') else learner.get_published_generation_contents(level=level,place_id=d['place_id'],situation_id=d['situation_id'],limit=100)
             memory=_compact_generation_memory(prior,max_items=14)
             config.logger.info('[TAOBAI] GENERATE topic=%r level=%s attempt=%d prior=%d',topic,level,attempt,len(prior))
-            data=ai.generate_json(_prompt(d,memory),120)
+            data=ai.generate_json(_prompt(d,memory),120,profile='newest')
             if isinstance(data,dict):
                 data=_normalize_learning_schema(data,level)
                 if d.get('open_context'):
@@ -810,11 +852,11 @@ def generate_custom(topic: str, level: str) -> dict[str, Any] | None:
                 continue
             staging_root=Path(config.TEMP_DIR)/'lesson_factory_staging'; staging_root.mkdir(parents=True,exist_ok=True)
             staging=Path(tempfile.mkdtemp(prefix=f'custom_{level.lower()}_',dir=staging_root))
-            _write_audio_assets(staging,data,level)
+            audio_meta=_write_audio_assets(staging,data,level)
             _write_image_asset(staging,data,level)
             if not lesson_audio.is_synchronized(data): raise RuntimeError('lesson audio/transcript synchronization verification failed')
             if not _verify_asset_folder(staging): raise RuntimeError('required lesson assets failed staging verification')
-            published=learner.commit_shared_lesson_atomic(level=level,category='custom',theme=d['theme'],title=data.get('title') or d['title'],content=data,content_hash=content_hash,quality_score=score,staging_dir=staging)
+            published=learner.commit_shared_lesson_atomic(level=level,category='custom',theme=d['theme'],title=data.get('title') or d['title'],content=data,content_hash=content_hash,quality_score=score,staging_dir=staging,audio_meta=audio_meta)
             staging=None
             if published:
                 learner.record_generation_attempt(cycle_id=cycle_id,level=level,descriptor=d,attempt=attempt,status='published',content_hash=content_hash,semantic_hash=semantic_hash,similarity_max=sim,lesson_id=published.get('id'))

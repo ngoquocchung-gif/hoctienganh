@@ -22,8 +22,9 @@ WWW = APP / 'www'
 PYO = APP / 'vendor' / 'pyodide'
 PYODIDE_FILES = [
     'pyodide.js', 'pyodide.asm.js', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide-lock.json', 'package.json',
-    'sqlite3-1.0.0-cp313-cp313-pyemscripten_2025_0_wasm32.whl', 'ssl-1.0.0-cp313-cp313-pyemscripten_2025_0_wasm32.whl',
-    'libopenssl-1.1.1w.zip', 'requests-2.32.4-py3-none-any.whl', 'urllib3-2.5.0-py3-none-any.whl',
+    # GĐ10: bỏ ssl-1.0.0-…whl + libopenssl-1.1.1w.zip (~1,5 MB) — worker không nạp 'ssl' nữa (vẫn còn trong vendor/pyodide nếu cần lại).
+    'sqlite3-1.0.0-cp313-cp313-pyemscripten_2025_0_wasm32.whl',
+    'requests-2.32.4-py3-none-any.whl', 'urllib3-2.5.0-py3-none-any.whl',
     'certifi-2026.1.4-py3-none-any.whl', 'idna-3.10-py3-none-any.whl', 'charset_normalizer-3.4.4-py3-none-any.whl',
     'pillow-11.3.0-cp313-cp313-pyemscripten_2025_0_wasm32.whl', 'pyodide_http-0.2.2-py3-none-any.whl',
 ]
@@ -87,27 +88,66 @@ KEY_PAGE_HELP = ('<div class="card app-keyhelp"><b>📖 Chưa có key?</b>'
                  '.card.app-keyhelp{border:1.5px dashed color-mix(in srgb,var(--c-warning-fill) 60%,transparent)!important;background:var(--c-warning-soft)!important}</style>')
 
 
-# Giọng đọc: bot gốc xáo trộn 4 model TTS, trong đó 2 model Google tắt từ 18/12/2026.
-# App: luôn thử 2 model 3.8 trước (xáo trộn giữa hai model này), model cũ chỉ dự phòng tới ngày tắt rồi bỏ hẳn.
-# Giữ đồng bộ với GEMINI_TTS_LEGACY_UNTIL trong pyshims/app_runtime.py.
-APP_TTS_ORDER_JS = ("function appTtsOrder(list){const LEG={'gemini-3.1-flash-tts-preview':'2026-12-18','gemini-2.5-flash-preview-tts':'2026-12-18'};"
-                    "const today=new Date().toISOString().slice(0,10);const modern=shuffle(list.filter(m=>!LEG[m]));"
-                    "const legacy=list.filter(m=>LEG[m]&&today<LEG[m]);return modern.length?modern.concat(legacy):legacy}\n")
+# Giọng đọc trong vip.html: trang dùng bộ chọn model của app (AppWebView.models.pick('tts')), đã lọc model cũ theo ngày.
+# Danh sách dự phòng (khi chưa có registry) vẫn qua cổng ngày: model cũ chỉ dự phòng tới ngày tắt rồi bỏ hẳn.
+# Ngày tắt sinh từ bot/models.json → legacy_until (một nguồn với Python).
+def _models_json():
+    import json
+    for p in (SRC / 'models.json', APP / 'bot' / 'models.json'):
+        try:
+            if p.exists():
+                return json.loads(p.read_text(encoding='utf-8'))
+        except Exception:
+            pass
+    return {}
+
+
+def app_tts_order_js():
+    import json
+    leg = (_models_json().get('legacy_until') or {}) or {'gemini-3.1-flash-tts-preview': '2026-12-18', 'gemini-2.5-flash-preview-tts': '2026-12-18'}
+    return ("function appTtsOrder(list){const LEG=" + json.dumps(leg, separators=(',', ':')) + ";"
+            "const today=new Date().toISOString().slice(0,10);const modern=shuffle(list.filter(m=>!LEG[m]));"
+            "const legacy=list.filter(m=>LEG[m]&&today<LEG[m]);return modern.length?modern.concat(legacy):legacy}\n")
+
+
+APP_TTS_ORDER_JS = app_tts_order_js()
 
 HTML_PATCHES = {
     'vip.html': [
         ("async function tts(text,lang='en-US',", APP_TTS_ORDER_JS + "async function tts(text,lang='en-US',"),
-        ("for(const model of shuffle(TTS_MODELS))", "for(const model of appTtsOrder(TTS_MODELS))"),
+        ("return l||shuffle(TTS_MODELS)}", "return l||appTtsOrder(TTS_MODELS)}"),
     ],
 }
 
 
-def add_theme(text, rel):
-    for old, new in HTML_PATCHES.get(rel.as_posix(), []):
+def strict_patches():
+    """CI=true hoặc STRICT_PATCHES=1: bản vá không áp được → dừng build (chạy tay chỉ cảnh báo)."""
+    env = os.environ.get
+    return env('STRICT_PATCHES', '').strip().lower() in ('1', 'true', 'yes', 'on') or env('CI', '').strip().lower() == 'true'
+
+
+class PatchError(RuntimeError):
+    pass
+
+
+PATCH_MISSES = []
+
+
+def apply_patches(text, patches, rel_name):
+    """Áp các cặp (cũ, mới) lên text. Đoạn cũ không còn trong file gốc → WARN, hoặc lỗi khi strict_patches()."""
+    for old, new in patches:
         if old in text:
             text = text.replace(old, new, 1)
         else:
-            log('WARN: không vá được', rel.as_posix())
+            PATCH_MISSES.append(rel_name)
+            if strict_patches():
+                raise PatchError(f'không vá được {rel_name} (STRICT_PATCHES/CI): đoạn mã gốc đã thay đổi: {old[:80]!r}')
+            log('WARN: không vá được', rel_name)
+    return text
+
+
+def add_theme(text, rel):
+    text = apply_patches(text, HTML_PATCHES.get(rel.as_posix(), []), rel.as_posix())
     if rel.as_posix() == 'api-key.html' and '<main>' in text:
         text = text.replace('<main>', '<main>' + KEY_PAGE_HELP, 1)
     kind = THEMED.get(rel.as_posix())
@@ -136,12 +176,7 @@ def build_webapp():
             out.write_text(add_theme(patch_page(p.read_text(encoding='utf-8'), len(rel.parts)), rel), encoding='utf-8')
             n += 1
         elif p.suffix == '.js':
-            text = patch_js(p.read_text(encoding='utf-8'))
-            for old, new in JS_PATCHES.get(rel.as_posix(), []):
-                if old in text:
-                    text = text.replace(old, new, 1)
-                else:
-                    log('WARN: không vá được', rel.as_posix())
+            text = apply_patches(patch_js(p.read_text(encoding='utf-8')), JS_PATCHES.get(rel.as_posix(), []), rel.as_posix())
             out.write_text(text, encoding='utf-8')
         else:
             shutil.copy2(p, out)
@@ -173,9 +208,11 @@ def build_bot_zip():
                 if p.is_dir() or set(rel.parts) & PY_SKIP_DIRS or p.suffix in ('.pyc',):
                     continue
                 z.write(p, 'bot/' + rel.as_posix())
-        for p in sorted((SRC / 'webapp' / 'vocab6000' / 'data').rglob('*')):
-            if p.is_file():
-                z.write(p, 'bot/' + p.relative_to(SRC).as_posix())
+        # Dữ liệu 6000 từ (~7 MB) KHÔNG đóng vào bot.zip nữa (GĐ4): đã có sẵn ở www/webapp/vocab6000/data/,
+        # app_runtime đọc lười qua HTTP (XHR đồng bộ trong worker) khi cần → boot nhẹ hơn, APK không chứa 2 bản.
+        # Cấu hình model Gemini (một nguồn cho Python + JS): bot/models.json
+        if (SRC / 'models.json').exists():
+            z.write(SRC / 'models.json', 'bot/models.json')
         # bot/env.example (no leading dot) is accepted too: GitHub's web uploader refuses hidden files.
         env_src = next((SRC / n for n in ('.env.example', 'env.example', 'env.example.txt') if (SRC / n).exists()), None)
         env = env_src.read_text(encoding='utf-8') if env_src else ''
@@ -185,6 +222,10 @@ def build_bot_zip():
         if scrubbed:
             log('ĐÃ XÓA giá trị bí mật khỏi bot/.env trong APK (app phát hành công khai):', ', '.join(scrubbed))
         z.writestr('bot/.env', env)
+        # Phiên bản app cho app_runtime.APP_VERSION (cùng nguồn APP_VERSION_NAME với Gradle; mã build gửi kèm lúc boot)
+        import json
+        z.writestr('shims/app_build.json', json.dumps({'version': os.environ.get('APP_VERSION_NAME', '').strip() or '1.0.0',
+                                                       'version_code': os.environ.get('APP_VERSION_CODE', '').strip() or '1'}))
         for p in sorted((APP / 'pyshims').rglob('*')):
             rel = p.relative_to(APP / 'pyshims')
             if p.is_file() and '__pycache__' not in rel.parts:
@@ -263,7 +304,7 @@ def main():
     build = time.strftime('%Y%m%d.%H%M') + '-' + h
     write_ads_config()
     write_app_config(build)
-    for f in ('index.html', 'tokens.css', 'app.css', 'app.js', 'pretty.js', 'guide.js', 'ads.js', 'worker.js', 'inpage.js'):
+    for f in ('index.html', 'tokens.css', 'app.css', 'app.js', 'pretty.js', 'guide.js', 'ads.js', 'worker.js', 'inpage.js', 'backup_pack.js'):
         t = (APP / 'src' / f).read_text(encoding='utf-8').replace('__BUILD__', build)
         (WWW / f).write_text(t, encoding='utf-8')
     admob_js = APP / 'node_modules' / '@capacitor-community' / 'admob' / 'dist' / 'plugin.js'
@@ -271,6 +312,8 @@ def main():
         shutil.copy2(admob_js, WWW / 'vendor' / 'admob-plugin.js')
     else:
         log('CẢNH BÁO: thiếu node_modules/@capacitor-community/admob → không có quảng cáo gốc (chạy npm ci trước)')
+    if (SRC / 'models.json').exists():
+        shutil.copy2(SRC / 'models.json', WWW / 'models.json')
     for extra in (APP / 'src' / 'assets').glob('*') if (APP / 'src' / 'assets').exists() else []:
         shutil.copy2(extra, WWW / extra.name)
     size = sum(p.stat().st_size for p in WWW.rglob('*') if p.is_file())
@@ -278,4 +321,7 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except PatchError as e:
+        sys.exit('[build] LỖI: ' + str(e))

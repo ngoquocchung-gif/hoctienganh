@@ -118,6 +118,8 @@ def _migrate_shared_lessons(c):
         'audio_voice': 'TEXT', 'image_path': 'TEXT',
         'place_id': 'TEXT', 'place': 'TEXT', 'place_category': 'TEXT',
         'situation_id': 'TEXT', 'situation': 'TEXT',
+        # Bài kho một file audio (GĐ7): đường dẫn lesson_main.wav, timeline JSON do WebApp căn, định dạng file.
+        'audio_main_path': 'TEXT', 'audio_timeline_json': 'TEXT', 'audio_format': 'TEXT',
     }
     cols = {row['name'] for row in c.execute('PRAGMA table_info(shared_lessons)').fetchall()}
     for col, definition in definitions.items():
@@ -1099,11 +1101,12 @@ def reconcile_factory_inventory_from_filesystem():
             en = find_asset(d, ('lesson_en.mp3', 'audio_en.mp3', 'english.mp3', 'en.mp3'))
             vi = find_asset(d, ('guide_vi.mp3', 'audio_vi.mp3', 'vietnamese.mp3', 'vi.mp3'))
             img = find_asset(d, ('lesson.jpg', 'lesson.jpeg', 'lesson.png', 'image.jpg', 'image.png'))
-            ok = bool(en and vi and img)
+            main = find_asset(d, MAIN_AUDIO_NAMES)
+            ok = bool(img and ((en and vi) or main))      # bộ cũ (en+vi+ảnh) hoặc bộ mới (một audio chung + ảnh)
             if ok:
                 complete += 1
             else:
-                missing_assets.append({'id': rid, 'missing': [x for x, p in (('audio_en', en), ('audio_vi', vi), ('image', img)) if not p]})
+                missing_assets.append({'id': rid, 'missing': [x for x, p in (('audio_en', en or main), ('audio_vi', vi or main), ('image', img)) if not p]})
 
             row = rows.get(rid)
             if row:
@@ -1115,6 +1118,8 @@ def reconcile_factory_inventory_from_filesystem():
                     updates.append('audio_vi_path=?'); params.append(str(vi))
                 if img:
                     updates.append('image_path=?'); params.append(str(img))
+                if main and str(row['audio_main_path'] if 'audio_main_path' in row.keys() else '') != str(main):
+                    updates.append('audio_main_path=?'); params.append(str(main))
                 if ok and _lesson_text_complete(row):
                     if str(row['status'] or '').strip().lower() != 'published':
                         updates += ['status=?', 'published_at=?']; params += ['published', time.time()]
@@ -1150,14 +1155,15 @@ def reconcile_factory_inventory_from_filesystem():
                 c.execute("""INSERT INTO shared_lessons(
                     id,level,category,theme,title,content_json,content_hash,quality_score,status,
                     created_at,published_at,place_id,place,place_category,situation_id,situation,
-                    audio_en_path,audio_vi_path,image_path)
-                    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", (
+                    audio_en_path,audio_vi_path,image_path,audio_main_path)
+                    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", (
                     rid, level, content.get('category'), content.get('theme'), title,
                     json.dumps(content, ensure_ascii=False), digest, float(content.get('quality_score') or 0),
                     'published' if ok else 'validating', now, now if ok else None,
                     content.get('place_id'), content.get('place'), content.get('place_category'),
                     content.get('situation_id'), content.get('situation'),
                     str(en) if en else None, str(vi) if vi else None, str(img) if img else None,
+                    str(main) if main else None,
                 ))
                 db_imported += 1
                 if ok:
@@ -1306,10 +1312,12 @@ def get_published_generation_contents(*, level, place_id, situation_id, limit=25
     return out[:max(1, int(limit))]
 
 
-def commit_shared_lesson_atomic(level, category, theme, title, content, content_hash, quality_score, staging_dir):
+def commit_shared_lesson_atomic(level, category, theme, title, content, content_hash, quality_score, staging_dir, audio_meta=None):
     staging = Path(staging_dir)
-    if not staging.exists() or not all((staging / n).exists() and (staging / n).stat().st_size > 1024 for n in ('lesson_en.mp3','guide_vi.mp3','lesson.jpg')):
+    kind = staged_asset_kind(staging)
+    if not kind:
         raise RuntimeError('staging required assets are incomplete')
+    audio_meta = audio_meta if isinstance(audio_meta, dict) else {}
     now = time.time()
     final_dir = None
     with LOCK:
@@ -1352,17 +1360,32 @@ def commit_shared_lesson_atomic(level, category, theme, title, content, content_
             if final_dir.exists():
                 raise RuntimeError(f'lesson asset directory already exists: {final_dir}')
             shutil.move(str(staging), str(final_dir))
-            paths = {
-                'audio_en_path': str(final_dir / 'lesson_en.mp3'),
-                'audio_vi_path': str(final_dir / 'guide_vi.mp3'),
-                'image_path': str(final_dir / 'lesson.jpg'),
-            }
+            if kind == 'main':
+                paths = {
+                    'audio_main_path': str(final_dir / MAIN_AUDIO_NAMES[0]),
+                    'image_path': str(final_dir / 'lesson.jpg'),
+                }
+            else:
+                paths = {
+                    'audio_en_path': str(final_dir / 'lesson_en.mp3'),
+                    'audio_vi_path': str(final_dir / 'guide_vi.mp3'),
+                    'image_path': str(final_dir / 'lesson.jpg'),
+                }
             if not all(Path(v).exists() and Path(v).stat().st_size > 1024 for v in paths.values()):
                 raise RuntimeError('final required asset verification failed during commit')
-            c.execute("""UPDATE shared_lessons
-                         SET audio_en_path=?, audio_vi_path=?, image_path=?, status='published', published_at=?
-                         WHERE id=?""",
-                      (paths['audio_en_path'], paths['audio_vi_path'], paths['image_path'], time.time(), lesson_id))
+            if kind == 'main':
+                c.execute("""UPDATE shared_lessons
+                             SET audio_main_path=?, audio_format=?, audio_timeline_json=?, audio_voice=?, image_path=?,
+                                 status='published', published_at=?
+                             WHERE id=?""",
+                          (paths['audio_main_path'], str(audio_meta.get('audio_format') or 'wav'),
+                           audio_meta.get('audio_timeline_json'), audio_meta.get('audio_voice'),
+                           paths['image_path'], time.time(), lesson_id))
+            else:
+                c.execute("""UPDATE shared_lessons
+                             SET audio_en_path=?, audio_vi_path=?, image_path=?, status='published', published_at=?
+                             WHERE id=?""",
+                          (paths['audio_en_path'], paths['audio_vi_path'], paths['image_path'], time.time(), lesson_id))
             c.commit()
             row = c.execute('SELECT * FROM shared_lessons WHERE id=?', (lesson_id,)).fetchone()
             return _shared_row(row)
@@ -1410,7 +1433,7 @@ def _lesson_asset_paths(row):
     rid = int(row['id'])
     asset_root = Path(config.DATA_DIR) / 'lesson_assets'
     paths = set()
-    for field in ('audio_en_path', 'audio_vi_path', 'image_path'):
+    for field in ('audio_en_path', 'audio_vi_path', 'image_path', 'audio_main_path'):
         raw = row[field] if field in row.keys() else None
         if raw:
             try:
@@ -1463,7 +1486,8 @@ def clean_incomplete_shared_lessons():
         targets = [row for row in rows if not (
             str(row['status'] or '').lower() == 'published'
             and _lesson_text_complete(row)
-            and all(_asset_ok(row, field) for field in ('audio_en_path', 'audio_vi_path', 'image_path'))
+            and _asset_ok(row, 'image_path')
+            and (all(_asset_ok(row, field) for field in ('audio_en_path', 'audio_vi_path')) or _asset_ok(row, 'audio_main_path'))
         )]
 
         for row in targets:
@@ -1912,24 +1936,77 @@ def repair_shared_lesson_assets(shared):
                     config.logger.info('[LessonCache] migrated asset id=%s field=%s -> %s',rid,field,canonical)
             except (OSError,shutil.Error) as exc:
                 config.logger.warning('[LessonCache] asset migration failed id=%s field=%s: %s',rid,field,exc)
+    # Bài một file audio: chỉ xét đường dẫn đã lưu và file chuẩn trong thư mục bài (không quét cả DATA_DIR,
+    # để bài cũ không có audio chung khỏi tốn một lượt quét mỗi lần mở).
+    canonical=root/MAIN_AUDIO_NAMES[0]
+    for candidate in ([Path(repaired['audio_main_path'])] if repaired.get('audio_main_path') else [])+[canonical]:
+        try:
+            if candidate.is_file() and candidate.stat().st_size>1024:
+                if candidate.resolve()!=canonical.resolve():
+                    shutil.copy2(candidate,canonical)
+                repaired['audio_main_path']=str(canonical)
+                if str(shared.get('audio_main_path') or '')!=str(canonical):
+                    set_shared_lesson_asset(rid,'audio_main_path',str(canonical))
+                break
+        except (OSError,shutil.Error,ValueError) as exc:
+            config.logger.warning('[LessonCache] main audio migration failed id=%s: %s',rid,exc)
     return repaired
 
 def shared_lesson_assets_ready(shared):
     if not shared or str(shared.get("status") or "").lower() != "published":
         return False
     shared = repair_shared_lesson_assets(shared)
+    # Bộ cũ: ảnh + audio_en + audio_vi. Bộ mới: ảnh + một audio chung (audio_main_path).
+    if not _asset_file_ok(shared.get("image_path")):
+        return False
+    if _asset_file_ok(shared.get("audio_en_path")) and _asset_file_ok(shared.get("audio_vi_path")):
+        return True
+    return _asset_file_ok(shared.get("audio_main_path"))
 
-    for field in ("audio_en_path", "audio_vi_path", "image_path"):
-        raw = shared.get(field)
-        if not raw:
-            return False
+
+def _asset_file_ok(raw):
+    if not raw:
+        return False
+    try:
+        path = Path(raw)
+        return path.exists() and path.stat().st_size > 1024
+    except (OSError, TypeError, ValueError):
+        return False
+
+
+MAIN_AUDIO_NAMES = ('lesson_main.wav',)
+LEGACY_ASSET_NAMES = ('lesson_en.mp3', 'guide_vi.mp3', 'lesson.jpg')
+MAIN_ASSET_NAMES = MAIN_AUDIO_NAMES + ('lesson.jpg',)
+
+
+def staged_asset_kind(folder):
+    """'main' nếu thư mục có bộ mới (lesson_main.wav + lesson.jpg), 'legacy' nếu có bộ cũ (en + vi + jpg), None nếu thiếu."""
+    folder = Path(folder)
+    if not folder.exists():
+        return None
+    ok = lambda names: all(_asset_file_ok(folder / n) for n in names)
+    if ok(MAIN_ASSET_NAMES):
+        return 'main'
+    if ok(LEGACY_ASSET_NAMES):
+        return 'legacy'
+    return None
+
+
+def save_shared_lesson_timeline(lesson_id, timeline):
+    """Lưu timeline (do WebApp căn bằng Transcribe) cho bài kho một file audio. Không đụng file audio."""
+    if not isinstance(timeline, dict):
+        raise ValueError('timeline phải là object')
+    raw = json.dumps(timeline, ensure_ascii=False)
+    if len(raw) > 2_000_000:
+        raise ValueError('timeline quá lớn')
+    with LOCK:
+        c = db()
         try:
-            path = Path(raw)
-            if not path.exists() or path.stat().st_size <= 1024:
-                return False
-        except OSError:
-            return False
-    return True
+            cur = c.execute('UPDATE shared_lessons SET audio_timeline_json=? WHERE id=? AND audio_main_path IS NOT NULL', (raw, int(lesson_id)))
+            c.commit()
+            return cur.rowcount > 0
+        finally:
+            c.close()
 
 
 def mark_shared_lesson_used(lesson_id):
@@ -1938,7 +2015,7 @@ def mark_shared_lesson_used(lesson_id):
 
 
 def set_shared_lesson_asset(lesson_id, field, path, voice=None):
-    allowed = {'audio_en_path', 'audio_vi_path', 'image_path'}
+    allowed = {'audio_en_path', 'audio_vi_path', 'image_path', 'audio_main_path'}
     if field not in allowed:
         return
     with LOCK:

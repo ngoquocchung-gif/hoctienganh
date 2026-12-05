@@ -9,6 +9,11 @@
   const $ = (id) => document.getElementById(id);
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   const fold = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+  // GĐ8: che API key/token trước khi in log [py] hoặc đưa vào báo cáo (URL WebSocket Live có ?key=, Cloudflare dùng "Bearer …").
+  const redactSecrets = (t) => String(t == null ? '' : t)
+    .replace(/(AIza[0-9A-Za-z_\-]{8,}|AQ\.[0-9A-Za-z_\-.]{8,})/g, '[API key]')
+    .replace(/([?&](?:key|access_token|token)=)[^&\s"']+/gi, '$1[API key]')
+    .replace(/(Bearer\s+)[0-9A-Za-z_\-.]{8,}/gi, '$1[hidden]');
   const Cap = window.Capacitor;
   const isNative = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
   const plugin = (name) => { try { return (Cap && Cap.Plugins && Cap.Plugins[name]) || (Cap && Cap.registerPlugin ? Cap.registerPlugin(name) : null); } catch (_) { return null; } };
@@ -19,16 +24,85 @@
     const t = $('toast'); t.textContent = text; t.hidden = false;
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, ms);
   }
+  let dlgPending = null; // GĐ9: hộp thoại đang chờ; sheet bị đóng/thay thế → trả 'cancel' để callback của WebApp không treo
+  function settleDialog() { if (dlgPending) { const f = dlgPending; dlgPending = null; f(); } }
   function sheet(html, onMount) {
+    settleDialog();
     const s = $('sheet'); $('sheetCard').innerHTML = html; s.hidden = false;
     if (window.Ads) window.Ads.block('sheet', true);
     s.onclick = (e) => { if (e.target === s) closeSheet(); };
     if (onMount) onMount($('sheetCard'));
   }
-  function closeSheet() { $('sheet').hidden = true; $('sheetCard').innerHTML = ''; if (window.Ads) window.Ads.block('sheet', false); }
+  function closeSheet() { settleDialog(); $('sheet').hidden = true; $('sheetCard').innerHTML = ''; if (window.Ads) window.Ads.block('sheet', false); }
   function alertBox(text) {
     sheet(`<div class="body" style="white-space:pre-wrap;font-size:16px;margin:6px 0 14px">${esc(text)}</div><button class="btn pri" id="okBtn">OK</button>`, (c) => { c.querySelector('#okBtn').onclick = closeSheet; });
   }
+  // GĐ9: hộp thoại dùng sheet của app (WebApp gọi qua AppWebView.showAlert/showConfirm/showPopup). Trả Promise<id nút>.
+  function dialog(p) {
+    p = p || {};
+    return new Promise((resolve) => {
+      const btns = (Array.isArray(p.buttons) && p.buttons.length ? p.buttons : [{ id: 'ok', type: 'ok' }]).slice(0, 3);
+      const label = (b) => b.text || ({ ok: 'OK', close: 'Đóng', cancel: 'Hủy', destructive: 'Xóa' }[b.type] || 'OK');
+      const idOf = (b) => (b.id != null && b.id !== '' ? String(b.id) : (b.type === 'cancel' || b.type === 'close' ? 'cancel' : 'ok'));
+      const cls = (b) => (b.type === 'destructive' ? 'btn danger' : b.type === 'cancel' || b.type === 'close' ? 'btn' : 'btn pri');
+      let done = false;
+      const finish = (id) => { if (done) return; done = true; dlgPending = null; closeSheet(); resolve(id); };
+      sheet(`${p.title ? `<h2>${esc(p.title)}</h2>` : ''}<div class="body" style="white-space:pre-wrap;font-size:16px;margin:6px 0 14px">${esc(p.message || '')}</div>
+        <div class="btnrow">${btns.map((b, i) => `<button class="${cls(b)}" data-dlg="${i}">${esc(label(b))}</button>`).join('')}</div>`, (c) => {
+        c.querySelectorAll('[data-dlg]').forEach((el) => { el.onclick = () => finish(idOf(btns[Number(el.dataset.dlg)])); });
+        $('sheet').onclick = (e) => { if (e.target === $('sheet')) finish(p.dismiss || 'cancel'); };
+      });
+      dlgPending = () => finish(p.dismiss || 'cancel');
+    });
+  }
+  // GĐ9: lỗi Gemini (HTTP + body) → câu tiếng Việt có hướng dẫn. Dùng chung cho vỏ app và WebApp (AppWebView.friendlyError).
+  // Chỉ để HIỂN THỊ: không thay chuỗi lỗi mà logic/test đang so khớp.
+  function friendlyGeminiError(status, body) {
+    let msg = '', st = '', reasons = '';
+    try {
+      const d = typeof body === 'string' ? (/^\s*\{/.test(body) ? JSON.parse(body) : { error: { message: body } }) : (body || {});
+      const e = (d && d.error) || d || {};
+      msg = String(e.message || ''); st = String(e.status || '');
+      reasons = (Array.isArray(e.details) ? e.details : []).map((x) => (x && x.reason) || '').join(' ');
+    } catch (_) { msg = String(body || ''); }
+    const all = msg + ' ' + st + ' ' + reasons, s = Number(status) || 0;
+    if (!s) return navigator.onLine === false ? '📴 Bạn đang offline. Bật Wi-Fi hoặc 4G rồi thử lại.' : '🌐 Không kết nối được Google Gemini (mạng chập chờn hoặc bị chặn). Kiểm tra mạng rồi thử lại.';
+    if (/API_KEY_INVALID|API key not valid|API key expired|invalid api key/i.test(all)) {
+      return /expired/i.test(all) ? '🔑 API key đã hết hạn. Tạo key mới trong Google AI Studio rồi nhập lại (Cá nhân → Dịch vụ AI).'
+        : '🔑 API key không đúng. Kiểm tra lại key (bắt đầu bằng AIza…) trong Cá nhân → Dịch vụ AI, chú ý không thừa dấu cách.';
+    }
+    if (/location is not supported|User location|unsupported_location/i.test(all)) return '🌍 Gemini chưa hỗ trợ khu vực mạng hiện tại cho key này (bị chặn vùng). Thử mạng khác hoặc tắt VPN.';
+    if (s === 401) return '🔑 Key không có quyền dùng Gemini (HTTP 401). Kiểm tra lại key trong Cá nhân → Dịch vụ AI.';
+    if (s === 403) {
+      if (/SERVICE_DISABLED|has not been used|is disabled|not been enabled/i.test(all)) return '⛔ Project của key chưa bật Generative Language API. Tạo key mới trong Google AI Studio (tự bật sẵn).';
+      if (/suspend|CONSUMER_SUSPENDED/i.test(all)) return '⛔ Key hoặc project đã bị Google tạm khóa. Hãy dùng key khác.';
+      if (/BLOCKED|referer|restrict|not authorized/i.test(all)) return '⛔ Key đang bị giới hạn (chặn theo ứng dụng/IP/API). Bỏ giới hạn của key trong Google Cloud hoặc tạo key mới.';
+      return '⛔ Google từ chối quyền truy cập (HTTP 403). Thử tạo key mới trong Google AI Studio.';
+    }
+    if (s === 404) return '🔎 Model này không còn được cung cấp (HTTP 404). App sẽ tự chọn model khác — bấm "Kiểm tra model mới ngay" nếu lỗi lặp lại.';
+    if (s === 429) return '⏳ Key đã hết lượt miễn phí tạm thời (HTTP 429). Đợi ít phút hoặc thêm key khác trong Cá nhân → Dịch vụ AI.';
+    if (s >= 500 && s <= 504) return '🛠️ Máy chủ Gemini đang quá tải hoặc lỗi tạm thời (HTTP ' + s + '). Thử lại sau ít phút.';
+    if (s === 400) return '⚠️ Yêu cầu gửi tới Gemini không hợp lệ (HTTP 400)' + (msg ? ': ' + redactSecrets(msg).slice(0, 160) : '.');
+    return '⚠️ Lỗi Gemini HTTP ' + s + (msg ? ': ' + redactSecrets(msg).slice(0, 160) : '.');
+  }
+  // GĐ9: thao tác AI ở vỏ app khi mất mạng → báo ngay, không gọi.
+  function blockOffline(what) {
+    if (navigator.onLine !== false) return false;
+    alertBox('📴 Bạn đang offline. ' + what + ' cần mạng để gọi AI. Bật Wi-Fi hoặc 4G rồi thử lại.');
+    return true;
+  }
+  // GĐ9: kiểm tra key không tốn token: GET models?pageSize=1 (key đi trong header, không nằm trên URL).
+  async function checkGeminiKey(key, timeoutMs = 15000) {
+    if (navigator.onLine === false) return { ok: false, status: 0, message: friendlyGeminiError(0, '') };
+    const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), timeoutMs);
+    try {
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', { headers: { 'x-goog-api-key': key }, signal: ctl.signal });
+      if (r.ok) return { ok: true, status: r.status, message: 'Dùng được' };
+      return { ok: false, status: r.status, message: friendlyGeminiError(r.status, await r.text().catch(() => '')) };
+    } catch (e) { return { ok: false, status: 0, message: friendlyGeminiError(0, String((e && e.message) || e)) }; }
+    finally { clearTimeout(timer); }
+  }
+  const fmtBytes = (n) => { n = Number(n) || 0; return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : n >= 1024 ? Math.round(n / 1024) + ' KB' : n + ' B'; };
 
   // ------------------------------------------------------------------- keys
   const LS = {
@@ -44,44 +118,91 @@
     return { gemini, groq: LS.get('app_groq_keys', []), cloudflare: LS.get('app_cloudflare', []), first_name: LS.get('app_name', 'Bạn') };
   }
   let lastKeysJson = '';
+  // Gửi key xuống worker khi đổi: lưu Cài đặt, onboarding, sự kiện storage (trang api-key trong iframe sửa localStorage),
+  // resume, đóng WebApp. Interval 30 s chỉ là lưới an toàn (trước đây thăm dò mỗi 3 s).
   function pushKeys(force) {
+    if (!Server.worker) return;
     const k = appKeys(); const j = JSON.stringify(k);
     if (!force && j === lastKeysJson) return;
     lastKeysJson = j; Server.send({ type: 'keys', keys: k });
   }
   window.addEventListener('storage', () => pushKeys());
-  setInterval(() => pushKeys(), 3000);
+  setInterval(() => pushKeys(), 30000);
 
   // ----------------------------------------------------------------- server
+  // Timeout RPC theo loại (ms). API tạo bài/AI (đường dẫn khớp HTTP_LONG) được 300 giây.
+  const RPC_TIMEOUT = { call: 60000, http: 180000, update: 300000 };
+  const CALL_TIMEOUT = { import_db: 180000, export_db: 120000, models_refresh: 120000, test_image: 180000 };
+  const HTTP_LONG = /\/api\/(?:vip\/|v6\/s\/(?:chat\/turn|elaborate|sentence|pron|placement)|v6\/word\/[^/]+\/enrich|lesson|writing|speaking|listening|teacher|voice|translat|transcri|tts|ai\b|image|generate|create|grade|analy)/i;
+  function httpTimeout(req) { return HTTP_LONG.test(String((req && (req.path || req.url)) || '')) ? 300000 : 0; }
   const Server = {
     worker: null, ready: false, seq: 0, waits: new Map(),
     start() {
       this.worker = new Worker('worker.js?v=' + BUILD);
       this.worker.onmessage = (e) => this.onMessage(e.data);
-      this.worker.onerror = (e) => bootError('Worker: ' + (e.message || e));
+      this.worker.onerror = (e) => { if (this.ready) this.crashed('Worker: ' + (e.message || e)); else bootError('Worker: ' + (e.message || e)); };
       const tz = -new Date().getTimezoneOffset() / 60;
       this.send({ type: 'boot', build: BUILD, keys: appKeys(), tz_offset: LS.get('app_tz_offset', 7) ?? tz });
       lastKeysJson = JSON.stringify(appKeys());
     },
-    send(msg, transfer) { this.worker.postMessage(msg, transfer || []); },
-    rpc(type, payload, transfer) {
+    send(msg, transfer) { if (!this.worker) throw new Error('Gia sư đang dừng. Bấm "Khởi động lại".'); this.worker.postMessage(msg, transfer || []); },
+    // Hết giờ: reject bằng lỗi tiếng Việt và xóa khỏi waits (worker trả muộn thì bỏ qua). timeoutMs truyền riêng được.
+    rpc(type, payload, transfer, timeoutMs) {
       const id = ++this.seq; payload.type = type; payload.id = id;
-      return new Promise((resolve, reject) => { this.waits.set(id, { resolve, reject }); this.send(payload, transfer); });
+      const ms = Math.max(1000, Number(timeoutMs) || RPC_TIMEOUT[type] || 180000);
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          if (!this.waits.delete(id)) return;
+          reject(new Error(`Gia sư chưa trả lời sau ${Math.round(ms / 1000)} giây. Kiểm tra mạng rồi thử lại.`));
+        }, ms);
+        const done = (fn) => (v) => { clearTimeout(timer); fn(v); };
+        this.waits.set(id, { resolve: done(resolve), reject: done(reject) });
+        try { this.send(payload, transfer); } catch (e) { this.waits.delete(id); clearTimeout(timer); reject(e); }
+      });
     },
-    update(update, bytes) { return this.rpc('update', { update, bytes: bytes || null }, bytes ? [bytes.buffer] : []); },
-    http(req, body) { return this.rpc('http', { req, body: body || null }, body ? [body.buffer] : []); },
-    call(fn, bytes, arg) { return this.rpc('call', { fn, bytes: bytes || null, arg: arg || null }, bytes ? [bytes.buffer] : []); },
+    update(update, bytes, timeoutMs) { return this.rpc('update', { update, bytes: bytes || null }, bytes ? [bytes.buffer] : [], timeoutMs); },
+    http(req, body, timeoutMs) { return this.rpc('http', { req, body: body || null }, body ? [body.buffer] : [], timeoutMs || httpTimeout(req)); },
+    call(fn, bytes, arg, timeoutMs) { return this.rpc('call', { fn, bytes: bytes || null, arg: arg || null }, bytes ? [bytes.buffer] : [], timeoutMs || CALL_TIMEOUT[fn]); },
+    // Worker chết sau khi đã chạy: hủy mọi lời gọi đang chờ, tự khởi động lại tối đa 2 lần/10 phút, quá thì hỏi người dùng.
+    crashes: [],
+    crashed(why) {
+      console.error('[worker] crashed:', why);
+      const err = new Error('Gia sư gặp lỗi và đang khởi động lại. Hãy thử lại sau giây lát.');
+      for (const w of this.waits.values()) { try { w.reject(err); } catch (e) { /* bỏ qua */ } }
+      this.waits.clear();
+      this.ready = false;
+      try { this.worker && this.worker.terminate(); } catch (e) { /* bỏ qua */ }
+      this.worker = null;
+      const now = Date.now();
+      this.crashes = this.crashes.filter((t) => now - t < 10 * 60 * 1000);
+      if (this.crashes.length < 2) {
+        this.crashes.push(now);
+        UI.status('đang khởi động lại gia sư…'); toast('Gia sư gặp lỗi, đang khởi động lại…');
+        this.start();
+        return;
+      }
+      UI.status('gia sư đang dừng');
+      sheet(`<h2>Gia sư gặp lỗi — Khởi động lại</h2>
+        <div class="note">Phần xử lý của gia sư đã dừng nhiều lần trong vài phút. Dữ liệu đã lưu trước đó vẫn còn.</div>
+        <div class="note" style="opacity:.7;font-size:12px">${esc(String(why || '').slice(0, 300))}</div>
+        <button class="btn pri" id="wRestart" style="width:100%;margin-top:10px">🔄 Khởi động lại</button>`, (c) => {
+        c.querySelector('#wRestart').onclick = () => { closeSheet(); UI.status('đang khởi động lại gia sư…'); this.start(); };
+      });
+    },
     onMessage(m) {
-      if (m.type === 'progress') { $('bootBar').style.width = (m.step * 18) + '%'; $('bootText').textContent = m.text; if (!Server.ready) UI.status(m.text.toLowerCase()); return; }
-      if (m.type === 'ready') { this.ready = true; onReady(m); return; }
-      if (m.type === 'fatal') { bootError(m.error); return; }
+      if (m.type === 'progress') { if (m.ms != null) console.log(`[boot] step ${m.step}: ${m.ms} ms`); $('bootBar').style.width = (m.step * 18) + '%'; $('bootText').textContent = m.text; if (!Server.ready) UI.status(m.text.toLowerCase()); return; }
+      if (m.type === 'ready') { console.log(`[boot] ready: ${m.ms} ms`); this.ready = true; onReady(m); return; }
+      if (m.type === 'fatal') { if (this.ready) this.crashed(m.error); else bootError(m.error); return; }
       if (m.type === 'log') {
-        (m.level === 'error' ? console.error : console.log)('[py]', m.text);
-        const e = String(m.text || '').match(/ - (?:ERROR|CRITICAL) - (.+)$/);
+        const text = redactSecrets(m.text);
+        (m.level === 'error' ? console.error : console.log)('[py]', text);
+        const e = text.match(/ - (?:ERROR|CRITICAL) - (.+)$/);
         if (e) Chat.noteError(e[1]);
         return;
       }
       if (m.type === 'chat') { Chat.fromBot(m); return; }
+      if (m.type === 'models') { Models.set(m.snapshot); return; }
+      if (m.type === 'dirty') return;
       if (m.type === 'bridge') { Bridge.handle(m); return; }
       const w = this.waits.get(m.id);
       if (!w) return;
@@ -90,6 +211,53 @@
       else if (m.type === 'http_res') w.resolve({ meta: m.meta, body: m.body });
       else if (m.type === 'call_res') w.resolve({ result: m.result, bytes: m.bytes });
       else w.resolve(m.result);
+    },
+  };
+
+  // ------------------------------------------------- bộ chọn model Gemini (bản sao từ worker / model_registry)
+  // Dữ liệu: Server.call('models') lúc ready + message 'models' mỗi khi registry đổi. WebApp đọc qua AppHost.models
+  // (inpage.js → window.AppWebView.models). Không chứa API key.
+  const Models = {
+    snap: LS.get('app_models_snapshot', null),
+    okSeen: new Set(),
+    set(s) {
+      if (!s || !s.categories) return;
+      this.snap = s; LS.set('app_models_snapshot', s);
+      if (UI.view === 'settings') renderModelsBox();
+    },
+    pick(cat, profile) {
+      const c = this.snap && this.snap.categories && this.snap.categories[cat];
+      if (!c) return null;
+      const l = c[profile] || c[c.default] || c.newest;
+      return Array.isArray(l) && l.length ? l.slice() : null;
+    },
+    info(m) { return (this.snap && this.snap.info && this.snap.info[m]) || null; },
+    report(model, ok, status, category, message) {
+      if (!model || !Server.ready) return;
+      if (ok) { if (this.okSeen.has(model)) return; this.okSeen.add(model); }
+      Server.call('models_report', null, { model: String(model), ok: !!ok, status: Number(status) || 0, category: category || '', message: String(message || '').slice(0, 300) }).catch(() => {});
+    },
+    async refresh() { const r = await Server.call('models_refresh'); if (r && r.result) this.set(r.result); return r && r.result; },
+  };
+
+  // ------------------------------------------- bộ đếm lượt gọi AI của WebApp (localStorage app_ai_usage_js) — GĐ6
+  // { 'YYYY-MM-DD': { 'tính năng|model': [ok, fail] } }, giữ 14 ngày. Python tự đếm vào bảng app_ai_usage.
+  const AIUsageJS = {
+    KEY: 'app_ai_usage_js',
+    day(ts) { const d = new Date(ts || Date.now()); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); },
+    count(feature, model, ok) {
+      try {
+        const all = LS.get(this.KEY, {}) || {}; const day = this.day();
+        const k = String(feature || 'webapp').slice(0, 40) + '|' + String(model || '-').slice(0, 80);
+        const row = (all[day] = all[day] || {}); const v = row[k] || [0, 0]; v[ok ? 0 : 1]++; row[k] = v;
+        const keep = Object.keys(all).sort().slice(-14); const out = {}; keep.forEach((d) => { out[d] = all[d]; });
+        LS.set(this.KEY, out);
+      } catch (e) { /* bỏ qua */ }
+    },
+    rows(days = 7) {
+      const all = LS.get(this.KEY, {}) || {}; const since = this.day(Date.now() - (days - 1) * 86400000); const out = [];
+      for (const [day, row] of Object.entries(all)) if (day >= since) for (const [k, v] of Object.entries(row)) { const [feature, model] = k.split('|'); out.push({ day, feature, model, ok: v[0] || 0, fail: v[1] || 0, src: 'webapp' }); }
+      return out;
     },
   };
 
@@ -775,7 +943,7 @@
   };
   const dayShort = (d) => new Date((d || Date.now() / 1000) * 1000).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
 
-  function zoom(src) { const z = document.createElement('div'); z.className = 'zoom'; z.innerHTML = `<img src="${src}">`; z.onclick = () => z.remove(); document.body.appendChild(z); }
+  function zoom(src) { const z = document.createElement('div'); z.className = 'zoom'; z.innerHTML = `<img src="${esc(src)}">`; z.onclick = () => z.remove(); document.body.appendChild(z); }
   function openExternal(url) { if (ads() && ads().noteExternal) ads().noteExternal(); try { window.open(url, '_blank'); } catch (_) { location.href = url; } }
 
   // ------------------------------------------------------------------ guide
@@ -894,6 +1062,7 @@
     },
     async start() {
       if (this.rec) return;
+      if (blockOffline('Bài nói')) return;
       try { this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } }); }
       catch (e) { toast('🎙️ Cần cấp quyền micro để gửi giọng nói.'); return; }
       this.chunks = []; this.cancelled = false;
@@ -950,6 +1119,7 @@
     },
     close() {
       $('webapp').hidden = true; $('waFrame').src = 'about:blank';
+      pushKeys();
       if (ads()) ads().onWebApp(false);
       if (UI.view === 'home') Home.refresh();
       if (UI.view === 'learn') Hubs.refreshLearn();
@@ -1013,6 +1183,16 @@
     },
     plugin,
     isNative,
+    // Bộ chọn model: pick(loại, hồ sơ) → danh sách ID mới nhất trước (null nếu chưa có), report(model, ok, status, loại)
+    models: { pick: (c, p) => Models.pick(c, p), info: (m) => Models.info(m), report: (m, ok, st, c, msg) => Models.report(m, ok, st, c, msg), ready: () => !!(Models.snap && Models.snap.categories) },
+    usage: { count: (f, m, ok) => AIUsageJS.count(f, m, ok) },
+    // GĐ9: hộp thoại bằng sheet của app + bảng lỗi Gemini tiếng Việt dùng chung
+    dialog: {
+      alert: (msg) => dialog({ message: msg, buttons: [{ id: 'ok', type: 'ok' }], dismiss: 'ok' }),
+      confirm: (msg) => dialog({ message: msg, buttons: [{ id: 'cancel', type: 'cancel' }, { id: 'ok', type: 'ok' }] }).then((id) => id === 'ok'),
+      popup: (p) => dialog(p),
+    },
+    friendlyGeminiError,
   };
   let readyResolvers = [];
   function waitReady() { return Server.ready ? Promise.resolve() : new Promise((r) => readyResolvers.push(r)); }
@@ -1028,7 +1208,18 @@
       Server.send({ type: 'bridge_res', id: m.id, meta, bytes });
     },
   };
+  // GĐ8: cầu nối HTTP gốc (vượt CORS) chỉ cho các host thật sự dùng: Cloudflare FLUX (app_runtime.generate_image_async)
+  // và Google Form báo cáo. Host khác → trả lỗi, không gửi.
+  const NATIVE_HTTP_HOSTS = ['api.cloudflare.com', 'docs.google.com'];
+  function nativeHttpAllowed(url) {
+    try { const u = new URL(String(url || '')); return u.protocol === 'https:' && NATIVE_HTTP_HOSTS.includes(u.hostname); } catch (_) { return false; }
+  }
   async function nativeHttp(r) {
+    if (!nativeHttpAllowed(r && r.url)) {
+      let host = ''; try { host = new URL(String(r && r.url)).hostname; } catch (_) { host = String(r && r.url).slice(0, 60); }
+      console.warn('[native_http] chặn host ngoài danh sách cho phép:', host);
+      return { error: 'Host không được phép qua cầu nối HTTP của app: ' + host };
+    }
     const Http = plugin('CapacitorHttp');
     if (isNative && Http) {
       const opts = { url: r.url, method: r.method || 'GET', headers: { ...(r.headers || {}) }, connectTimeout: r.timeout_ms || 60000, readTimeout: r.timeout_ms || 60000, responseType: 'text' };
@@ -1061,7 +1252,7 @@
       return this.data;
     },
   };
-  const redact = (t) => String(t || '').replace(/(AIza[0-9A-Za-z_\-]{8,}|AQ\.[0-9A-Za-z_\-.]{8,})/g, '[API key]').replace(/([?&]key=)[^&\s"']+/g, '$1[API key]');
+  const redact = redactSecrets;
   const Report = {
     REASONS: [['offensive', '🤬 Xúc phạm, thù ghét, quấy rối'], ['sexual', '🔞 Tình dục hoặc không phù hợp'], ['danger', '⚠️ Bạo lực, nguy hiểm, phạm pháp'],
       ['wrong', '❌ Sai kiến thức nghiêm trọng'], ['other', '💬 Lý do khác']],
@@ -1161,6 +1352,37 @@
   const maskKey = (k) => (k && k.length > 8 ? '•••• ' + k.slice(-4) : '••••');
   const setRow = (id, icon, k, title, sub, extra = '') => `<button class="set-row${extra}" id="${id}"><span class="ri" style="--k:${k}">${ico(icon)}</span><span class="rt"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span><svg class="ic chev"><use href="#i-chev"/></svg></button>`;
   const helpTile = (id, icon, k, title, sub) => `<button class="help-tile" id="${id}" style="--k:${k}"><span class="ri">${ico(icon)}</span><b>${title}</b><small>${sub}</small></button>`;
+  const MODEL_CATS = [['text', 'Văn bản – tạo bài, giáo viên (mới nhất)', 'newest'], ['text', 'Văn bản – sửa câu, dịch, gợi ý (lite)', 'lite'],
+    ['tts', 'Giọng đọc bài học', 'newest'], ['tts', 'Giọng đọc câu ngắn', 'lite'], ['live', 'Hội thoại Live', 'newest'],
+    ['transcribe', 'Nhận dạng giọng nói (căn audio)', 'newest'], ['transcribe_live', 'Phiên dịch Live', 'newest'], ['live_translate', 'Phiên dịch hai chiều', 'newest']];
+  function renderModelsBox() {
+    const box = $('fModels'); if (!box) return;
+    const s = Models.snap;
+    if (!s || !s.categories) { box.innerHTML = `<div class="small muted">${Server.ready ? 'Chưa có dữ liệu model.' : 'Gia sư đang khởi động…'}</div>`; return; }
+    const when = (t) => t ? new Date(t * 1000).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : 'chưa';
+    const src = { network: 'đã kiểm tra với Google', cache: 'bản đã lưu trên máy', seed: 'danh sách dự phòng (chưa kiểm tra được)' }[s.source] || s.source;
+    const rows = MODEL_CATS.map(([c, label, prof]) => { const l = (s.categories[c] || {})[prof] || []; return `<div><dt>${esc(label)}</dt><dd>${esc(l[0] || '–')}</dd></div>`; }).join('');
+    const sw = (s.switches || []).slice(0, 3).map((x) => `<div class="small">⚠️ ${esc(x.from)} không còn dùng được → đã tự chuyển sang <b>${esc(x.to)}</b> (${esc(when(x.at))})</div>`).join('');
+    box.innerHTML = `<dl class="kvgrid">${rows}</dl>${sw}<div class="small muted">Nguồn: ${esc(src)} · kiểm tra lúc ${esc(when(s.at || s.checked_at))}${s.search_at ? ' · tìm model mới trên Google lúc ' + esc(when(s.search_at)) : ''}</div>`;
+  }
+
+  // Thống kê lượt gọi AI 7 ngày: Python (bảng app_ai_usage) + WebApp (localStorage). Chỉ số đếm.
+  const USAGE_LABEL = { text: 'Chat/văn bản', json: 'Tạo nội dung (JSON)', speaking_audio: 'Chấm bài nói', tts: 'Đọc (TTS)', tts_fast: 'Đọc nhanh (TTS)', lesson_text: 'Bài học AI', lesson_tts: 'Audio bài học', transcribe: 'Căn thời gian (Transcribe)', webapp_text: 'Trang VIP (văn bản)', webapp_tts: 'Trang VIP (TTS)' };
+  async function renderUsageBox() {
+    const el = $('fUsage'); if (!el) return;
+    let py = { rows: [] };
+    try { const r = await Server.call('ai_usage', null, { days: 7 }); py = (r && r.result) || py; } catch (e) { /* worker chưa sẵn sàng */ }
+    const rows = (py.rows || []).map((r) => ({ ...r, src: 'app' })).concat(AIUsageJS.rows(7));
+    if (!rows.length) { el.innerHTML = 'Chưa có lượt gọi AI nào trong 7 ngày qua.'; return; }
+    const byDay = {}; const byFeat = {};
+    for (const r of rows) { const d = (byDay[r.day] = byDay[r.day] || [0, 0]); d[0] += r.ok; d[1] += r.fail; const f = (byFeat[r.feature] = byFeat[r.feature] || [0, 0]); f[0] += r.ok; f[1] += r.fail; }
+    const tot = rows.reduce((a, r) => [a[0] + r.ok, a[1] + r.fail], [0, 0]);
+    el.innerHTML = `<div><b>${tot[0]}</b> lượt thành công · <b>${tot[1]}</b> lượt lỗi (gồm cả lượt thử lại)</div>`
+      + `<div style="margin-top:6px">${Object.keys(byDay).sort().reverse().map((d) => `${esc(d.slice(8, 10) + '/' + d.slice(5, 7))}: ${byDay[d][0]} ✓ · ${byDay[d][1]} ✗`).join('<br>')}</div>`
+      + `<div style="margin-top:6px;opacity:.85">${Object.entries(byFeat).sort((a, b) => (b[1][0] + b[1][1]) - (a[1][0] + a[1][1])).map(([f, v]) => `${esc(USAGE_LABEL[f] || f)}: ${v[0]} ✓ · ${v[1]} ✗`).join('<br>')}</div>`
+      + '<div style="margin-top:6px;font-size:12px;opacity:.7">Chỉ đếm số lượt trên máy này, không lưu nội dung hay API key.</div>';
+  }
+
   function renderSettings() {
     const k = appKeys();
     const cf = (k.cloudflare && k.cloudflare[0]) || {};
@@ -1209,12 +1431,20 @@
           <span class="status-chip"><span class="status-dot ${Server.ready ? 'ok' : 'no'}"></span>Gia sư: ${Server.ready ? 'sẵn sàng' : 'đang khởi động…'}</span>
           <span class="status-chip"><span class="status-dot ${cf.token && cf.account ? 'ok' : ''}"></span>Ảnh minh họa: ${cf.token && cf.account ? 'đã bật' : 'chưa bật'}</span>
         </div>
-        <div class="btnrow"><button class="btn pri" id="fKeys">${ico('i-key', 'sm')}Quản lý Gemini API key</button><button class="btn" id="fKeyHow">Cách lấy key miễn phí</button></div>
+        <div class="btnrow"><button class="btn pri" id="fKeys">${ico('i-key', 'sm')}Quản lý Gemini API key</button><button class="btn" id="fKeyCheck">🩺 Kiểm tra key</button><button class="btn" id="fKeyHow">Cách lấy key miễn phí</button></div>
+        <div id="fKeyRes"></div>
         <details class="subcard cf-box" id="fCfBox"${renderSettings.cfOpen ? ' open' : ''}><summary><span class="ri" style="--k:var(--k-write)">${ico('i-image')}</span><span class="rt"><b>Ảnh minh họa cho bài học AI</b><small>Cloudflare · miễn phí, không bắt buộc · ${cf.token && cf.account ? 'đã bật' : 'chạm để thiết lập'}</small></span><svg class="ic chev"><use href="#i-chev"/></svg></summary>
           <label class="field"><span>Cloudflare API token</span><input id="fCfTok" type="password" autocomplete="off" spellcheck="false" value="${esc(cf.token || '')}"></label>
           <label class="field"><span>Cloudflare Account ID</span><input id="fCfAcc" autocomplete="off" spellcheck="false" value="${esc(cf.account || '')}"></label>
           <div class="btnrow"><button class="btn" id="fCfTest">🩺 Thử tạo ảnh</button><button class="btn pri" id="fCfSave">Lưu Cloudflare</button><button class="btn btn-soft" id="fCfHow">Cách lấy token</button></div>
           <div id="fCfRes"></div>
+        </details>
+        <details class="subcard" id="fModelsBox"><summary><span class="ri" style="--k:var(--k-ai)">${ico('i-tutor')}</span><span class="rt"><b>Model AI đang dùng</b><small>Tự chọn model Gemini mới nhất mà key của bạn gọi được</small></span><svg class="ic chev"><use href="#i-chev"/></svg></summary>
+          <div id="fModels"></div>
+          <div class="btnrow"><button class="btn" id="fModelsCheck">🔄 Kiểm tra model mới ngay</button></div>
+        </details>
+        <details class="subcard" id="fUsageBox"><summary><span class="ri" style="--k:var(--k-ai)">${ico('i-tutor')}</span><span class="rt"><b>Thống kê sử dụng AI (7 ngày)</b><small>Số lượt gọi Gemini trên máy này</small></span><svg class="ic chev"><use href="#i-chev"/></svg></summary>
+          <div id="fUsage" class="note">Đang tải…</div>
         </details>
       </div>
 
@@ -1225,8 +1455,11 @@
 
       <h3 id="sData">${ico('i-shield')}Dữ liệu &amp; quyền riêng tư</h3>
       <div class="group">
-        ${setRow('fExport', 'i-download', 'var(--k-grammar)', 'Xuất bản sao lưu', 'Tệp .db chứa toàn bộ tiến độ học')}
-        ${setRow('fImport', 'i-upload', 'var(--k-grammar)', 'Khôi phục dữ liệu', 'Chọn tệp .db đã sao lưu')}
+        <details class="subcard" id="fStorageBox"><summary><span class="ri" style="--k:var(--k-grammar)">${ico('i-archive')}</span><span class="rt"><b>Dung lượng &amp; dữ liệu</b><small>Bộ nhớ app đang dùng, dọn audio bài cũ</small></span><svg class="ic chev"><use href="#i-chev"/></svg></summary>
+          <div id="fStorage" class="note">Đang đo…</div>
+        </details>
+        ${setRow('fExport', 'i-download', 'var(--k-grammar)', 'Xuất bản sao lưu', 'Tệp .eatbackup: tiến độ, bài đã lưu, 6000 từ, cài đặt (không chứa API key)')}
+        ${setRow('fImport', 'i-upload', 'var(--k-grammar)', 'Khôi phục dữ liệu', 'Chọn tệp .eatbackup hoặc .db đã sao lưu')}
         <input type="file" id="fFile" hidden>
         ${setRow('fReport', 'i-flag', 'var(--c-warning)', 'Báo cáo nội dung AI', `Gặp nội dung không phù hợp? Bấm 🚩 ngay trên màn đó${Report.list().length ? ` · đã gửi ${Report.list().length}` : ''}`)}
         ${setRow('fPolicy', 'i-lock', 'var(--c-muted)', 'Chính sách quyền riêng tư', 'Dữ liệu học nằm trên máy của bạn')}
@@ -1244,6 +1477,29 @@
     const c = $('settingsBody');
     c.querySelector('#fCfBox').ontoggle = (e) => { renderSettings.cfOpen = e.target.open; };
     const on = (id, fn) => { const el = c.querySelector('#' + id); if (el) el.onclick = fn; };
+    renderModelsBox();
+    c.querySelector('#fUsageBox').ontoggle = (e) => { if (e.target.open) renderUsageBox(); };
+    c.querySelector('#fStorageBox').ontoggle = (e) => { if (e.target.open) renderStorageBox(); };
+    on('fKeyCheck', async () => {
+      const out = c.querySelector('#fKeyRes'), b = c.querySelector('#fKeyCheck'); const keys = appKeys().gemini;
+      if (!keys.length) { out.innerHTML = '<div class="cfres no">Bạn chưa nhập Gemini API key nào.</div>'; return; }
+      if (blockOffline('Kiểm tra key')) return;
+      b.disabled = true; b.textContent = '⏳ Đang kiểm tra…'; out.innerHTML = '';
+      const res = await Promise.all(keys.map((k) => checkGeminiKey(k)));
+      out.innerHTML = res.map((r, i) => `<div class="cfres ${r.ok ? 'ok' : 'no'}">${r.ok ? '✅' : '❌'} Key ${i + 1} (${esc(maskKey(keys[i]))}): ${esc(r.message)}</div>`).join('')
+        + '<div class="small muted" style="margin-top:6px">Chỉ hỏi danh sách model (1 yêu cầu/key), không tốn token.</div>';
+      b.disabled = false; b.textContent = '🩺 Kiểm tra key';
+    });
+    on('fModelsCheck', async () => {
+      const b = c.querySelector('#fModelsCheck'); if (!b) return;
+      if (!Server.ready) { toast('Gia sư đang khởi động, thử lại sau vài giây.'); return; }
+      if (blockOffline('Kiểm tra model mới')) return;
+      if (!appKeys().gemini.length) { toast('Cần Gemini API key trước.'); return; }
+      b.disabled = true; b.textContent = 'Đang kiểm tra…';
+      try { const r = await Models.refresh(); toast(r && r.ok ? 'Đã cập nhật danh sách model.' : 'Không kiểm tra được (mất mạng hoặc key lỗi). Đang dùng danh sách đã lưu.'); }
+      catch (e) { toast('Không kiểm tra được: ' + String((e && e.message) || e).slice(0, 120)); }
+      b.disabled = false; b.textContent = '🔄 Kiểm tra model mới ngay'; renderModelsBox();
+    });
     on('fKeys', () => WebApp.open('/webapp/api-key', '🔑 Gemini API Key'));
     on('fKeyHow', () => openGuide('key'));
     on('fKeyGuide', () => openGuide('key'));
@@ -1263,12 +1519,13 @@
       const t = c.querySelector('#fCfTok').value.trim(), a = c.querySelector('#fCfAcc').value.trim();
       const out = c.querySelector('#fCfRes'); const btn = c.querySelector('#fCfTest');
       if (!t || !a) { out.innerHTML = '<div class="cfres no">Hãy nhập cả Cloudflare API token và Account ID.</div>'; return; }
+      if (blockOffline('Thử tạo ảnh')) return;
       LS.set('app_cloudflare', [{ token: t, account: a }]); pushKeys(true);
       btn.disabled = true; btn.textContent = '⏳ Đang tạo ảnh thử (10–40 giây)…'; out.innerHTML = '';
       try {
         const { result: r } = await Server.call('test_image', null, { token: t, account: a });
         out.innerHTML = r && r.ok
-          ? `<div class="cfres ok">✅ Tạo ảnh được (${r.seconds}s${r.size ? `, ${r.size[0]}×${r.size[1]}` : ''}). Đã lưu, bài học mới sẽ có ảnh minh họa.</div><img class="cfimg" src="${r.thumb}" alt="Ảnh thử">`
+          ? `<div class="cfres ok">✅ Tạo ảnh được (${r.seconds}s${r.size ? `, ${r.size[0]}×${r.size[1]}` : ''}). Đã lưu, bài học mới sẽ có ảnh minh họa.</div>${/^data:image\/[a-z+]+;base64,[A-Za-z0-9+/=]+$/.test(String(r.thumb || '')) ? `<img class="cfimg" src="${r.thumb}" alt="Ảnh thử">` : ''}`
           : `<div class="cfres no">❌ ${esc((r && r.error) || 'Không tạo được ảnh.')}</div>`;
       } catch (e) { out.innerHTML = `<div class="cfres no">❌ ${esc(e.message || e)}</div>`; }
       btn.disabled = false; btn.textContent = '🩺 Thử tạo ảnh';
@@ -1295,27 +1552,137 @@
     // Hồ sơ đọc từ CSDL: lần đầu mở màn khi chưa có số liệu thì tải rồi vẽ lại một lần
     if (!Data.ins && Server.ready && !renderSettings._loading) { renderSettings._loading = true; Data.load().then(() => { renderSettings._loading = false; if (UI.view === 'settings') renderSettings(); }); }
   }
-  async function exportDb() {
+  // ----------------------------------------------------- sao lưu / khôi phục (GĐ2: .eatbackup đầy đủ, vẫn nhận .db cũ)
+  const BACKUP_IDB = [
+    { name: 'english_ai_tutor_chat' },                       // tin chat + bài đã lưu
+    { name: 'english_coach_vip_audio', audioStore: 'audio' }, // bài VIP; store "audio" chỉ khi chọn "kèm audio"
+    { name: 'vocab6000' },                                   // 6000 từ
+  ];
+  async function saveBackupFile(name, bytes, title) {
+    const FS = plugin('Filesystem'); const Share = plugin('Share');
+    if (isNative && FS && Share) {
+      // Ghi từng khúc (bội số 3 byte để base64 nối liền) để file lớn có audio không làm tràn bộ nhớ WebView
+      const CH = 3 * 1024 * 1024; let w = null;
+      for (let i = 0; i < bytes.length || i === 0; i += CH) {
+        const part = u8ToB64(bytes.subarray(i, i + CH));
+        if (i === 0) w = await FS.writeFile({ path: name, data: part, directory: 'CACHE' });
+        else await FS.appendFile({ path: name, data: part, directory: 'CACHE' });
+        if (!bytes.length) break;
+      }
+      await Share.share({ title, url: w.uri, dialogTitle: 'Lưu bản sao lưu' });
+    } else {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes])); a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    }
+  }
+  // GĐ9: Cá nhân → Dung lượng & dữ liệu. Chỉ đọc kích thước; nút dọn chỉ xóa AUDIO bài AI cũ (xác nhận 2 bước).
+  const VIP_IDB = 'english_coach_vip_audio';
+  let pruneDays = 60;
+  async function renderStorageBox() {
+    const box = $('fStorage'); if (!box) return;
+    box.textContent = 'Đang đo…';
+    const [est, py, vip, chat, v6] = await Promise.all([
+      navigator.storage && navigator.storage.estimate ? navigator.storage.estimate().catch(() => null) : null,
+      Server.ready ? Server.call('storage_info', null, {}).then((r) => r.result).catch(() => null) : null,
+      EatBackup.idbUsage(VIP_IDB).catch(() => null), EatBackup.idbUsage('english_ai_tutor_chat').catch(() => null), EatBackup.idbUsage('vocab6000').catch(() => null)]);
+    const st = (u, sn) => (u && u.stores && u.stores[sn]) || { count: 0, bytes: 0 };
+    const row = (label, val, sub) => `<div class="weak-item"><b>${esc(label)}</b><span class="tagx">${esc(val)}</span>${sub ? `<small class="muted" style="display:block">${esc(sub)}</small>` : ''}</div>`;
+    const rows = [];
+    if (est && est.usage != null) rows.push(row('Tổng app đang dùng', fmtBytes(est.usage), est.quota ? 'Trình duyệt cho phép tối đa khoảng ' + fmtBytes(est.quota) : ''));
+    if (py) {
+      rows.push(row('Cơ sở dữ liệu học tập', fmtBytes(py.db), 'Tiến độ, từ vựng, lịch ôn, hồ sơ'));
+      rows.push(row('Bài AI lưu trên máy (gia sư)', fmtBytes(py.vip_lessons)));
+      rows.push(row('Bản sao lưu tự động', fmtBytes(py.backups), (py.backup_files || 0) + ' tệp, tự giữ số bản mới nhất'));
+      if (py.lesson_assets) rows.push(row('Bài trong kho (ảnh + audio)', fmtBytes(py.lesson_assets)));
+    } else rows.push(row('Dữ liệu gia sư', Server.ready ? 'không đọc được' : 'đang khởi động…'));
+    const au = st(vip, 'audio'), le = st(vip, 'lessons');
+    rows.push(row('Audio bài học AI', fmtBytes(au.bytes), au.count + ' bài có audio'));
+    rows.push(row('Nội dung bài học AI', fmtBytes(le.bytes), le.count + ' bài (kèm ảnh)'));
+    rows.push(row('Kho bài trò chuyện', fmtBytes(chat ? chat.bytes : 0), (st(chat, 'msgs').count) + ' tin'));
+    rows.push(row('Dữ liệu 6000 từ trên máy', fmtBytes(v6 ? v6.bytes : 0)));
+    box.innerHTML = rows.join('') + `<div class="btnrow" style="margin-top:10px;align-items:center"><label class="small">Dọn audio bài cũ hơn <select id="fPruneDays">${[30, 60, 90, 180].map((d) => `<option value="${d}"${d === pruneDays ? ' selected' : ''}>${d}</option>`).join('')}</select> ngày</label></div>
+      <div class="btnrow"><button class="btn" id="fPrune">🧹 Dọn audio bài cũ</button><button class="btn pri" id="fFullBackup">⬇️ Xuất sao lưu đầy đủ</button></div>
+      <div class="small muted">Chỉ xóa file audio của bài AI cũ, giữ nguyên nội dung bài. Mở lại bài có thể bấm "Tạo lại audio" (dùng thêm 1 lượt TTS).</div>`;
+    box.querySelector('#fFullBackup').onclick = () => exportFull(true);
+    box.querySelector('#fPrune').onclick = async () => {
+      const days = Number(box.querySelector('#fPruneDays').value) || 60; pruneDays = days;
+      const pv = await EatBackup.previewPruneAudio(VIP_IDB, days).catch(() => ({ count: 0, bytes: 0 }));
+      if (!pv.count) { toast('Không có audio bài nào cũ hơn ' + days + ' ngày.'); return; }
+      const id = await dialog({ title: 'Dọn audio bài cũ', message: `Xóa audio của ${pv.count} bài tạo cách đây hơn ${days} ngày (khoảng ${fmtBytes(pv.bytes)}).\n\nNội dung bài vẫn còn. Khi mở lại bài, bạn có thể bấm "Tạo lại audio" nếu muốn (dùng thêm lượt TTS).`,
+        buttons: [{ id: 'cancel', type: 'cancel', text: 'Giữ lại' }, { id: 'prune', type: 'destructive', text: 'Xóa audio' }] });
+      if (id !== 'prune') return;
+      const r = await EatBackup.pruneAudio(VIP_IDB, days).catch((e) => ({ error: e }));
+      toast(r.error ? 'Không dọn được: ' + String(r.error.message || r.error).slice(0, 100) : `Đã xóa audio của ${r.deleted} bài (${fmtBytes(r.bytes)}).`);
+      renderStorageBox();
+    };
+  }
+  function exportDb() {
+    sheet(`<h2>Xuất bản sao lưu</h2>
+      <div class="note">Bản đầy đủ (.eatbackup) gồm tiến độ học, tin chat và bài đã lưu, 6000 từ, cài đặt. <b>Không chứa API key</b>: khôi phục xong cần dán lại key.</div>
+      <label class="field" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="bkAudio"><span>Kèm audio bài học (file lớn hơn nhiều)</span></label>
+      <button class="btn pri" id="bkFull" style="width:100%;margin-top:6px">📦 Sao lưu đầy đủ (.eatbackup)</button>
+      <button class="btn" id="bkDb" style="width:100%;margin-top:8px">Chỉ tiến độ học (.db, kiểu cũ)</button>`, (c) => {
+      c.querySelector('#bkFull').onclick = () => { const audio = c.querySelector('#bkAudio').checked; closeSheet(); exportFull(audio); };
+      c.querySelector('#bkDb').onclick = () => { closeSheet(); exportDbOnly(); };
+    });
+  }
+  async function exportDbOnly() {
     try {
       const { bytes } = await Server.call('export_db');
-      const name = `english_ai_tutor_${new Date().toISOString().slice(0, 10)}.db`;
-      const FS = plugin('Filesystem'); const Share = plugin('Share');
-      if (isNative && FS && Share) {
-        const w = await FS.writeFile({ path: name, data: u8ToB64(bytes), directory: 'CACHE' });
-        await Share.share({ title: 'Sao lưu English AI Tutor', url: w.uri, dialogTitle: 'Lưu bản sao lưu' });
-      } else {
-        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes])); a.download = name; a.click();
+      await saveBackupFile(`english_ai_tutor_${new Date().toISOString().slice(0, 10)}.db`, bytes, 'Sao lưu English AI Tutor');
+    } catch (e) { toast('Không xuất được: ' + e.message); }
+  }
+  async function exportFull(includeAudio) {
+    const EB = window.EatBackup;
+    if (!EB) { exportDbOnly(); return; }
+    try {
+      toast('Đang đóng gói bản sao lưu…', 8000);
+      await Server.call('flush').catch(() => {});
+      const { bytes } = await Server.call('export_db');
+      const idb = [];
+      for (const d of BACKUP_IDB) {
+        try { idb.push(await EB.dumpDb(d.name, { skipStores: d.audioStore && !includeAudio ? [d.audioStore] : [] })); }
+        catch (e) { console.warn('backup idb', d.name, e); }
       }
+      const out = await EB.pack({ db: bytes, idb, localStorage: EB.filterLocalStorage(localStorage), build: BUILD, includeAudio });
+      const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
+      await saveBackupFile(`english_ai_tutor_${stamp}.eatbackup`, out, 'Sao lưu đầy đủ English AI Tutor');
+      toast(`Đã tạo bản sao lưu (${(out.length / 1048576).toFixed(1)} MB).`);
     } catch (e) { toast('Không xuất được: ' + e.message); }
   }
   async function importDb(file) {
     if (!file) return;
     const data = new Uint8Array(await file.arrayBuffer());
-    // Android không nhận đuôi .db trong bộ chọn tệp nên cho chọn mọi tệp, rồi kiểm tra đúng là CSDL SQLite
-    if (data.length < 100 || new TextDecoder().decode(data.subarray(0, 15)) !== 'SQLite format 3') { toast('Tệp này không phải bản sao lưu của English AI Tutor (.db).'); $('fFile') && ($('fFile').value = ''); return; }
-    if (!confirm('Khôi phục sẽ thay toàn bộ dữ liệu học tập hiện tại bằng bản sao lưu. Tiếp tục?')) return;
+    const reset = () => { $('fFile') && ($('fFile').value = ''); };
+    const EB = window.EatBackup;
+    // Android không nhận đuôi .db/.eatbackup trong bộ chọn tệp nên cho chọn mọi tệp, rồi tự nhận dạng nội dung
+    if (EB && EB.isZip(data)) { reset(); return importFull(data); }
+    if (data.length < 100 || new TextDecoder().decode(data.subarray(0, 15)) !== 'SQLite format 3') { toast('Tệp này không phải bản sao lưu của English AI Tutor (.eatbackup hoặc .db).'); reset(); return; }
+    if (!confirm('Khôi phục sẽ thay toàn bộ dữ liệu học tập hiện tại bằng bản sao lưu. Tiếp tục?')) { reset(); return; }
     try { await Server.call('import_db', data); toast('Đã khôi phục. Ứng dụng sẽ khởi động lại.'); setTimeout(() => location.reload(), 1200); }
-    catch (e) { toast('Không khôi phục được: ' + e.message); }
+    catch (e) { toast('Không khôi phục được: ' + e.message, 6000); }
+    reset();
+  }
+  async function importFull(data) {
+    const EB = window.EatBackup;
+    let pkg;
+    try { pkg = await EB.unpack(data); } catch (e) { toast('Không đọc được bản sao lưu: ' + e.message, 6000); return; }
+    const m = pkg.manifest; const when = String(m.created_at || '').slice(0, 16).replace('T', ' ');
+    if (!confirm(`Khôi phục bản sao lưu ${when}${m.include_audio ? ' (kèm audio)' : ''}?\nTiến độ học sẽ được thay bằng bản sao lưu; tin chat, bài đã lưu, 6000 từ và cài đặt được gộp thêm (không xóa cái đang có).`)) return;
+    const warn = [];
+    try {
+      if (pkg.db) await Server.call('import_db', pkg.db);   // có kiểm tra + tự khôi phục nếu lỗi; lỗi thì dừng, chưa đụng phần khác
+      let n = 0;
+      for (const d of pkg.idb) {
+        try { n += (await EB.restoreDb(d, pkg.getBin)).count; } catch (e) { warn.push(d.name + ': ' + (e.message || e)); }
+      }
+      if (pkg.localStorage) for (const [k, v] of Object.entries(pkg.localStorage)) { try { if (typeof v === 'string') localStorage.setItem(k, v); } catch (e) { warn.push('localStorage ' + k); } }
+      console.log('[backup] restored idb records', n, warn);
+      if (warn.length) alertBox('Đã khôi phục, nhưng một vài phần bị bỏ qua:\n• ' + warn.join('\n• ') + '\n\nỨng dụng sẽ khởi động lại khi bạn bấm OK.');
+      else toast('Đã khôi phục. Ứng dụng sẽ khởi động lại.');
+      const go = () => location.reload();
+      if (warn.length) { const ok = document.getElementById('okBtn'); if (ok) ok.addEventListener('click', go); } else setTimeout(go, 1200);
+    } catch (e) { toast('Không khôi phục được: ' + e.message, 6000); }
   }
 
   // ------------------------------------------------------------- onboarding
@@ -1342,16 +1709,20 @@
   }
 
   // ------------------------------------------------------------------ ready
+  let readyOnce = false;
   async function onReady(m) {
     $('boot').hidden = true;
     console.log('runtime ready', m.info, m.ms + 'ms');
     readyResolvers.forEach((r) => r()); readyResolvers = [];
-    setTimeout(() => Report.retry().catch(() => {}), 8000);
     UI.status('');
     pushKeys(true);
-    if (!onboarding() && !Chat.msgs.length) Server.update({ kind: 'message', text: '/start' }).then(() => Home.refresh()).catch(() => {});
+    Server.call('models').then((r) => Models.set(r && r.result)).catch(() => {});
     Home.refresh();
     Notify.refresh();
+    if (readyOnce) { console.log('[worker] restarted'); return; }   // khởi động lại sau lỗi: không gắn lại listener/quảng cáo
+    readyOnce = true;
+    setTimeout(() => Report.retry().catch(() => {}), 8000);
+    if (!onboarding() && !Chat.msgs.length) Server.update({ kind: 'message', text: '/start' }).then(() => Home.refresh()).catch(() => {});
     if (window.Ads) window.Ads.start({ toast }).catch((e) => console.warn('ads', e));
     const App = plugin('App');
     if (App && App.addListener) {
@@ -1365,7 +1736,7 @@
         App.minimizeApp ? App.minimizeApp() : App.exitApp();
       });
       App.addListener('pause', () => Server.call('flush').catch(() => {}));
-      App.addListener('resume', () => { if (UI.view === 'home') Home.refresh(); else if (UI.view === 'progress') Progress.render(); });
+      App.addListener('resume', () => { pushKeys(); if (UI.view === 'home') Home.refresh(); else if (UI.view === 'progress') Progress.render(); });
     }
   }
 
@@ -1386,6 +1757,9 @@
     if (LS.get('app_onboarded', false)) { $('boot').hidden = true; UI.status('đang khởi động gia sư…'); }
     Server.start();
     window.addEventListener('pagehide', () => Server.call('flush').catch(() => {}));
+    document.addEventListener('visibilitychange', () => { if (document.hidden && Server.ready) Server.call('flush').catch(() => {}); });
+    // Xin trình duyệt giữ IndexedDB (dữ liệu học, audio bài) không bị dọn khi máy thiếu dung lượng.
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then((ok) => console.log('[storage] persist', ok)).catch(() => {}); } catch (e) { /* bỏ qua */ }
   }
   main();
 })();

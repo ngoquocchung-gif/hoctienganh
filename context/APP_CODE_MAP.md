@@ -8,6 +8,8 @@
 > **Cập nhật 05/12/2026:** bỏ lớp `src/webapp_overrides/` (file đã chuyển vào `bot/webapp/`), `vocab6000_web.py` chỉ còn API, thiết kế lại giao diện trang Học 6000 từ (Mục 6).  
 > **Cập nhật 05/12/2026 (đợt 2):** thiết kế lại giao diện app chính – 5 khu vực, Kho bài, Hướng dẫn (Mục 3.1–3.4); trang 6000 từ không đổi.  
 > **Cập nhật 05/12/2026 (đợt 3):** thêm chọn trình độ khi nói chuyện cho Hội thoại Live / Gặp giáo viên (Mục 5.2, 7.10, 7.11).  
+> **Cập nhật 05/12/2026 (nâng cấp toàn diện GĐ0–GĐ10, chi tiết `UPGRADE_LOG.md`):** bộ test nhanh `npm test`; model registry (`model_registry.py`, `bot/models.json`); timeout RPC + tự khởi động lại worker; sao lưu `.eatbackup` (`src/backup_pack.js`); dữ liệu 6000 từ ra khỏi bot.zip; AI async; quota/đếm lượt; audio bài kho một file + timeline; CSP + allowlist native HTTP; Cá nhân → Dung lượng & dữ liệu, kiểm tra key, hộp thoại sheet; splash core-splashscreen + icon WebP; bỏ ssl khỏi Pyodide (Mục 1, 2, 4.2, 5.5, 6.4, 7.7, 7.13, 7.21, 7.23, 8.1, 9, 10).  
+> **Cập nhật 06/12/2026:** gộp bản "trình độ Live" vào bản nâng cấp; thêm "Học ngữ pháp với giáo viên" A1–C2 trong Gặp giáo viên (`teacher_grammar.js`, kind `grammar` ở `live_teacher.topic_rule`) (Mục 5.1, 5.2, 7.10, 9).  
 > **Ngôn ngữ tài liệu:** Tiếng Việt; tên file, API, symbol giữ nguyên như source.
 
 ---
@@ -71,9 +73,11 @@ ANDROID APP (Capacitor)
     ├── src/guide.js                Nội dung hướng dẫn
     ├── src/ads.js                  AdMob và quy tắc chặn quảng cáo
     ├── src/inpage.js               Bridge cho WebApp iframe: window.AppWebView
+    ├── src/backup_pack.js          Sao lưu đầy đủ .eatbackup (ZIP), đo/dọn IndexedDB (EatBackup)
+    ├── models.json                 Hạt giống bộ chọn model Gemini (chép từ bot/models.json)
     └── src/worker.js               Worker quản lý Pyodide, HTTP/API, lưu bền
-        ├── vendor/pyodide/*        Pyodide/WASM và wheel
-        └── bot.zip                 Được tạo bởi tools/build.py
+        ├── vendor/pyodide/*        Pyodide/WASM và wheel (chỉ các file trong PYODIDE_FILES)
+        └── bot.zip                 Được tạo bởi tools/build.py (không còn dữ liệu 6000 từ)
             ├── bot/commands/*      Router/handler các tính năng học
             ├── bot/system/*        Nghiệp vụ, AI, SQLite, TTS, Live, 6000 từ
             ├── bot/webapp/*        HTML/JS/CSS và dữ liệu WebApp
@@ -86,21 +90,25 @@ ANDROID APP (Capacitor)
 src/app.js
   └─ tạo Worker('worker.js')
        └─ src/worker.js: boot()
+            ├─ fetch bot.zip (bắt đầu ngay, song song với loadPyodide)
             ├─ loadPyodide() từ vendor/pyodide/
-            ├─ loadPackage(sqlite3, ssl, requests, pillow)
-            ├─ mount IDBFS tại /app/bot/data và syncfs(true)
-            ├─ fetch bot.zip và giải nén vào /app
+            ├─ loadPackage(sqlite3, requests)   ← song song với mount IDBFS /app/bot/data + syncfs(true)
+            │    (pillow nạp lười: app_runtime.ensure_pillow() khi tạo ảnh; ssl/libopenssl bỏ từ GĐ10 05/12/2026)
+            ├─ giải nén bot.zip vào /app (sau khi dữ liệu đã nạp)
             ├─ registerJsModule('appbridge')
             ├─ import app_runtime
-            ├─ app_runtime.boot(meta)
+            ├─ app_runtime.boot(meta)  meta: tz_offset, build, www (gốc URL để đọc dữ liệu 6000 từ qua HTTP)
             │    ├─ nạp biến môi trường và sys.path
-            │    ├─ apply patches cho môi trường app
+            │    ├─ apply patches cho môi trường app (gồm _v6_reader, bản AI async)
             │    ├─ khởi tạo schema của learner/billing/teacher_memory/vocab6000
+            │    ├─ nạp cache model registry + apply_to_config (không chặn boot)
             │    ├─ tạo Transport, Dispatcher và API routes
             │    └─ đánh dấu runtime ready
-            ├─ syncfs(false)
-            └─ app_runtime.start_background()
+            ├─ syncfs(false) → post {type:'ready', info, ms}
+            └─ app_runtime.start_background() sau ready + 8 s (BACKGROUND_DELAY_MS)
 ```
+
+Mỗi message `progress` có thêm `ms`; `src/app.js` log `[boot] step N / ready: X ms`. Worker chết sau ready (`onerror`/`fatal`) → app tự tạo Worker mới tối đa 2 lần/10 phút, lần 3 hiện sheet "Khởi động lại".
 
 **Khi sửa khởi động, dữ liệu lưu bền hoặc lỗi app không ready:** tối thiểu đọc `src/app.js`, `src/worker.js`, `pyshims/app_runtime.py`, `tools/build.py`; chỉ đọc `vendor/pyodide/` nếu log chỉ ra lỗi runtime/package/WASM.
 
@@ -143,8 +151,11 @@ src/app.js WebApp.open(url)
 | Nơi lưu | Dùng cho | File/điểm cần đọc khi thay đổi |
 |---|---|---|
 | SQLite `/app/bot/data/` (IDBFS) | Hồ sơ học, tiến độ, từ vựng, bài học, session, lịch sử, 6000 từ, job tạo bài và các bảng service | `src/worker.js`, `pyshims/app_runtime.py`, `bot/system/learner.py` và module sở hữu bảng cụ thể |
-| IndexedDB `english_ai_tutor_chat` | Lưu kho bài/chat UI phía app | `src/app.js` (`Store`) |
-| `localStorage` | Gemini keys, Cloudflare settings, tên, trạng thái màn hình/onboarding và một số tuỳ chọn app | `src/app.js` (khối `LS`, `appKeys`, `renderSettings`, `onboarding`) |
+| IndexedDB `english_ai_tutor_chat` (v1, store `msgs`) | Lưu kho bài/chat UI phía app | `src/app.js` (`Store`) |
+| IndexedDB `english_coach_vip_audio` (v3, store `audio`/`lessons`, keyPath `jobId`) | Bài học AI của WebApp (nội dung + ảnh) và audio bài (`audioBlob` một file + `audioTimeline`; bài cũ `viBlob/enBlob`) | `hoc_homnay.html`, `taobai.html` (`store`), `src/backup_pack.js` (sao lưu, đo, dọn audio cũ) |
+| IndexedDB `vocab6000` (v1, store `kv`) | Dữ liệu 6000 từ phía WebApp | `bot/webapp/vocab6000/*`, `src/backup_pack.js` |
+| `localStorage` | Gemini keys, Cloudflare settings, tên, trạng thái màn hình/onboarding và một số tuỳ chọn app; `app_models_snapshot` (bản sao bộ chọn model, không chứa key), `app_ai_usage_js` (đếm lượt gọi AI từ WebApp, 14 ngày) | `src/app.js` (khối `LS`, `appKeys`, `renderSettings`, `onboarding`, `Models`, `AIUsageJS`) |
+| Tệp `.eatbackup` (ZIP do người dùng xuất) | Sao lưu đầy đủ: `manifest.json`, `englishbot.db`, `idb/*.json` + `blobs/…`, `localStorage.json` (trừ key/token) | `src/backup_pack.js`, `src/app.js` (`exportFull`, import), `pyshims/app_runtime.py` (`import_db` an toàn) |
 | JSON files trong `bot/webapp/vocab6000/data/` | Từ vựng, topic, plan, dialogues, expressions, quiz và smart data của 6000 từ | Các module `bot/webapp/vocab6000/modules/*` và API 6000 từ |
 | File assets/job | WAV/ảnh/bài AI được lưu trên thiết bị | `bot/system/lesson_factory.py`, `bot/system/vip_lesson.py`, `bot/system/backup.py` |
 
@@ -180,7 +191,8 @@ src/app.js WebApp.open(url)
 | `src/pretty.js` | Chuyển message/HTML/Markdown + inline keyboard thành thẻ bài học và hành động | Sửa cách hiển thị phản hồi gia sư, nút, audio/image/lesson card |
 | `src/guide.js` | Nội dung hướng dẫn app | Sửa nội dung trợ giúp/hướng dẫn |
 | `src/ads.js` | AdMob: banner, interstitial, rewarded, app-open/native slot, block theo trạng thái | Sửa quảng cáo hoặc xung đột quảng cáo với thao tác |
-| `src/inpage.js` | Bridge và fetch API cho WebApp iframe, `window.AppWebView` | Sửa WebApp API, session/headers, fetch, file/blob/audio bridge |
+| `src/inpage.js` | Bridge và fetch API cho WebApp iframe, `window.AppWebView` (gồm `models`, `usage`, `friendlyError`, `showAlert/showConfirm/showPopup` dùng sheet của app qua `AppHost.dialog`) | Sửa WebApp API, session/headers, fetch, file/blob/audio bridge |
+| `src/backup_pack.js` | `window.EatBackup`: ZIP/CRC32 thuần JS, `pack/unpack` `.eatbackup`, `dumpDb/restoreDb` IndexedDB, lọc key bí mật; `idbUsage`, `previewPruneAudio`, `pruneAudio` (chỉ store `audio`) | Sửa sao lưu/khôi phục, đo dung lượng, dọn audio bài cũ |
 | `src/worker.js` | Protocol Worker, Pyodide boot, IDBFS persistence, HTTP, calls, native bridge, Live one-shot | Sửa runtime, lưu DB, call worker, HTTP, voice one-shot |
 | `src/privacy.html` | Trang quyền riêng tư trong app | Sửa nội dung/chính sách hiển thị trong app |
 
@@ -188,7 +200,7 @@ src/app.js WebApp.open(url)
 
 | File | Vai trò | Cần đọc khi |
 |---|---|---|
-| `pyshims/app_runtime.py` | Cầu nối chính; patch môi trường; Transport; Dispatcher; boot; API router; handle_update; handle_http; background loops; dashboard/insights; import/export DB; API key và Cloudflare test | Sửa bất kỳ hợp đồng UI ↔ Python, Worker ↔ Python, routing, message transport, boot, background |
+| `pyshims/app_runtime.py` | Cầu nối chính; patch môi trường; Transport; Dispatcher; boot; API router; handle_update; handle_http; background loops (gồm `model-registry`); dashboard/insights; import/export DB (`import_db` kiểm tra + bản `preimport` + khôi phục khi lỗi); API key và Cloudflare test; `ensure_pillow`; bản AI async (`_install_async_ai`, `pyfetch`); `models_snapshot/models_refresh/models_report`, `ai_usage`, `storage_info` | Sửa bất kỳ hợp đồng UI ↔ Python, Worker ↔ Python, routing, message transport, boot, background |
 | `pyshims/appchat/` | Mô phỏng thư viện hội thoại: Bot/Dispatcher/Router/filters/types/exceptions | Sửa loại message, markup, filter, callback, command dispatch |
 | `pyshims/aiohttp/web.py` | Tập con `aiohttp.web` cho route/API handler chạy trong Pyodide | Sửa cách đăng ký/dispatch HTTP, request/response/file response |
 | `pyshims/dotenv/` | Đọc `.env` trong runtime | Chỉ khi lỗi config/environment |
@@ -263,7 +275,10 @@ src/app.js WebApp.open(url)
 
 | File | Trách nhiệm / dữ liệu chính | Khi cần đọc |
 |---|---|---|
-| `ai.py` | Gemini text/JSON/audio/conversation, retry, key/model rotation, transcribe/feedback | Mọi chức năng gọi Gemini qua Python |
+| `ai.py` | Gemini text/JSON/audio/conversation; `build_payload` (kẹp token, thinkingConfig), `_attempt_loop` (429 nghỉ key/cặp, key sai, trần số lần thử, lùi model 404), dùng chung sync/async qua `plan_driver` | Mọi chức năng gọi Gemini qua Python |
+| `model_registry.py` | Bộ chọn model Gemini tự động mọi loại (ListModels, xếp hạng, hồ sơ newest/lite, Search ≤ 1/ngày, cache SQLite `app_model_registry`, seeds `bot/models.json`) | Đổi/thêm model, lỗi model 404, chọn model theo tính năng |
+| `plan_driver.py` | `drive_sync`/`drive_async` chạy "kế hoạch thử" dạng generator (một logic thử model/key cho cả đồng bộ và async) | Sửa vòng thử của `ai.py`/`tts.py` |
+| `ai_usage.py` | Bảng đếm `app_ai_usage(day, feature, model, ok, fail)`, giữ 60 ngày, `summary()` | Thống kê sử dụng AI |
 | `config.py` | Đọc env, key pool, Cloudflare credentials, model/config flags, local user config | Lỗi cấu hình, key rotation, model list, feature flag |
 | `learner.py` | SQLite chính; schema/migrations; users/students, lesson history/progress, vocab/grammar, mistakes, chat, speaking/writing, quiz bank | Bất kỳ thay đổi dữ liệu học tập hoặc dashboard |
 | `teacher.py` | Xây context/prompt gia sư, quyết định kỹ năng/độ khó, đánh giá năng lực và ưu tiên học | Chất lượng/logic phản hồi gia sư, thích ứng trình độ |
@@ -276,9 +291,9 @@ src/app.js WebApp.open(url)
 | `review_coach.py` | Item đến hạn, reminder plan, record result, daily window | Nhắc ôn/đến hạn và tích hợp review |
 | `srs.py` | Hàm tính interval/next review | Đổi thuật toán ôn tập; đọc thêm nơi gọi/ghi lịch |
 | `lesson_engine.py` | Chọn bài học daily/alternative và shared lesson | Chọn bài hôm nay, nội dung lesson |
-| `lesson_factory.py` | Sinh bài định kỳ/cá nhân, scheduler, chống trùng, validate lesson, ghi audio/image assets | Tạo bài tự động, lịch nhắc, chất lượng bài, assets |
-| `lesson_audio.py` | Tạo script audio/đồng bộ audio theo lesson | Audio trong bài học |
-| `tts.py` | Gemini TTS discovery/order/synthesize/convert WAV/voice | Phát âm, giọng đọc, TTS model, audio output |
+| `lesson_factory.py` | Sinh bài định kỳ/cá nhân, scheduler, chống trùng, validate lesson, ghi audio/image assets (`LESSON_AUDIO_MODE=single` mặc định: `lesson_main.wav` + timeline chờ căn; `legacy`: hai file) | Tạo bài tự động, lịch nhắc, chất lượng bài, assets |
+| `lesson_audio.py` | Script audio bài: v2 (hai file vi/en, giữ cho bài cũ) và v3 một file (`build_main_script`, `prepare_main_script`, `preflight_main_script`, `pending_timeline`; khớp `buildLessonAudioScript` của JS) | Audio trong bài học |
+| `tts.py` | Gemini TTS discovery/order/synthesize/convert WAV/voice; `synthesize_once` (đúng 1 request, không retry/xoay — dùng cho audio bài kho) | Phát âm, giọng đọc, TTS model, audio output |
 | `voice_coach.py` | Hướng dẫn và feedback cho speaking/roleplay | Prompt nói, phản hồi giọng nói |
 | `live_audio.py` | Chuyển audio, PCM/WAV/OGG, xử lý voice một lượt | Ghi âm và gửi voice qua command |
 | `live_model_registry.py` | Discovery và verify model Gemini Live | Model Live/khả năng model |
@@ -321,7 +336,7 @@ Không tự suy luận toàn bộ schema từ tên hàm; đọc câu lệnh SQL 
 | `/webapp/api-key` | `bot/webapp/api-key.html` | Trang nhập/quản lý key; phụ thuộc `src/inpage.js` sau build | `pyshims/app_runtime.py` (set_keys) và localStorage/Worker key flow |
 | `/webapp/voice` | `bot/webapp/voice.html` | `bot/webapp/live_teacher.js`, `bot/webapp/live_translator.js`; `bot/webapp/app-theme-dark.css` (build chèn) | `bot/system/live_webapp.py`, `live_teacher.py`, `teacher_memory.py`, `live_audio.py`, `transcript_analysis.py` |
 | `/webapp/translator` | `bot/webapp/translator.html` | `bot/webapp/live_interpreter.js`; `bot/webapp/app-theme-light.css` (build chèn) | `live_webapp.py`, `translator_history.py` |
-| `/webapp/vip` hoặc `/webapp/vip-content` | `bot/webapp/vip.html` | `live_teacher.js`, `live_translator.js`, `teacher_topics.js`, `teacher_room.js`, `teacher_room.css` | `live_webapp.py`, `live_teacher.py`, `teacher_memory.py`, `teacher.py`, `transcript_analysis.py` |
+| `/webapp/vip` hoặc `/webapp/vip-content` | `bot/webapp/vip.html` | `live_teacher.js`, `live_translator.js`, `teacher_topics.js`, `teacher_grammar.js`, `teacher_room.js`, `teacher_room.css` | `live_webapp.py`, `live_teacher.py`, `teacher_memory.py`, `teacher.py`, `transcript_analysis.py` |
 | `/webapp/hoc-homnay` | `bot/webapp/hoc_homnay.html` | `vip_lesson_core.js`, `lesson_view.js`, `lesson_view.css` | `live_webapp.py`, `vip_lesson.py`, `lesson_factory.py`, `image.py`, `ai.py` |
 | `/webapp/taobai` | `bot/webapp/taobai.html` | `vip_lesson_core.js`, `lesson_view.js`, `lesson_view.css` | `live_webapp.py`, `vip_lesson.py`, `image.py`, `ai.py` |
 | `/webapp/tu6000/` | `bot/webapp/vocab6000/index.html` | Module ES trong `bot/webapp/vocab6000/modules/` (vỏ: `app.js`), CSS `assets/css/app.css` + `skin.css`, token `src/tokens.css` | API: `vocab6000_web.py`, `vocab6000_smart_web.py`, các service vocab6000 |
@@ -335,6 +350,7 @@ Không tự suy luận toàn bộ schema từ tên hàm; đọc câu lệnh SQL 
 - `bot/webapp/live_teacher.js`: logic phía trình duyệt liên quan giáo viên Live, realtime/session UI.
 - `bot/webapp/teacher_room.js` + `teacher_room.css`: giao diện phòng/room.
 - `bot/webapp/teacher_topics.js`: danh sách/chủ đề/flow chọn bài/chủ đề giáo viên.
+- `bot/webapp/teacher_grammar.js` (06/12/2026): `window.TEACHER_GRAMMAR = { levels, topics }` – 64 chủ điểm ngữ pháp A1 → C2 (id `g-<lv>-…`, trường `lv/i/vi/en/d/f/g/p/m`: trình độ, biểu tượng, tên Việt/Anh, mô tả, cấu trúc, mục tiêu, câu ví dụ [Anh, Việt], lỗi hay gặp [sai, đúng]). Nạp trước `teacher_room.js`.
 - `bot/webapp/live_translator.js`: client xử lý Live translator/voice feature được nạp trong một số trang Live.
 
 **Chọn trình độ khi nói chuyện (thêm 05/12/2026):** cả "Hội thoại Live" và "Gặp giáo viên" có hàng nút `Tự động · A1 · A2 · B1 · B2 · C1`.
@@ -343,6 +359,13 @@ Không tự suy luận toàn bộ schema từ tên hàm; đọc câu lệnh SQL 
 - Giao diện: `voice.html` (`#lvlBox/#lvlSeg/#lvlHint`, hàm `renderLevel()`); phòng giáo viên vẽ vào mọi `.tr-lvl` bằng `renderLevels()` trong `teacher_room.js` (trang chính dưới `#trOpenTopics` trong `vip.html`, thẻ chủ đề `#trDetailIn`, sheet chủ đề tự nhập `#trCustom`); CSS `.tr-lvl*` cuối `teacher_room.css`. Nút bị khóa khi đang gọi (đổi áp dụng từ buổi sau).
 - Gửi đi: `LiveTeacherClient` nhận tùy chọn `liveLevel` (hàm/chuỗi) và gộp `live_level` vào `client_context` của `POST /api/vip/teacher/live/setup`. `voice.html` và `teacherStartLive()` trong `vip.html` đều truyền `liveLevel:()=>LiveLevel.get()`.
 - Máy chủ: `live_teacher.chosen_live_level()` + `level_rule()` (`_LEVEL_LANGUAGE_RULES`) chèn khối "LEVEL AND LANGUAGE" vào system instruction chỉ cho kênh Live (`teacher_live`, `voice_live`); A1 = giáo viên nói tiếng Việt là chính, chỉ dạy từng từ/cụm tiếng Anh ngắn kèm nghĩa; A2 = hướng dẫn tiếng Việt + câu Anh ngắn; B1/B2/C1 tăng dần tiếng Anh. Mức chọn cũng quyết định `vad_config()` (A1/A2 chờ im lặng 1200 ms). Khi Tự động/giá trị lạ, instruction giữ nguyên như trước. Kênh chữ `teacher_text` không dùng.
+
+**Học ngữ pháp với giáo viên (thêm 06/12/2026):** nút `#trOpenGrammar` (dưới hàng trình độ trên trang chính `vip.html?teacher=1`).
+
+- `teacher_room.js`: `ensureGrammar()` tạo sheet `#trGrammar` (chèn trước `#trDetail` để thẻ chi tiết nổi trên), tab trình độ `#trGLv [data-glv]` (A1…C2 + "Gần đây"), tìm kiếm `#trGQ` (ưu tiên khớp nguyên cụm không dấu), lưới `#trGList [data-gid]`; `openGrammarDetail(id)` dùng chung `#trDetailIn` (cấu trúc `.tr-g-form`, lỗi hay gặp `.tr-g-mis`, câu ví dụ chạm để nghe, `.tr-lvl`) → `startCall(t)`. "Chủ đề khác" sau buổi ngữ pháp quay lại danh sách ngữ pháp. Mở thẳng: `?grammar=<id>` hoặc `?grammar=B1`. API: `TeacherRoom.openGrammar(lv)`, `TeacherRoom.openGrammarTopic(id)`.
+- localStorage mới (chỉ thêm): `tr_gram_recent_v1` (8 chủ điểm gần đây), `tr_gram_lv_v1` (tab trình độ đang chọn).
+- `payload(t)` với chủ điểm ngữ pháp gửi `conversation_topic = {id, title, title_vi, kind:'grammar', structure ("dòng 1 | dòng 2"), goals≤4, phrases≤6 (câu ví dụ), mistakes≤4 ("sai → đúng"), level A1…C2, category:'Grammar', custom:false}`; chủ đề trò chuyện giữ nguyên dạng cũ.
+- Máy chủ: `live_teacher.topic_rule()` nhánh `kind == 'grammar'` → khối "GRAMMAR LESSON" 7 bước (khởi động → cách dùng + câu hỏi kiểm tra → cấu trúc khẳng định/phủ định/câu hỏi, phát âm, dấu hiệu → so sánh + lỗi người Việt kèm lý do → luyện có kiểm soát 6–10 câu từng câu → luyện tự do → tóm tắt), ngôn ngữ giảng theo khối LEVEL AND LANGUAGE nếu có, không thì theo trình độ chủ điểm. `GRAMMAR_LEVELS = APP_LEVELS + ('C2',)` chỉ dùng cho nhãn chủ điểm; `APP_LEVELS` không đổi. Mọi giá trị từ app vẫn cắt ngắn + trong ngoặc kép (`TOPIC_MAX_STRUCTURE = 360`, `TOPIC_MAX_MISTAKES = 4`).
 
 **Khi lỗi chỉ xuất hiện trong phòng giáo viên:** không chỉ đọc Python backend. Đọc HTML + script được include + API handler tương ứng + theme `bot/webapp/app-theme-*.css` + bridge nếu gọi API.
 
@@ -378,7 +401,7 @@ API routes được đăng ký bởi `live_webapp.add_routes(app)`, sau đó `ap
 - Translator: `/api/vip/translator/config`, `/api/vip/translator/history` (GET/POST).
 - VIP access/context: `/api/vip/access`, `/api/vip/learning/context`.
 - Teacher live: `/api/vip/teacher/live`, `/api/vip/teacher/progress`, `/api/vip/teacher/tool`, `/api/vip/teacher/live/setup`, `/api/vip/teacher/live/end`, `/api/vip/teacher/session/analysis`, `/api/vip/teacher/instruction`.
-- Lesson library: `/api/vip/lesson/library`, `/api/vip/lesson/library/{lesson_id}`, `/api/vip/lesson/library/{lesson_id}/asset/{asset}`.
+- Lesson library: `/api/vip/lesson/library`, `/api/vip/lesson/library/{lesson_id}`, `/api/vip/lesson/library/{lesson_id}/asset/{asset}`; `POST /api/lesson/{lesson_id}/timeline` (WebApp lưu timeline đã căn cho bài kho một file, chỉ khi bài có `audio_main_path`).
 - AI lesson job: `/api/vip/lesson/context`, `/api/vip/lesson/submit`, `/api/vip/lesson/status`, `/api/vip/lesson/stage`, `/api/vip/lesson/image` (POST/GET), `/api/vip/lesson/result`, `/api/vip/lesson/jobs`, `/api/vip/lesson/config`, `/api/vip/lesson/delete`.
 
 **6000 từ cơ bản (`bot/system/vocab6000_web.py`):**
@@ -477,7 +500,7 @@ File chính:
 
 ### 6.4. Dữ liệu 6000 từ
 
-`bot/webapp/vocab6000/data/` chứa JSON data, không phải source logic. Các nhóm chính:
+`bot/webapp/vocab6000/data/` chứa JSON data, không phải source logic. Từ 05/12/2026 (GĐ4) dữ liệu này **không** còn nằm trong `bot.zip`: build chỉ chép sang `www/webapp/vocab6000/data/`; trong app, `vocab6000._json` được thay bằng `_v6_reader` (file local nếu có, không thì `pyodide.http.open_url(<www>/webapp/vocab6000/data/<tên>)`, cache theo tên). Các nhóm chính:
 
 - `index.json`: chỉ mục/lookup tổng.
 - `topics.json`: cấu trúc chủ đề.
@@ -568,12 +591,13 @@ Chọn đúng nhóm theo yêu cầu:
 
 **Bắt buộc:**
 - `bot/system/ai.py`
+- `bot/system/model_registry.py` + `bot/models.json` (chọn model mọi loại, hồ sơ newest/lite, seeds, deprecated/legacy_until)
 - `bot/system/config.py`
-- `pyshims/app_runtime.py` (set_keys, tune model, patch)
-- `src/app.js` (quản lý key/đẩy key xuống Worker)
-- `src/worker.js` (message `keys`)
+- `pyshims/app_runtime.py` (set_keys, tune model, patch, `models_*`, bản AI async)
+- `src/app.js` (quản lý key/đẩy key xuống Worker, `Models`, `AppHost.models`, nút "Kiểm tra key" `checkGeminiKey`, bảng lỗi `friendlyGeminiError`)
+- `src/worker.js` (message `keys`, call `models*`)
 
-**Mở rộng:** `bot/env.example`, `tools/build.py` (scrub env, build bot.zip), `tools/test_models.py`, trang `bot/webapp/api-key.html`.
+**Mở rộng:** `bot/system/plan_driver.py`, `bot/system/ai_usage.py`, `bot/env.example`, `tools/build.py` (scrub env, build bot.zip), `tools/test_models.py`, `tools/test_model_registry.py`, `tools/test_quota.py`, trang `bot/webapp/api-key.html`, `src/inpage.js` (`AppWebView.models`, `friendlyError`).
 
 ### 7.8. TTS / phát âm / giọng đọc không đúng / audio bị lỗi
 
@@ -615,9 +639,11 @@ Chọn đúng nhóm theo yêu cầu:
 - `bot/system/live_teacher.py`
 - `bot/system/teacher_memory.py`
 
-**Mở rộng:** `bot/webapp/teacher_room.js`, `teacher_room.css`, `teacher_topics.js`, `bot/system/teacher.py`, `transcript_analysis.py`, `live_model_registry.py`, `src/inpage.js`, `pyshims/app_runtime.py`.
+**Mở rộng:** `bot/webapp/teacher_room.js`, `teacher_room.css`, `teacher_topics.js`, `teacher_grammar.js`, `bot/system/teacher.py`, `transcript_analysis.py`, `live_model_registry.py`, `src/inpage.js`, `pyshims/app_runtime.py`.
 
 **Nếu yêu cầu liên quan trình độ / tỉ lệ tiếng Việt–tiếng Anh của giáo viên Live:** `bot/system/live_teacher.py` (`_LEVEL_LANGUAGE_RULES`, `level_rule`, `build_system_instruction`, `build_live_setup`), `bot/webapp/live_teacher.js` (`LiveLevel`, tùy chọn `liveLevel`), `bot/webapp/teacher_room.js` (`renderLevels`), `bot/webapp/voice.html`, `bot/system/prompts/live_teacher_master.txt` (mục 4 "Language selection").
+
+**Nếu yêu cầu liên quan "Học ngữ pháp với giáo viên" (A1–C2):** `bot/webapp/teacher_grammar.js` (dữ liệu chủ điểm), `bot/webapp/teacher_room.js` (`ensureGrammar`, `renderGrammar`, `openGrammarDetail`, `payload`), `bot/webapp/teacher_room.css` (`.tr-call-cta.grammar`, `.tr-g-*`), `bot/webapp/vip.html` (`#trOpenGrammar`, thẻ script), `bot/system/live_teacher.py` (`topic_rule`, `GRAMMAR_LEVELS`); test `tools/test_teacher_grammar.py`, `tools/e2e_teacher_grammar.py`, mục cuối `tools/test_pyodide.mjs`.
 
 ### 7.11. Hội thoại Live / voice room / xử lý âm thanh realtime
 
@@ -650,6 +676,8 @@ Chọn đúng nhóm theo yêu cầu:
 - `bot/system/vip_lesson.py`
 
 **Mở rộng:** `bot/system/lesson_factory.py`, `bot/system/ai.py`, `bot/system/image.py`, `pyshims/app_runtime.py` (Cloudflare/native HTTP), `tools/build.py`.
+
+**Audio bài kho một file (GĐ7):** `bot/system/lesson_audio.py` (script v3), `bot/system/tts.py` (`synthesize_once`), `bot/system/lesson_factory.py` (`_write_main_audio_asset`), `bot/system/learner.py` (cột `audio_main_path`/`audio_timeline_json`/`audio_format`, `staged_asset_kind`, `save_shared_lesson_timeline`), `bot/system/live_webapp.py` (`_shared_main_audio`, `POST /api/lesson/{id}/timeline`), `bot/webapp/hoc_homnay.html` (`syncWarehouseAudio`), `bot/commands/lesson.py` (gửi `audio_main_path`). Test: `tools/test_lesson_single_audio.py`, `tools/e2e_warehouse_audio.py`, `tools/test_single_audio.js`.
 
 ### 7.14. Xưởng tạo bài từng bước
 
@@ -745,12 +773,13 @@ Chọn đúng nhóm theo yêu cầu:
 ### 7.21. Sao lưu / khôi phục / xóa dữ liệu
 
 **Bắt buộc:**
-- `pyshims/app_runtime.py` (`export_db`, `import_db`)
-- `src/app.js` (`exportDb`, `importDb`, `renderSettings`)
-- `src/worker.js` (call `export_db`/`import_db`, IDBFS sync)
+- `pyshims/app_runtime.py` (`export_db`, `import_db` an toàn, `storage_info`)
+- `src/app.js` (`exportDb`, `exportDbOnly`, `exportFull`, import, `renderSettings`, `renderStorageBox` — Cá nhân → Dữ liệu → "Dung lượng & dữ liệu")
+- `src/backup_pack.js` (định dạng `.eatbackup`, IndexedDB, `pruneAudio`)
+- `src/worker.js` (call `export_db`/`import_db`/`storage_info`, IDBFS sync)
 - `bot/system/learner.py` (schema/migrations)
 
-**Mở rộng:** `bot/system/backup.py`, API backup 6000 từ (`vocab6000_web.py`), `tools/e2e.py`.
+**Mở rộng:** `bot/system/backup.py`, API backup 6000 từ (`vocab6000_web.py`), `tools/e2e.py`, `tools/e2e_backup.py`, `tools/e2e_ux.py`, `tools/test_backup_pack.mjs`.
 
 ### 7.22. Giao diện/theme/màu sắc của WebApp
 
@@ -770,8 +799,9 @@ Chọn đúng nhóm theo yêu cầu:
 | Capacitor sync | `capacitor.config.json`, `package.json`, `android/` Gradle files |
 | APK/AAB / version / signing | `android/app/build.gradle`, `android/variables.gradle`, `.github/workflows/android.yml`, `.github/workflows/keystore.yml` |
 | Permission/native plugin | `android/app/src/main/AndroidManifest.xml`, `android/app/build.gradle`, `capacitor.config.json`, native plugin source trong Android project nếu có |
-| App icon | `tools/make_icons.py`, `android/app/src/main/res/mipmap-*`, `android/app/src/main/res/drawable*`, `values/ic_launcher_background.xml` nếu được dùng |
-| Splash screen | Android drawable resources, `android/app/src/main/res/values/styles.xml` (nếu có), `capacitor.config.json`, `tools/make_icons.py` nếu sinh |
+| App icon | `tools/make_icons.py` (ghi WebP lossless), `android/app/src/main/res/mipmap-*` (`*.webp` từ 05/12/2026), `mipmap-anydpi-v26/*.xml`, `values/ic_launcher_background.xml` |
+| Splash screen | `android/app/src/main/res/values/styles.xml` (`AppTheme.NoActionBarLaunch` kế thừa `Theme.SplashScreen` của `androidx.core:core-splashscreen`: `windowSplashScreenBackground`, `windowSplashScreenAnimatedIcon=@mipmap/ic_launcher_foreground`, `postSplashScreenTheme`), `values/splash.xml` (màu nền). Không còn `drawable*/splash.png` (GĐ10). |
+| Kiểm tra tĩnh đóng gói | `tools/test_packaging.py` (gói Pyodide ↔ PYODIDE_FILES, tham chiếu resource Android, splash, icon WebP) |
 | Store assets | `tools/make_store_assets.py`, `docs/play/assets/`, `docs/play/NOI_DUNG_TRANG_CUA_HANG.md` |
 | Privacy/Data Safety | `docs/privacy-policy.md`, `docs/play/website/`, `docs/play/HUONG_DAN_CH_PLAY.md`, manifest/SDK behavior |
 
@@ -785,8 +815,10 @@ Không yêu cầu upload toàn bộ `android/app/src/main/res/` nếu chỉ sử
 
 Script này:
 
-- Lấy Python source từ `bot/system/`, `bot/commands/` và `pyshims/` để đóng vào `bot.zip`.
-- Đưa data 6000 từ vào `bot.zip`.
+- Lấy Python source từ `bot/system/`, `bot/commands/` và `pyshims/` để đóng vào `bot.zip`; thêm `bot/models.json` và `shims/app_build.json` (`APP_VERSION_NAME`, `APP_VERSION_CODE`).
+- (Từ 05/12/2026) **Không** đưa data 6000 từ vào `bot.zip`; data chỉ nằm ở `www/webapp/vocab6000/data/` và được đọc lười qua HTTP.
+- Chép `src/backup_pack.js`, `models.json` và chỉ các file Pyodide trong `PYODIDE_FILES` (không còn `ssl`/`libopenssl` từ GĐ10) vào `www/`.
+- `apply_patches()`: đoạn gốc không còn → WARN khi chạy tay, `PatchError` (exit 1) khi `CI=true` hoặc `STRICT_PATCHES=1`.
 - Copy WebApp từ `bot/webapp/` sang output `www/webapp/` và patch URL.
 - Chèn `inpage.js` vào trang HTML.
 - Chèn token/theme cho một số trang.
@@ -862,6 +894,20 @@ Không nạp mặc định:
 | Test model registry/order | `python3 tools/test_models.py` | Gemini text/TTS model order, lifecycle |
 | Crawl/snapshot | `python3 tools/crawl.py` | Crawl WebApp để đối chiếu nội dung/route |
 | Build package | `python3 tools/build.py bot` | Build lại source thành `www/` và `bot.zip` |
+| **Bộ test nhanh** | `npm test` = `bash tools/test_all.sh` | py_compile, node --check và các test không cần trình duyệt dưới đây (CI chạy trước Capacitor sync) |
+| Runtime CPython | `python3 tools/test_runtime_py.py` | Cổng ngày TTS, scrub env, WAV/PCM, APP_VERSION, bản vá build |
+| Runtime Pyodide thật (Node) | `node tools/test_pyodide.mjs` (dùng `tools/node_harness.mjs`, cùng gói với worker) | Boot, import_db an toàn, 6000 từ qua HTTP, AI async (pyfetch), model registry, bài kho một file, `storage_info` |
+| Model registry / quota | `python3 tools/test_model_registry.py`, `python3 tools/test_quota.py` | Chọn model, 404/400/429, key sai, trần số lần thử, thinking, đếm lượt |
+| RPC timeout / worker restart | `node tools/test_rpc_timeout.mjs` | `Server.rpc` hết giờ, worker chết → khởi động lại |
+| Sao lưu `.eatbackup` | `node tools/test_backup_pack.mjs`, `python3 tools/e2e_backup.py` | ZIP/CRC, khứ hồi Blob, lọc key; xuất → nhập trên hồ sơ trình duyệt mới |
+| Audio bài học | `node tools/test_single_audio.js`, `python3 tools/test_lesson_single_audio.py`, `python3 tools/test_live_webapp_audio.py`, `python3 tools/e2e_warehouse_audio.py` | 1 request TTS, timeline, bài kho một file |
+| Bảo mật vỏ app | `node tools/test_security.mjs` | Che key trong log, allowlist native HTTP, CSP |
+| UX vỏ app | `node tools/test_ux.mjs`, `python3 tools/e2e_ux.py` | Bảng lỗi Gemini, kiểm tra key, offline, hộp thoại sheet, dung lượng & dọn audio |
+| Ngữ pháp A1–C2 + trình độ Live | `python3 tools/test_teacher_grammar.py` (trong `npm test`), `python3 tools/e2e_teacher_grammar.py` | Dữ liệu chủ điểm, `topic_rule` kind grammar, `level_rule`; giao diện danh sách/thẻ/payload, nút trình độ ở Gặp giáo viên và Hội thoại Live |
+| Đóng gói | `python3 tools/test_packaging.py` | Gói Pyodide ↔ PYODIDE_FILES, resource Android (thay cho Gradle khi không có SDK) |
+| Đo kích thước / khởi động | `python3 tools/measure.py --label X`, `python3 tools/measure_boot.py --runs 3 --label X` | So sánh trước/sau (ghi `test-shots/*.json`) |
+
+Lưu ý công cụ: CSP của app (không `unsafe-eval`) chặn `page.wait_for_function(chuỗi)` của Playwright → dùng `e2e.wait_js()` (poll qua `page.evaluate`).
 
 **Nguyên tắc:** chạy test nhỏ/phù hợp trước; chạy E2E chính sau khi đụng shell, Worker, database hoặc nhiều module. Không tuyên bố test pass nếu chưa chạy.
 
@@ -882,7 +928,9 @@ Không nạp mặc định:
 
 Worker gửi các message types như:
 
-- `progress`, `ready`, `chat`, `http_res`, `update_res`, `call_res`, `bridge`, `log`, `fatal`.
+- `progress` (có thêm `ms`), `ready` (có `ms`), `chat`, `http_res`, `update_res`, `call_res`, `bridge`, `log`, `fatal`, `models` (bản sao bộ chọn model khi registry đổi).
+
+`Server.rpc` có timeout (mặc định `call` 60 s, `http` 180 s, `update` 300 s, API AI 300 s; xem `CALL_TIMEOUT`); hết giờ → reject, phản hồi muộn bị bỏ qua. Cầu nối `bridge` hết giờ `meta.timeout_ms + 15 s` → `{error:'timeout'}`.
 
 Khi thêm `Server.call('some_name')`, phải kiểm tra **cả ba nơi**:
 
@@ -890,7 +938,7 @@ Khi thêm `Server.call('some_name')`, phải kiểm tra **cả ba nơi**:
 2. `src/worker.js` nơi switch `msg.fn`.
 3. `pyshims/app_runtime.py` nơi có function được gọi.
 
-Trong snapshot, worker có call `notification_plan`, `dashboard`, `insights`, `export_db`, `import_db`, `flush`, `test_image`.
+Worker có call `notification_plan`, `dashboard`, `insights`, `export_db`, `import_db`, `flush`, `test_image`, `models`, `models_refresh`, `models_report`, `ai_usage`, `storage_info`.
 
 ### 10.2. Transport và chat message
 
@@ -911,6 +959,12 @@ Nếu API trả 404, phân biệt: endpoint chưa đăng ký, method không kh�
 ### 10.4. Native HTTP / Cloudflare
 
 Cloudflare FLUX có đoạn native HTTP path do CORS trong WebView; xử lý native bridge ở `app_runtime.py` và phần nhận bridge ở `src/app.js`/`src/worker.js`. Khi lỗi chỉ xảy ra gọi Cloudflare, không sửa prompt/lesson trước khi kiểm tra bridge, credential và HTTP response.
+
+Từ GĐ8: `nativeHttp` trong `src/app.js` chỉ cho phép `https:` tới `NATIVE_HTTP_HOSTS = ['api.cloudflare.com', 'docs.google.com']`; host khác trả `{error}` và không gửi. Thêm host mới phải sửa danh sách này + `connect-src` trong CSP `src/index.html` + `tools/test_security.mjs`.
+
+### 10.6. CSP
+
+`src/index.html` có thẻ CSP (`script-src 'self' 'wasm-unsafe-eval'`, `connect-src` gồm Gemini https/wss, docs.google.com, api.cloudflare.com, `object-src 'none'`). 7 trang WebApp có CSP riêng chỉ giới hạn `connect-src`/`object-src`/`base-uri`. Worker có CSP theo phản hồi `worker.js`. Thêm script ngoài, host API mới hoặc `eval` phải cập nhật CSP và `tools/test_security.mjs`; trên Android thật CSP **CHƯA XÁC MINH** (gỡ thẻ meta là quay về như cũ).
 
 ### 10.5. Build secrets
 

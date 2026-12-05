@@ -146,6 +146,32 @@
     return LessonError(kind, 'Gemini HTTP ' + r.status + ': ' + String(err.message || 'request failed').slice(0, 240), { httpStatus: r.status, model: model, retryAfter: retry });
   }
 
+  // Bộ chọn model của app (window.AppWebView.models ← model_registry). Ngoài app / Node test → hằng số dự phòng.
+  function appModels() { try { return (typeof window !== 'undefined' && window.AppWebView && window.AppWebView.models) || null; } catch (e) { return null; } }
+  function transcribeModel() { var m = appModels(); var x = m && m.first ? m.first('transcribe', 'newest') : null; return x || TRANSCRIBE_MODEL; }
+  // Báo kết quả gọi model về app (không gửi thêm request): thành công, hoặc lỗi không tạm thời 400/403/404.
+  function reportModel(model, ok, status, message) {
+    var m = appModels();
+    if (!m || !m.report || !model || !(ok || status === 400 || status === 403 || status === 404)) return;
+    try { m.report(model, !!ok, status || 0, '', String(message || '').slice(0, 200)); } catch (e) {}
+  }
+  // Đếm lượt gọi (chỉ số đếm) vào app: Cá nhân → Thống kê sử dụng AI. Ngoài app thì bỏ qua.
+  function countUsage(model, body, ok) {
+    try {
+      var u = root.AppWebView && root.AppWebView.usage; if (!u || !u.count) return;
+      var gc = (body && body.generationConfig) || {};
+      var parts = JSON.stringify((body && body.contents) || []);
+      var hasAudio = parts.indexOf('inline_data') >= 0 || parts.indexOf('inlineData') >= 0;
+      u.count(gc.responseModalities ? 'lesson_tts' : (hasAudio ? 'transcribe' : 'lesson_text'), model, !!ok);
+    } catch (e) {}
+  }
+  function clampTokens(model, n) {
+    var m = appModels(), info = null;
+    try { info = m && m.info ? m.info(model) : null; } catch (e) { info = null; }
+    var lim = info && info.output_limit;
+    return lim && n > lim ? lim : n;
+  }
+
   function createGemini(options) {
     var fetchFn = options.fetch, sleep = options.sleep || sleepMs, log = options.log || function () {};
     var limits = Object.assign({ max_output_tokens: 32768, text_timeout_ms: 150000, tts_timeout_ms: 120000, max_gemini_calls: 6 }, options.limits || {});
@@ -168,12 +194,14 @@
       var r = await fetchWithTimeout(fetchFn, GEMINI_BASE + encodeURIComponent(model) + ':generateContent',
         { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body) }, timeoutMs);
       var d = await r.json().catch(function () { return {}; });
+      (options.reportModel || reportModel)(model, r.ok, r.status, !r.ok && d && d.error && d.error.message);
+      countUsage(model, body, r.ok);
       if (!r.ok) throw httpError(r, d, model);
       return d;
     }
 
     async function textCall(prompt, key, model, jsonMode) {
-      var gen = { maxOutputTokens: limits.max_output_tokens };
+      var gen = { maxOutputTokens: clampTokens(model, limits.max_output_tokens) };
       if (jsonMode) gen.responseMimeType = 'application/json';
       var d = await post(model, key, { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: gen }, limits.text_timeout_ms);
       if (d && d.promptFeedback && d.promptFeedback.blockReason) throw LessonError('blocked', 'Gemini chặn yêu cầu: ' + d.promptFeedback.blockReason, { model: model });
@@ -967,7 +995,7 @@
   }
   async function transcribeLessonAudio(blob, opts) {
     opts = opts || {};
-    var fetchFn = opts.fetch, sleep = opts.sleep || sleepMs, model = opts.model || TRANSCRIBE_MODEL;
+    var fetchFn = opts.fetch, sleep = opts.sleep || sleepMs, model = opts.model || transcribeModel();
     var ms = opts.timeoutMs || SINGLE_AUDIO_DEFAULTS.transcribe_timeout_ms;
     var counter = opts.counter || { upload: 0, transcribe: 0 };
     if (!blob || !(blob.size > 0)) throw LessonError('bad_audio', 'Không có file audio để căn thời gian.');
@@ -1541,13 +1569,14 @@
     var emit = function (p) { try { if (ui.lessonAudio) ui.lessonAudio(jobId, p); } catch (e) {} };
     step('sync', 'run', 'Đã tạo audio. Đang căn thời gian từng đoạn...');
     emit({ phase: 'sync' });
-    var timeline = { audio_timeline_version: AUDIO_TIMELINE_VERSION, audio_script_version: AUDIO_SCRIPT_VERSION, transcribe_model: TRANSCRIBE_MODEL,
+    var trModel = opts.transcribeModel || transcribeModel();
+    var timeline = { audio_timeline_version: AUDIO_TIMELINE_VERSION, audio_script_version: AUDIO_SCRIPT_VERSION, transcribe_model: trModel,
       transcribe_status: 'failed', alignment_status: 'failed', audio_duration_ms: durationMs || 0, created_at: Date.now(), segments: [], summary: null, error: '' };
     var counter = { upload: 0, transcribe: 0 };
     try {
       var keys = gemini && gemini.usableKeys ? gemini.usableKeys() : [];
       var fetchFn = deps.fetch || (gemini && gemini.fetch) || (typeof fetch !== 'undefined' ? fetch.bind(root) : null);
-      var trOpts = { fetch: fetchFn, keys: keys, counter: counter, sleep: deps.sleep, timeoutMs: (gemini && gemini.limits && gemini.limits.transcribe_timeout_ms) || 0 };
+      var trOpts = { fetch: fetchFn, keys: keys, counter: counter, sleep: deps.sleep, model: trModel, timeoutMs: (gemini && gemini.limits && gemini.limits.transcribe_timeout_ms) || 0 };
       var tr = await transcribeLessonAudio(blob, Object.assign({}, trOpts, { durationMs: durationMs, languageCodes: opts.languageCodes }));
       timeline.transcribe_status = 'completed'; out.transcribe = 'ok';
       timeline.transcribe_language_codes = tr.languageCodes || [];
@@ -1590,7 +1619,7 @@
     timeline.transcribe_http = counter;
     out.timeline = timeline;
     var sm = timeline.summary, lang = function (code) { var x = sm && sm.by_language && sm.by_language[code]; return x ? x.playable + '/' + x.segments : '0/0'; };
-    audioLog(deps, 'job=' + jobId + ' transcribe_model=' + TRANSCRIBE_MODEL + ' transcribe_status=' + timeline.transcribe_status + ' alignment=' + timeline.alignment_status + ' upload_http=' + counter.upload + ' transcribe_http=' + counter.transcribe + (counter.language_fallback ? ' language_fallback=' + counter.language_fallback : '') + ' tts_http_request_count_in_sync=0'
+    audioLog(deps, 'job=' + jobId + ' transcribe_model=' + trModel + ' transcribe_status=' + timeline.transcribe_status + ' alignment=' + timeline.alignment_status + ' upload_http=' + counter.upload + ' transcribe_http=' + counter.transcribe + (counter.language_fallback ? ' language_fallback=' + counter.language_fallback : '') + ' tts_http_request_count_in_sync=0'
       + (sm ? ' matched=' + sm.matched + ' estimated=' + sm.estimated + ' playable=' + sm.playable + '/' + sm.segments + ' vi=' + lang('vi-VN') + ' en=' + lang('en-US') + ' gap_source=' + (sm.gap_fill ? sm.gap_fill.source : 'none') : '')
       + (timeline.english_pass ? ' english_pass=' + timeline.english_pass.status + (timeline.english_pass.used ? '(used ' + timeline.english_pass.matched_before + '->' + timeline.english_pass.matched_after + ')' : '') : '') + (timeline.error ? ' err=' + timeline.error : ''));
     try { if (deps.store && deps.store.saveLessonAudioMeta) await deps.store.saveLessonAudioMeta(jobId, { audioTimeline: timeline, audioTimelineVersion: AUDIO_TIMELINE_VERSION, transcribeStatus: timeline.transcribe_status, alignmentStatus: timeline.alignment_status }); } catch (e) {}

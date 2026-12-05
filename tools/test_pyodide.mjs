@@ -1,0 +1,288 @@
+#!/usr/bin/env node
+/* Test runtime thật (pyshims/app_runtime.py + bot/) trong Pyodide chạy bằng Node — không cần mạng/key.
+ * Chạy: node tools/test_pyodide.mjs
+ * Mỗi nhóm test boot một runtime mới với CSDL tạm trong bộ nhớ (MEMFS). */
+import { boot } from './node_harness.mjs';
+
+let passed = 0, failed = 0;
+function check(ok, msg) { if (ok) passed++; else failed++; console.log((ok ? '  ✓ ' : '  ✗ ') + msg); }
+const quiet = () => {};
+const origLog = console.log;
+function PYJ(py, code) { return JSON.parse(py.runPython(code)); }
+async function bootQuiet(opts) { console.log = quiet; try { return await boot(opts); } finally { console.log = origLog; } }
+
+// ---------------------------------------------------------------- boot
+{
+  const { py, rt, info } = await bootQuiet({ bootMeta: { build: '20261205.0000-test' } });
+  check(info.ok && info.routes > 10, `app_runtime.boot() chạy được với CSDL tạm (${info.routes} route)`);
+  check(String(info.version).includes('20261205.0000-test'), `APP_VERSION lấy mã build từ boot → ${info.version}`);
+  const d = JSON.parse(rt.dashboard());
+  check(d.level && d.v6 && !d.error, 'dashboard() đọc CSDL mới tạo');
+  const tables = py.runPython("from system import learner\nc=learner.db()\nr=[x[0] for x in c.execute(\"SELECT name FROM sqlite_master WHERE type='table'\")]\nc.close()\n','.join(r)").split(',');
+  check(['students', 'app_messages', 'vocab'].every((t) => tables.includes(t)), `bảng cốt lõi có mặt (${tables.length} bảng)`);
+  const snap = JSON.parse(rt.models_snapshot());
+  check(snap.categories && snap.categories.text.newest[0] && snap.source === 'seed', `models_snapshot(): bộ chọn model sẵn sàng lúc boot (nguồn ${snap.source}, text=${snap.categories.text.newest[0]})`);
+  check(JSON.parse(rt.models_report(JSON.stringify({ model: snap.categories.text.newest[0], ok: false, status: 404, category: 'text' }))).ok
+    && JSON.parse(rt.models_snapshot()).categories.text.newest[0] !== snap.categories.text.newest[0], 'models_report(404) → model bị bỏ, model kế lên đầu');
+  const exported = rt.export_db();
+  const bytes = exported.toJs ? exported.toJs() : exported;
+  check(bytes && bytes.length > 1000 && String.fromCharCode(...bytes.slice(0, 15)) === 'SQLite format 3', `export_db() trả file SQLite (${bytes.length} byte)`);
+  // GĐ9: Cá nhân → Dung lượng & dữ liệu (chỉ đọc kích thước, không sửa gì)
+  py.runPython("from system import config\n(config.VIP_LESSON_DIR / 'job_x').mkdir(parents=True, exist_ok=True)\n(config.VIP_LESSON_DIR / 'job_x' / 'a.bin').write_bytes(b'x' * 12345)");
+  const si = JSON.parse(rt.storage_info('{}'));
+  check(si.db > 1000 && si.vip_lessons >= 12345 && si.total >= si.db + si.vip_lessons && si.other >= 0 && typeof si.backups === 'number' && typeof si.backup_files === 'number',
+    `storage_info(): CSDL ${si.db} B, vip_lessons ${si.vip_lessons} B, backups ${si.backups} B (${si.backup_files} tệp), tổng ${si.total} B`);
+}
+
+// ---------------------------------------------------------------- GĐ2: import_db an toàn
+{
+  const { py, rt } = await bootQuiet({});
+  const PY = (code) => py.runPython(code);
+  PY(`from system import learner
+c=learner.db()
+c.execute("INSERT OR REPLACE INTO vocab(chat_id,word,meaning,created_at,updated_at) VALUES(1,'marker','dấu',0,0)")
+c.commit(); c.close()`);
+  const count = (t) => Number(PY(`from system import learner\nc=learner.db()\nn=c.execute("SELECT COUNT(*) FROM ${t}").fetchone()[0]\nc.close()\nn`));
+  const hasMarker = () => count("vocab WHERE word='marker'") === 1;
+  const backups = () => Number(PY(`from system import backup\nlen([p for p in backup.list_backups() if 'preimport' in p.name])`));
+  const tryImport = (bytes) => { try { rt.import_db(bytes); return 'ok'; } catch (e) { return String(e.message || e); } };
+  const good = (() => { const x = rt.export_db(); return x.toJs ? x.toJs() : x; })();
+
+  // 1) File hỏng: giữ header SQLite nhưng ghi rác vào giữa → phải từ chối, dữ liệu cũ còn nguyên
+  const bad = new Uint8Array(good); for (let i = 4096; i < Math.min(bad.length, 4096 * 6); i++) bad[i] = (i * 31) & 255;
+  const r1 = tryImport(bad);
+  check(r1 !== 'ok' && /hỏng|không đọc|Không mở|thiếu bảng/i.test(r1), `import file hỏng bị từ chối với lỗi tiếng Việt → "${r1.slice(0, 80)}"`);
+  check(hasMarker() && backups() === 0, 'sau khi từ chối file hỏng: dữ liệu cũ còn nguyên, chưa ghi đè gì');
+
+  // 2) SQLite hợp lệ nhưng không phải dữ liệu của app
+  const foreign = PY(`import sqlite3, os
+p='/tmp/foreign.db'
+os.path.exists(p) and os.remove(p)
+c=sqlite3.connect(p); c.execute('CREATE TABLE x(a)'); c.commit(); c.close()
+open(p,'rb').read()`);
+  const r2 = tryImport(foreign.toJs ? foreign.toJs() : foreign);
+  check(r2 !== 'ok' && /thiếu bảng/.test(r2) && hasMarker(), `import CSDL lạ (không có students/vocab) bị từ chối → "${r2.slice(0, 70)}"`);
+
+  // 3) File cũ thiếu cột mới: chỉ có bảng students/vocab tối giản → nhập được, migration bổ sung cột/bảng
+  const old = PY(`import sqlite3, os
+p='/tmp/old.db'
+os.path.exists(p) and os.remove(p)
+c=sqlite3.connect(p)
+# Lược đồ kiểu bản cũ: students chưa có correction_mode/teacher_style/daily_minutes…, vocab chưa có pronunciation/topic/audio_token…
+c.execute('CREATE TABLE students(chat_id INTEGER PRIMARY KEY, level TEXT, target_level TEXT, goal TEXT, streak INTEGER DEFAULT 0, sessions INTEGER DEFAULT 0, speaking REAL DEFAULT 0, grammar REAL DEFAULT 0, vocabulary REAL DEFAULT 0, listening REAL DEFAULT 0, writing REAL DEFAULT 0, created_at REAL, updated_at REAL)')
+c.execute('CREATE TABLE vocab(chat_id INTEGER, word TEXT, meaning TEXT, status TEXT DEFAULT "learning", correct INTEGER DEFAULT 0, wrong INTEGER DEFAULT 0, next_review REAL, PRIMARY KEY(chat_id,word))')
+c.execute("INSERT INTO students(chat_id,level) VALUES(1000001,'B1')")
+for i in range(7): c.execute("INSERT INTO vocab(chat_id,word,meaning) VALUES(1000001,?,?)", ('w%d'%i, 'nghĩa %d'%i))
+c.commit(); c.close()
+open(p,'rb').read()`);
+  const r3 = tryImport(old.toJs ? old.toJs() : old);
+  check(r3 === 'ok', `import file cũ (thiếu cột/bảng mới) thành công → ${r3.slice(0, 80)}`);
+  check(count('vocab') === 7 && !hasMarker() && count('students') === 1, `số dòng khớp file nhập (vocab=${count('vocab')}, students=${count('students')})`);
+  const cols = PY(`from system import learner\nc=learner.db()\nr=[x[1] for x in c.execute('PRAGMA table_info(vocab)')]\nc.close()\n','.join(r)`).split(',');
+  const tbls = PY(`from system import learner\nc=learner.db()\nr=[x[0] for x in c.execute("SELECT name FROM sqlite_master WHERE type='table'")]\nc.close()\n','.join(r)`).split(',');
+  check(cols.includes('topic') && cols.includes('audio_token') && PY(`from system import learner\nc=learner.db()\nr=[x[1] for x in c.execute('PRAGMA table_info(students)')]\nc.close()\n'daily_minutes' in r`) && tbls.includes('app_messages') && tbls.includes('vip_plans'), `migration chạy lại sau import: vocab có cột mới (${cols.length} cột), có app_messages/vip_plans (${tbls.length} bảng)`);
+  check(backups() === 1, 'có đúng 1 bản sao lưu "preimport" trước khi ghi đè');
+  const d = JSON.parse(rt.dashboard());
+  check(d && !d.error && d.level === 'B1' && d.vocab_count === 7, 'dashboard() vẫn chạy trên dữ liệu vừa nhập' + (d && d.error ? ' → ' + d.error : ''));
+
+  // 4) Khôi phục khi lỗi giữa chừng: ép migration lỗi → dữ liệu trước đó quay lại
+  PY(`from system import learner
+c=learner.db(); c.execute("INSERT OR REPLACE INTO vocab(chat_id,word,meaning,created_at,updated_at) VALUES(1,'marker','dấu',0,0)"); c.commit(); c.close()
+import app_runtime
+app_runtime._orig_init = app_runtime._run_schema_init
+_n = {'v': 0}
+def _boom():
+    _n['v'] += 1
+    if _n['v'] == 1:
+        raise RuntimeError('migration giả lập lỗi')
+    app_runtime._orig_init()
+app_runtime._run_schema_init = _boom`);
+  const r4 = tryImport(good);
+  PY('import app_runtime\napp_runtime._run_schema_init = app_runtime._orig_init');
+  check(r4 !== 'ok' && /giữ nguyên dữ liệu cũ/.test(r4) && hasMarker() && count('vocab') === 8, `lỗi giữa chừng → khôi phục bản trước (vocab=${count('vocab')}, còn "marker") → "${r4.slice(0, 60)}"`);
+}
+
+// ---------------------------------------------------------------- GĐ4: khởi động nhanh (nạp lười)
+{
+  const fsN = await import('node:fs'); const pathN = await import('node:path');
+  const V6 = pathN.join(new URL('../bot/webapp/vocab6000/data', import.meta.url).pathname);
+  const urls = [];
+  const { py, rt, info } = await bootQuiet({
+    copyVocabData: false,
+    bootMeta: { www: 'https://localhost/' },
+    beforeBoot: async (pyo) => {
+      pyo.registerJsModule('nodefs', { read: (rel) => { urls.push(rel); return fsN.readFileSync(pathN.join(V6, rel), 'utf8'); } });
+      pyo.runPython(`import io, pyodide.http, nodefs
+def _fake_open_url(url):
+    assert url.startswith('https://localhost/webapp/vocab6000/data/'), url
+    return io.StringIO(nodefs.read(url.split('/webapp/vocab6000/data/', 1)[1]))
+pyodide.http.open_url = _fake_open_url`);
+    },
+  });
+  check(info.ok, 'boot được khi bot.zip không còn dữ liệu 6000 từ');
+  const noPil = py.runPython("import sys\n'PIL' not in sys.modules");
+  let pilImportable = true; try { py.runPython('import PIL'); } catch (e) { pilImportable = false; }
+  check(noPil && !pilImportable, 'Pillow KHÔNG nạp lúc boot (worker chỉ nạp sqlite3/ssl/requests)');
+  const n = Number(py.runPython("from system import vocab6000 as v\nlen(v.index())"));
+  check(n >= 5000 && urls.includes('index.json'), `vocab6000.index() đọc lười qua HTTP từ www (${n} từ; URL đã đọc: ${urls.slice(0, 3).join(', ')})`);
+  const before = urls.length;
+  py.runPython("from system import vocab6000 as v\nv.index.cache_clear()\nv.index()");
+  check(urls.length === before, 'đọc lại cùng file → dùng cache trong bộ nhớ, không tải lại');
+  const tw = Number(py.runPython("from system import vocab6000 as v\nlen(v.topic_words(1))"));
+  check(tw > 0 && urls.some((u) => u.startsWith('vocabulary/topic-01')), `topic_words(1) đọc vocabulary/topic-01.json qua HTTP (${tw} từ)`);
+  py.runPython("from system import vocab6000_smart as s\ntry:\n    s._smart('relations.json')\nexcept Exception:\n    pass");
+  check(urls.some((u) => u.startsWith('smart/')), 'vocab6000_smart đọc dữ liệu smart/ qua cùng hàm _json');
+  const d = JSON.parse(rt.dashboard());
+  check(d.v6 && !d.v6.error, 'dashboard() (phần 6000 từ) chạy khi dữ liệu đọc qua HTTP');
+  const okPil = await rt.ensure_pillow();
+  let pilNow = true; try { py.runPython('from PIL import Image'); } catch (e) { pilNow = false; }
+  check(okPil === true && pilNow, 'ensure_pillow() nạp Pillow khi cần, sau đó import PIL được');
+}
+
+// ---------------------------------------------------------------- GĐ5: AI không chặn worker (pyfetch thật tới "Gemini" giả chậm)
+{
+  const http = await import('node:http');
+  const hits = [];
+  const pcm = Buffer.alloc(4800, 1).toString('base64');
+  const server = http.createServer((req, res) => {
+    let body = ''; req.on('data', (c) => { body += c; });
+    req.on('end', () => {
+      const m = req.url.match(/models\/([^:]+):generateContent/); const model = m ? m[1] : (req.url.includes('interactions') ? 'interactions' : '?');
+      const payload = body ? JSON.parse(body) : {};
+      const text = JSON.stringify(payload).slice(0, 4000);
+      hits.push({ model, key: req.headers['x-goog-api-key'], url: req.url });
+      const delay = text.includes('SLOW5') ? 5000 : text.includes('SLOW3') ? 3000 : 30;
+      setTimeout(() => {
+        res.setHeader('Content-Type', 'application/json');
+        if (text.includes('ALL500')) { res.statusCode = 500; res.end(JSON.stringify({ error: { code: 500, message: 'Internal error giả lập' } })); return; }
+        if (model === 'gemini-4-hydrogen' && text.includes('NEED404')) { res.statusCode = 404; res.end(JSON.stringify({ error: { code: 404, message: `models/${model} is not found` } })); return; }
+        if (payload.generationConfig && payload.generationConfig.responseModalities) {
+          res.end(JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'audio/L16;rate=24000', data: pcm } }] } }] })); return;
+        }
+        res.end(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"ok": true, "model": "' + model + '"}' }] }, finishReason: 'STOP' }] }));
+      }, delay);
+    });
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}/v1beta`;
+  const { py, rt } = await bootQuiet({});
+  rt.set_keys(JSON.stringify({ gemini: ['AIzaFAKE_ASYNC_KEY_0123456789'] }));
+  py.runPython(`from system import ai, tts
+ai.GEMINI_URL = '${base}/models/{model}:generateContent'
+tts.API_BASE = '${base}'`);
+  const names = py.runPython("import app_runtime\n','.join(app_runtime.STATE.get('async_ai') or [])");
+  check(/generate_json/.test(names) && /synthesize_fast/.test(names) && /transcribe_and_feedback/.test(names), `bản async đã đăng ký cho to_thread: ${names}`);
+
+  // 1) Gemini chậm 5 s: trong lúc chờ, /api/ vẫn trả lời < 1 s
+  const t0 = Date.now();
+  const slow = py.runPythonAsync("import asyncio\nfrom system import ai\nawait asyncio.to_thread(ai.generate_json, 'SLOW5 hãy trả JSON', 30)");
+  await new Promise((r) => setTimeout(r, 300));
+  const t1 = Date.now();
+  const out = await rt.handle_http(JSON.stringify({ method: 'GET', url: '/api/v6/state', headers: {} }), null);
+  const apiMs = Date.now() - t1;
+  const meta = JSON.parse((out.toJs ? out.toJs() : out)[0]);
+  check(meta.status === 200 && apiMs < 1000, `trong lúc Gemini chậm 5 s, GET /api/v6/state trả ${meta.status} sau ${apiMs} ms (< 1 s)`);
+  const res = (await slow).toJs({ dict_converter: Object.fromEntries });
+  const total = Date.now() - t0;
+  check(res.ok === true && total >= 4900 && hits.some((h) => h.key === 'AIzaFAKE_ASYNC_KEY_0123456789'), `generate_json (async) trả kết quả đúng sau ${total} ms, gửi key qua header x-goog-api-key`);
+
+  // 2) 404 → lùi model kế ngay trong yêu cầu (cùng logic với bản đồng bộ)
+  hits.length = 0;
+  const r404 = (await py.runPythonAsync("import asyncio\nfrom system import ai\nawait asyncio.to_thread(ai.generate_json, 'NEED404', 30, 'newest')")).toJs({ dict_converter: Object.fromEntries });
+  check(hits[0].model === 'gemini-4-hydrogen' && r404.model !== 'gemini-4-hydrogen' && py.runPython("from system import ai\nai._is_model_unavailable('gemini-4-hydrogen')"),
+    `404 → model kế (${hits.map((h) => h.model).join(' → ')}), model 404 bị đánh dấu không dùng được`);
+
+  // 3) Chuỗi lỗi giống hệt bản đồng bộ (cùng _parse_call_response / _attempt_loop)
+  const asyncErr = await py.runPythonAsync("import asyncio\nfrom system import ai\ntry:\n    await asyncio.to_thread(ai.generate, 'ALL500', 30)\n    r = 'no error'\nexcept Exception as e:\n    r = str(e)\nr");
+  const syncErr = py.runPython(`from system import ai
+import json as _j
+class _R:
+    status_code = 500
+    text = _j.dumps({'error': {'code': 500, 'message': 'Internal error giả lập'}}, separators=(',', ':'), ensure_ascii=False)
+    def json(self): return _j.loads(self.text)
+_orig = ai.requests.post
+ai.requests.post = lambda *a, **k: _R()
+try:
+    ai.generate('ALL500')
+    r = 'no error'
+except Exception as e:
+    r = str(e)
+ai.requests.post = _orig
+r`);
+  check(asyncErr === syncErr && asyncErr.startsWith('Gemini HTTP 500'), `lỗi HTTP giống bản đồng bộ: "${asyncErr.slice(0, 60)}"`);
+
+  // 4) Hết giờ → lỗi có "timed out" (listening.py nhận ra lỗi mạng), không treo
+  const tErr = await py.runPythonAsync("from system import ai\nimport app_runtime\ntry:\n    await app_runtime.STATE['ai_async']['call']('SLOW3', 'gemini-3.1-flash-lite', 'AIzaFAKE_ASYNC_KEY_0123456789', timeout=1)\n    r = 'no error'\nexcept Exception as e:\n    r = str(e)\nr");
+  check(/timed out after 1s/.test(tErr), `hết giờ → "${tErr}"`);
+
+  // 5) TTS câu ngắn async: trả WAV + giọng
+  const tt = await py.runPythonAsync("import asyncio\nfrom system import tts\nwav, voice = await asyncio.to_thread(tts.synthesize_fast, 'hello', 'en-US')\n[len(wav), wav[:4] == b'RIFF', voice]");
+  const [n, riff, voice] = tt.toJs();
+  check(n > 44 && riff && voice, `tts.synthesize_fast (async) → WAV ${n} byte, giọng ${voice}`);
+  server.close();
+}
+
+// ---------------------------------------------------------------- GĐ7: bài kho một file audio trong runtime thật
+{
+  const { py, rt } = await bootQuiet({});
+  const req = async (method, url, body) => {
+    const out = await rt.handle_http(JSON.stringify({ method, url, headers: { 'Content-Type': 'application/json' } }), body ? new TextEncoder().encode(JSON.stringify(body)) : null);
+    const [meta, data] = out.toJs ? out.toJs() : out;
+    const m = JSON.parse(meta);
+    return { status: m.status, ctype: (m.headers || {})['Content-Type'] || '', body: data, json: () => JSON.parse(new TextDecoder().decode(data)) };
+  };
+  const cols = PYJ(py, "from system import learner\nc=learner.db()\nr=[x[1] for x in c.execute('PRAGMA table_info(shared_lessons)')]\nc.close()\nimport json\njson.dumps(r)");
+  check(['audio_main_path', 'audio_timeline_json', 'audio_format', 'audio_en_path', 'audio_vi_path'].every((c) => cols.includes(c)), 'CSDL của app có 3 cột mới của shared_lessons (giữ cột cũ)');
+  const id = py.runPython(`
+import json, wave, io
+from pathlib import Path
+from system import learner, lesson_audio, config
+d = Path(config.DATA_DIR) / 'lesson_assets' / '77'; d.mkdir(parents=True, exist_ok=True)
+buf = io.BytesIO(); w = wave.open(buf, 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(b'\\x00\\x01' * 48000); w.close()
+(d / 'lesson_main.wav').write_bytes(buf.getvalue()); (d / 'lesson.jpg').write_bytes(b'\\xff\\xd8' + b'J' * 3000)
+content = {'title': 'Kho GĐ7', 'introduction_vi': 'Xin chào.', 'dialogue': [{'speaker': 'A', 'text': 'Hello there.'}]}
+sc = lesson_audio.prepare_main_script(content, {'level': 'A2'})
+c = learner.db()
+c.execute("INSERT INTO shared_lessons(id,level,title,content_json,content_hash,status,created_at,published_at,image_path,audio_main_path,audio_format,audio_timeline_json) VALUES(77,'A2','Kho GĐ7',?,'h77','published',1,1,?,?,'wav',?)",
+          (json.dumps(content, ensure_ascii=False), str(d / 'lesson.jpg'), str(d / 'lesson_main.wav'), json.dumps(lesson_audio.pending_timeline(sc, 2000))))
+c.commit(); c.close()
+77`);
+  const det = await req('GET', '/api/vip/lesson/library/' + id);
+  const dj = det.status === 200 ? det.json() : {};
+  check(det.status === 200 && dj.audio_main_url && dj.audio_timeline && dj.audio_timeline.transcribe_status === 'pending' && dj.audio_timeline.script_segments.length >= 3 && !dj.audio_en_url,
+    `GET chi tiết bài kho một file → ${det.status}, có audio_main_url + timeline "pending" (${dj.audio_timeline ? dj.audio_timeline.script_segments.length : 0} đoạn script)`);
+  const au = await req('GET', dj.audio_main_url || '/x');
+  check(au.status === 200 && au.ctype === 'audio/wav' && au.body.length > 90000, `tải audio_main → ${au.status} ${au.ctype} ${au.body.length} byte`);
+  const tl = { audio_timeline_version: 2, transcribe_status: 'completed', alignment_status: 'ok', segments: dj.audio_timeline.script_segments.map((s, i) => ({ id: s.id, start_ms: i * 500, end_ms: i * 500 + 400, timing_status: 'matched' })) };
+  const sv = await req('POST', '/api/lesson/' + id + '/timeline', { timeline: tl });
+  check(sv.status === 200 && sv.json().ok === true, `POST /api/lesson/${id}/timeline → ${sv.status}`);
+  const det2 = (await req('GET', '/api/vip/lesson/library/' + id)).json();
+  check(det2.audio_timeline && det2.audio_timeline.alignment_status === 'ok' && det2.audio_timeline.segments.length === tl.segments.length, 'mở lại bài: timeline đã lưu được trả về (không cần căn lại)');
+  const bad = await req('POST', '/api/lesson/' + id + '/timeline', { timeline: { segments: 'x' } });
+  check(bad.status === 400, `timeline sai định dạng → ${bad.status}`);
+}
+
+// ---------------------------------------------------------------- Gặp giáo viên: Học ngữ pháp A1–C2 + trình độ Live
+{
+  const { py } = await bootQuiet({});
+  const build = (cc, channel = 'teacher_live') => py.runPython(`
+import json
+from system import live_teacher as lt
+lt.build_system_instruction(1, ${JSON.stringify(channel)}, first_name='Chung', client_context=json.loads(${JSON.stringify(JSON.stringify(cc))}))`);
+  const g = { id: 'g-c2-literary-inversion', title: 'Literary inversion', title_vi: 'Đảo ngữ văn chương', kind: 'grammar',
+    structure: 'Little did + S + know… | So + adj + aux + S + that…', goals: ['Kể chuyện có kịch tính'], phrases: ['Little did she know.'],
+    mistakes: ['Little she knew. → Little did she know.'], level: 'C2', category: 'Grammar', custom: false };
+  const plain = build({});
+  check(plain.length > 1000 && !plain.includes('LEVEL AND LANGUAGE') && !plain.includes('GRAMMAR LESSON'), 'runtime thật: không chọn trình độ, không chủ điểm → không có khối LEVEL / GRAMMAR');
+  const gi = build({ conversation_topic: g });
+  check(gi.includes('GRAMMAR LESSON') && gi.includes('7. Wrap-up') && gi.includes('grammar point C2') && gi.includes('"Literary inversion"'),
+    'runtime thật: build_system_instruction(teacher_live) có khối GRAMMAR LESSON cho chủ điểm C2');
+  const ga1 = build({ conversation_topic: g, live_level: 'A1' });
+  check(ga1.includes('LEVEL AND LANGUAGE') && ga1.includes('GRAMMAR LESSON') && ga1.includes('if a LEVEL AND LANGUAGE block is present, follow it'),
+    'runtime thật: chọn A1 + chủ điểm ngữ pháp → có cả khối LEVEL AND LANGUAGE và GRAMMAR LESSON');
+  const tk = build({ conversation_topic: { id: 'x', title: 'Travel', title_vi: 'Du lịch', kind: 'talk', goals: [], phrases: [], level: 'A2' } });
+  check(tk.includes('TOPIC CONVERSATION') && !tk.includes('GRAMMAR LESSON'), 'runtime thật: chủ đề trò chuyện vẫn dùng khối TOPIC CONVERSATION');
+}
+
+console.log(`\n${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

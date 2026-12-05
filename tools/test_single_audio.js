@@ -499,6 +499,89 @@ test('Căn lại thời gian trên bài cũ chỉ đồng bộ được tiếng 
   assert.strictEqual(st.recs.jobH.audioTimeline.summary.by_language['en-US'].playable, 13);
 });
 
+// ================================================================== Bộ chọn model của app (AppWebView.models)
+function withAppModels(stub, fn) {
+  return async () => {
+    const had = Object.prototype.hasOwnProperty.call(global, 'window'), old = global.window;
+    global.window = { AppWebView: { models: stub } };
+    try { await fn(); } finally { if (had) global.window = old; else delete global.window; }
+  };
+}
+function modelsStub(over) {
+  const reports = [];
+  const lists = Object.assign({ transcribe: ['gemini-9.9-transcribe'], tts: ['gemini-9.9-flash-tts'] }, over || {});
+  return { reports, pick: (c) => lists[c] || null, first: (c, p, fb) => (lists[c] || [])[0] || fb || null,
+    info: (m) => (m === 'm' ? { output_limit: 1000 } : null), report: (m, ok, st) => reports.push([m, ok, st]), ready: () => true };
+}
+{
+  const stub = modelsStub();
+  test('registry: Transcribe lấy model từ AppWebView.models (không còn TRANSCRIBE_MODEL cứng), timeline ghi đúng model', withAppModels(stub, async () => {
+    const L = lessonFull(), sc = Core.buildLessonAudioScript(L), fw = fakeWords(sc);
+    const f = makeFetch({ seconds: fw.end / 1000 + 1, words: fw.words }), st = memStore();
+    await Core.makeLessonAudio(deps(f, st), 'jobR1', L, gem(f), {});
+    assert.strictEqual(f.calls.tts, 1);
+    assert.strictEqual(f.calls.interactionBodies[0].model, 'gemini-9.9-transcribe');
+    assert.strictEqual(st.recs.jobR1.audioTimeline.transcribe_model, 'gemini-9.9-transcribe');
+  }));
+}
+{
+  const stub = modelsStub();
+  test('registry: TTS bài học model 404 -> đúng 1 request, không tự lùi model, báo model lỗi về app', withAppModels(stub, async () => {
+    const f = makeFetch({ tts: 404 }), g = gem(f);
+    await assert.rejects(Core.createSingleLessonAudio(g, Core.buildLessonAudioScript(lessonFull()), {}), e => e.ttsInfo.httpRequestCount === 1);
+    assert.strictEqual(f.calls.tts, 1, 'không thử model TTS thứ hai');
+    assert.deepStrictEqual(stub.reports.filter(r => !r[1]), [['gemini-3.8-flash-tts', false, 404]]);
+  }));
+}
+{
+  const stub = modelsStub();
+  test('registry: kẹp maxOutputTokens theo outputTokenLimit của model; báo thành công', withAppModels(stub, async () => {
+    const bodies = [];
+    const f = async (url, o) => { bodies.push(JSON.parse(o.body)); return resp(200, { candidates: [{ content: { parts: [{ text: '{"ok":1}' }] }, finishReason: 'STOP' }] }); };
+    const g = gem(f, { limits: { max_output_tokens: 32768 } });
+    await g.generateJson('xin chao', { maxCalls: 1 }).catch(() => g.text && g.text('xin chao'));
+    assert.ok(bodies.length >= 1); assert.strictEqual(bodies[0].generationConfig.maxOutputTokens, 1000);
+    assert.ok(stub.reports.some(r => r[0] === 'm' && r[1] === true));
+  }));
+}
+
+// ================================================================== GĐ7: bài kho một file audio (audio_main_path)
+// Script do Python dựng (bot/system/lesson_audio.py v3) phải trùng buildLessonAudioScript() để timeline khớp đúng đoạn.
+function pyMainScript(lesson) {
+  const { spawnSync } = require('child_process');
+  // prepare_main_script: bài chưa có study_guide_vi được ghi thêm lời hướng dẫn (voice_coach) — đúng như lesson_factory làm,
+  // nên trang bài học (LessonView) và script JS dựng lại từ bài đã lưu sẽ đọc cùng một lời hướng dẫn.
+  const code = 'import json,sys; sys.path.insert(0, sys.argv[1]); from system import lesson_audio; '
+    + 'd=json.loads(sys.stdin.read()); sc=lesson_audio.prepare_main_script(d, {"level": "A2"}); sc["lesson"]=d; print(json.dumps(sc, ensure_ascii=False))';
+  const r = spawnSync('python3', ['-c', code, path.join(__dirname, '..', 'bot')], { input: JSON.stringify(lesson), encoding: 'utf8' });
+  if (r.error || r.status !== 0) throw new Error('python3 lỗi: ' + (r.error || r.stderr));
+  return JSON.parse(r.stdout);
+}
+function lessonMessy() {
+  return { title: 'Messy', introduction_vi: '  Xin   chào\nbạn  ', study_guide_vi: { hook: 'Bạn nói: “Hello”', steps: ['Nghe kỹ', { title: '', action: 'Nói lại?' }, { title: 'Chốt', action: '' }], speaking_coach: 'Nói to (rõ ràng)', challenge: 'Kể lại:' },
+    situations: [{ context_en: 'At the door', dialogue: [{ speaker: 'A', text: 'Hi…' }, { speaker: 'B', text: '“Welcome!”' }, { speaker: 'A', text: '   ' }] }, 'bad', { dialogue: [] }] };
+}
+[['bài đầy đủ', lessonFull], ['chỉ dialogue[] gốc', lessonRootOnly], ['dấu câu/khoảng trắng lạ', lessonMessy]].forEach(([label, mk]) => {
+  test('bài kho: script Python v3 trùng buildLessonAudioScript (' + label + ')', () => {
+    const py = pyMainScript(mk()), js = Core.buildLessonAudioScript(py.lesson);
+    assert.ok(py.lesson.study_guide_vi, 'bài kho luôn có study_guide_vi sau khi dựng script');
+    assert.strictEqual(py.ttsText, js.ttsText);
+    assert.strictEqual(py.audio_script_version, Core.AUDIO_SCRIPT_VERSION);
+    assert.deepStrictEqual(py.segments.map(x => [x.id, x.type, x.language, x.text, x.sequence]), js.segments.map(x => [x.id, x.type, x.language, x.text, x.sequence]));
+  });
+});
+test('bài kho (audio_main_path): căn trên script_segments đã lưu -> timeline đủ đoạn, 0 request TTS', async () => {
+  const L = lessonFull(), sc = { segments: pyMainScript(L).segments }, fw = fakeWords(sc);
+  const f = makeFetch({ words: fw.words });
+  const wav = Core.pcmToWav([new Uint8Array(Buffer.from(pcmB64(fw.end / 1000 + 1), 'base64'))], 24000, 1);
+  const blob = new Blob([wav], { type: 'audio/wav' });
+  const out = await Core.syncLessonAudio({ ui: { step() {}, lessonAudio() {} }, fetch: f, sleep: async () => {} }, 'lib:7', gem(f), blob, fw.end + 1000, sc, {});
+  assert.strictEqual(f.calls.tts, 0, 'không gọi TTS khi căn bài kho');
+  assert.strictEqual(out.transcribe, 'ok'); assert.strictEqual(out.alignment, 'ok');
+  assert.deepStrictEqual(out.timeline.segments.map(x => x.id), sc.segments.map(x => x.id));
+  checkInvariants(out.timeline, fw.end + 1000);
+});
+
 (async () => {
   for (const t of tests) {
     try { await t.fn(); passed++; console.log('  ✓ ' + t.name); }

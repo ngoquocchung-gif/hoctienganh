@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Phiên dịch giọng nói Live · English AI Tutor</title>
+<html lang="vi"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com; object-src 'none'; base-uri 'self'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Phiên dịch giọng nói Live · English AI Tutor</title>
 <script src="/webapp/live-interpreter.js"></script>
 <style>
 :root{color-scheme:dark;--bg:#07111f;--card:#102039;--line:#263b55;--text:#edf5ff;--muted:#9aadc4;--mint:#55d6be;--warn:#ffcf6e;--bad:#ff9d9d;--fs:17px}
@@ -200,7 +200,7 @@ function renderSeg(v){
   if(n.sig!==sig){n.sig=sig;n.dst.textContent=v.translation||'';if(live){const s=document.createElement('span');s.className='dots'+(v.translation?'':' muted');if(!v.translation)s.textContent='Đang dịch';n.dst.appendChild(s)}}
   const parts=[];
   if(v.latencyMs)parts.push('⏱ '+fmt(v.latencyMs));
-  if(v.outOfPair)parts.push('<span class="w">⚠ Ngôn ngữ ngoài cặp đã chọn'+(v.detected?' ('+tag(v.detected)+')':'')+'</span>');
+  if(v.outOfPair)parts.push('<span class="w">⚠ Ngôn ngữ ngoài cặp đã chọn'+(v.detected?' ('+String(tag(v.detected)).replace(/[^\w-]/g,'')+')':'')+'</span>');
   if(v.held)parts.push('<span class="w">⏳ Hai bản dịch trùng thời điểm — sẽ phát sau</span>');
   else if(v.dropped)parts.push('<span class="w">🔇 Bỏ phần âm thanh chờ quá lâu (vẫn giữ phụ đề)</span>');
   else if(v.overlap)parts.push('<span class="w">⚠ Phát hiện nhiều người nói cùng lúc</span>');

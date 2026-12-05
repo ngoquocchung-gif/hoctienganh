@@ -16,7 +16,12 @@
     </style>
 
 
+    <!-- GĐ10: màn khởi động dùng androidx.core:core-splashscreen (Theme.SplashScreen): nền màu + biểu tượng app,
+         thay cho ảnh splash.png toàn màn hình (11 file ~1,9 MB). Android 12+ do hệ thống vẽ; Android 7–11 thư viện vẽ qua windowBackground.
+         Màu nền trùng màu nền của ic_launcher_foreground nên biểu tượng liền với nền. -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <item name="android:background">@drawable/splash</item>
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
 </resources>

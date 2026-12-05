@@ -17,11 +17,30 @@ import time
 import traceback
 import uuid
 import wave
+from pathlib import Path
 
 import appbridge  # JS module registered by worker.js
 
 LOCAL_USER_ID = 1000001
-APP_VERSION = 'android-1.0.0 (bot V15 SMART MINDMAP)'
+APP_VERSION_FALLBACK = 'android-1.0.0 (bot V15 SMART MINDMAP)'
+APP_VERSION = APP_VERSION_FALLBACK
+
+
+def _app_version(build=''):
+    """Phiên bản từ build: shims/app_build.json (tools/build.py ghi APP_VERSION_NAME) + mã build gửi kèm boot.
+    Thiếu thông tin → giữ chuỗi cũ."""
+    version = ''
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'app_build.json'), encoding='utf-8') as f:
+            version = str(json.load(f).get('version') or '').strip()
+    except Exception:
+        version = ''
+    build = str(build or '').strip()
+    if build == '__BUILD__':
+        build = ''
+    if not version and not build:
+        return APP_VERSION_FALLBACK
+    return f"android-{version or '1.0.0'}" + (f' (build {build})' if build else '')
 BOT_ROOT = '/app/bot'
 STATE = {'first_name': 'Bạn', 'ready': False, 'boot_error': ''}
 
@@ -288,9 +307,70 @@ CF_HELP_MSG = ('Chưa bật ảnh minh họa: cần thêm Cloudflare API token v
 
 
 # ------------------------------------------------------------------ patches
+# ------------------------------------------------------------ GĐ4: nạp lười (Pillow, dữ liệu 6000 từ)
+_PILLOW = {'ok': None}
+
+
+async def ensure_pillow():
+    """Pillow không nạp lúc boot nữa (tiết kiệm thời gian mở app). Gọi trước các đường cần xử lý ảnh."""
+    if _PILLOW['ok']:
+        return True
+    try:
+        import PIL  # noqa: F401
+        _PILLOW['ok'] = True
+        return True
+    except Exception:
+        pass
+    try:
+        import pyodide_js
+        await pyodide_js.loadPackage('pillow')
+        import importlib
+        importlib.invalidate_caches()
+        import PIL  # noqa: F401
+        _PILLOW['ok'] = True
+    except Exception as exc:
+        _log('pillow: không nạp được', exc)
+        _PILLOW['ok'] = False
+    return bool(_PILLOW['ok'])
+
+
+_V6_CACHE = {}
+V6_DATA_URL_PATH = 'webapp/vocab6000/data/'
+
+
+def _v6_reader(orig_json, data_dir):
+    """vocab6000._json(name): ưu tiên file local (bot chạy VPS/test), không có thì đọc từ www qua HTTP đồng bộ
+    (pyodide.http.open_url = XHR đồng bộ, hợp lệ trong Web Worker). Cache theo tên file."""
+    from pathlib import Path
+
+    def _json(name):
+        if name in _V6_CACHE:
+            return _V6_CACHE[name]
+        local = Path(data_dir) / name
+        if local.is_file():
+            data = orig_json(name)
+        else:
+            base = STATE.get('www') or ''
+            if not base:
+                raise FileNotFoundError(str(local))
+            from pyodide.http import open_url
+            data = json.loads(open_url(base + V6_DATA_URL_PATH + str(name)).read())
+        _V6_CACHE[name] = data
+        return data
+    _json.__wrapped__ = orig_json
+    return _json
+
+
 def _apply_patches():
     import subprocess
     subprocess.run = _fake_run
+
+    try:
+        from system import vocab6000 as _v6
+        if not hasattr(_v6._json, '__wrapped__'):
+            _v6._json = _v6_reader(_v6._json, _v6.DATA_DIR)
+    except Exception as e:  # pragma: no cover
+        print('[app] patch vocab6000._json failed:', e)
 
     # Thông báo thiếu Cloudflare của bot viết cho máy chủ ("báo quản trị viên"); trong app người dùng tự thêm ở Cài đặt
     try:
@@ -344,6 +424,15 @@ def _apply_patches():
         return orig_call(prompt, model, key, audio_bytes, audio_mime, *a, **k)
     ai._call = _call
 
+    # GĐ5: các hàm AI/TTS gọi qua asyncio.to_thread chạy bản async (pyfetch) → worker vẫn trả lời giao diện trong lúc chờ Gemini.
+    # Tắt bằng APP_ASYNC_AI=0 (quay về bản đồng bộ cũ).
+    if os.environ.get('APP_ASYNC_AI', '1').strip() != '0':
+        try:
+            from system import tts as _tts
+            _install_async_ai(ai, _tts)
+        except Exception as e:  # pragma: no cover
+            print('[app] async AI không bật được, dùng bản đồng bộ:', e)
+
     # Gemini Live one-shot (bot uses google-genai websockets) -> worker WebSocket.
     live_audio.voice_audio_to_pcm = lambda b: wav_to_pcm16k(b) if bytes(b[:4]) == b'RIFF' else bytes(b)
     live_audio.pcm24_to_ogg = lambda pcm: pcm16_to_wav(pcm, 24000)
@@ -372,6 +461,7 @@ def _apply_patches():
 
     # Cloudflare FLUX: api.cloudflare.com has no CORS -> native HTTP on the main thread.
     async def generate_image_async(prompt, creds=None):
+        await ensure_pillow()   # check_image()/thu nhỏ ảnh cần Pillow; nạp lười lần đầu
         creds = creds or image._available_credentials()
         if not creds:
             # Chuỗi 'CLOUDFLARE_API_TOKEN' để live_webapp dừng thử lại và hiện thông báo thiếu cấu hình
@@ -428,6 +518,140 @@ def _apply_patches():
 
 _ASYNC_OVERRIDES = {}
 
+
+# ------------------------------------------------------------------ GĐ5: Gemini async bằng pyfetch
+async def _http_json(url, headers, payload, timeout, label='Gemini'):
+    """POST JSON bằng pyfetch (không chặn worker). Trả (status, text).
+    Hết giờ → RuntimeError '... timed out after Ns' (hủy fetch); mất mạng → RuntimeError '... network error: ...'."""
+    from pyodide.http import pyfetch
+    ctl = None
+    try:
+        from js import AbortController
+        ctl = AbortController.new()
+    except Exception:
+        ctl = None
+    kw = {'method': 'POST', 'headers': dict(headers or {}, **{'Content-Type': 'application/json'}), 'body': json.dumps(payload)}
+    if ctl is not None:
+        kw['signal'] = ctl.signal
+
+    async def go():
+        resp = await pyfetch(url, **kw)
+        return int(resp.status), await resp.text()
+    try:
+        return await asyncio.wait_for(go(), timeout)
+    except asyncio.TimeoutError:
+        if ctl is not None:
+            try:
+                ctl.abort()
+            except Exception:
+                pass
+        raise RuntimeError(f'{label} request timed out after {timeout}s')
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:
+        raise RuntimeError(f'{label} network error: {exc}')
+
+
+def _install_async_ai(ai, tts):
+    """Bản async của ai.generate / generate_json / _generate_json_native / generate_conversation / generate_json_audio /
+    transcribe_and_feedback và tts.synthesize / synthesize_fast / synthesize_vietnamese. Dùng CHUNG kế hoạch thử
+    (ai._attempt_loop, tts._rotate_plan, tts._wav_plan) với bản đồng bộ — chỉ khác lớp HTTP. Không áp cho audio bài kho (GĐ7)."""
+    from system import billing, quota
+    from system.plan_driver import drive_async
+
+    async def call_async(prompt, model, key, audio_bytes=None, audio_mime=None, timeout=90, json_mode=False,
+                         max_output_tokens=None, thinking_level=None):
+        if audio_bytes:
+            audio_mime = _sniff_audio_mime(audio_bytes, audio_mime or 'audio/ogg')
+        payload = ai.build_payload(prompt, model, audio_bytes, audio_mime, json_mode, max_output_tokens, thinking_level)
+        url = ai.GEMINI_URL.format(model=model)
+        headers = {'x-goog-api-key': key}
+        status, text = await _http_json(url, headers, payload, timeout)
+        if ai._retry_without_field(model, payload, status, text if status == 400 else ''):
+            status, text = await _http_json(url, headers, payload, timeout)
+        return ai._parse_call_response(status, text)
+
+    async def generate(prompt, timeout=90, _quota_reserved=False, profile=None, max_output_tokens=None):
+        attempts = ai._text_plan(profile, 'Gemini')
+        reservation = None if _quota_reserved else billing.reserve_ai(quota.get_chat_id())
+
+        async def one(model, key):
+            return await call_async(prompt, model, key, timeout=timeout, max_output_tokens=max_output_tokens)
+        try:
+            return await drive_async(ai._attempt_loop(attempts, 'Gemini', fail_message='Gemini thất bại', feature='text'), one)
+        except Exception:
+            if reservation:
+                billing.refund_ai(reservation)
+            raise
+
+    async def generate_json_native(prompt, timeout=90, profile=None, max_output_tokens=None):
+        attempts = ai._text_plan(profile, 'Gemini JSON')
+
+        async def one(model, key):
+            return await call_async(prompt, model, key, timeout=timeout, json_mode=True, max_output_tokens=max_output_tokens)
+        return await drive_async(ai._attempt_loop(attempts, 'Gemini JSON', fail_message='Gemini JSON thất bại', feature='json'), one)
+
+    async def generate_json(prompt, timeout=90, profile=None, max_output_tokens=None):
+        reservation = billing.reserve_ai(quota.get_chat_id())
+        try:
+            try:
+                raw = await generate_json_native(prompt + ai.JSON_ONLY_NATIVE, timeout, profile=profile, max_output_tokens=max_output_tokens)
+            except Exception:
+                raw = await generate(prompt + ai.JSON_ONLY_TEXT, timeout, _quota_reserved=True, profile=profile, max_output_tokens=max_output_tokens)
+            return ai._parse_json_reply(raw)
+        except Exception:
+            billing.refund_ai(reservation)
+            raise
+
+    async def generate_json_audio(prompt, audio_bytes, audio_mime='audio/ogg'):
+        attempts = ai._audio_plan()
+
+        async def one(model, key):
+            raw = await call_async(prompt + ai.JSON_ONLY_NATIVE, model, key, audio_bytes, audio_mime or 'audio/ogg',
+                                   timeout=ai.AUDIO_TIMEOUT, json_mode=True, max_output_tokens=ai.AUDIO_MAX_TOKENS)
+            return ai._parse_json_object(raw)
+        return await drive_async(ai._attempt_loop(attempts, 'Gemini audio', on_503='mark', fail_message='Gemini audio failed', feature='speaking_audio'), one)
+
+    async def transcribe_and_feedback(audio_bytes, language_instruction=None, learner_context=''):
+        return await generate_json_audio(ai._feedback_prompt(language_instruction, learner_context), audio_bytes)
+
+    async def generate_conversation(prompt, history=None, timeout=90, profile=None):
+        return await generate(ai._conversation_prompt(prompt, history), timeout, profile=profile)
+
+    async def post_tts(way, text, key, model, voice, style=None):
+        url, payload = tts.TTS_REQUESTS[way](text, model, voice, style)
+        status, body = await _http_json(url, {'x-goog-api-key': key}, payload, tts.TTS_TIMEOUT, label='TTS')
+        if status >= 400:
+            return tts._tts_response(status, body)
+        return tts._tts_response(status, '', json.loads(body))
+
+    async def wav_from_api(text, key, model, voice, style=None):
+        async def one(way, v):
+            return await post_tts(way, text, key, model, v, style)
+        return await drive_async(tts._wav_plan(model, voice), one)
+
+    def synth(name):
+        async def run(*a, **k):
+            args = tts.SYNTH_ARGS[name](*a, **k)
+            text, style = args[0], args[2]
+
+            async def one(model, key, voice):
+                return await wav_from_api(text, key, model, voice, style=style)
+            return await drive_async(tts._rotate_plan(*args), one)
+        run.__name__ = name + '_async'
+        return run
+
+    table = {
+        ai.generate: generate, ai.generate_json: generate_json, ai._generate_json_native: generate_json_native,
+        ai.generate_conversation: generate_conversation, ai.generate_json_audio: generate_json_audio,
+        ai.transcribe_and_feedback: transcribe_and_feedback,
+        tts.synthesize: synth('synthesize'), tts.synthesize_fast: synth('synthesize_fast'),
+        tts.synthesize_vietnamese: synth('synthesize_vietnamese'),
+    }
+    _ASYNC_OVERRIDES.update(table)
+    STATE['async_ai'] = sorted(getattr(f, '__name__', str(f)) for f in table)
+    STATE['ai_async'] = {'call': call_async, 'generate': generate, 'generate_json': generate_json, 'post_tts': post_tts}
+
 # ---- Danh sách model Gemini (đối chiếu trang Deprecations của Google, 01/12/2026) ----
 # Google tự chuyển model cũ sang model mới: gọi model cũ = gọi model mới → bỏ khỏi vòng thử để không gọi trùng.
 GEMINI_ROUTED_TEXT = {'gemini-3.5-flash': 'gemini-3.6-flash', 'gemini-3.7-flash': 'gemini-3.8-flash'}
@@ -452,6 +676,125 @@ def tune_tts_models(models, today=None):
     modern = [m for m in GEMINI_TTS_PREFERRED if m in models] + [m for m in models if m not in GEMINI_TTS_PREFERRED and m not in GEMINI_TTS_LEGACY_UNTIL]
     legacy = [m for m in models if m in GEMINI_TTS_LEGACY_UNTIL and today < GEMINI_TTS_LEGACY_UNTIL[m]]
     return (modern + legacy) if modern else (legacy or models)
+
+
+def _registry():
+    try:
+        from system import model_registry
+        return model_registry
+    except Exception as exc:  # pragma: no cover
+        _log('model_registry không nạp được:', exc)
+        return None
+
+
+def _registry_apply():
+    """Đưa lựa chọn của bộ chọn model vào config (danh sách cũ) + giữ cổng ngày TTS làm lớp bảo vệ thứ hai."""
+    reg = _registry()
+    if not reg:
+        return
+    from system import config
+    reg.apply_to_config(config)
+    today = _today()
+    kept = [m for m in config.GEMINI_TTS_MODELS if not (m in GEMINI_TTS_LEGACY_UNTIL and today >= GEMINI_TTS_LEGACY_UNTIL[m])]
+    if kept:
+        config.GEMINI_TTS_MODELS[:] = kept
+    _log('Model registry (%s): text=%s | tts=%s | live=%s' % (reg.summary()['source'], ','.join(config.GEMINI_TEXT_MODELS[:4]),
+                                                               ','.join(config.GEMINI_TTS_MODELS[:3]), ','.join(reg.pick('live')[:2])))
+
+
+def _push_models():
+    reg = _registry()
+    if reg:
+        try:
+            appbridge.post('models', _json({'snapshot': reg.summary()}), None)
+        except Exception:
+            pass
+
+
+def models_snapshot():
+    """Server.call('models') → bản sao lựa chọn model cho vỏ app / AppWebView.models (không có key)."""
+    reg = _registry()
+    return _json(reg.summary() if reg else {'categories': {}, 'source': 'none'})
+
+
+async def models_refresh(arg_json='{}'):
+    """Nút "Kiểm tra model mới ngay": ListModels mọi key + tối đa 1 request Search nếu đã quá 24 giờ. Không gọi TTS."""
+    reg = _registry()
+    if not reg:
+        return _json({'ok': False, 'error': 'model_registry không khả dụng'})
+    from system import config
+    if not config.GEMINI_KEYS:
+        return _json({**reg.summary(), 'ok': False, 'error': 'Chưa có Gemini API key.'})
+    await asyncio.sleep(0)
+    reg.refresh(list(config.GEMINI_KEYS), force=True)
+    _registry_apply()
+    _push_models()
+    s = reg.summary()
+    return _json({**s, 'ok': s['source'] == 'network', 'error': s.get('error') or ''})
+
+
+def _path_bytes(path):
+    """Tổng byte của một file hoặc cả thư mục (bỏ qua lỗi đọc)."""
+    try:
+        p = Path(path)
+        if p.is_file():
+            return p.stat().st_size
+        total = 0
+        for root, _dirs, files in os.walk(str(p)):
+            for name in files:
+                try:
+                    total += os.path.getsize(os.path.join(root, name))
+                except OSError:
+                    pass
+        return total
+    except Exception:
+        return 0
+
+
+def storage_info(arg_json='{}'):
+    """GĐ9 — dung lượng dữ liệu của gia sư trên máy (bộ nhớ ảo /app/bot/data, đồng bộ IndexedDB)."""
+    from system import config, learner
+    try:
+        from system import backup
+        backups = backup.BACKUP_DIR
+    except Exception:
+        backups = Path(config.DATA_DIR) / 'backups'
+    data = Path(config.DATA_DIR)
+    db = sum(_path_bytes(str(learner.DB_PATH) + sfx) for sfx in ('', '-wal', '-shm', '-journal'))
+    parts = {'db': db, 'vip_lessons': _path_bytes(config.VIP_LESSON_DIR), 'backups': _path_bytes(backups),
+             'lesson_assets': _path_bytes(data / 'lesson_assets')}
+    total = _path_bytes(data)
+    parts['other'] = max(0, total - sum(parts.values()))
+    parts['total'] = total
+    try:
+        parts['backup_files'] = len([x for x in Path(backups).glob('*.db')])
+    except Exception:
+        parts['backup_files'] = 0
+    return _json(parts)
+
+
+def ai_usage(arg_json='{}'):
+    """Thống kê lượt gọi AI trên máy (bảng app_ai_usage): chỉ số đếm theo ngày/tính năng/model."""
+    try:
+        d = json.loads(arg_json or '{}')
+        from system import ai_usage as _u
+        return _json(_u.summary(int(d.get('days') or 7)))
+    except Exception as exc:
+        return _json({'rows': [], 'ok': 0, 'fail': 0, 'error': str(exc)[:200]})
+
+
+def models_report(arg_json='{}'):
+    """WebApp báo kết quả gọi model (AppWebView.models.report) → đánh dấu không khả dụng / thử việc. Không gọi mạng."""
+    reg = _registry()
+    d = json.loads(arg_json or '{}')
+    if reg and d.get('model'):
+        before = reg.pick(str(d.get('category') or 'text'))[:1]
+        reg.report(str(d['model'])[:120], bool(d.get('ok')), d.get('status') or 0, str(d.get('message') or '')[:300])
+        if not d.get('ok'):
+            _registry_apply()
+            if before != reg.pick(str(d.get('category') or 'text'))[:1]:
+                _push_models()
+    return _json({'ok': True})
 
 
 def _tune_gemini_models():
@@ -532,7 +875,10 @@ def set_keys(payload_json):
         return _json({'pending': True})
     from system import config
     gem = [k.strip() for k in d.get('gemini') or [] if isinstance(k, str) and len(k.strip()) >= 20]
-    config.GEMINI_KEYS[:] = list(dict.fromkeys(gem))
+    new_keys = list(dict.fromkeys(gem))
+    if new_keys != list(config.GEMINI_KEYS):
+        STATE['models_keys_changed'] = bool(new_keys)
+    config.GEMINI_KEYS[:] = new_keys
     config.GROQ_KEYS[:] = [k.strip() for k in d.get('groq') or [] if isinstance(k, str) and k.strip()]
     cf = []
     for i, pair in enumerate(d.get('cloudflare') or []):
@@ -671,6 +1017,9 @@ def _build_routes():
 # ------------------------------------------------------------------ boot
 def boot(meta_json):
     meta = json.loads(meta_json or '{}')
+    global APP_VERSION
+    APP_VERSION = _app_version(meta.get('build'))
+    STATE['www'] = str(meta.get('www') or '')
     for k, v in _APP_ENV.items():
         os.environ[k] = v
     os.environ['REVIEW_TZ_OFFSET'] = os.environ['VOCAB6000_TZ_OFFSET'] = str(meta.get('tz_offset', 7))
@@ -680,6 +1029,13 @@ def boot(meta_json):
     _apply_patches()
     from system import learner, billing, teacher_memory, vocab6000, vocab6000_smart, translator_history  # noqa
     learner.init_db()
+    reg = _registry()
+    if reg:
+        try:
+            reg.load_cache()     # dùng ngay bản cache; làm mới ở nền sau khi app ready (không chặn boot)
+        except Exception as exc:
+            _log('model registry cache:', exc)
+        _registry_apply()
     billing.init_db()
     teacher_memory.ensure_schema()
     vocab6000.init_db()
@@ -890,7 +1246,33 @@ def start_background():
     _TASKS.append(loop.create_task(guarded('vocab6000-daily-push', lambda: v6cmd.push_loop(bots))))
     if transcript_analysis.enabled():
         _TASKS.append(loop.create_task(guarded('transcript-analysis', transcript_analysis.run_loop)))
+    _TASKS.append(loop.create_task(guarded('model-registry', _model_registry_loop)))
     return 'started'
+
+
+async def _model_registry_loop():
+    """Làm mới danh sách model ở nền: lần đầu sau khi ready vài giây, sau đó kiểm tra mỗi giờ (TTL 12 giờ).
+    Chỉ ListModels/models.get + tối đa 1 request Search/24 giờ — không bao giờ gọi TTS."""
+    reg = _registry()
+    if not reg:
+        return
+    from system import config
+    await asyncio.sleep(float(os.environ.get('APP_MODEL_REFRESH_DELAY', '6')))
+    while True:
+        keys = list(config.GEMINI_KEYS)
+        changed = STATE.pop('models_keys_changed', False)
+        if keys and (changed or reg.needs_refresh()):
+            reg.refresh(keys, force=bool(changed))
+            _registry_apply()
+            _push_models()
+            try:
+                appbridge.post('dirty', _json({'what': 'model_registry'}), None)
+            except Exception:
+                pass
+        for _ in range(60):
+            await asyncio.sleep(60)
+            if STATE.get('models_keys_changed'):
+                break
 
 
 def notification_plan():
@@ -1009,8 +1391,82 @@ def export_db():
         return f.read()
 
 
-def import_db(data):
+IMPORT_REQUIRED_TABLES = ('students', 'vocab')
+_SCHEMA_FLAGS = (('_DB_INITIALIZED', False), ('_BILLING_DB_READY', False), ('_SCHEMA_READY', False),
+                 ('_SCHEMA_READY_FOR', None), ('_INIT', None))
+
+
+def _reset_schema_flags():
+    """Sau khi thay CSDL: xóa cờ "đã tạo bảng" của các module để migration chạy lại trên file mới."""
+    for name, mod in list(sys.modules.items()):
+        if not (name.startswith('system.') or name.startswith('commands.')) or mod is None:
+            continue
+        for attr, value in _SCHEMA_FLAGS:
+            if hasattr(mod, attr) and not callable(getattr(mod, attr)):
+                try:
+                    setattr(mod, attr, value)
+                except Exception:
+                    pass
+
+
+def _run_schema_init():
+    """Chạy lại toàn bộ migration (idempotent: chỉ CREATE IF NOT EXISTS / ADD COLUMN có kiểm tra)."""
+    from system import learner, billing, teacher_memory, vocab6000, vocab6000_smart, translator_history
+    _reset_schema_flags()
+    learner.init_db()
+    billing.init_db()
+    teacher_memory.ensure_schema()
+    vocab6000.init_db()
+    vocab6000_smart.init_db()
+    translator_history.ensure_schema()
+    c = learner.db()
+    try:
+        _ensure_app_tables(c)
+        c.commit()
+    finally:
+        c.close()
+
+
+def _check_import_file(path):
+    """Kiểm tra file trước khi ghi đè. Trả về None nếu dùng được, ngược lại là câu lỗi tiếng Việt."""
+    import sqlite3
+    try:
+        src = sqlite3.connect(path)
+    except Exception:
+        return 'Không mở được file sao lưu.'
+    try:
+        try:
+            res = [r[0] for r in src.execute('PRAGMA integrity_check').fetchall()]
+        except Exception as exc:
+            return 'File sao lưu bị hỏng, không đọc được (%s).' % str(exc)[:120]
+        if res != ['ok']:
+            return 'File sao lưu bị hỏng (kiểm tra toàn vẹn: %s).' % '; '.join(map(str, res))[:160]
+        names = {r[0] for r in src.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        missing = [t for t in IMPORT_REQUIRED_TABLES if t not in names]
+        if missing:
+            return 'File không phải dữ liệu của English AI Tutor (thiếu bảng: %s).' % ', '.join(missing)
+    finally:
+        src.close()
+    return None
+
+
+def _restore_from(path):
+    import sqlite3
     from system import learner
+    src = sqlite3.connect(path)
+    dst = learner.db()
+    try:
+        src.backup(dst)
+        dst.commit()
+    finally:
+        dst.close()
+        src.close()
+
+
+def import_db(data):
+    """Nhập file .db: kiểm tra toàn vẹn → sao lưu bản hiện tại → ghi đè → chạy lại migration.
+    Lỗi ở bất kỳ bước ghi nào thì khôi phục bản vừa sao lưu, dữ liệu đang có không bị mất."""
+    from system import learner, backup
     raw = _js_to_bytes(data)
     if not raw or raw[:16] != b'SQLite format 3\x00':
         raise ValueError('File không phải CSDL SQLite của English AI Tutor')
@@ -1018,21 +1474,44 @@ def import_db(data):
     tmp = '/tmp/import.db'
     with open(tmp, 'wb') as f:
         f.write(raw)
+    problem = _check_import_file(tmp)
+    if problem:
+        raise ValueError(problem)
+    pre = None
+    if os.path.isfile(str(learner.DB_PATH)):
+        res = backup.backup_now('preimport')
+        if not res.get('ok'):
+            raise ValueError('Không tạo được bản sao lưu dữ liệu hiện tại (%s). Chưa nhập gì cả.' % (res.get('error') or 'lỗi'))
+        pre = res.get('path')
     src = sqlite3.connect(tmp)
-    dst = learner.db()
     try:
-        # Kho bài (IndexedDB của giao diện) lưu tin theo số thứ tự. Bản sao lưu cũ có số thứ tự thấp hơn:
-        # nếu để nguyên, tin mới sẽ lấy lại số của bài đã lưu và ghi đè lên chúng. Giữ số tiếp nối số cũ.
-        before = _last_message_id(dst)
-        src.backup(dst)
-        _ensure_app_tables(dst)
-        if before > _last_message_id(dst):
-            if dst.execute("SELECT 1 FROM sqlite_sequence WHERE name='app_messages'").fetchone():
-                dst.execute("UPDATE sqlite_sequence SET seq=? WHERE name='app_messages'", (before,))
-            else:
-                dst.execute("INSERT INTO sqlite_sequence(name, seq) VALUES('app_messages', ?)", (before,))
-        dst.commit()
+        dst = learner.db()
+        try:
+            # Kho bài (IndexedDB của giao diện) lưu tin theo số thứ tự. Bản sao lưu cũ có số thứ tự thấp hơn:
+            # nếu để nguyên, tin mới sẽ lấy lại số của bài đã lưu và ghi đè lên chúng. Giữ số tiếp nối số cũ.
+            before = _last_message_id(dst)
+            src.backup(dst)
+            _ensure_app_tables(dst)
+            if before > _last_message_id(dst):
+                if dst.execute("SELECT 1 FROM sqlite_sequence WHERE name='app_messages'").fetchone():
+                    dst.execute("UPDATE sqlite_sequence SET seq=? WHERE name='app_messages'", (before,))
+                else:
+                    dst.execute("INSERT INTO sqlite_sequence(name, seq) VALUES('app_messages', ?)", (before,))
+            dst.commit()
+        finally:
+            dst.close()
+        _run_schema_init()   # file cũ thiếu cột/bảng mới → migration bổ sung ngay
+        learner.get_student(LOCAL_USER_ID)   # như lúc boot: bảo đảm có hồ sơ người dùng máy này
+    except Exception as exc:
+        _log('import_db failed, restoring:', exc)
+        if pre:
+            try:
+                _restore_from(pre)
+                _run_schema_init()
+            except Exception as exc2:
+                _log('import_db restore failed:', exc2)
+                raise ValueError('Nhập dữ liệu lỗi và khôi phục cũng lỗi. Bản sao lưu nằm ở %s' % pre)
+        raise ValueError('Nhập dữ liệu lỗi, đã giữ nguyên dữ liệu cũ (%s).' % str(exc)[:160])
     finally:
-        dst.close()
         src.close()
     return 'ok'

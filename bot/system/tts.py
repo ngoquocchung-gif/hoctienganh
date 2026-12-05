@@ -1,7 +1,8 @@
 import base64, wave, io, random, requests, os
 from pathlib import Path
-from PIL import Image
+# Pillow nạp lười trong embed_cover (app: Pillow không nạp lúc boot).
 from system import config
+from system.plan_driver import drive_sync
 
 
 class TTSExhaustedError(RuntimeError):
@@ -53,8 +54,33 @@ def _version_key(name):
     return (-nums[0], -(nums[1] if len(nums) > 1 else 0), pro, -lite, name)
 
 
+def _registry():
+    try:
+        from system import model_registry
+        return model_registry
+    except Exception:
+        return None
+
+
+def _is_style_model(model):
+    """Model đọc thế hệ 3.8 trở lên nhận "style" qua interactions (STYLE_MODELS giữ cho tương thích)."""
+    if model in STYLE_MODELS:
+        return True
+    import re
+    m = re.match(r'gemini-(\d+)(?:\.(\d+))?', str(model).lower())
+    return bool(m) and (int(m.group(1)), int(m.group(2) or 0)) >= (3, 8)
+
+
 def discover_tts_models(keys=None, force=False):
-    """Hỏi Google (ListModels) xem key hiện có những model TTS nào. Lưu 6 giờ. Không lỗi nếu mạng hỏng."""
+    """Hỏi Google (ListModels) xem key hiện có những model TTS nào. Lưu 6 giờ. Không lỗi nếu mạng hỏng.
+    Bộ chọn model (model_registry) đã có danh sách từ Models API → dùng luôn, không gọi ListModels lần nữa."""
+    reg = _registry()
+    if reg and not force:
+        try:
+            if reg.candidates('tts')[1] in ('network', 'cache'):
+                return reg.pick('tts')
+        except Exception:
+            pass
     if not force and _DISCOVERY['models'] and _now() - _DISCOVERY['at'] < DISCOVERY_TTL:
         return list(_DISCOVERY['models'])
     found = []
@@ -87,7 +113,20 @@ def discover_tts_models(keys=None, force=False):
 
 
 def tts_model_order(style=None, prefer_fast=False):
-    """Thứ tự thử: model cấu hình (đã có trên key) → model TTS khác Google đang cung cấp → model cấu hình chưa thấy."""
+    """Thứ tự thử. Ưu tiên bộ chọn model tự động (Models API, mới nhất trước; câu ngắn/nhanh → hồ sơ lite).
+    Registry lỗi → cách cũ: model cấu hình (đã có trên key) → model TTS khác Google đang cung cấp → model cấu hình chưa thấy."""
+    reg = _registry()
+    if reg:
+        try:
+            # Chỉ khi registry đã có danh sách Models API xác nhận (mạng/cache); chưa có → cách cũ (tự ListModels)
+            verified = reg.candidates('tts')[1] in ('network', 'cache')
+            order = reg.pick('tts', 'lite' if prefer_fast else reg.default_profile('tts')) if verified else []
+        except Exception:
+            order = []
+        if order:
+            now = _now()
+            ok = [m for m in order if now - _UNAVAILABLE.get(m, 0) > UNAVAILABLE_TTL]
+            return ok or order
     configured = list(dict.fromkeys(config.GEMINI_TTS_MODELS))
     available = discover_tts_models()
     if available:
@@ -155,50 +194,76 @@ def _decode(found):
     return _to_wav(raw, mime)
 
 
-def _via_interactions(text, key, model, voice, style=None):
+def _interactions_request(text, model, voice, style=None):
     content_item = {'type': 'text', 'text': text}
-    if style and model in STYLE_MODELS:
+    if style and _is_style_model(model):
         content_item['annotations'] = [{'type': 'speech_metadata', 'style': style}]
     payload = {'model': model, 'input': [{'type': 'user_input', 'content': [content_item]}],
                'response_format': {'type': 'audio', 'mime_type': 'audio/wav', 'sample_rate': 24000},
                'generation_config': {'speech_config': [{'voice': voice}]}}
     # KHÔNG gửi header "Api-Revision": Google không cho header này qua CORS → WebView của app báo "Failed to fetch".
-    r = requests.post(API_BASE + '/interactions', headers={'x-goog-api-key': key, 'Content-Type': 'application/json'}, json=payload, timeout=180)
-    if r.status_code >= 400:
-        raise RuntimeError(f'TTS HTTP {r.status_code}: {r.text[:300]}')
-    return _decode(_find_audio(r.json()))
+    return API_BASE + '/interactions', payload
 
 
-def _via_generate(text, key, model, voice, style=None):
+def _generate_request(text, model, voice, style=None):
     payload = {'contents': [{'role': 'user', 'parts': [{'text': text}]}],
                'generationConfig': {'responseModalities': ['AUDIO'],
                                     'speechConfig': {'voiceConfig': {'prebuiltVoiceConfig': {'voiceName': voice}}}}}
-    r = requests.post(f'{API_BASE}/models/{model}:generateContent', headers={'x-goog-api-key': key, 'Content-Type': 'application/json'}, json=payload, timeout=180)
+    return f'{API_BASE}/models/{model}:generateContent', payload
+
+
+TTS_REQUESTS = {'interactions': _interactions_request, 'generate': _generate_request}
+TTS_TIMEOUT = 180
+
+
+def _tts_response(status, text, data=None):
+    """Phản hồi TTS → WAV (dùng chung bản đồng bộ và bản async của app)."""
+    if status >= 400:
+        raise RuntimeError(f'TTS HTTP {status}: {text[:300]}')
+    return _decode(_find_audio(data))
+
+
+def _post_tts(way, text, key, model, voice, style=None):
+    url, payload = TTS_REQUESTS[way](text, model, voice, style)
+    r = requests.post(url, headers={'x-goog-api-key': key, 'Content-Type': 'application/json'}, json=payload, timeout=TTS_TIMEOUT)
     if r.status_code >= 400:
-        raise RuntimeError(f'TTS HTTP {r.status_code}: {r.text[:300]}')
-    return _decode(_find_audio(r.json()))
+        return _tts_response(r.status_code, r.text)
+    return _tts_response(r.status_code, '', r.json())
 
 
-def _wav_from_api(text, key, model, voice, style=None):
-    """Một model + một key: thử cả 2 cổng API của Gemini (interactions và generateContent)."""
-    ways = (_via_interactions, _via_generate) if model in STYLE_MODELS else (_via_generate, _via_interactions)
+def _via_interactions(text, key, model, voice, style=None):
+    return _post_tts('interactions', text, key, model, voice, style)
+
+
+def _via_generate(text, key, model, voice, style=None):
+    return _post_tts('generate', text, key, model, voice, style)
+
+
+def _wav_plan(model, voice):
+    """Một model + một key: thử cả 2 cổng API của Gemini (interactions và generateContent). yield (cổng, giọng)."""
+    ways = ('interactions', 'generate') if _is_style_model(model) else ('generate', 'interactions')
     last = None
     for way in ways:
         for v in dict.fromkeys([voice, 'Kore']):
-            try:
-                return way(text, key, model, v, style)
-            except Exception as e:
-                last = e
-                msg = str(e)
-                if _is_quota(msg):
-                    raise
-                if 'voice' in msg.lower() and v != 'Kore':
-                    continue          # giọng không có ở model này → thử giọng Kore
-                break
+            kind, value = yield way, v
+            if kind == 'ok':
+                return value
+            last = value
+            msg = str(value)
+            if _is_quota(msg):
+                raise value
+            if 'voice' in msg.lower() and v != 'Kore':
+                continue          # giọng không có ở model này → thử giọng Kore
+            break
     raise last
 
 
-def _rotate(text, language, style, tag, prefer_fast=False, max_keys=None):
+def _wav_from_api(text, key, model, voice, style=None):
+    return drive_sync(_wav_plan(model, voice), lambda way, v: _post_tts(way, text, key, model, v, style))
+
+
+def _rotate_plan(text, language, style, tag, prefer_fast=False, max_keys=None):
+    """Xoay model × key cho TTS câu ngắn/từ vựng. yield (model, key, giọng); return (wav, giọng)."""
     if not config.GEMINI_KEYS:
         raise TTSExhaustedError('No Gemini TTS keys configured')
     models = tts_model_order(style, prefer_fast)
@@ -216,26 +281,35 @@ def _rotate(text, language, style, tag, prefer_fast=False, max_keys=None):
             if now - _KEY_MODEL_QUOTA.get((key, model), 0) < 600:
                 continue                      # cặp key/model vừa hết lượt → bỏ qua 10 phút
             attempted += 1
-            try:
-                data = _wav_from_api(text, key, model, voice, style=style)
+            kind, value = yield model, key, voice
+            if kind == 'ok':
+                data = value
                 if len(data) > 44:
                     config.logger.info('[%s] Gemini OK model=%s key=...%s voice=%s attempt=%d/%d language=%s', tag, model, key[-4:], voice, attempted, total, language)
+                    _usage(tag, model, True)
+                    reg = _registry()
+                    if reg:
+                        reg.report(model, True)
                     return data, voice
-                raise RuntimeError('Gemini TTS trả audio rỗng')
-            except Exception as e:
-                last = e; msg = str(e)
-                if _is_quota(msg):
-                    _KEY_MODEL_QUOTA[(key, model)] = _now()
-                    config.logger.warning('[%s] quota/429 model=%s key=...%s; next pair %d/%d', tag, model, key[-4:], attempted, total)
-                    reasons.append(f'{model}: hết lượt (429)')
-                    continue
-                if _is_unavailable(msg):
-                    _UNAVAILABLE[model] = _now()
-                    config.logger.warning('[%s] model unavailable model=%s: %s', tag, model, msg[:200])
-                    reasons.append(f'{model}: không dùng được')
-                    break                     # model này không có → sang model khác
-                config.logger.warning('[%s] fail model=%s key=...%s: %s | pair %d/%d', tag, model, key[-4:], msg[:300], attempted, total)
-                reasons.append(f'{model}: {msg[:80]}')
+                value = RuntimeError('Gemini TTS trả audio rỗng')
+            e = value
+            last = e; msg = str(e)
+            _usage(tag, model, False)
+            if _is_quota(msg):
+                _KEY_MODEL_QUOTA[(key, model)] = _now()
+                config.logger.warning('[%s] quota/429 model=%s key=...%s; next pair %d/%d', tag, model, key[-4:], attempted, total)
+                reasons.append(f'{model}: hết lượt (429)')
+                continue
+            if _is_unavailable(msg):
+                _UNAVAILABLE[model] = _now()
+                reg = _registry()
+                if reg:
+                    reg.report(model, False, 0, msg)
+                config.logger.warning('[%s] model unavailable model=%s: %s', tag, model, msg[:200])
+                reasons.append(f'{model}: không dùng được')
+                break                     # model này không có → sang model khác
+            config.logger.warning('[%s] fail model=%s key=...%s: %s | pair %d/%d', tag, model, key[-4:], msg[:300], attempted, total)
+            reasons.append(f'{model}: {msg[:80]}')
     if not attempted and _KEY_MODEL_QUOTA:
         _KEY_MODEL_QUOTA.clear()              # mọi cặp đều đang tạm nghỉ → lần sau thử lại từ đầu
         raise TTSExhaustedError('Gemini TTS: mọi model đều vừa báo hết lượt (HTTP 429 quota). Thử lại sau ít phút.')
@@ -244,15 +318,90 @@ def _rotate(text, language, style, tag, prefer_fast=False, max_keys=None):
         + (f': {last}' if last else '') + (' | ' + '; '.join(reasons[-6:]) if reasons else ''))
 
 
+def _usage(tag, model, ok):
+    try:
+        from system import ai_usage
+        ai_usage.record({'TTS': 'tts', 'TTS-Fast': 'tts_fast', 'TTS-Once': 'lesson_tts'}.get(tag, str(tag).lower()), model, ok)
+    except Exception:
+        pass
+
+
+def _rotate(text, language, style, tag, prefer_fast=False, max_keys=None):
+    return drive_sync(_rotate_plan(text, language, style, tag, prefer_fast, max_keys),
+                      lambda model, key, voice: _wav_from_api(text, key, model, voice, style=style))
+
+
+SYNTH_ARGS = {
+    'synthesize': lambda text, language='en-US', style=None: (text, language, style, 'TTS', False, None),
+    'synthesize_fast': lambda text, language='en-US': (text, language, None, 'TTS-Fast', True, 4),
+    'synthesize_vietnamese': lambda text: (text, 'vi-VN', None, 'TTS', False, None),
+}
+
+
+class TTSOnceError(TTSExhaustedError):
+    """Lỗi của request TTS duy nhất (synthesize_once). Không thử lại; giao diện cho người dùng bấm "Tạo lại audio"."""
+
+
+def _once_target(style=None):
+    """Chọn đúng MỘT model (đầu danh sách) + MỘT key (key đầu tiên chưa vừa hết lượt với model đó) + MỘT giọng + MỘT cổng."""
+    if not config.GEMINI_KEYS:
+        raise TTSOnceError('No Gemini TTS keys configured')
+    models = tts_model_order(style)
+    if not models:
+        raise TTSOnceError('No Gemini TTS models configured')
+    model = models[0]
+    now = _now()
+    key = next((k for k in dict.fromkeys(config.GEMINI_KEYS) if now - _KEY_MODEL_QUOTA.get((k, model), 0) >= 600), None)
+    if key is None:
+        raise TTSOnceError('Gemini TTS: mọi key vừa báo hết lượt (HTTP 429). Thử lại sau ít phút.')
+    voice = random.SystemRandom().choice(list(config.GEMINI_TTS_VOICES) or ['Kore'])
+    way = 'interactions' if _is_style_model(model) else 'generate'
+    return model, key, voice, way
+
+
+def synthesize_once(text, language='vi-VN', style=None):
+    """Audio MỘT file cho cả bài: đúng 1 HTTP request TTS — một model, một key, một cổng, một giọng.
+    Không chia nhỏ, không xoay key/model, không tự thử lại. Lỗi → TTSOnceError (người dùng tự xác nhận "Tạo lại audio").
+    Trả (wav, giọng)."""
+    text = str(text or '').strip()
+    if not text:
+        raise TTSOnceError('Gemini TTS: không có nội dung để đọc')
+    model, key, voice, way = _once_target(style)
+    try:
+        wav = _post_tts(way, text, key, model, voice, style)
+        if not wav or len(wav) <= 44:
+            raise RuntimeError('Gemini TTS trả audio rỗng')
+    except Exception as e:
+        msg = str(e)
+        _usage('TTS-Once', model, False)
+        if _is_quota(msg):
+            _KEY_MODEL_QUOTA[(key, model)] = _now()
+        elif _is_unavailable(msg):
+            _UNAVAILABLE[model] = _now()
+            reg = _registry()
+            if reg:
+                reg.report(model, False, 0, msg)
+        config.logger.warning('[TTS-Once] fail model=%s key=...%s chars=%d language=%s (1 request, no retry): %s',
+                              model, key[-4:], len(text), language, msg[:300])
+        raise TTSOnceError(f'Gemini TTS lỗi (đã gửi 1 lần, không tự thử lại) model={model}: {msg[:300]}') from e
+    _usage('TTS-Once', model, True)
+    reg = _registry()
+    if reg:
+        reg.report(model, True)
+    config.logger.info('[TTS-Once] OK model=%s key=...%s voice=%s chars=%d language=%s http_requests=1',
+                       model, key[-4:], voice, len(text), language)
+    return wav, voice
+
+
 def synthesize(text, language='en-US', style=None):
-    return _rotate(text, language, style, 'TTS')
+    return _rotate(*SYNTH_ARGS['synthesize'](text, language, style))
 
 
 def synthesize_fast(text, language='en-US'):
-    return _rotate(text, language, None, 'TTS-Fast', prefer_fast=True, max_keys=4)
+    return _rotate(*SYNTH_ARGS['synthesize_fast'](text, language))
 
 def synthesize_vietnamese(text):
-    return synthesize(text, language='vi-VN')
+    return _rotate(*SYNTH_ARGS['synthesize_vietnamese'](text))
 
 def embed_cover(wav_bytes,image_bytes,out_path):
     from mutagen.id3 import ID3, APIC, TIT2
@@ -266,6 +415,7 @@ def embed_cover(wav_bytes,image_bytes,out_path):
         ffmpeg='ffmpeg'
     subprocess.run([ffmpeg,'-y','-loglevel','error','-i',str(wav_path),'-codec:a','libmp3lame','-b:a','128k',str(mp3_path)],check=True,timeout=120)
 
+    from PIL import Image
     im=Image.open(io.BytesIO(image_bytes)).convert('RGB'); im.thumbnail((640,640)); bio=io.BytesIO(); im.save(bio,'JPEG',quality=88,optimize=True)
     tags=ID3(str(mp3_path)); tags.delall('APIC'); tags.add(APIC(encoding=3,mime='image/jpeg',type=3,desc='Cover',data=bio.getvalue())); tags.save(str(mp3_path))
     wav_path.unlink(missing_ok=True)

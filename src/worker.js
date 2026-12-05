@@ -1,7 +1,10 @@
 /* English AI Tutor – Python runtime worker.
  * Runs the bot (Pyodide + SQLite) off the UI thread. Messages:
  *   in : {type:'boot'|'keys'|'update'|'http'|'call'|'bridge_res', ...}
- *   out: {type:'progress'|'ready'|'chat'|'http_res'|'update_res'|'call_res'|'bridge'|'log'|'fatal', ...}
+ *   out: {type:'progress'|'ready'|'chat'|'http_res'|'update_res'|'call_res'|'bridge'|'log'|'fatal'|'models', ...}
+ *   ('models' = bản sao lựa chọn model Gemini mỗi khi bộ chọn model đổi; thêm 05/12/2026, không đổi type cũ)
+ *   appbridge.post('dirty', …) từ Python chỉ đánh dấu cần lưu, không gửi sang giao diện.
+ *   'fatal' sau khi đã ready (Pyodide hỏng hẳn) → giao diện tự khởi động lại worker.
  */
 /* global loadPyodide, IDBFS */
 'use strict';
@@ -17,7 +20,9 @@ let dirty = false;
 let syncing = false;
 
 function post(msg, transfer) { self.postMessage(msg, transfer || []); }
-function progress(step, text) { post({ type: 'progress', step, text }); }
+let bootT0 = 0;
+// ms: thời gian (ms) từ lúc bắt đầu boot tới bước này — trường thêm mới, giữ nguyên step/text.
+function progress(step, text) { post({ type: 'progress', step, text, ms: bootT0 ? Date.now() - bootT0 : 0 }); }
 
 function toU8(x) {
   if (x == null) return null;
@@ -31,14 +36,38 @@ function toU8(x) {
 function syncfs(populate) {
   return new Promise((resolve) => py.FS.syncfs(populate, (err) => { if (err) post({ type: 'log', level: 'warn', text: 'syncfs ' + err }); resolve(); }));
 }
+// Chữ ký thư mục dữ liệu (số file + tổng mtime/size trong MEMFS): đổi nghĩa là có ghi mà chưa lưu.
+// Rẻ hơn nhiều so với syncfs (phải quét cả IndexedDB) nên kiểm tra mỗi 15 giây thay cho việc ép lưu.
+const DATA_DIR = '/app/bot/data';
+let lastSig = '';
+function dataSignature() {
+  if (!py) return '';
+  let n = 0, sum = 0;
+  const walk = (dir) => {
+    for (const name of py.FS.readdir(dir)) {
+      if (name === '.' || name === '..') continue;
+      const p = dir + '/' + name; const st = py.FS.stat(p);
+      if (py.FS.isDir(st.mode)) walk(p);
+      else { n++; sum += (+st.mtime || 0) % 1e9 + st.size; }
+    }
+  };
+  try { walk(DATA_DIR); } catch (e) { return 'err:' + Date.now(); }
+  return n + ':' + sum;
+}
 async function flush() {
   if (!dirty || syncing || !py) return;
   syncing = true; dirty = false;
-  try { await syncfs(false); } finally { syncing = false; }
+  const sig = dataSignature();
+  try { await syncfs(false); lastSig = sig; } finally { syncing = false; }
   if (dirty) setTimeout(flush, 300);
 }
 function markDirty() { dirty = true; setTimeout(flush, 400); }
-setInterval(() => { if (ready) { dirty = true; flush(); } }, 15000);
+// Chỉ lưu khi có thay đổi: đường ghi đã markDirty, hoặc vòng nền Python ghi CSDL mà không báo (bắt bằng chữ ký mtime).
+setInterval(() => {
+  if (!ready) return;
+  if (!dirty && dataSignature() !== lastSig) dirty = true;
+  if (dirty) flush();
+}, 15000);
 
 // ------------------------------------------------------------------- bridges
 function b64(u8) {
@@ -104,16 +133,24 @@ function liveOneShot(meta, pcm) {
   });
 }
 
+// Hết giờ (meta.timeout_ms + 15 s, mặc định 180 s): trả {error:'timeout'} để Python không chờ mãi.
 function mainThreadRequest(op, meta, bytes) {
   return new Promise((resolve) => {
     const id = ++seq;
-    pending.set(id, resolve);
+    const ms = (Number(meta && meta.timeout_ms) > 0 ? Number(meta.timeout_ms) + 15000 : 180000);
+    const timer = setTimeout(() => {
+      if (!pending.delete(id)) return;
+      post({ type: 'log', level: 'warn', text: `bridge ${op} timeout sau ${Math.round(ms / 1000)} s` });
+      resolve({ json: JSON.stringify({ error: 'timeout' }), bytes: null });
+    }, ms);
+    pending.set(id, (v) => { clearTimeout(timer); resolve(v); });
     post({ type: 'bridge', id, op, meta, bytes }, bytes ? [bytes.buffer] : []);
   });
 }
 
 const appbridge = {
   post(kind, json, bytes) {
+    if (kind === 'dirty') { markDirty(); return; }
     const data = toU8(bytes);
     const msg = JSON.parse(json);
     post({ type: kind, ...msg, bytes: data }, data ? [data.buffer] : []);
@@ -128,31 +165,47 @@ const appbridge = {
 };
 
 // ---------------------------------------------------------------------- boot
+// Boot song song (GĐ4): tải bot.zip ngay từ đầu cùng lúc nạp Pyodide; nạp gói Python cùng lúc mở dữ liệu (IDBFS).
+// Thứ tự bắt buộc giữ nguyên: mount IDBFS → syncfs(true) xong rồi mới import app_runtime. Pillow không nạp lúc boot
+// (app_runtime.ensure_pillow() nạp khi cần ảnh). Vòng nền chạy sau ready ~8 s để màn hình đầu mượt.
+const BACKGROUND_DELAY_MS = 8000;
 async function boot(opts) {
-  const t0 = Date.now();
+  const t0 = Date.now(); bootT0 = t0;
   progress(1, 'Đang nạp Python…');
+  const zipP = fetch('bot.zip?v=' + encodeURIComponent(opts.build || ''), { cache: 'no-cache' })
+    .then((res) => { if (!res.ok) throw new Error('bot.zip HTTP ' + res.status); return res.arrayBuffer(); });
+  zipP.catch(() => {});   // lỗi được ném lại ở chỗ await bên dưới
   py = await loadPyodide({ indexURL: new URL('vendor/pyodide/', self.location.href).href, stdout: (s) => post({ type: 'log', level: 'info', text: s }), stderr: (s) => post({ type: 'log', level: 'warn', text: s }) });
   progress(2, 'Đang nạp SQLite và thư viện…');
-  await py.loadPackage(['sqlite3', 'ssl', 'requests', 'pillow'], { messageCallback: () => {} });
+  // GĐ10: không nạp 'ssl' (+ libopenssl, ~1,5 MB): requests/urllib3 trên Pyodide gửi HTTPS qua fetch/XHR của trình duyệt (backend emscripten),
+  // không dùng mô-đun ssl của Python; hashlib dùng _sha1/_sha2 có sẵn. Đã đo: boot + import toàn bộ bot + test Pyodide/e2e chạy đủ khi không có ssl.
+  const pkgP = py.loadPackage(['sqlite3', 'requests'], { messageCallback: () => {} });
   progress(3, 'Đang mở dữ liệu học tập…');
   py.FS.mkdirTree('/app/bot/data');
   py.FS.mount(py.FS.filesystems.IDBFS, {}, '/app/bot/data');
-  await syncfs(true);
+  await Promise.all([syncfs(true), pkgP]);
   progress(4, 'Đang nạp gia sư…');
-  const res = await fetch('bot.zip?v=' + encodeURIComponent(opts.build || ''), { cache: 'no-cache' });
-  if (!res.ok) throw new Error('bot.zip HTTP ' + res.status);
-  py.unpackArchive(await res.arrayBuffer(), 'zip', { extractDir: '/app' });
+  py.unpackArchive(await zipP, 'zip', { extractDir: '/app' });
   py.registerJsModule('appbridge', appbridge);
   py.runPython("import sys; sys.path[:0]=['/app/shims','/app/bot']");
   rt = py.pyimport('app_runtime');
   progress(5, 'Đang khởi tạo cơ sở dữ liệu…');
-  const info = JSON.parse(rt.boot(JSON.stringify({ tz_offset: opts.tz_offset ?? 7 })));
+  const info = JSON.parse(rt.boot(JSON.stringify({ tz_offset: opts.tz_offset ?? 7, build: opts.build || '', www: new URL('./', self.location.href).href })));
   if (opts.keys) rt.set_keys(JSON.stringify(opts.keys));
   await syncfs(false);
+  lastSig = dataSignature();
   ready = true;
-  rt.start_background();
   post({ type: 'ready', info, ms: Date.now() - t0 });
+  setTimeout(() => { try { rt.start_background(); } catch (e) { post({ type: 'log', level: 'error', text: 'start_background ' + e }); } }, BACKGROUND_DELAY_MS);
   while (queue.length) handle(queue.shift());
+}
+
+// Lỗi Python tới giao diện: chỉ lấy dòng cuối của traceback, bỏ tên lớp lỗi (ValueError: …). Log vẫn giữ bản đầy đủ.
+function pyErrorText(full) {
+  if (!/Traceback \(most recent call last\)/.test(full)) return full;
+  const lines = full.trim().split('\n').map((l) => l.trim()).filter(Boolean);
+  const last = lines[lines.length - 1] || full;
+  return last.replace(/^[A-Za-z_][\w.]*(?:Error|Exception):\s*/, '') || last;
 }
 
 async function handle(msg) {
@@ -175,14 +228,22 @@ async function handle(msg) {
       else if (msg.fn === 'dashboard') result = JSON.parse(rt.dashboard());
       else if (msg.fn === 'insights') result = JSON.parse(rt.insights());
       else if (msg.fn === 'export_db') bytes = toU8(rt.export_db());
-      else if (msg.fn === 'import_db') { result = rt.import_db(msg.bytes); await syncfs(false); }
+      else if (msg.fn === 'import_db') { try { result = rt.import_db(msg.bytes); } finally { dirty = false; await syncfs(false); lastSig = dataSignature(); } }
       else if (msg.fn === 'flush') { dirty = true; await flush(); result = 'ok'; }
       else if (msg.fn === 'test_image') result = JSON.parse(await rt.test_image(JSON.stringify(msg.arg || {})));
+      // Bộ chọn model Gemini (model_registry): bản sao / làm mới (chỉ ListModels + tối đa 1 Search/24 giờ) / WebApp báo lỗi model
+      else if (msg.fn === 'models') result = JSON.parse(rt.models_snapshot());
+      else if (msg.fn === 'models_refresh') { result = JSON.parse(await rt.models_refresh(JSON.stringify(msg.arg || {}))); markDirty(); }
+      else if (msg.fn === 'models_report') result = JSON.parse(rt.models_report(JSON.stringify(msg.arg || {})));
+      else if (msg.fn === 'ai_usage') result = JSON.parse(rt.ai_usage(JSON.stringify(msg.arg || {})));   // GĐ6: thống kê lượt gọi AI
+      else if (msg.fn === 'storage_info') result = JSON.parse(rt.storage_info(JSON.stringify(msg.arg || {})));   // GĐ9: dung lượng dữ liệu
       post({ type: 'call_res', id: msg.id, result, bytes }, bytes ? [bytes.buffer] : []);
     }
   } catch (e) {
-    const err = String((e && e.message) || e);
-    post({ type: 'log', level: 'error', text: err });
+    const full = String((e && e.message) || e);
+    post({ type: 'log', level: 'error', text: full });
+    if (/fatally failed|can no longer be used/i.test(full)) post({ type: 'fatal', error: full.slice(-400) });
+    const err = pyErrorText(full);
     if (msg.type === 'http') {
       const body = new TextEncoder().encode(JSON.stringify({ ok: false, message: 'Lỗi xử lý trên máy: ' + err.slice(-300) }));
       post({ type: 'http_res', id: msg.id, meta: { status: 500, headers: { 'Content-Type': 'application/json' } }, body }, [body.buffer]);

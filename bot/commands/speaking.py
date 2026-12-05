@@ -51,7 +51,7 @@ async def _new_challenge(chat_id, mode):
     recent = learner.recent_speaking_challenges(chat_id, student['level'], mode, 15)
     prompt = _challenge_prompt(student, mode, recent)
     for _ in range(3):
-        data = await asyncio.to_thread(ai.generate_json, prompt, 75)
+        data = await asyncio.to_thread(ai.generate_json, prompt, 75, None, 4096)  # đề bài ngắn: trần 4096 token (GĐ6)
         title = str(data.get('title') or '').strip()
         prompt_en = str(data.get('a_prompt_en') or data.get('prompt_en') or '').strip()
         if not title or not prompt_en:

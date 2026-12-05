@@ -302,6 +302,16 @@ async def send_lesson(m, topic=None, notify=True, force_new=False, shared=None):
 
 
             config.logger.warning('[LessonCache] skip legacy unsynchronized EN audio for shared lesson id=%s', shared_meta.get('id'))
+        elif shared_meta.get("audio_main_path") and Path(shared_meta["audio_main_path"]).exists():
+            # Bài kho mới: một file audio chung (hướng dẫn tiếng Việt + hội thoại tiếng Anh).
+            try:
+                await m.bot.send_audio(
+                    m.chat.id, FSInputFile(shared_meta["audio_main_path"]),
+                    title=str(data.get('title', 'English Lesson'))[:64],
+                    performer='English Coach AI',
+                )
+            except Exception as e:
+                config.logger.warning('[LessonCache] send main audio failed: %s', e)
         else:
             config.logger.info('[LessonCache] no cached EN audio for shared lesson id=%s', shared_meta.get('id'))
 

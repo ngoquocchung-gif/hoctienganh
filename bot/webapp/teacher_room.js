@@ -4,6 +4,7 @@
  *   • Trang chính: thẻ Cô Lily, số liệu học, nút Trò chuyện, gợi ý chủ đề, các cách học
  *   • Bộ chọn chủ đề (teacher_topics.js): tìm kiếm, lọc theo nhóm / trình độ / đóng vai, Yêu thích, Gần đây
  *   • Thẻ chi tiết chủ đề: vai, mục tiêu, mẫu câu (chạm để nghe) → Gọi giáo viên
+ *   • Học ngữ pháp A1 → C2 (teacher_grammar.js): chọn trình độ → chủ điểm → giáo viên Live giảng + luyện (kind 'grammar')
  *   • Màn hình cuộc gọi Live: avatar biết nói, khung hội thoại, tắt mic, phụ đề Việt, tổng kết
  *
  * Không thay logic học của trang: vip.html gọi các hàm TeacherRoom.on…() ở đúng chỗ và hỏi
@@ -53,7 +54,7 @@
     return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
   }
   function colorVars(t) {
-    var c = (t && catById[t.c] && catById[t.c].color) || '#8b5cf6';
+    var c = (t && (t.color || (catById[t.c] && catById[t.c].color))) || '#8b5cf6';
     return '--c:' + c + ';--cbg:' + rgba(c, 0.22) + ';--cbd:' + rgba(c, 0.38);
   }
   function lvOf(code) { return T.levels[code] || T.levels.A1; }
@@ -244,15 +245,15 @@
     };
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
-      ['trCustom', 'trDetail', 'trPicker'].some(function (id) { if ($(id) && !$(id).hidden) { closeSheet(id); return true; } return false; });
+      ['trCustom', 'trDetail', 'trGrammar', 'trPicker'].some(function (id) { if ($(id) && !$(id).hidden) { closeSheet(id); return true; } return false; });
     });
   }
   function openSheet(id) { $(id).hidden = false; document.body.classList.add('tr-noscroll'); }
   function closeSheet(id) {
     if ($(id)) $(id).hidden = true;
-    if (!['trPicker', 'trDetail', 'trCustom'].some(function (x) { return $(x) && !$(x).hidden; })) document.body.classList.remove('tr-noscroll');
+    if (!['trPicker', 'trDetail', 'trCustom', 'trGrammar'].some(function (x) { return $(x) && !$(x).hidden; })) document.body.classList.remove('tr-noscroll');
   }
-  function closeAllSheets() { ['trCustom', 'trDetail', 'trPicker'].forEach(closeSheet); }
+  function closeAllSheets() { ['trCustom', 'trDetail', 'trGrammar', 'trPicker'].forEach(closeSheet); }
   function renderCats() {
     var chips = [['all', '🌈 Tất cả'], ['fav', '★ Yêu thích'], ['recent', '🕘 Gần đây']].concat(T.cats.map(function (c) { return [c.id, c.i + ' ' + c.vi]; }));
     $('trCats').innerHTML = chips.map(function (c) { return '<button class="tr-cat' + (F.cat === c[0] ? ' on' : '') + '" data-cat="' + c[0] + '">' + esc(c[1]) + '</button>'; }).join('');
@@ -350,9 +351,134 @@
     $('trDetailIn').scrollTop = 0;
   }
 
+  /* ---------- Học ngữ pháp A1 → C2 (teacher_grammar.js) ---------- */
+  // Chủ điểm ngữ pháp dùng chung thẻ chi tiết (#trDetail) và màn gọi; payload gửi kind 'grammar' (live_teacher.topic_rule).
+  var G = window.TEACHER_GRAMMAR || { levels: [], topics: [] };
+  var grById = {}, grLevel = {}, GINDEX = {};
+  var K_GREC = 'tr_gram_recent_v1', K_GLV = 'tr_gram_lv_v1';
+  var GF = { lv: '', q: '' };
+  G.levels.forEach(function (l) { grLevel[l.code] = l; });
+  G.topics.forEach(function (t) {
+    if (byId[t.id]) return; // không bao giờ đè chủ đề trò chuyện
+    t.gram = true; t.t = 'talk'; t.color = (grLevel[t.lv] || {}).color || '#8b5cf6';
+    grById[t.id] = t;
+    GINDEX[t.id] = norm([t.vi, t.en, t.d, t.f, t.lv, (t.g || []).join(' '), (t.p || []).map(function (x) { return x.join(' '); }).join(' ')].join(' '));
+  });
+  function grRecents() { return LS.get(K_GREC, []).filter(function (id) { return grById[id]; }); }
+  function grPushRecent(id) { var r = grRecents().filter(function (x) { return x !== id; }); r.unshift(id); LS.set(K_GREC, r.slice(0, 8)); }
+  function grDefaultLv() {
+    var lv = LS.get(K_GLV, '');
+    if (!grLevel[lv]) { try { lv = (window.LiveLevel && window.LiveLevel.get()) || ''; } catch (e) { lv = ''; } }
+    if (!grLevel[lv]) lv = learnerLevel();
+    return grLevel[lv] ? lv : 'A1';
+  }
+  function ensureGrammar() {
+    ensurePicker();
+    if ($('trGrammar')) return;
+    var wrap = document.createElement('div');
+    wrap.innerHTML = '<div class="tr-sheet full" id="trGrammar" hidden role="dialog" aria-label="Học ngữ pháp với giáo viên"><div class="tr-sheet-in">'
+      + '<header class="tr-ph"><button class="tr-back" data-close aria-label="Đóng">‹</button><div><b>📘 Ngữ pháp A1 → C2</b><small>' + G.topics.length + ' chủ điểm · ' + TEACHER + ' giảng chi tiết và luyện nói cùng bạn</small></div></header>'
+      + '<label class="tr-search"><span>🔍</span><input id="trGQ" type="search" placeholder="Tìm: hiện tại hoàn thành, bị động, câu điều kiện…" autocomplete="off"><button id="trGQx" class="tr-qx" hidden aria-label="Xóa">✕</button></label>'
+      + '<div class="tr-cats" id="trGLv" role="tablist" aria-label="Trình độ ngữ pháp"></div>'
+      + '<div class="tr-plist" id="trGList"></div>'
+      + '</div></div>';
+    // chèn TRƯỚC #trDetail để thẻ chi tiết luôn nổi lên trên danh sách ngữ pháp
+    document.body.insertBefore(wrap.firstChild, $('trDetail'));
+    var el = $('trGrammar');
+    el.addEventListener('click', function (e) { if (e.target === el || e.target.closest('[data-close]')) closeSheet('trGrammar'); });
+    $('trGQ').addEventListener('input', function () { GF.q = this.value; $('trGQx').hidden = !this.value; renderGrammar(); });
+    $('trGQx').onclick = function (e) { e.preventDefault(); $('trGQ').value = ''; GF.q = ''; this.hidden = true; renderGrammar(); };
+    $('trGList').addEventListener('click', function (e) { var b = e.target.closest('[data-gid]'); if (b) openGrammarDetail(b.dataset.gid); });
+  }
+  function renderGrammarTabs() {
+    var tabs = G.levels.map(function (l) { return [l.code, l.code + ' · ' + l.vi]; });
+    if (grRecents().length) tabs.unshift(['recent', '🕘 Gần đây']);
+    $('trGLv').innerHTML = tabs.map(function (x) {
+      var on = GF.lv === x[0];
+      return '<button class="tr-cat' + (on ? ' on' : '') + '" role="tab" aria-selected="' + on + '" data-glv="' + x[0] + '">' + esc(x[1]) + '</button>';
+    }).join('');
+    $('trGLv').querySelectorAll('[data-glv]').forEach(function (b) {
+      b.onclick = function () {
+        GF.lv = b.dataset.glv; if (GF.lv !== 'recent') LS.set(K_GLV, GF.lv);
+        renderGrammarTabs(); renderGrammar(); $('trGList').scrollTop = 0;
+      };
+    });
+    var on = $('trGLv').querySelector('.on'); if (on) { try { on.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {} }
+  }
+  function grCard(t) {
+    return '<button class="tr-tcard tr-gcard" data-gid="' + esc(t.id) + '" style="' + colorVars(t) + '">'
+      + '<span class="tr-tc-ico">' + esc(t.i) + '</span><b>' + esc(t.vi) + '</b><small>' + esc(t.en) + '</small>'
+      + '<span class="tr-tc-meta">' + badge(t) + '<em class="tr-badge">📘 Ngữ pháp</em></span></button>';
+  }
+  function renderGrammar() {
+    var q = norm(GF.q).trim(), html = '';
+    if (q) {
+      // ưu tiên khớp nguyên cụm ("bi dong" → câu bị động), không có thì khớp từng từ
+      var pool = G.topics.filter(function (t) { return grById[t.id]; });
+      var hits = pool.filter(function (t) { return GINDEX[t.id].indexOf(q) >= 0; });
+      if (!hits.length) hits = pool.filter(function (t) { return q.split(/\s+/).every(function (w) { return GINDEX[t.id].indexOf(w) >= 0; }); });
+      html = hits.length ? '<div class="tr-grid">' + hits.map(grCard).join('') + '</div>'
+        : '<div class="tr-empty">🔍 Không thấy chủ điểm phù hợp.<br>Thử từ khóa khác, ví dụ "bị động", "if" hoặc "B1".</div>';
+    } else if (GF.lv === 'recent') {
+      html = '<div class="tr-grid">' + grRecents().map(function (id) { return grCard(grById[id]); }).join('') + '</div>';
+    } else {
+      var l = grLevel[GF.lv] || G.levels[0] || { code: 'A1', vi: '', color: '#8b5cf6' };
+      var items = G.topics.filter(function (t) { return grById[t.id] && t.lv === l.code; });
+      html = '<div class="tr-group-h" style="--c:' + esc(l.color) + '"><span class="tr-gdot"></span>' + esc(l.code + ' · ' + l.vi) + ' <small>' + items.length + ' chủ điểm</small></div>'
+        + '<div class="tr-g-note">Chọn một chủ điểm → ' + TEACHER + ' giải thích cách dùng, cấu trúc từng phần, lỗi hay gặp rồi luyện nói với bạn từng câu.</div>'
+        + '<div class="tr-grid">' + items.map(grCard).join('') + '</div>';
+    }
+    $('trGList').innerHTML = html;
+  }
+  function openGrammar(lv) {
+    ensureGrammar();
+    GF.lv = grLevel[lv] ? lv : (GF.lv || grDefaultLv());
+    renderGrammarTabs(); renderGrammar();
+    openSheet('trGrammar');
+    $('trGList').scrollTop = 0;
+  }
+  function openGrammarDetail(id) {
+    ensureGrammar();
+    var t = grById[id]; if (!t) return;
+    var l = grLevel[t.lv] || {};
+    var h = '<div class="tr-grab" data-close></div>'
+      + '<div class="tr-d-hero" style="' + colorVars(t) + '"><span class="tr-d-ico">' + esc(t.i) + '</span></div>'
+      + '<div class="tr-d-cat" style="color:' + esc(t.color) + '">📘 Ngữ pháp · ' + esc(t.lv + ' ' + (l.vi || '')) + '</div>'
+      + '<h3>' + esc(t.vi) + '</h3><div class="tr-d-en">' + esc(t.en) + '</div>'
+      + '<div class="tr-badges"><em class="lv-' + esc(t.lv) + '">' + esc(t.lv + ' · ' + (l.vi || '')) + '</em><em>👩‍🏫 Giảng + luyện nói</em><em>⏱️ 10–20 phút</em></div>'
+      + '<p class="tr-d-desc">' + esc(t.d) + '</p>'
+      + (t.f ? '<div class="tr-d-sec">🧩 Cấu trúc</div><div class="tr-g-form">' + String(t.f).split('\n').map(esc).join('<br>') + '</div>' : '')
+      + ((t.g || []).length ? '<div class="tr-d-sec">🎯 Bạn sẽ luyện</div><ul class="tr-d-goals">' + t.g.map(function (g) { return '<li>' + esc(g) + '</li>'; }).join('') + '</ul>' : '')
+      + ((t.p || []).length ? '<div class="tr-d-sec">💬 Câu ví dụ <small>· chạm để nghe</small></div>' + t.p.map(function (p, i) {
+        return '<button class="tr-phrase" data-say="' + i + '"><span><b>' + esc(p[0]) + '</b><small>' + esc(p[1]) + '</small></span><i>🔊</i></button>';
+      }).join('') : '')
+      + ((t.m || []).length ? '<div class="tr-d-sec">⚠️ Lỗi người Việt hay mắc</div><ul class="tr-g-mis">' + t.m.map(function (m) {
+        return '<li><s>' + esc(m[0]) + '</s><b>✓ ' + esc(m[1]) + '</b></li>';
+      }).join('') + '</ul>' : '')
+      + '<div class="tr-d-tip">💡 Trong cuộc gọi, ' + TEACHER + ' sẽ: hỏi khởi động → giải thích khi nào dùng → cấu trúc khẳng định / phủ định / câu hỏi → so sánh điểm dễ nhầm → cho bạn luyện từng câu và sửa lỗi → tóm tắt. Bạn có thể hỏi lại hoặc xin giải thích bằng tiếng Việt bất cứ lúc nào.</div>'
+      + '<div class="tr-lvl"></div>'
+      + '<button class="tr-start" id="trDetailStart">📞 Học chủ điểm này với ' + TEACHER + '</button>';
+    $('trDetailIn').innerHTML = h;
+    renderLevels();
+    $('trDetailIn').querySelectorAll('[data-say]').forEach(function (b) { b.onclick = function () { speak(t.p[+b.dataset.say][0]); b.classList.add('said'); setTimeout(function () { b.classList.remove('said'); }, 900); }; });
+    $('trDetailStart').onclick = function () { startCall(t); };
+    openSheet('trDetail');
+    $('trDetailIn').scrollTop = 0;
+  }
+
   /* ---------- cuộc gọi Live ---------- */
   function payload(t) {
     if (!t || t.special) return null;
+    if (t.gram) {
+      return {
+        id: t.id, title: t.en || t.vi, title_vi: t.vi, kind: 'grammar',
+        teacher_role: '', learner_role: '', scene: '',
+        structure: String(t.f || '').split('\n').join(' | '),
+        goals: (t.g || []).slice(0, 4), phrases: (t.p || []).map(function (x) { return x[0]; }).slice(0, 6),
+        mistakes: (t.m || []).map(function (x) { return x[0] + ' → ' + x[1]; }).slice(0, 4),
+        level: t.lv || '', category: 'Grammar', custom: false
+      };
+    }
     var role = t.t === 'role' && t.r;
     var c = catById[t.c] || {};
     return {
@@ -391,6 +517,7 @@
     pendingTopic = t && !t.special ? t : null;
     pendingFocus = t && t.id === '__review' ? 'review' : '';
     if (pendingTopic && byId[pendingTopic.id]) pushRecent(pendingTopic.id);
+    else if (pendingTopic && grById[pendingTopic.id]) grPushRecent(pendingTopic.id);
     prepareCall(t);
     show('call');
     try { await teacherToggleLive(); } catch (e) {}
@@ -515,6 +642,7 @@
   function bind() {
     paintAvatars();
     $('trOpenTopics').onclick = openPicker;
+    if ($('trOpenGrammar')) $('trOpenGrammar').onclick = function () { openGrammar(); };
     $('trSeeAll').onclick = openPicker;
     $('trSuggest').addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
@@ -530,12 +658,17 @@
     $('trCtlSub').onclick = function () { $('teacherTranslate').click(); setTimeout(paintSub, 300); setTimeout(paintSub, 2500); };
     $('trCtlMute').onclick = function () { var c = liveClient(); if (!c || c.state !== 'live') return; if (c.paused) c.resumeMic(); else c.pause(); };
     $('trAgain').onclick = function () { if (current) startCall(current); };
-    $('trOther').onclick = function () { callState = 'idle'; show(returnView === 'lesson' ? 'lesson' : 'home'); openPicker(); };
+    $('trOther').onclick = function () { callState = 'idle'; show(returnView === 'lesson' ? 'lesson' : 'home'); if (current && current.gram) openGrammar(current.lv); else openPicker(); };
     $('trBackHome').onclick = function () { callState = 'idle'; show(returnView === 'lesson' ? 'lesson' : 'home'); };
     $('trCallBack').onclick = function () { callState = 'idle'; show(returnView === 'lesson' ? 'lesson' : 'home'); };
     renderHome();
     // trang mở bằng ?topic=<id> (vd. từ thông báo / lối tắt) → mở thẳng thẻ chủ đề
     try { var q = new URLSearchParams(location.search).get('topic'); if (q && byId[q]) openDetail(q); } catch (e) {}
+    // ?grammar=<id> → mở thẳng thẻ chủ điểm ngữ pháp; ?grammar=B1 → mở danh sách trình độ đó
+    try {
+      var gq = new URLSearchParams(location.search).get('grammar');
+      if (gq && grById[gq]) openGrammarDetail(gq); else if (gq && grLevel[String(gq).toUpperCase()]) openGrammar(String(gq).toUpperCase());
+    } catch (e) {}
   }
 
   window.TeacherRoom = {
@@ -543,7 +676,7 @@
     liveFocus: function () { return pendingFocus; },
     onButtons: onButtons, onStatus: onStatus, onReady: onReady, onSpeaking: onSpeaking, onLevel: onLevel, onPaused: onPaused,
     onSubtitle: onSubtitle, onTurn: onTurn, onEnded: onEnded, onContext: onContext, onLessonStep: onLessonStep,
-    open: openPicker, openTopic: openDetail, show: show, avatarSvg: avatarSvg
+    open: openPicker, openTopic: openDetail, openGrammar: openGrammar, openGrammarTopic: openGrammarDetail, show: show, avatarSvg: avatarSvg
   };
   bind();
 })();

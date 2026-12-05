@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#f5f6fb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0f1d" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
+<!-- GĐ8: CSP. Worker (Pyodide) có CSP riêng theo phản hồi của worker.js nên không bị thẻ này chặn; WebApp trong iframe có CSP riêng. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com https://docs.google.com https://api.cloudflare.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'">
 <title>English AI Tutor</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="app.css">
@@ -342,6 +344,7 @@
 <script src="ads.js"></script>
 <script src="guide.js"></script>
 <script src="pretty.js"></script>
+<script src="backup_pack.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

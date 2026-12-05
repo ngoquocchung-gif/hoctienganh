@@ -109,17 +109,19 @@ cd android && ./gradlew assembleDebug
 ## 4. Thêm tính năng / sửa mã gia sư
 
 Sửa thẳng trong `bot/` (đây là bản mã duy nhất). Lưu ý khi thêm mới:
-- dùng thêm thư viện Python ngoài thư viện chuẩn → thêm wheel Pyodide vào `vendor/pyodide` và `worker.js`;
+- dùng thêm thư viện Python ngoài thư viện chuẩn → thêm wheel Pyodide vào `vendor/pyodide`, `loadPackage` trong `worker.js` **và** `PYODIDE_FILES` trong `tools/build.py` (`python3 tools/test_packaging.py` báo thiếu). Gói `ssl` đã bỏ từ 05/12/2026 — đừng `import ssl` trong mã gia sư;
 - thêm trang WebApp mới → thêm vào `ROUTE_MAP` trong `tools/build.py` và `ROUTES` trong `src/app.js`;
 - gọi dịch vụ không cho phép CORS từ trình duyệt → chuyển qua cầu nối `native_http` như ảnh Cloudflare;
 - trang WebApp lấy thông tin người học qua `window.AppWebView` (do `src/inpage.js` tạo), gọi API bằng `fetch('/api/…')` như bình thường.
 - **không dùng Telegram**: không nạp `telegram-web-app.js`, không đọc `window.Telegram`, không chặn trang khi thiếu initData. Máy chủ trong app không xác thực (một người học trên máy); header `X-App-Session` chỉ để tương thích. `python3 tools/e2e_noauth.py` bấm các nút chính của từng WebApp và báo lỗi nếu còn chữ Telegram/initData.
 
-Chạy `python3 tools/e2e.py` để kiểm tra lại trước khi phát hành.
+Chạy `npm test` (nhanh, không cần trình duyệt) rồi `python3 tools/e2e.py` để kiểm tra lại trước khi phát hành.
 
 ### Model Gemini trong app
 
-Danh sách model lấy từ `bot/env.example` (đóng vào APK thành `bot/.env`), rồi app chỉnh lại khi khởi động (`_tune_gemini_models()` trong `pyshims/app_runtime.py`):
+**Từ 05/12/2026 app tự chọn model** (`bot/system/model_registry.py`): hỏi Google danh sách model của key (ListModels, không tốn token), xếp mới nhất trước, mỗi tính năng dùng hồ sơ `newest` (tạo bài, audio bài học, chấm bài viết, giáo viên Live) hoặc `lite` (còn lại), lưu cache 12 giờ, mất mạng thì dùng cache rồi tới danh sách gợi ý trong `bot/models.json`. Model bị Google tắt (404) tự bị bỏ. Xem/kiểm tra tại **Cá nhân → Dịch vụ AI → Model AI đang dùng**. Muốn ghim một model: biến `GEMINI_MODEL_PIN_<LOẠI>`; chỉnh gợi ý/hồ sơ: sửa `bot/models.json` rồi `python3 tools/test_model_registry.py`.
+
+Lớp cũ dưới đây vẫn giữ làm dự phòng khi chưa có danh sách từ Google. Danh sách model lấy từ `bot/env.example` (đóng vào APK thành `bot/.env`), rồi app chỉnh lại khi khởi động (`_tune_gemini_models()` trong `pyshims/app_runtime.py`):
 - **Văn bản** (chat, chấm bài, tạo bài): thử `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` trước, sau đó các model còn lại theo thứ tự ngẫu nhiên. Bỏ `gemini-3.5-flash` và `gemini-3.7-flash` vì Google tự chuyển chúng sang `gemini-3.6-flash` / `gemini-3.8-flash` (gọi trùng).
 - **Giọng đọc**: luôn thử `gemini-3.8-flash-lite-tts` / `gemini-3.8-flash-tts` trước; `gemini-3.1-flash-tts-preview` và `gemini-2.5-flash-preview-tts` chỉ là dự phòng tới 18/12/2026 (ngày Google tắt sớm nhất), sau đó app tự bỏ. Hai trang WebApp có danh sách viết cứng (`vip.html`, `hoc_homnay.html`) được vá cùng quy tắc qua `HTML_PATCHES` trong `tools/build.py`.
 - Khi Google công bố lịch tắt model mới: sửa `GEMINI_ROUTED_TEXT`, `GEMINI_TTS_LEGACY_UNTIL` (Python) và `APP_TTS_ORDER_JS` (build.py), rồi chạy `python3 tools/test_models.py`.
@@ -128,7 +130,13 @@ Danh sách model lấy từ `bot/env.example` (đóng vào APK thành `bot/.env`
 
 ## 5. Kiểm thử
 
-Chromium headless, Gemini được giả lập (`PLAYWRIGHT_BROWSERS_PATH` trỏ tới Chromium của Playwright):
+**Bộ test nhanh** (không cần trình duyệt/mạng/key, ~1 phút; CI chạy trước khi build APK):
+```bash
+npm test          # = bash tools/test_all.sh
+```
+Gồm: kiểm tra cú pháp toàn bộ Python/JS, runtime Python thật trong Pyodide (Node), bộ chọn model, quota/429, timeout RPC, sao lưu `.eatbackup`, audio bài học một request, bảo mật vỏ app (che key, CSP), UX (lỗi tiếng Việt, kiểm tra key, offline), đóng gói (gói Pyodide, tài nguyên Android), Học ngữ pháp A1–C2 + trình độ Live (`test_teacher_grammar.py`).
+
+Kiểm thử trình duyệt — Chromium headless, Gemini được giả lập (`PLAYWRIGHT_BROWSERS_PATH` trỏ tới Chromium của Playwright):
 
 | Lệnh | Nội dung |
 |---|---|
@@ -138,8 +146,17 @@ Chromium headless, Gemini được giả lập (`PLAYWRIGHT_BROWSERS_PATH` trỏ
 | `python3 tools/e2e_ads.py`, `e2e_ads_open.py` | Quảng cáo |
 | `python3 tools/e2e_contrast.py` | Độ tương phản chữ (sáng/tối) và kích thước nút ở 6 màn chính + các trang WebApp nền sáng |
 | `python3 tools/webcheck.py` | Mọi trang WebApp và 34 màn 6000 từ |
+| `python3 tools/e2e_teacher_grammar.py` | Gặp giáo viên → Học ngữ pháp A1–C2 (danh sách, thẻ chủ điểm, gửi chủ điểm cho giáo viên Live) + nút chọn trình độ ở Gặp giáo viên và Hội thoại Live |
 | `python3 tools/e2e_noauth.py` | WebApp không còn đòi xác thực Telegram (Gặp giáo viên, Hội thoại Live, Phiên dịch, Tạo bài, Học hôm nay) |
 | `python3 tools/test_models.py` | Thứ tự model Gemini / giọng đọc |
+| `python3 tools/e2e_backup.py` | Xuất "Sao lưu đầy đủ" → nhập trên máy mới → đủ dữ liệu; `.db` kiểu cũ; file hỏng |
+| `python3 tools/e2e_warehouse_audio.py` | Bài kho một file audio + căn thời gian, không gọi TTS khi mở |
+| `python3 tools/e2e_ux.py` | Dung lượng & dọn audio cũ, kiểm tra key, offline, hộp thoại WebApp |
+| `python3 tools/measure.py`, `measure_boot.py` | Đo kích thước build / thời gian khởi động |
+
+### Sao lưu dữ liệu
+
+**Cá nhân → Dữ liệu → Xuất bản sao lưu → Sao lưu đầy đủ** tạo tệp `.eatbackup` (ZIP chuẩn): `manifest.json` (định dạng `eatbackup`, phiên bản 1, build, số bản ghi), `englishbot.db` (SQLite tiến độ học), `idb/*.json` + `blobs/…` (kho trò chuyện, bài học AI, 6000 từ; audio bài học nếu tick "Kèm audio"), `localStorage.json` (cài đặt). **Không chứa API key/token.** "Khôi phục dữ liệu" nhận cả `.eatbackup` lẫn `.db` kiểu cũ; dữ liệu được gộp, file hỏng bị từ chối mà không đụng dữ liệu đang có. Mục **Dung lượng & dữ liệu** cho xem app đang dùng bao nhiêu bộ nhớ và dọn audio bài AI cũ (nội dung bài giữ nguyên).
 
 ---
 
@@ -147,7 +164,7 @@ Chromium headless, Gemini được giả lập (`PLAYWRIGHT_BROWSERS_PATH` trỏ
 
 - **Chưa chạy trên điện thoại thật và chưa chạy với Gemini thật** trong môi trường dựng: Gemini được giả lập theo đúng định dạng API. Hãy cài APK và thử với key thật trước khi phát hành rộng.
 - **Thời gian mở app**: lần đầu khởi động Python mất khoảng 4–10 giây tùy máy. Những lần sau, bài cũ hiện ngay, gia sư khởi động ngầm.
-- **Dung lượng APK** khoảng 35–40 MB (runtime Python ~16 MB, dữ liệu 6000 từ, WebApp).
+- **Dung lượng APK** khoảng 35–40 MB trước 05/12/2026 (runtime Python ~16 MB, dữ liệu 6000 từ, WebApp); bản nâng cấp bỏ ~3,5 MB (gói ssl, ảnh splash, icon WebP) — số đo APK thật chưa có.
 - **Tác vụ nền**: Android không cho app web chạy liên tục khi đã đóng. Danh sách từ hằng ngày và nhắc ôn được báo bằng **thông báo Android** đúng giờ; khi mở app, gia sư gửi bù.
 - **Không có kho bài học chung**: mỗi người tự tạo bài bằng "Tạo bài & hình ảnh"/"Học hôm nay" với key của mình.
 - **Âm thanh**: giữ định dạng WAV (không có ffmpeg). Người học chỉnh tốc độ 0,75×–1,5× ngay trên trình phát.

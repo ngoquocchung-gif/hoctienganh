@@ -59,7 +59,7 @@ def main():
         def idle():
             page.wait_for_timeout(250)
             try:
-                page.wait_for_function('!window.__chat.awaiting', timeout=90000)
+                e2e.wait_js(page, '!window.__chat.awaiting', timeout=90000)
             except Exception:
                 report['errors'].append({'step': cur['step'], 'kind': 'timeout', 'text': 'không xong sau 90s'})
             page.wait_for_timeout(500)

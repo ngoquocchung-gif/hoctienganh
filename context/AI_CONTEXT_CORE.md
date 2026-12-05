@@ -1,6 +1,7 @@
 # ENGLISH AI TUTOR — AI CONTEXT CORE
 
 > Tài liệu định hướng đọc mã cho AI/Claude Code. Được tổng hợp từ source ZIP `hoctienganh-main(5).zip`, kiểm tra ngày 05/12/2026; cập nhật cùng ngày sau khi bỏ lớp `src/webapp_overrides/`, thiết kế lại giao diện trang Học 6000 từ và (đợt 2) thiết kế lại giao diện app chính.
+> Cập nhật 05/12/2026 (nâng cấp toàn diện GĐ0–GĐ10, nhật ký đầy đủ trong `UPGRADE_LOG.md`): thêm mục 4.8–4.14 (timeout RPC/khởi động lại worker, sao lưu `.eatbackup`, model registry, dữ liệu 6000 từ ngoài bot.zip, AI async, schema mới, bảo mật/CSP, gói Pyodide); sửa 2, 4.2, 4.7, 8.
 > Mục tiêu: khi sửa một tính năng, đọc tài liệu này + đúng các file phụ thuộc; không nạp toàn bộ repository vào context.
 
 ## 1. Quy tắc sử dụng tài liệu này
@@ -39,8 +40,9 @@ Build:
 
 - SQLite của gia sư: nằm trong `/app/bot/data` bên Pyodide; worker mount IDBFS để lưu qua lần mở app.
 - Lịch sử tin nhắn/kho bài của vỏ app: IndexedDB `english_ai_tutor_chat`, object store `msgs` trong `src/app.js`.
-- Cài đặt và API key trên máy: localStorage do `src/app.js` quản lý (ví dụ các key Gemini, Cloudflare, tên người học).
-- Dữ liệu 6000 từ: các JSON trong `bot/webapp/vocab6000/data/`; không phải source logic Python.
+- Bài học AI của WebApp: IndexedDB `english_coach_vip_audio` (v3; store `audio` và `lessons`, keyPath `jobId`; audio bài một file `audioBlob` + `audioTimeline`, bài cũ `viBlob/enBlob`). Dữ liệu 6000 từ phía WebApp: IndexedDB `vocab6000` (store `kv`).
+- Cài đặt và API key trên máy: localStorage do `src/app.js` quản lý (ví dụ các key Gemini, Cloudflare, tên người học; `app_models_snapshot`, `app_ai_usage_js`).
+- Dữ liệu 6000 từ: các JSON trong `bot/webapp/vocab6000/data/`; không phải source logic Python. Trong app chúng nằm ở `www/webapp/vocab6000/data/` (không trong bot.zip) và Python đọc qua HTTP.
 - Không phải app chạy backend VPS. Python chạy trên thiết bị qua Pyodide; các dịch vụ AI bên ngoài được gọi qua Internet bằng API key người dùng.
 
 ## 3. File duy nhất cần đọc trong mọi yêu cầu
@@ -62,7 +64,7 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 ### 4.2 Luồng khởi động Python
 
 - `src/app.js` tạo Worker `worker.js` và gửi `boot`.
-- `src/worker.js` nạp Pyodide, các package SQLite/SSL/requests/Pillow, mount IDBFS, tải `bot.zip`, đăng ký module JS `appbridge`, import `app_runtime` và gọi `boot()`.
+- `src/worker.js` tải `bot.zip` song song với `loadPyodide`, nạp package `sqlite3` + `requests` song song với mount IDBFS/`syncfs(true)`, đăng ký module JS `appbridge`, import `app_runtime` và gọi `boot()` (meta: `tz_offset`, `build`, `www`). Pillow nạp lười (`app_runtime.ensure_pillow()`), `ssl`/`libopenssl` không nạp (từ GĐ10). Vòng nền `start_background()` chạy sau ready + 8 s.
 - `pyshims/app_runtime.py` thiết lập môi trường, khởi tạo database, learner/billing/teacher memory/vocab6000, dựng dispatcher và đăng ký API routes.
 - Không tự ý đổi tên message types hoặc payload giữa `app.js` ↔ `worker.js` ↔ `app_runtime.py`; phải kiểm tra cả ba đầu.
 
@@ -104,11 +106,60 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 - Nguồn giá trị: localStorage `english_coach_live_level` qua `window.LiveLevel` trong `bot/webapp/live_teacher.js`; không ghi vào SQLite, không đổi `students.level`, không ảnh hưởng backup/restore.
 - `live_teacher.level_rule()` chèn khối "LEVEL AND LANGUAGE" (A1: tiếng Việt là ngôn ngữ dạy chính) và ghi rõ khối này là lựa chọn của người học cho mục 4 "Language selection" của Master prompt. Chỉ áp dụng kênh Live.
 
+### 4.6c Học ngữ pháp với giáo viên A1–C2 (06/12/2026)
+
+- Dữ liệu: `bot/webapp/teacher_grammar.js` (`window.TEACHER_GRAMMAR`, 64 chủ điểm, id `g-<lv>-…` cố định – đừng đổi vì nằm trong localStorage `tr_gram_recent_v1`).
+- Hợp đồng: `client_context.conversation_topic.kind` nhận thêm `'grammar'` với `structure` (chuỗi một dòng, ngăn " | ") và `mistakes[]` ("sai → đúng"); `level` có thể là `C2`. `kind` lạ → `'talk'` như cũ. Kind `talk`/`roleplay` cho ra instruction y hệt trước (đã so sánh với bản trước khi sửa).
+- `live_teacher.topic_rule()` → khối "GRAMMAR LESSON" 7 bước; dữ liệu app luôn qua `_q()` (ngoặc kép, cắt ngắn) – không bao giờ ghép thẳng thành chỉ dẫn. `APP_LEVELS` (A1–C1, dùng cho tool `level` và đánh giá) **không đổi**; C2 chỉ có trong `GRAMMAR_LEVELS`.
+
 ### 4.7 Model Gemini / TTS
 
-- Cấu hình model gốc nằm trong `bot/env.example`; app điều chỉnh danh sách trong `pyshims/app_runtime.py` (`_tune_gemini_models`, `GEMINI_ROUTED_TEXT`, `GEMINI_TTS_PREFERRED`, `GEMINI_TTS_LEGACY_UNTIL`).
-- `tools/build.py` có `APP_TTS_ORDER_JS` và `HTML_PATCHES` để đồng bộ thứ tự model TTS trong một số WebApp. Tránh cập nhật Python mà bỏ sót JS hoặc ngược lại.
-- Khi thay model: kiểm tra `bot/system/ai.py`, `bot/system/tts.py`, `bot/system/live_model_registry.py`, `pyshims/app_runtime.py`, `tools/build.py`, `bot/env.example`, các trang WebApp hard-code model và `tools/test_models.py` tùy phạm vi.
+- **Từ 05/12/2026 model được chọn tự động** bởi `bot/system/model_registry.py` (xem 4.10). `bot/models.json` là hạt giống/dự phòng offline (seeds, family_rank, routed, deprecated, `legacy_until`, `features` → hồ sơ newest/lite, `thinking`, voices); `bot/env.example` chỉ còn là gợi ý.
+- App vẫn giữ `_tune_gemini_models`, `GEMINI_ROUTED_TEXT`, `GEMINI_TTS_PREFERRED`, `GEMINI_TTS_LEGACY_UNTIL` trong `pyshims/app_runtime.py` làm lớp bảo vệ thứ hai; `tools/build.py` sinh `appTtsOrder` (danh sách dự phòng có cổng ngày) cho `vip.html` từ `models.json`.
+- WebApp lấy model qua `window.AppWebView.models.pick(category, profile)`; danh sách cứng trong `vip.html`, `vip_lesson_core.js`, `live_translator.js`, `live_interpreter.js` chỉ là dự phòng khi chạy ngoài app.
+- Khi thay model: kiểm tra `bot/models.json`, `bot/system/model_registry.py`, `ai.py`, `tts.py`, `live_model_registry.py`, `live_audio.py`, `pyshims/app_runtime.py`, `tools/build.py` và `tools/test_model_registry.py`, `tools/test_models.py`.
+
+### 4.8 Hợp đồng RPC worker và phục hồi
+
+- `Server.rpc(type, payload, transfer, timeoutMs)` (`src/app.js`): mặc định `call` 60 s, `http` 180 s, `update` 300 s, API AI 300 s, `import_db` 180 s, `export_db`/`models_refresh` 120 s, `test_image` 180 s. Hết giờ → reject "Gia sư chưa trả lời sau N giây…", phản hồi muộn bị bỏ qua.
+- `worker.js` `mainThreadRequest` hết giờ `meta.timeout_ms + 15 s` (mặc định 180 s) → `{error:'timeout'}`.
+- Worker chết sau ready (`onerror`/`fatal`) → reject mọi lời chờ, tự tạo Worker mới tối đa 2 lần/10 phút; lần 3 hiện sheet "Gia sư gặp lỗi — Khởi động lại". `onReady` có cờ `readyOnce` để không gắn lại listener/không chạy lại `/start`.
+- Lưu bền: interval 15 s chỉ `syncfs` khi chữ ký mtime/size trong `/app/bot/data` đổi; flush khi `pause`/`pagehide`/ẩn app; `import_db` luôn `syncfs`.
+
+### 4.9 Sao lưu và khôi phục
+
+- `.eatbackup` = ZIP chuẩn (`src/backup_pack.js`, không dependency): `manifest.json` (`format: eatbackup`, `format_version: 1`, build, số bản ghi, `include_audio`), `englishbot.db`, `idb/<tên DB>.json` + `blobs/…` cho Blob/TypedArray, `localStorage.json` **trừ** key/token/secret (lọc cả khi xuất lẫn khi nhập). Định dạng mới hơn → yêu cầu cập nhật app.
+- Nhập: `.db` → đường cũ; ZIP → `import_db` trước (lỗi thì dừng, chưa đụng IndexedDB) → IndexedDB `put` gộp (không xóa bản ghi không có trong file; DB trên máy mới hơn → bỏ qua phần đó) → localStorage gộp → khởi động lại.
+- `app_runtime.import_db`: `PRAGMA integrity_check`, bắt buộc bảng `students`/`vocab`, `backup.backup_now('preimport')`, ghi đè, reset cờ schema của mọi `system.*`, chạy lại các `init_db`; lỗi → khôi phục bản `preimport`.
+- Cá nhân → "Dung lượng & dữ liệu": chỉ đọc kích thước (`storage_info`, `navigator.storage.estimate`, `EatBackup.idbUsage`); "Dọn audio bài cũ" chỉ xóa store `audio` của `english_coach_vip_audio` sau xác nhận 2 bước, nội dung bài giữ nguyên, mở lại bài hiện "Tạo lại audio".
+
+### 4.10 Model registry
+
+- `model_registry.py`: ListModels (≤ 5 key, phân trang), phân loại text/tts/live/live_translate/transcribe/transcribe_live/image/embedding, xếp hạng mới nhất trước, hồ sơ `newest`/`lite` theo tính năng, Search ≤ 1 request/24 giờ, ID phải qua `models.get`, cache bảng SQLite `app_model_registry` (TTL 12 giờ), offline → cache → seeds, `GEMINI_MODEL_PIN_<LOAI>`, đánh dấu không khả dụng 6 giờ, `apply_to_config()`.
+- Worker `call`: `models`, `models_refresh`, `models_report`; message ra `models`. `AppHost.models` / `AppWebView.models` (`pick/first/info/report/ready`).
+- Audio bài học: dò model chỉ bằng ListModels/models.get; TTS bài học đúng 1 request với model đứng đầu `newest`; lỗi không lùi model/key.
+
+### 4.11 AI async và quota
+
+- `bot/system/plan_driver.py` chạy "kế hoạch thử" dùng chung cho bản đồng bộ (`requests`) và async (`pyodide.http.pyfetch`, `app_runtime._install_async_ai`, tắt bằng `APP_ASYNC_AI=0`). Chuỗi lỗi của hai bản giống nhau (`Gemini HTTP <mã>: …`).
+- `_attempt_loop`: 429 nghỉ cặp (model, key) hoặc cả key, key sai bỏ ngay, trần `min(số key × 2, 6)` lần (`GEMINI_MAX_ATTEMPTS`), 404 lùi model không tính trần; `thinkingLevel=low` chỉ cho model hỗ trợ; `maxOutputTokens` 4096 cho tác vụ ngắn.
+- Đếm lượt: bảng `app_ai_usage(day, feature, model, ok, fail)` (60 ngày, chỉ số đếm) + localStorage `app_ai_usage_js` cho WebApp; worker `call` `ai_usage`.
+
+### 4.12 Schema mới (chỉ thêm, idempotent)
+
+- Bảng mới: `app_model_registry`, `app_ai_usage` (`CREATE TABLE IF NOT EXISTS`).
+- `shared_lessons` thêm cột nullable `audio_main_path`, `audio_timeline_json`, `audio_format` (`ALTER TABLE … ADD COLUMN` có kiểm tra `PRAGMA table_info`). Bài kho hợp lệ khi có ảnh + (audio en+vi **hoặc** `lesson_main.wav`). Timeline do WebApp căn rồi lưu qua `POST /api/lesson/{id}/timeline`.
+- Không đổi tên/xóa bảng, cột, enum, object store, key localStorage nào.
+
+### 4.13 Bảo mật vỏ app
+
+- CSP trong `src/index.html` và 7 trang WebApp (xem `APP_CODE_MAP.md` 10.6). `nativeHttp` chỉ cho `https://api.cloudflare.com`, `https://docs.google.com`.
+- Log `[py]`, `Chat.noteError`, báo cáo lỗi đi qua `redactSecrets()` (AIza…, `?key=`, `access_token=`, `token=`, `Bearer`). Kiểm tra key dùng header `x-goog-api-key`, không đặt key trên URL.
+
+### 4.14 Gói Pyodide và tài nguyên Android
+
+- `tools/build.py` `PYODIDE_FILES` quyết định file Pyodide nào vào APK; mỗi gói `loadPackage` (kể cả phụ thuộc trong `pyodide-lock.json`) phải có file trong danh sách (`tools/test_packaging.py` kiểm tra). `ssl`/`libopenssl` đã bỏ: requests/urllib3 trên Pyodide gửi HTTPS qua fetch của trình duyệt; không thêm `import ssl` vào mã Python.
+- Splash: `Theme.SplashScreen` (core-splashscreen) với nền màu + `@mipmap/ic_launcher_foreground`; icon mipmap là WebP lossless. Build Gradle sau thay đổi này **CHƯA XÁC MINH** (container không có Android SDK).
 
 ## 5. Các tài liệu hiện có: mức độ tin cậy và cách dùng
 
@@ -156,7 +207,7 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 - `bot/system/live_teacher.py`, `live_audio.py`, `live_model_registry.py`
 - `bot/system/teacher.py`, `teacher_memory.py`, `transcript_analysis.py`, `voice_coach.py`
 - `bot/system/live_webapp.py` (API và trang WebApp)
-- `bot/webapp/vip.html`, `live_teacher.js`, `teacher_room.js`, `teacher_topics.js`, `teacher_room.css`
+- `bot/webapp/vip.html`, `live_teacher.js`, `teacher_room.js`, `teacher_topics.js`, `teacher_grammar.js`, `teacher_room.css`
 - `bot/system/prompts/live_teacher_master.txt` nếu thay hành vi/role/prompt của giáo viên.
 
 ### E. Phiên dịch / live interpreter / lịch sử dịch
@@ -259,6 +310,15 @@ python3 tools/e2e_noauth.py
 
 # Model Gemini/TTS
 python3 tools/test_models.py
+
+# Bộ test nhanh không cần trình duyệt (py_compile, node --check, runtime Pyodide, registry, quota,
+# timeout RPC, sao lưu, audio, bảo mật, UX, đóng gói) — CI chạy trước Capacitor sync
+npm test            # = bash tools/test_all.sh
+
+# Trình duyệt (Playwright): sao lưu, audio bài kho, UX
+python3 tools/e2e_backup.py
+python3 tools/e2e_warehouse_audio.py
+python3 tools/e2e_ux.py
 
 # Đồng bộ Capacitor và build Android (môi trường có SDK/JDK)
 npm ci

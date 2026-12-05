@@ -51,7 +51,7 @@ async def _new_challenge(chat_id, mode):
     recent=learner.recent_writing_challenges(chat_id,student['level'],mode,15)
     prompt=_challenge_prompt(student,mode,recent)
     for _ in range(3):
-        data=await asyncio.to_thread(ai.generate_json,prompt,75)
+        data=await asyncio.to_thread(ai.generate_json,prompt,75,None,4096)  # đề bài ngắn: trần 4096 token (GĐ6)
         title=str(data.get('title') or '').strip()
         prompt_en=str(data.get('prompt_en') or '').strip()
         if not title or not prompt_en:continue
@@ -172,7 +172,7 @@ score_10: overall score from 0 to 10
 
 Be specific. Do not invent errors. Keep English examples in English and explanations in Vietnamese.'''
     try:
-        result=await asyncio.to_thread(ai.generate_json,prompt,90)
+        result=await asyncio.to_thread(ai.generate_json,prompt,90,'newest')  # chấm bài viết: hồ sơ newest (models.json)
         saved=learner.save_writing_feedback(attempt['id'],submission,result)
         score=float(saved.get('score') or 0)
         learner.update_writing_score(m.chat.id,score)

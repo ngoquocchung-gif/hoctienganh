@@ -59,11 +59,18 @@ def _mode_line(m, seed):
 def lesson_guidance(data, student):
     """Lời hướng dẫn tiếng Việt (đọc thành audio). Mỗi bài một cách dạy khác nhau, lấy chi tiết thật của bài,
     không dùng một khuôn chung. Ưu tiên study_guide_vi do AI viết riêng cho bài (nếu có)."""
+    p = lesson_guide_parts(data, student)
+    parts = (p['hook'], p['coach'], ('Thử thách cuối bài: ' + p['challenge']) if p['challenge'] else '')
+    return ' '.join(_dot(x) for x in parts if _g(x))
+
+
+def lesson_guide_parts(data, student):
+    """Ba phần của lời hướng dẫn (hook, coach, challenge) — lesson_guidance() ghép lại; script audio một file
+    (lesson_audio v3) dùng riêng từng phần để căn thời gian theo đoạn."""
     data = data if isinstance(data, dict) else {}
     ai = data.get('study_guide_vi')
     if isinstance(ai, dict) and (_g(ai.get('hook')) or _g(ai.get('speaking_coach'))):
-        parts = [ai.get('hook'), ai.get('speaking_coach'), ('Thử thách cuối bài: ' + _g(ai.get('challenge'))) if _g(ai.get('challenge')) else '']
-        return ' '.join(_dot(x) for x in parts if _g(x))
+        return {'hook': _g(ai.get('hook')), 'coach': _g(ai.get('speaking_coach')), 'challenge': _g(ai.get('challenge'))}
     m = _mode(student)
     title = _g(data.get('title')) or 'bài học này'
     place = _g(data.get('place')) or _g(data.get('situation')) or title
@@ -131,10 +138,11 @@ def lesson_guidance(data, student):
                      'Ghi âm cả đoạn hội thoại và nghe lại xem âm trọng tâm đã chuẩn chưa.'))
     if not opts:
         instruction = _g(speaking.get('instruction_vi')) if isinstance(speaking, dict) else ''
-        return ' '.join(_dot(x) for x in [('Bài học này' if title == 'bài học này' else f'Bài {title}') + ' giúp bạn xử lý một tình huống thật bằng tiếng Anh', instruction,
-                                            (f'Gợi ý để bắt đầu: {p1}' if p1 else ''), ml] if _g(x))
+        hook = ('Bài học này' if title == 'bài học này' else f'Bài {title}') + ' giúp bạn xử lý một tình huống thật bằng tiếng Anh'
+        coach = ' '.join(_dot(x) for x in [instruction, (f'Gợi ý để bắt đầu: {p1}' if p1 else ''), ml] if _g(x))
+        return {'hook': _g(hook), 'coach': _g(coach), 'challenge': ''}
     hook, coach, challenge = opts[_hash(seed) % len(opts)]
-    return ' '.join(_dot(x) for x in (hook, coach, 'Thử thách cuối bài: ' + challenge) if _g(x))
+    return {'hook': _g(hook), 'coach': _g(coach), 'challenge': _g(challenge)}
 
 
 def roleplay_guidance(scenario, student):

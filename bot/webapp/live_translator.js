@@ -2,9 +2,13 @@
   'use strict';
   var WS_URL = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent';
   var API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
-  var LIVE_MODEL = 'gemini-3.5-transcribe-live';
-  var BATCH_MODEL = 'gemini-3.5-transcribe';
-  var TRANSLATION_MODEL = 'gemini-3.5-flash-lite';
+  // Model mặc định: bộ chọn model của app (AppWebView.models); cấu hình từ /api/vip/translator/config vẫn ưu tiên hơn.
+  // Chuỗi cố định chỉ dùng khi trang chạy ngoài app / registry chưa sẵn sàng.
+  var APP_MODELS = (global.AppWebView && global.AppWebView.models) || null;
+  function appFirst(cat, profile, fallback) { try { return (APP_MODELS && APP_MODELS.first(cat, profile, fallback)) || fallback; } catch (e) { return fallback; } }
+  var LIVE_MODEL = appFirst('transcribe_live', 'newest', 'gemini-3.5-transcribe-live');
+  var BATCH_MODEL = appFirst('transcribe', 'newest', 'gemini-3.5-transcribe');
+  var TRANSLATION_MODEL = appFirst('text', 'lite', 'gemini-3.5-flash-lite');
   var RATE = 16000;
   var BYTES_PER_MS = RATE * 2 / 1000;
   var MIN_API_GAP_MS = 150;

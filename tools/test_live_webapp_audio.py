@@ -28,8 +28,10 @@ def stub(name, **attrs):
 import logging
 config = stub('config', ROOT=tmp, DATA_DIR=str(tmp), logger=logging.getLogger('t'))
 SHARED = {}
+SAVED = {}
 learner = stub('learner', get_shared_lesson=lambda i: SHARED.get(i), repair_shared_lesson_assets=lambda s: s,
-               shared_lesson_assets_ready=lambda s: all(s.get(k) for k in ('image_path', 'audio_en_path', 'audio_vi_path')))
+               shared_lesson_assets_ready=lambda s: all(s.get(k) for k in ('image_path', 'audio_en_path', 'audio_vi_path')),
+               save_shared_lesson_timeline=lambda i, tl: SAVED.__setitem__(i, tl) or True)
 billing = stub('billing', is_vip=lambda uid: True)
 for n in ('lesson_factory', 'image', 'teacher', 'live_audio', 'live_teacher', 'vip_lesson', 'teacher_memory', 'transcript_analysis', 'translator_history'):
     stub(n)
@@ -42,7 +44,10 @@ def f(name, data=b'x' * 2000):
     p = tmp / name; p.write_bytes(data); return str(p)
 
 class Req:
-    def __init__(self, lesson_id, asset=None): self.match_info = {'lesson_id': str(lesson_id), 'asset': asset}; self.query = {}
+    def __init__(self, lesson_id, asset=None, body=None): self.match_info = {'lesson_id': str(lesson_id), 'asset': asset}; self.query = {}; self._body = body
+    async def json(self):
+        if self._body is None: raise ValueError('no body')
+        return self._body
 
 ok = 0
 def check(cond, msg):
@@ -72,4 +77,28 @@ bad = asyncio.run(lw.vip_lesson_library_asset(Req(2, 'secret')))
 check(getattr(bad, 'status', 200) == 404, 'asset không hợp lệ -> 404')
 d4 = asyncio.run(lw.vip_lesson_library_detail(Req(4)))
 check(getattr(d4, 'status', 200) in (403, 409), 'audio_main ngoài DATA_DIR bị chặn')
+
+# ---- GĐ7: cột audio_timeline_json / audio_format + POST /api/lesson/<id>/timeline
+pending = {'audio_timeline_version': 2, 'audio_script_version': 3, 'transcribe_status': 'pending', 'segments': [], 'script_segments': [{'id': 'guide-intro', 'text': 'Xin chào.'}]}
+SHARED[5] = {'status': 'published', 'content': {'title': 'Col'}, 'image_path': f('i5.png'), 'audio_main_path': f('lesson_main.wav'),
+             'audio_timeline_json': json.dumps(pending), 'audio_format': 'wav'}
+d5 = asyncio.run(lw.vip_lesson_library_detail(Req(5)))
+check(d5['ok'] and d5['audio_main_url'].endswith('/audio_main') and d5['audio_timeline']['transcribe_status'] == 'pending'
+      and d5['audio_timeline']['script_segments'][0]['id'] == 'guide-intro' and d5['audio_format'] == 'wav',
+      'bài kho (cột audio_timeline_json): trả timeline "pending" kèm script_segments + audio_format')
+good = {'audio_timeline_version': 2, 'transcribe_status': 'completed', 'alignment_status': 'ok', 'segments': [{'id': 'guide-intro', 'start_ms': 0, 'end_ms': 800}]}
+r5 = asyncio.run(lw.lesson_timeline_save(Req(5, body={'timeline': good})))
+check(r5['ok'] and SAVED.get(5) == good and r5['alignment_status'] == 'ok', 'POST timeline: lưu timeline WebApp căn cho bài một file')
+for label, body in (('thiếu timeline', {}), ('segments sai', {'timeline': {'audio_timeline_version': 2, 'segments': 'x'}}),
+                    ('segment thiếu id', {'timeline': {'audio_timeline_version': 2, 'segments': [{'start_ms': 1}]}}),
+                    ('thiếu version', {'timeline': {'segments': []}}), ('body không phải JSON', None)):
+    SAVED.clear()
+    rb = asyncio.run(lw.lesson_timeline_save(Req(5, body=body)))
+    check(getattr(rb, 'status', 200) == 400 and not SAVED, f'POST timeline {label} -> 400, không ghi')
+r1 = asyncio.run(lw.lesson_timeline_save(Req(1, body={'timeline': good})))
+check(getattr(r1, 'status', 200) == 409 and not SAVED, 'POST timeline cho bài cũ hai file -> 409, không ghi')
+r9 = asyncio.run(lw.lesson_timeline_save(Req(99, body={'timeline': good})))
+check(getattr(r9, 'status', 200) == 404, 'POST timeline bài không tồn tại -> 404')
+import inspect
+check("app.router.add_post('/api/lesson/{lesson_id}/timeline', lesson_timeline_save)" in inspect.getsource(lw.add_routes), 'route POST /api/lesson/{lesson_id}/timeline đã đăng ký')
 print(f'\n{ok} passed, 0 failed')

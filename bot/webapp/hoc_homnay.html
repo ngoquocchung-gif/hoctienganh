@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Bài học AI</title>
 <link rel="stylesheet" href="/webapp/lesson-view.css">
@@ -283,7 +283,7 @@ async function openWarehouseLesson(id) {
   try { d = await api.get('/api/vip/lesson/library/' + encodeURIComponent(id)); }
   catch (e) { $('libraryMeta').textContent = '⚠️ ' + (e.message || 'Không mở được bài trong kho.'); return; }
   shownJob = ''; openKey = 'lib:' + id; ls(() => localStorage.setItem(LS_OPEN, JSON.stringify({ kind: 'lib', id: String(id), title: d.lesson?.title || '' })));
-  View.render($('lessonContent'), d.lesson, { key: openKey, imageNote: '⏳ Đang tải ảnh minh họa...' });
+  View.render($('lessonContent'), d.lesson, { key: openKey, imageNote: '⏳ Đang tải ảnh minh họa...', onRetrySync: () => syncWarehouseAudio(id, d, true) });
   showReader('Bài trong kho');
   readerStatus('');
   setUrl('audio-main', null); setUrl('audio-vi', null); setUrl('audio-en', null);
@@ -292,13 +292,45 @@ async function openWarehouseLesson(id) {
   if (d.audio_main_url) {
     // Bài kho mới: một file audio chung + timeline do server trả.
     View.setLessonAudio(null, null, { working: true, note: '⏳ Đang tải audio...' });
-    load(d.audio_main_url, 'audio-main').then(u => { if (openKey === 'lib:' + id) View.setLessonAudio(u, d.audio_timeline || null, { durationMs: d.audio_duration_ms || 0 }); }, () => { if (openKey === 'lib:' + id) View.setLessonAudio(null, null, { note: '⚠️ Không tải được audio của bài này.' }); });
+    api.blob(d.audio_main_url).then(b => {
+      if (openKey !== 'lib:' + id) return;
+      libAudio[id] = b;
+      const tl = d.audio_timeline || null, u = setUrl('audio-main', b);
+      View.setLessonAudio(u, tl && tl.transcribe_status !== 'pending' ? tl : null, { durationMs: d.audio_duration_ms || 0, canRetrySync: true });
+      // Chưa căn lần nào (timeline "pending" do server ghi khi tạo audio): căn tự động một lần, chỉ Transcribe, không TTS.
+      if (!tl || tl.transcribe_status === 'pending') syncWarehouseAudio(id, d, false);
+    }, () => { if (openKey === 'lib:' + id) View.setLessonAudio(null, null, { note: '⚠️ Không tải được audio của bài này.' }); });
   } else {
     // Bài kho cũ: hai file vi/en như trước.
     ['vi', 'en'].forEach(k => View.setAudio(k, null, '⏳ Đang tải audio...', { legacy: true }));
     if (d.audio_vi_url) load(d.audio_vi_url, 'audio-vi').then(u => View.setAudio('vi', u), () => View.setAudio('vi', null, 'Không tải được audio hướng dẫn.', { legacy: true })); else View.setAudio('vi', null, 'Bài này không có audio hướng dẫn.', { legacy: true });
     if (d.audio_en_url) load(d.audio_en_url, 'audio-en').then(u => View.setAudio('en', u), () => View.setAudio('en', null, 'Không tải được audio hội thoại.', { legacy: true })); else View.setAudio('en', null, 'Bài này không có audio hội thoại.', { legacy: true });
   }
+}
+
+// Bài kho một file audio: WebApp căn thời gian từng đoạn (Transcribe + alignLessonTimeline của VipLessonCore, KHÔNG gọi TTS)
+// rồi lưu timeline về máy qua POST /api/lesson/<id>/timeline để lần sau mở là dùng ngay.
+const libAudio = {};
+async function syncWarehouseAudio(id, d, manual) {
+  const key = 'lib:' + id, blob = libAudio[id], still = () => openKey === key;
+  if (!blob || audioBusy[key]) return;
+  audioBusy[key] = true;
+  const url = urls['audio-main'] || '', show = (tl, o) => { if (still()) View.setLessonAudio(url, tl, Object.assign({ canRetrySync: true, durationMs: d.audio_duration_ms || 0 }, o || {})); };
+  try {
+    let gemini; try { gemini = await geminiForRetry(); } catch (e) { show(null, { note: '⚠️ ' + Core.apiErrorVi(e, 'Căn thời gian') }); return; }
+    if (!gemini.keys().length) { show(null, { note: manual ? '⚠️ ' + Core.KIND_VI.no_key : 'Audio đã sẵn sàng. Thêm Gemini API key để căn thời gian từng câu.' }); return; }
+    show(null, { syncing: true });
+    const tl0 = d.audio_timeline || {};
+    const script = Array.isArray(tl0.script_segments) && tl0.script_segments.length ? { segments: tl0.script_segments } : Core.buildLessonAudioScript(d.lesson || {});
+    let bytes = null; try { bytes = new Uint8Array(await blob.arrayBuffer()); } catch (e) { bytes = null; }
+    const dur = d.audio_duration_ms || (bytes && Core.wavDurationMs(bytes)) || 0;
+    const out = await Core.syncLessonAudio({ log, ui: { step() {}, lessonAudio() {} } }, key, gemini, blob, dur, script, { bytes });
+    const tl = Object.assign({}, out.timeline || {}, { script_segments: script.segments });
+    d.audio_timeline = tl;
+    show(tl);
+    try { await api.post('/api/lesson/' + encodeURIComponent(id) + '/timeline', { timeline: tl }); }
+    catch (e) { log('[audio] lưu timeline bài kho ' + id + ' lỗi: ' + (e.message || e)); }
+  } finally { delete audioBusy[key]; }
 }
 
 // ------------------------------------------------------------------ Bài của tôi

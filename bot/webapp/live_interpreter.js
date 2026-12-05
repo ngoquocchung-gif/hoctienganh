@@ -1,7 +1,8 @@
 (function (global) {
   'use strict';
   var WS_URL = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent';
-  var MODEL = 'gemini-3.5-live-translate-preview';
+  // Mặc định từ bộ chọn model của app (AppWebView.models); chuỗi cố định chỉ dự phòng ngoài app.
+  var MODEL = (function () { try { var m = global.AppWebView && global.AppWebView.models; return (m && m.first('live_translate', 'newest')) || 'gemini-3.5-live-translate-preview'; } catch (e) { return 'gemini-3.5-live-translate-preview'; } })();
   var IN_RATE = 16000;
   var OUT_RATE = 24000;
   var IN_BYTES_PER_MS = IN_RATE * 2 / 1000;

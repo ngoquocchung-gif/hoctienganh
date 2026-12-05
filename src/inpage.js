@@ -31,11 +31,28 @@
     onEvent: noop, offEvent: noop, sendData: noop, setHeaderColor: noop, setBackgroundColor: noop, setBottomBarColor: noop,
     enableClosingConfirmation: noop, disableClosingConfirmation: noop, enableVerticalSwipes: noop, disableVerticalSwipes: noop,
     requestFullscreen: noop, exitFullscreen: noop, lockOrientation: noop, unlockOrientation: noop,
-    showAlert(msg, cb) { alert(msg); cb && cb(); },
-    showConfirm(msg, cb) { const r = confirm(msg); cb && cb(r); },
-    showPopup(p, cb) { const r = confirm((p.title ? p.title + '\n\n' : '') + (p.message || '')); cb && cb(r ? ((p.buttons && p.buttons[0] && p.buttons[0].id) || 'ok') : 'cancel'); },
+    // GĐ9: dùng sheet của app nếu có (đẹp, không chặn luồng JS); không có thì alert/confirm của WebView như cũ.
+    showAlert(msg, cb) { if (host && host.dialog) { host.dialog.alert(String(msg == null ? '' : msg)).then(() => cb && cb()); return; } alert(msg); cb && cb(); },
+    showConfirm(msg, cb) { if (host && host.dialog) { host.dialog.confirm(String(msg == null ? '' : msg)).then((r) => cb && cb(r)); return; } const r = confirm(msg); cb && cb(r); },
+    showPopup(p, cb) { p = p || {}; if (host && host.dialog) { host.dialog.popup(p).then((id) => cb && cb(id)); return; } const r = confirm((p.title ? p.title + '\n\n' : '') + (p.message || '')); cb && cb(r ? ((p.buttons && p.buttons[0] && p.buttons[0].id) || 'ok') : 'cancel'); },
+    // GĐ9: lỗi Gemini (status, body) → câu tiếng Việt có hướng dẫn (bảng lỗi chung của app)
+    friendlyError(status, body) { return host && host.friendlyGeminiError ? host.friendlyGeminiError(status, body) : ('Lỗi Gemini HTTP ' + (status || 'mạng')); },
     openLink(url) { host ? host.openExternal(url) : window.open(url, '_blank'); },
     isVersionAtLeast: () => true,
+  };
+
+  // Bộ chọn model Gemini của app (model_registry qua vỏ app). pick(loại, hồ sơ) → mảng ID mới nhất trước, hoặc null khi
+  // trang chạy ngoài app/chưa sẵn sàng → trang tự dùng danh sách cũ. report(model, ok, status, loại) báo lỗi model.
+  window.AppWebView.models = {
+    pick(category, profile) { try { return host && host.models ? host.models.pick(category, profile) : null; } catch (_) { return null; } },
+    first(category, profile, fallback) { const l = this.pick(category, profile); return (l && l[0]) || fallback || null; },
+    info(model) { try { return host && host.models ? host.models.info(model) : null; } catch (_) { return null; } },
+    report(model, ok, status, category, message) { try { host && host.models && host.models.report(model, ok, status, category, message); } catch (_) {} },
+    ready() { try { return !!(host && host.models && host.models.ready()); } catch (_) { return false; } },
+  };
+  // Đếm lượt gọi Gemini trực tiếp từ WebApp (chỉ số đếm theo ngày/tính năng/model; không có nội dung, không có key) — GĐ6
+  window.AppWebView.usage = {
+    count(feature, model, ok) { try { host && host.usage && host.usage.count(feature, model, ok); } catch (_) {} },
   };
 
   // ------------------------------------------------------------ local /api
@@ -53,7 +70,8 @@
     else if (b instanceof Blob) bodyBytes = new Uint8Array(await b.arrayBuffer());
     else if (b instanceof ArrayBuffer) bodyBytes = new Uint8Array(b);
     else if (ArrayBuffer.isView(b)) bodyBytes = new Uint8Array(b.buffer, b.byteOffset, b.byteLength);
-    else if (b instanceof FormData) { const o = {}; b.forEach((v, k) => { o[k] = typeof v === 'string' ? v : ''; }); bodyText = JSON.stringify(o); headers['content-type'] = 'application/json'; }
+    // Chưa trang nào gửi file qua FormData tới /api/ (kiểm tra 05/12/2026) → giữ hành vi cũ cho trường chuỗi, gặp Blob thì cảnh báo.
+    else if (b instanceof FormData) { const o = {}; b.forEach((v, k) => { if (typeof v !== 'string') console.warn('[AppWebView] FormData có file "' + k + '" — bản app chưa gửi file qua /api/, trường này bị bỏ trống'); o[k] = typeof v === 'string' ? v : ''; }); bodyText = JSON.stringify(o); headers['content-type'] = 'application/json'; }
     if (init.signal && init.signal.aborted) throw new DOMException('Aborted', 'AbortError');
     const abs = new URL(url, location.href);
     const p = host.apiFetch({ method: (init.method || 'GET').toUpperCase(), url: abs.pathname + abs.search, headers, bodyText, bodyBytes });
