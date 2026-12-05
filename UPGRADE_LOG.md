@@ -447,3 +447,8 @@ Yêu cầu của Chung (06/12/2026): đưa bản `English_AI_Tutor_live_level_20
 - `python3 tools/e2e_teacher_grammar.py` (mới, Chrome headless): 19/19 — nút trên trang chính, 6 tab đúng số chủ điểm, tìm kiếm, thẻ chi tiết nổi trên danh sách, chọn trình độ A1, bấm học → `liveTopic()` kind grammar + `live_level` A1 (Live được thay bằng hàm giả, không gọi mạng), "Gần đây", "Chủ đề khác", Esc, `?grammar=<id>`, nút trình độ ở `voice.html`, không lỗi JS/CSP.
 - `tools/e2e.py` 28/28, `webcheck.py` 0 lỗi (8 trang + 34 màn 6000 từ), `e2e_noauth.py` 0 lỗi, `e2e_ux.py`, `e2e_backup.py`, `e2e_warehouse_audio.py` đều đạt.
 - **CHƯA XÁC MINH:** buổi học ngữ pháp thật với Gemini Live (cần key thật + điện thoại); chất lượng giảng thực tế phụ thuộc model Live.
+
+### Sửa sau lần chạy CI đầu tiên trên GitHub (06/12/2026, run #92)
+- Log Chung gửi: bước **Tests** dừng vì `test_lesson_single_audio.py` và `test_quota.py` lỗi `ModuleNotFoundError: No module named 'dotenv'` (máy chạy GitHub chỉ cài `requests pillow`; container dev có sẵn python-dotenv nên không lộ ra). 14 bước test còn lại đạt, gồm `test_packaging.py` (26 file PNG cũ đã xóa đúng).
+- Sửa: hai test thêm `pyshims/` vào `sys.path` như các test khác (dùng `dotenv` giả của app). Không đổi mã app.
+- Kiểm chứng: chạy `bash tools/test_all.sh` trong venv sạch chỉ có `requests` + `pillow` (giống CI) → tất cả đạt. Các bước sau Tests (Capacitor sync, Gradle build APK/AAB) chưa từng chạy với tài nguyên Android mới → **CHƯA XÁC MINH** cho tới lần chạy CI tiếp theo.

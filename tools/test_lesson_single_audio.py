@@ -20,7 +20,7 @@ from pathlib import Path
 
 APP = Path(__file__).resolve().parent.parent
 BOT = APP / 'bot'
-sys.path[:0] = [str(BOT)]
+sys.path[:0] = [str(BOT), str(APP / 'pyshims')]  # pyshims: dotenv/aiohttp giả như trong app (CI không cài python-dotenv)
 sys.modules.setdefault('appbridge', types.ModuleType('appbridge'))
 os.chdir(BOT)
 from system import config, learner, tts, lesson_audio, lesson_factory, model_registry as reg  # noqa: E402

@@ -17,7 +17,7 @@ from pathlib import Path
 
 APP = Path(__file__).resolve().parent.parent
 BOT = APP / 'bot'
-sys.path[:0] = [str(BOT)]
+sys.path[:0] = [str(BOT), str(APP / 'pyshims')]  # pyshims: dotenv/aiohttp giả như trong app (CI không cài python-dotenv)
 sys.modules.setdefault('appbridge', types.ModuleType('appbridge'))
 for k in [k for k in os.environ if k.startswith('GEMINI_MODEL_PIN_') or k in ('GEMINI_MAX_ATTEMPTS', 'GEMINI_THINKING_LEVEL')]:
     os.environ.pop(k)
