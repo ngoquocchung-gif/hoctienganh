@@ -615,25 +615,28 @@
       const d = Data.dash || {}; const ins = Data.ins || {}; const v6 = d.v6 || {};
       const due = ((d.due && d.due.total) || 0) + (v6.due || 0);
       const words = (d.vocab_count || 0) + (v6.started || 0);
-      let html = `<section class="pg-card"><h3>${ico('i-trend')}Tổng quan</h3>
-        <div class="pg-grid">
+      // A. Tổng quan: khối nổi bật với 3 chỉ số chính + trình độ → mục tiêu; các chỉ số phụ ở thẻ dưới
+      let html = `<section class="pg-card pg-hero"><h3>${ico('i-trend')}Tổng quan</h3>
+        <div class="pg-kpi">
           <div><b>${nf(d.streak)}</b><span>ngày học liên tiếp</span></div>
-          <div><b>${nf(d.sessions)}</b><span>buổi học</span></div>
           <div><b>${nf(words)}</b><span>từ vựng đã học</span></div>
-          <div><b>${nf(d.mistakes)}</b><span>lỗi AI ghi nhớ</span></div>
           <div><b>${nf(due)}</b><span>mục cần ôn</span></div>
-          <div><b>${nf(ins.week && ins.week.active_days)}</b><span>ngày học / 7 ngày</span></div>
         </div>
         <div class="lvl-line"><span class="muted small">Trình độ</span><span class="lv">${esc(d.level || 'A1')}</span><span class="arrow"></span><span class="muted small">Mục tiêu</span><span class="lv">${esc(d.target_level || 'B1')}</span></div>
-      </section>`;
+      </section>
+      <section class="pg-card"><div class="pg-grid">
+          <div><b>${nf(d.sessions)}</b><span>buổi học</span></div>
+          <div><b>${nf(ins.week && ins.week.active_days)}</b><span>ngày học / 7 ngày</span></div>
+          <div><b>${nf(d.mistakes)}</b><span>lỗi AI ghi nhớ</span></div>
+        </div></section>`;
       // B. Năng lực theo kỹ năng (thang 0–10 của gia sư)
       const scored = SKILLS.filter(([k]) => Number(d[k]) > 0);
-      html += `<section class="pg-card"><h3>${ico('i-target')}Năng lực theo kỹ năng</h3>`;
+      let skHtml = `<section class="pg-card"><h3>${ico('i-target')}Năng lực theo kỹ năng</h3>`;
       if (scored.length) {
-        html += SKILLS.map(([k, label, ic, kv]) => { const v = Math.max(0, Math.min(10, Number(d[k]) || 0)); return `<div class="skbar" style="--k:var(${kv})"><span class="nm">${ico(ic)}${label}</span><span class="tr"><i style="width:${v * 10}%"></i></span><span class="vl">${v ? v.toFixed(1) : '–'}</span></div>`; }).join('');
-        html += `<p class="pg-note">Điểm trên thang 10 do gia sư chấm sau các bài nói, nghe, viết, quiz. Kỹ năng có dấu – chưa có bài nào được chấm.</p>`;
-      } else html += `<div class="pg-empty">${ico('i-info')}<span>Chưa có điểm kỹ năng. Làm một bài Luyện nói, Luyện nghe hoặc Luyện viết để gia sư bắt đầu đánh giá.</span></div>`;
-      html += `</section>`;
+        skHtml += SKILLS.map(([k, label, ic, kv]) => { const v = Math.max(0, Math.min(10, Number(d[k]) || 0)); return `<div class="skbar" style="--k:var(${kv})"><span class="nm">${ico(ic)}${label}</span><span class="tr"><i style="width:${v * 10}%"></i></span><span class="vl">${v ? v.toFixed(1) : '–'}</span></div>`; }).join('');
+        skHtml += `<p class="pg-note">Điểm trên thang 10 do gia sư chấm sau các bài nói, nghe, viết, quiz. Kỹ năng có dấu – chưa có bài nào được chấm.</p>`;
+      } else skHtml += `<div class="pg-empty">${ico('i-info')}<span>Chưa có điểm kỹ năng. Làm một bài Luyện nói, Luyện nghe hoặc Luyện viết để gia sư bắt đầu đánh giá.</span></div>`;
+      skHtml += `</section>`;
       // C. Báo cáo tuần (đếm hoạt động thật: 7 ngày qua so với 7 ngày trước đó)
       const acts = (ins.week && ins.week.activity) || {};
       const rows = Object.entries(ACT_LABEL).filter(([k]) => acts[k] && (acts[k].this || acts[k].last));
@@ -646,10 +649,12 @@
         html += `<p class="pg-note">${up.length ? `Tăng so với tuần trước: ${esc(up.join(', '))}. ` : ''}${low ? `Kỹ năng điểm thấp nhất: <b>${low[1]}</b> – nên ưu tiên tuần tới.` : ''}</p>`;
       } else html += `<div class="pg-empty">${ico('i-info')}<span>Chưa có hoạt động được ghi nhận trong 14 ngày qua (bài học hôm nay, ôn từ vựng/ngữ pháp, bài nghe, lượt nói, bài viết).</span></div>`;
       html += `<div class="pg-acts"><button class="btn" data-cmd="/tuan">${ico('i-calendar', 'sm')}Báo cáo tuần chi tiết</button><button class="btn" data-tile="menu:progress">${ico('i-progress', 'sm')}Tiến độ của gia sư</button></div></section>`;
+      html += skHtml;
       // D. Tiến độ 6000 từ
+      let v6Html = '';
       if (!v6.error) {
         const quota = v6.quota || v6.goal || 20;
-        html += `<section class="pg-card"><h3>${ico('i-map')}Lộ trình 6000 từ</h3>
+        v6Html = `<section class="pg-card"><h3>${ico('i-map')}Lộ trình 6000 từ</h3>
           <div class="pg-grid"><div><b>${nf(v6.plan_day || 1)}</b><span>ngày / 300</span></div><div><b>${nf(v6.started)}</b><span>từ đã bắt đầu</span></div><div><b>${nf(v6.learned_today)}/${nf(quota)}</b><span>từ mới hôm nay</span></div></div>
           <div class="pg-acts"><button class="btn btn-soft" data-webapp="/webapp/tu6000/#/analytics">Thống kê chuyên sâu 6000 từ</button></div></section>`;
       }
@@ -661,6 +666,7 @@
       if ((wk.grammar || []).length) parts.push(`<h4 class="eyebrow" style="margin:12px 0 2px">Ngữ pháp thường sai</h4>` + wk.grammar.map((g) => `<div class="weak-item"><b>${esc(g.title)}</b><span class="tagx">sai ${nf(g.wrong)} · đúng ${nf(g.correct)}</span></div>`).join(''));
       if (!(wk.patterns || []).length && (wk.mistake_categories || []).length) parts.push(`<h4 class="eyebrow" style="margin:12px 0 2px">Nhóm lỗi đã ghi nhận</h4>` + wk.mistake_categories.map((m) => `<div class="weak-item"><b>${esc(SKILL_VI[m.category] || m.category)}</b><span class="tagx">${nf(m.n)} lỗi</span></div>`).join(''));
       html += `<section class="pg-card"><h3>${ico('i-alert')}Điểm cần cải thiện</h3>${parts.length ? parts.join('') + `<div class="pg-acts"><button class="btn btn-primary" data-cmd="/ontap">${ico('i-review', 'sm')}Ôn lỗi và từ đến hạn</button></div>` : `<div class="pg-empty">${ico('i-check')}<span>Chưa có điểm yếu nào được ghi nhận. Gia sư sẽ ghi lại khi bạn làm bài nói, viết, quiz và ôn từ.</span></div>`}</section>`;
+      html += v6Html;
       box.innerHTML = html;
     },
   };
@@ -813,6 +819,27 @@
       else if (el.dataset.view) UI.show(el.dataset.view);
     });
     $('keyWarn').onclick = () => openGuide('key');
+    // Thanh nhảy mục (Học tập, Cá nhân): chạm → cuộn tới nhóm; khi cuộn → sáng nút của nhóm đang xem
+    $('views').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-jump]'); if (!b) return;
+      const el = document.getElementById(b.dataset.jump); if (!el) return;
+      const v = b.closest('.view'); v._jumpLock = Date.now() + 900;
+      b.parentElement.querySelectorAll('[data-jump]').forEach((x) => x.classList.toggle('on', x === b));
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    for (const id of ['vLearn', 'vSettings']) {
+      const v = $(id); let raf = 0;
+      v.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => syncJump(v)); }, { passive: true });
+    }
+  }
+  function syncJump(view) {
+    if (view._jumpLock && Date.now() < view._jumpLock) return;
+    const btns = [...view.querySelectorAll('.jump [data-jump]')]; if (!btns.length) return;
+    const top = view.getBoundingClientRect().top + 90;
+    let cur = null;
+    for (const b of btns) { const el = document.getElementById(b.dataset.jump); if (el && el.getBoundingClientRect().top <= top) cur = b; }
+    if (view.scrollTop + view.clientHeight >= view.scrollHeight - 4) cur = btns[btns.length - 1];
+    btns.forEach((b) => b.classList.toggle('on', b === cur));
   }
   window.AppNav = { show: (v) => UI.show(v), back: () => UI.back(), get view() { return UI.view; } };
 
@@ -978,7 +1005,7 @@
       if (WebApp.isOpen()) WebApp.close();
       if (where === 'settings') {
         UI.show('settings');
-        setTimeout(() => { const t = $('fCfTok'); if (t) { t.scrollIntoView({ behavior: 'smooth', block: 'center' }); t.focus({ preventScroll: true }); } }, 350);
+        setTimeout(() => { const bx = $('fCfBox'); if (bx) bx.open = true; const t = $('fCfTok'); if (t) { t.scrollIntoView({ behavior: 'smooth', block: 'center' }); t.focus({ preventScroll: true }); } }, 350);
         return;
       }
       openGuide('key');
@@ -1133,6 +1160,7 @@
   const SUPPORT_VI = { support: 'Có hỗ trợ tiếng Việt', english: 'Chỉ tiếng Anh', english_only: 'Chỉ tiếng Anh', bilingual: 'Song ngữ', none: 'Không hỗ trợ' };
   const maskKey = (k) => (k && k.length > 8 ? '•••• ' + k.slice(-4) : '••••');
   const setRow = (id, icon, k, title, sub, extra = '') => `<button class="set-row${extra}" id="${id}"><span class="ri" style="--k:${k}">${ico(icon)}</span><span class="rt"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span><svg class="ic chev"><use href="#i-chev"/></svg></button>`;
+  const helpTile = (id, icon, k, title, sub) => `<button class="help-tile" id="${id}" style="--k:${k}"><span class="ri">${ico(icon)}</span><b>${title}</b><small>${sub}</small></button>`;
   function renderSettings() {
     const k = appKeys();
     const cf = (k.cloudflare && k.cloudflare[0]) || {};
@@ -1140,76 +1168,81 @@
     const p = (Data.ins && Data.ins.profile) || {};
     const d = Data.dash || {};
     const val = (v, map) => esc((map && map[v]) || v || '–');
+    const lv = val(p.level || d.level), tg = val(p.target_level || d.target_level);
+    // Cá nhân: hồ sơ (khối nổi bật) → thanh nhảy mục → 5 nhóm theo mục đích. Giữ nguyên id các nút/ô nhập (test & AppHost dùng).
     $('settingsBody').innerHTML = `
-      <div class="prof-head"><span class="prof-ava" aria-hidden="true">${esc(firstLetter(k.first_name))}</span><span class="tx"><b>${esc(k.first_name || 'Bạn')}</b><small>Trình độ ${val(p.level || d.level)} → mục tiêu ${val(p.target_level || d.target_level)}</small></span></div>
+      <div class="prof-head"><span class="prof-ava" aria-hidden="true">${esc(firstLetter(k.first_name))}</span><span class="tx"><b>${esc(k.first_name || 'Bạn')}</b><small>Trình độ ${lv} → mục tiêu ${tg}</small>
+        <span class="prof-pills"><span>${val(p.goal || d.goal)}</span>${k.gemini.length ? '<span>AI sẵn sàng</span>' : '<span>Chưa có API key</span>'}</span></span></div>
 
-      <h3>${ico('i-user')}Hồ sơ học viên</h3>
+      <nav class="jump" aria-label="Đi tới nhóm cài đặt">
+        <button data-jump="sProfile">${ico('i-user', 'sm')}Hồ sơ</button><button data-jump="sLearn">${ico('i-sliders', 'sm')}Học tập</button>
+        <button data-jump="sAi">${ico('i-key', 'sm')}Dịch vụ AI</button><button data-jump="sData">${ico('i-shield', 'sm')}Dữ liệu</button><button data-jump="sHelp">${ico('i-help', 'sm')}Trợ giúp</button>
+      </nav>
+
+      <h3 id="sProfile">${ico('i-user')}Hồ sơ học viên</h3>
       <div class="group">
-        <label class="field"><span>Tên của bạn (giáo viên AI sẽ gọi bạn bằng tên này)</span><input id="fName" value="${esc(k.first_name || '')}" maxlength="40" autocomplete="given-name"></label>
-        <dl class="kvlist">
-          <div><dt>Trình độ hiện tại</dt><dd>${val(p.level || d.level)}</dd></div>
-          <div><dt>Trình độ mục tiêu</dt><dd>${val(p.target_level || d.target_level)}</dd></div>
-          <div><dt>Mục tiêu học tập</dt><dd>${val(p.goal || d.goal)}</dd></div>
+        <div class="name-row"><label class="field"><span>Tên để giáo viên AI gọi bạn</span><input id="fName" value="${esc(k.first_name || '')}" maxlength="40" autocomplete="given-name"></label><button class="btn pri" id="fSave">Lưu tên</button></div>
+        <dl class="kvgrid">
+          <div><dt>Trình độ</dt><dd>${lv} → ${tg}</dd></div>
+          <div><dt>Mục tiêu học</dt><dd>${val(p.goal || d.goal)}</dd></div>
           <div><dt>Phong cách giáo viên</dt><dd>${val(p.teacher_style)}</dd></div>
           <div><dt>Cách sửa lỗi</dt><dd>${val(p.correction_mode)}</dd></div>
           <div><dt>Ngôn ngữ giải thích</dt><dd>${val(p.explanation_language, LANG_VI)}</dd></div>
-          <div><dt>Hỗ trợ ngôn ngữ</dt><dd>${val(p.language_support, SUPPORT_VI)}</dd></div>
+          <div><dt>Hỗ trợ tiếng Việt</dt><dd>${val(p.language_support, SUPPORT_VI)}</dd></div>
         </dl>
-        <div class="btnrow"><button class="btn btn-soft" id="fProfile">${ico('i-sliders', 'sm')}Thay đổi hồ sơ học</button><button class="btn pri" id="fSave">Lưu tên</button></div>
+        <div class="btnrow"><button class="btn btn-soft" id="fProfile">${ico('i-sliders', 'sm')}Thay đổi hồ sơ học</button></div>
       </div>
 
-      <h3>${ico('i-sliders')}Cài đặt học tập</h3>
+      <h3 id="sLearn">${ico('i-sliders')}Học tập &amp; nhắc học</h3>
       <div class="group">
-        ${setRow('fV6Set', 'i-target', 'var(--k-v6)', 'Mục tiêu từ mới, giọng đọc, tốc độ đọc', 'Cài đặt của lộ trình 6000 từ: số từ/ngày, giọng Anh – Mỹ, tốc độ 0.75–1.5x, thuật toán ôn')}
-        ${setRow('fTeach', 'i-tutor', 'var(--k-ai)', 'Cách gia sư dạy bạn', 'Trình độ, mục tiêu, cách sửa lỗi, ngôn ngữ giải thích, mức hỗ trợ tiếng Việt')}
+        ${setRow('fV6Set', 'i-target', 'var(--k-v6)', 'Lộ trình 6000 từ', 'Số từ/ngày, giọng Anh – Mỹ, tốc độ đọc, thuật toán ôn')}
+        ${setRow('fTeach', 'i-tutor', 'var(--k-ai)', 'Cách gia sư dạy bạn', 'Trình độ, mục tiêu, cách sửa lỗi, ngôn ngữ giải thích')}
+        ${setRow('fRemind', 'i-clock', 'var(--c-warning)', 'Giờ nhận từ mới mỗi ngày', 'Điện thoại báo đúng giờ bạn chọn')}
+        ${setRow('fReviewRemind', 'i-review', 'var(--k-listen)', 'Nhắc ôn tập', 'Bật/tắt nhắc ôn lỗi và từ đến hạn')}
+        <div class="status-line"><span class="status-dot" id="fNotifDot"></span><span id="fNotif" class="small muted">${isNative ? 'Đang kiểm tra quyền thông báo…' : 'Thông báo hoạt động trong app Android.'}</span></div>
       </div>
 
-      <h3>${ico('i-key')}Dịch vụ AI</h3>
+      <h3 id="sAi">${ico('i-key')}Dịch vụ AI</h3>
       <div class="group">
-        <div class="status-line"><span class="status-dot ${k.gemini.length ? 'ok' : 'no'}"></span><span>Gemini: ${k.gemini.length ? `<b>${k.gemini.length}</b> key trên máy (${esc(maskKey(k.gemini[0]))})` : '<b>chưa có key</b> – gia sư chưa thể soạn bài'}</span></div>
-        <div class="status-line"><span class="status-dot ${cf.token && cf.account ? 'ok' : ''}"></span><span>Ảnh minh họa (Cloudflare): ${cf.token && cf.account ? 'đã cấu hình' : 'chưa bật (không bắt buộc)'}</span></div>
-        <div class="status-line"><span class="status-dot ${Server.ready ? 'ok' : 'no'}"></span><span>Gia sư trên máy: ${Server.ready ? 'sẵn sàng' : 'đang khởi động…'}</span></div>
+        <div class="status-chips">
+          <span class="status-chip"><span class="status-dot ${k.gemini.length ? 'ok' : 'no'}"></span>Gemini: ${k.gemini.length ? `<b>${k.gemini.length}</b>&nbsp;key (${esc(maskKey(k.gemini[0]))})` : '<b>chưa có key</b>'}</span>
+          <span class="status-chip"><span class="status-dot ${Server.ready ? 'ok' : 'no'}"></span>Gia sư: ${Server.ready ? 'sẵn sàng' : 'đang khởi động…'}</span>
+          <span class="status-chip"><span class="status-dot ${cf.token && cf.account ? 'ok' : ''}"></span>Ảnh minh họa: ${cf.token && cf.account ? 'đã bật' : 'chưa bật'}</span>
+        </div>
         <div class="btnrow"><button class="btn pri" id="fKeys">${ico('i-key', 'sm')}Quản lý Gemini API key</button><button class="btn" id="fKeyHow">Cách lấy key miễn phí</button></div>
-        <div class="cf-box"><div class="set-row" style="border-top:1px solid var(--c-border);margin-top:12px"><span class="ri" style="--k:var(--k-write)">${ico('i-image')}</span><span class="rt"><b>Ảnh minh họa cho bài học AI</b><small>Cloudflare Workers AI · miễn phí, không bắt buộc. Không có thì bài học vẫn đầy đủ, chỉ thiếu ảnh.</small></span></div>
+        <details class="subcard cf-box" id="fCfBox"${renderSettings.cfOpen ? ' open' : ''}><summary><span class="ri" style="--k:var(--k-write)">${ico('i-image')}</span><span class="rt"><b>Ảnh minh họa cho bài học AI</b><small>Cloudflare · miễn phí, không bắt buộc · ${cf.token && cf.account ? 'đã bật' : 'chạm để thiết lập'}</small></span><svg class="ic chev"><use href="#i-chev"/></svg></summary>
           <label class="field"><span>Cloudflare API token</span><input id="fCfTok" type="password" autocomplete="off" spellcheck="false" value="${esc(cf.token || '')}"></label>
           <label class="field"><span>Cloudflare Account ID</span><input id="fCfAcc" autocomplete="off" spellcheck="false" value="${esc(cf.account || '')}"></label>
           <div class="btnrow"><button class="btn" id="fCfTest">🩺 Thử tạo ảnh</button><button class="btn pri" id="fCfSave">Lưu Cloudflare</button><button class="btn btn-soft" id="fCfHow">Cách lấy token</button></div>
           <div id="fCfRes"></div>
-        </div>
-      </div>
-
-      <h3>${ico('i-bell')}Nhắc học</h3>
-      <div class="group">
-        <div class="status-line"><span class="status-dot" id="fNotifDot"></span><span id="fNotif">${isNative ? 'Đang kiểm tra quyền thông báo…' : 'Thông báo hoạt động trong app Android.'}</span></div>
-        ${setRow('fRemind', 'i-clock', 'var(--c-warning)', 'Giờ nhận từ mới mỗi ngày', 'Chọn giờ nhận danh sách từ mới; điện thoại báo đúng giờ')}
-        ${setRow('fReviewRemind', 'i-review', 'var(--k-listen)', 'Nhắc ôn tập', 'Bật/tắt nhắc ôn lỗi và từ đến hạn trong hồ sơ học')}
+        </details>
       </div>
 
       ${A && A.cfg && A.cfg.enabled ? `<h3>${ico('i-megaphone')}Quảng cáo</h3>
-      <div class="group"><div class="note">Ứng dụng miễn phí nhờ quảng cáo. Quảng cáo không bao giờ chen vào giữa bài học, khi ghi âm, phiên Live hay phiên dịch. ${esc(A.adFreeLabel())}</div>
+      <div class="group"><div class="note">Ứng dụng miễn phí nhờ quảng cáo. Không chen vào giữa bài học, khi ghi âm, phiên Live hay phiên dịch. ${esc(A.adFreeLabel())}</div>
       <div class="btnrow"><button class="btn pri" id="fAdFree">🎁 Xem 1 video → tắt quảng cáo ${esc(String(A.cfg.rewardAdFreeHours || 2))} giờ</button>
       ${A.privacyRequired ? '<button class="btn" id="fPrivacy">Quyền riêng tư quảng cáo</button>' : ''}</div></div>` : ''}
 
-      <h3>${ico('i-shield')}Dữ liệu và quyền riêng tư</h3>
+      <h3 id="sData">${ico('i-shield')}Dữ liệu &amp; quyền riêng tư</h3>
       <div class="group">
-        <div class="note">Tiến độ, từ vựng, lỗi, lịch ôn và bài đã tạo nằm trong CSDL trên máy. Sao lưu để chuyển sang máy khác.</div>
-        ${setRow('fExport', 'i-download', 'var(--k-grammar)', 'Xuất bản sao lưu', 'Lưu tệp .db chứa toàn bộ tiến độ học')}
+        ${setRow('fExport', 'i-download', 'var(--k-grammar)', 'Xuất bản sao lưu', 'Tệp .db chứa toàn bộ tiến độ học')}
         ${setRow('fImport', 'i-upload', 'var(--k-grammar)', 'Khôi phục dữ liệu', 'Chọn tệp .db đã sao lưu')}
         <input type="file" id="fFile" hidden>
-        ${setRow('fReport', 'i-flag', 'var(--c-warning)', 'Báo cáo nội dung AI', `Nội dung do AI tạo có thể sai. Gặp nội dung không phù hợp, bấm 🚩 ngay trên màn đó${Report.list().length ? ` · đã gửi ${Report.list().length} báo cáo` : ''}`)}
-        ${setRow('fPolicy', 'i-lock', 'var(--c-muted)', 'Chính sách quyền riêng tư', '')}
+        ${setRow('fReport', 'i-flag', 'var(--c-warning)', 'Báo cáo nội dung AI', `Gặp nội dung không phù hợp? Bấm 🚩 ngay trên màn đó${Report.list().length ? ` · đã gửi ${Report.list().length}` : ''}`)}
+        ${setRow('fPolicy', 'i-lock', 'var(--c-muted)', 'Chính sách quyền riêng tư', 'Dữ liệu học nằm trên máy của bạn')}
         ${setRow('fClearChat', 'i-trash', 'var(--c-danger)', 'Xóa kho bài đã lưu', 'Không xóa tiến độ, từ vựng và lịch ôn', ' danger')}
       </div>
 
-      <h3>${ico('i-help')}Trợ giúp</h3>
-      <div class="group">
-        ${setRow('fGuide', 'i-learn', 'var(--c-info)', 'Hướng dẫn sử dụng', 'Cách học, sao lưu, nhắc học, quảng cáo…')}
-        ${setRow('fStart', 'i-play', 'var(--c-success)', 'Bắt đầu trong 5 phút', 'Những việc nên làm ngay lần đầu')}
-        ${setRow('fKeyGuide', 'i-key', 'var(--c-warning)', 'Hướng dẫn lấy API key', '7 bước, khoảng 3 phút')}
-        ${setRow('fFaq', 'i-alert', 'var(--c-danger)', 'Xử lý lỗi thường gặp', 'Hết lượt key, quá tải, không ghi âm được…')}
+      <h3 id="sHelp">${ico('i-help')}Trợ giúp</h3>
+      <div class="help-grid">
+        ${helpTile('fStart', 'i-play', 'var(--c-success)', 'Bắt đầu trong 5 phút', 'Việc nên làm lần đầu')}
+        ${helpTile('fGuide', 'i-learn', 'var(--c-info)', 'Hướng dẫn sử dụng', 'Toàn bộ chức năng')}
+        ${helpTile('fKeyGuide', 'i-key', 'var(--c-warning)', 'Lấy API key', '7 bước, 3 phút')}
+        ${helpTile('fFaq', 'i-alert', 'var(--c-danger)', 'Lỗi thường gặp', 'Hết lượt, quá tải, ghi âm…')}
       </div>
       <div class="app-info">English AI Tutor ${esc(BUILD)}<br>Gia sư chạy ngay trên máy · dữ liệu học không rời điện thoại</div>`;
     const c = $('settingsBody');
+    c.querySelector('#fCfBox').ontoggle = (e) => { renderSettings.cfOpen = e.target.open; };
     const on = (id, fn) => { const el = c.querySelector('#' + id); if (el) el.onclick = fn; };
     on('fKeys', () => WebApp.open('/webapp/api-key', '🔑 Gemini API Key'));
     on('fKeyHow', () => openGuide('key'));

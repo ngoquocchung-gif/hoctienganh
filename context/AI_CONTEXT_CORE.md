@@ -1,6 +1,6 @@
 # ENGLISH AI TUTOR — AI CONTEXT CORE
 
-> Tài liệu định hướng đọc mã cho AI/Claude Code. Được tổng hợp từ source ZIP `hoctienganh-main(5).zip`, kiểm tra ngày 05/12/2026; cập nhật cùng ngày sau khi bỏ lớp `src/webapp_overrides/` và thiết kế lại giao diện trang Học 6000 từ.
+> Tài liệu định hướng đọc mã cho AI/Claude Code. Được tổng hợp từ source ZIP `hoctienganh-main(5).zip`, kiểm tra ngày 05/12/2026; cập nhật cùng ngày sau khi bỏ lớp `src/webapp_overrides/`, thiết kế lại giao diện trang Học 6000 từ và (đợt 2) thiết kế lại giao diện app chính.
 > Mục tiêu: khi sửa một tính năng, đọc tài liệu này + đúng các file phụ thuộc; không nạp toàn bộ repository vào context.
 
 ## 1. Quy tắc sử dụng tài liệu này
@@ -86,9 +86,10 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 
 - `src/index.html` chứa DOM/shell và các ID mà `src/app.js`, CSS và E2E tests phụ thuộc.
 - `src/app.js` điều khiển điều hướng 5 khu vực (Trang chủ, Học tập, Gia sư AI, Tiến độ, Cá nhân), màn con, kho bài, WebApp iframe, cài đặt và bridge.
-- `src/tokens.css` là Design System tokens; `src/app.css` định nghĩa component/layout vỏ app.
+- `src/tokens.css` là Design System tokens; `src/app.css` định nghĩa component/layout vỏ app. Quy ước từ 05/12/2026: **không đổi giá trị token cũ** (6000 từ và WebApp dùng chung) – muốn đổi giao diện app chính thì thêm biến mới (`--g-hero`, `--g-night`, `--sh-soft`…) và dùng trong `app.css`.
+- Bố cục app chính (05/12/2026): mỗi màn một khối nổi bật (gradient) cho việc chính, nhóm chức năng đánh số/lưới ô; Học tập và Cá nhân có thanh nhảy mục `data-jump`. Chi tiết DOM: `context/APP_CODE_MAP.md` Mục 3.1.
 - `src/pretty.js` hiển thị nội dung tin nhắn/học liệu từ bot; `src/guide.js` là nguồn nội dung hướng dẫn; `src/ads.js` là logic AdMob phía frontend.
-- Trước khi đổi DOM ID, `data-view`, `data-tile`, `data-cmd`, `data-webapp`, `data-guide`, kiểm tra code và tests dùng chúng.
+- Trước khi đổi DOM ID, `data-view`, `data-tile`, `data-cmd`, `data-webapp`, `data-guide`, `data-jump`, kiểm tra code và tests dùng chúng.
 
 ### 4.6 Dữ liệu cũ và tính tương thích
 
@@ -108,7 +109,7 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 | File | Cách dùng |
 |---|---|
 | `README.md` | Tổng quan kiến trúc, cấu trúc, build, kiểm thử và hợp đồng tích hợp. Đọc khi bắt đầu dự án; đối chiếu code nếu có điểm khác. |
-| `docs/UI_REDESIGN_REPORT.md` | Mô tả giao diện sau đợt redesign 04/12/2026; hữu ích cho navigation, DOM, tính năng và tests. Đây là báo cáo theo thời điểm, không phải luật bất biến. |
+| `docs/UI_REDESIGN_REPORT.md` | Mô tả giao diện sau đợt redesign 04/12/2026 và **đợt 2 (05/12/2026, mục 11 cuối file)**; hữu ích cho navigation, DOM, tính năng và tests. Đây là báo cáo theo thời điểm, không phải luật bất biến. |
 | `docs/UI_REDESIGN_AUDIT.md` | Audit **trước** redesign. Dùng để hiểu lịch sử/ID cần giữ; một số phần mô tả giao diện cũ nên không dùng làm mô tả UI hiện tại. |
 | `docs/QUANG_CAO_ADMOB.md` | Chỉ đọc khi sửa AdMob/kiếm tiền/quyền riêng tư quảng cáo. |
 | `docs/HUONG_DAN_SU_DUNG.md` | Tài liệu hướng dẫn người dùng, được sinh từ `src/guide.js`; không sửa trực tiếp nếu nội dung nguồn nằm trong guide.js. |

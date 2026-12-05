@@ -49,6 +49,16 @@
   /* màu phụ cho kỹ năng (icon, thanh tiến độ) */
   --k-vocab:#7c3aed;--k-grammar:#2563eb;--k-listen:#0f766e;--k-speak:#be185d;--k-write:#c2410c;--k-quiz:#b45309;
   --k-ai:#4f46e5;--k-live:#0e7490;--k-exam:#1d4ed8;--k-v6:#6d28d9;
+  /* ---- bổ sung 05/12/2026 (thiết kế lại app chính): chỉ THÊM biến mới, không đổi giá trị cũ để 6000 từ & WebApp giữ nguyên ---- */
+  --k-streak:#ea580c;
+  --r-2xl:26px;
+  --sh-soft:0 1px 2px rgba(16,22,48,.04),0 6px 20px rgba(16,22,48,.06);
+  --sh-lift:0 10px 30px rgba(55,48,163,.28);
+  /* khối nổi bật: gradient indigo → tím (chữ trắng ≥ 4.5:1 trên mọi điểm), khối "Live/giáo viên": đêm indigo */
+  --g-hero:linear-gradient(135deg,#3730a3 0%,#4f46e5 48%,#7e22ce 100%);
+  --g-night:linear-gradient(140deg,#1e1b4b 0%,#312e81 58%,#4c1d95 100%);
+  --c-on-hero:#ffffff;--c-on-hero-2:rgba(255,255,255,.84);--c-hero-glass:rgba(255,255,255,.16);--c-hero-line:rgba(255,255,255,.26);
+  --c-hero-cta:#ffffff;--c-hero-cta-text:#3730a3;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme=light]){
@@ -63,6 +73,7 @@
     --sh-1:0 1px 2px rgba(0,0,0,.4);--sh-2:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3);--sh-pop:0 16px 40px rgba(0,0,0,.55);
     --k-vocab:#c4b5fd;--k-grammar:#93c5fd;--k-listen:#5eead4;--k-speak:#f9a8d4;--k-write:#fdba74;--k-quiz:#fcd34d;
     --k-ai:#a5b4fc;--k-live:#67e8f9;--k-exam:#93c5fd;--k-v6:#c4b5fd;
+    --k-streak:#fdba74;--sh-soft:0 1px 2px rgba(0,0,0,.35);--sh-lift:0 10px 30px rgba(0,0,0,.45);--g-hero:linear-gradient(135deg,#312e81 0%,#4338ca 50%,#6b21a8 100%);
   }
 }
 [data-theme=dark]{
@@ -77,5 +88,6 @@
   --sh-1:0 1px 2px rgba(0,0,0,.4);--sh-2:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3);--sh-pop:0 16px 40px rgba(0,0,0,.55);
   --k-vocab:#c4b5fd;--k-grammar:#93c5fd;--k-listen:#5eead4;--k-speak:#f9a8d4;--k-write:#fdba74;--k-quiz:#fcd34d;
   --k-ai:#a5b4fc;--k-live:#67e8f9;--k-exam:#93c5fd;--k-v6:#c4b5fd;
+    --k-streak:#fdba74;--sh-soft:0 1px 2px rgba(0,0,0,.35);--sh-lift:0 10px 30px rgba(0,0,0,.45);--g-hero:linear-gradient(135deg,#312e81 0%,#4338ca 50%,#6b21a8 100%);
 }
 @media (prefers-reduced-motion: reduce){:root{--dur:0s}}

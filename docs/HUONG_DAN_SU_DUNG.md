@@ -68,7 +68,7 @@ Giới hạn được tính **theo dự án (project), không theo key**: nhiề
 
 1. **Mở Cloudflare** – Đăng ký hoặc đăng nhập tại `dash.cloudflare.com`.
 2. **Lấy token và Account ID** – Vào mục **AI → Workers AI** → **Use REST API** → **Create a Workers AI API Token** → **Create API Token** → **Copy API Token**. Trên cùng trang, sao chép giá trị **Account ID**.
-3. **Dán vào app** – Tab **Cá nhân** → **Dịch vụ AI** → **Ảnh minh họa cho bài học AI**: dán vào ô Cloudflare API token và Cloudflare Account ID.
+3. **Dán vào app** – Tab **Cá nhân** → **Dịch vụ AI** → chạm dòng **Ảnh minh họa cho bài học AI** để mở → dán vào ô Cloudflare API token và Cloudflare Account ID.
 4. **Thử tạo ảnh** – Bấm **🩺 Thử tạo ảnh**. Sau 10–40 giây thấy dòng **✅ Tạo ảnh được** kèm ảnh nhỏ là xong (token và Account ID được lưu luôn). Nếu báo lỗi, dòng đỏ cho biết sai token, sai Account ID hay hết hạn mức miễn phí trong ngày.
 
 <a id="2-start"></a>
@@ -80,7 +80,7 @@ _Những việc nên làm ngay lần đầu_
 2. **Đặt trình độ và mục tiêu** – Tab **Cá nhân** → **Thay đổi hồ sơ học** → **🇬🇧 Trình độ** và **🎯 Mục tiêu**. Gia sư dựa vào đây để chọn độ khó của bài.
 3. **Học bài đầu tiên** – Trang chủ → **BẮT ĐẦU HỌC**: gia sư soạn bài theo trình độ. Muốn bài có ảnh và audio theo chủ đề riêng: tab **Học tập** → **Bài học AI**.
 4. **Bắt đầu lộ trình 6000 từ** – Trang chủ → **Lộ trình 6000 từ** (hoặc tab **Học tập** → **Học 6000 từ hôm nay**). Mỗi ngày học một nhóm từ mới và ôn lại từ cũ.
-5. **Hẹn giờ học mỗi ngày** – Tab **Cá nhân** → **Nhắc học** → **Giờ nhận từ mới mỗi ngày** → chọn giờ và số từ → **▶️ Bật lịch gửi**. Khi điện thoại hỏi quyền thông báo, chọn **Cho phép**.
+5. **Hẹn giờ học mỗi ngày** – Tab **Cá nhân** → **Học tập & nhắc học** → **Giờ nhận từ mới mỗi ngày** → chọn giờ và số từ → **▶️ Bật lịch gửi**. Khi điện thoại hỏi quyền thông báo, chọn **Cho phép**.
 
 <a id="3-home"></a>
 ## 3. 🏠 App có gì: 5 khu vực
@@ -89,11 +89,11 @@ _Bản đồ nhanh của app_
 
 Thanh dưới cùng có 5 khu vực. Màn Bài học, Kho bài đã học và Hướng dẫn mở ra từ các khu vực này; nút ← ở góc trên quay lại đúng chỗ bạn vừa ở.
 
-- 🏠 **Trang chủ** – hôm nay cần làm gì: **Kế hoạch học hôm nay** (bài học, từ mới 6000 từ, ôn tập; vòng tròn cho biết đã xong mấy việc) và nút **BẮT ĐẦU HỌC**. Bên dưới: **Tiếp tục học** khi có bài dở, **Ôn tập ngay** khi có mục đến hạn, tin gia sư gửi, 4 số liệu nhanh, 4 lối tắt và bài học gần đây.
-- 📘 **Học tập** – học có cấu trúc: bài theo trình độ, **Bài học AI** (Kho bài · Bài của tôi · Tạo bài), **Lộ trình 6000 từ**, **Luyện kỹ năng** (Từ vựng, Ngữ pháp, Nghe, Nói, Viết, Kiểm tra) và **Kho bài đã học**. Chấm đỏ trên tab = gia sư vừa gửi nội dung mới.
-- 💬 **Gia sư AI** – mọi hoạt động với AI: **Gặp giáo viên** (cô Lily), **Hội thoại Live**, **Chat với gia sư**, **Đóng vai tình huống**, **Luyện thi IELTS & SAT**, **Phiên dịch Live**, **Tạo bài học bằng AI**.
-- 📈 **Tiến độ** – tổng quan, điểm từng kỹ năng, 7 ngày qua so với tuần trước, lộ trình 6000 từ và **điểm cần cải thiện** (lỗi hay lặp, từ hay quên, ngữ pháp thường sai). Chỉ hiện số liệu thật đã ghi nhận.
-- 👤 **Cá nhân** – hồ sơ học viên, cài đặt học tập, dịch vụ AI (Gemini key, ảnh minh họa), nhắc học, quảng cáo, sao lưu – khôi phục, quyền riêng tư và trợ giúp.
+- 🏠 **Trang chủ** – hôm nay cần làm gì: khối màu trên cùng có vòng tròn **Kế hoạch học hôm nay** và nút **BẮT ĐẦU HỌC**; thẻ **Việc hôm nay** liệt kê 3 việc (bài học, từ mới 6000 từ, ôn tập) – chạm vào việc nào là mở đúng việc đó. Bên dưới: **Tiếp tục học** khi có bài dở, **Ôn tập ngay** khi có mục đến hạn, tin gia sư gửi, dải 4 số liệu, 4 **Lối tắt**, thẻ giáo viên AI và bài học gần đây.
+- 📘 **Học tập** – 4 nhóm đánh số, có thanh chuyển nhanh ở trên: **1 Lộ trình học** (bài theo trình độ + 6000 từ), **2 Luyện kỹ năng** (Từ vựng, Ngữ pháp, Nghe, Nói, Viết, Kiểm tra), **3 Bài học AI** (Học hôm nay · Bài của tôi · Tạo bài mới · Xưởng tạo bài) và **4 Kho bài đã học**. Chấm đỏ trên tab = gia sư vừa gửi nội dung mới.
+- 💬 **Gia sư AI** – nói chuyện với AI: **Gặp giáo viên** (cô Lily), nhóm **Trò chuyện với AI** (Hội thoại Live, Chat với gia sư, Đóng vai, Phiên dịch Live) và **Luyện thi IELTS & SAT**. Tạo bài bằng AI nằm ở Học tập → Bài học AI.
+- 📈 **Tiến độ** – tổng quan (chuỗi ngày, từ đã học, mục cần ôn, trình độ → mục tiêu), 7 ngày qua so với tuần trước, điểm từng kỹ năng, **điểm cần cải thiện** (lỗi hay lặp, từ hay quên, ngữ pháp thường sai) và lộ trình 6000 từ. Chỉ hiện số liệu thật đã ghi nhận.
+- 👤 **Cá nhân** – thanh chuyển nhanh tới 5 nhóm: **Hồ sơ**, **Học tập & nhắc học**, **Dịch vụ AI** (Gemini key, ảnh minh họa), **Dữ liệu** (sao lưu – khôi phục, báo cáo, quyền riêng tư) và **Trợ giúp**; mục Quảng cáo khi bật.
 
 <a id="4-lesson"></a>
 ## 4. 📖 Cách học trên màn Bài học
@@ -171,7 +171,7 @@ _Nói chuyện trực tiếp bằng giọng nói_
 - 🎓 **Luyện thi IELTS & SAT** (tab Gia sư AI → Luyện thi): chọn IELTS hoặc Digital SAT, luyện từng kỹ năng hoặc thi thử, có chấm điểm ước tính.
 - 🎭 **Đóng vai tình huống**: chọn địa điểm (nhà hàng, sân bay, phỏng vấn…) rồi hội thoại theo vai.
 - 💬 **Chat với gia sư**: nhắn tin tự do bằng tiếng Anh, gia sư sửa lỗi vừa đủ.
-- ✨ **Tạo bài học bằng AI**: mở Bài học AI → Tạo bài mới (bài có ảnh minh họa và audio).
+- ✨ **Tạo bài học bằng AI**: tab Học tập → Bài học AI → Tạo bài mới (bài có ảnh minh họa và audio).
 
 > 💡 Lần đầu dùng, cho phép quyền **micro**. Đeo tai nghe để tránh tiếng vọng, ngồi nơi yên tĩnh và dùng Wi-Fi hoặc 4G ổn định. Các trang này mở toàn màn hình; bấm ✕ ở góc trên để đóng.
 
@@ -192,7 +192,7 @@ _Xem mình tiến bộ đến đâu_
 
 _Thông báo đúng giờ, kể cả khi đóng app_
 
-1. **Mở lịch** – Tab **Cá nhân** → **Nhắc học** → **Giờ nhận từ mới mỗi ngày**.
+1. **Mở lịch** – Tab **Cá nhân** → **Học tập & nhắc học** → **Giờ nhận từ mới mỗi ngày**.
 2. **Chọn giờ và số từ** – Bấm một giờ có sẵn (06:30, 12:00, 20:00…) hoặc gõ `/lichtu 20:45`. Chọn số từ mới mỗi ngày (10–30).
 3. **Bật lịch** – Bấm **▶️ Bật lịch gửi**. Đến giờ, điện thoại báo thông báo; chạm vào để mở ngay danh sách từ.
 

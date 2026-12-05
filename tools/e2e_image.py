@@ -76,6 +76,9 @@ def main():
 
         def test(tok, acc):
             page.click('#tabbar [data-view=settings]'); page.wait_for_timeout(400)
+            # Cá nhân → Dịch vụ AI: khối "Ảnh minh họa" thu gọn mặc định, chạm để mở
+            if not page.is_visible('#fCfTok'):
+                page.click('#fCfBox > summary'); page.wait_for_timeout(200)
             page.fill('#fCfTok', tok); page.fill('#fCfAcc', acc)
             page.click('#fCfTest')
             page.wait_for_selector('#fCfRes .cfres', timeout=60000)

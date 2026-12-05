@@ -9,9 +9,10 @@
   --tr-card:rgba(22,26,46,.92);--tr-line:rgba(255,255,255,.08);
 }
 html,body{font-family:var(--font,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif)!important;-webkit-font-smoothing:antialiased}
-body{background:radial-gradient(120% 60% at 50% 0%,#1f1d4a 0,#11132a 46%,#0a0c18 100%)!important;color:#eceefa!important}
+body{background:radial-gradient(120% 60% at 50% 0%,#2a2470 0,#14143a 46%,#0a0c18 100%)!important;color:#eceefa!important}
 .card{background:rgba(22,26,46,.92)!important;border-color:rgba(255,255,255,.08)!important;border-radius:20px!important;box-shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.25)!important}
-.brand{font-weight:800!important;letter-spacing:-.2px}
+.brand{font-weight:800!important;letter-spacing:-.3px}
+h1,h2,h3{letter-spacing:-.3px}
 .muted,.hint,.status{color:#a7aec8!important}
 
 /* nút: phụ = mặt xám xanh, chính = indigo đặc chữ trắng (giống nút chính của app) */

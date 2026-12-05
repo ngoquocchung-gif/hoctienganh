@@ -6,6 +6,7 @@
 > **Git commit trong ZIP:** `2841f65ec419a2ee705cabed1923d9a0a51410ce`  
 > **Mốc cấu trúc:** 04/12/2026 (theo timestamp trong ZIP)  
 > **Cập nhật 05/12/2026:** bỏ lớp `src/webapp_overrides/` (file đã chuyển vào `bot/webapp/`), `vocab6000_web.py` chỉ còn API, thiết kế lại giao diện trang Học 6000 từ (Mục 6).  
+> **Cập nhật 05/12/2026 (đợt 2):** thiết kế lại giao diện app chính – 5 khu vực, Kho bài, Hướng dẫn (Mục 3.1–3.4); trang 6000 từ không đổi.  
 > **Ngôn ngữ tài liệu:** Tiếng Việt; tên file, API, symbol giữ nguyên như source.
 
 ---
@@ -196,18 +197,20 @@ src/app.js WebApp.open(url)
 
 ## 3. BẢN ĐỒ APP SHELL — GIAO DIỆN VÀ ĐIỀU HƯỚNG
 
-### 3.1. Các màn chính (snapshot sau UI redesign)
+### 3.1. Các màn chính (thiết kế lại 05/12/2026 – đợt 2)
 
-| Màn | DOM / route | Vị trí giao diện | Logic chính |
+| Màn | DOM / route | Bố cục (trên → dưới) | Logic chính |
 |---|---|---|---|
-| Trang chủ | `#vHome`, `data-view="home"` | `src/index.html` | `Home` trong `src/app.js`; dữ liệu qua `Data` và `Server.call('dashboard'/'notification_plan')` |
-| Học tập | `#vLearn`, `data-view="learn"` | `src/index.html` | `Hubs` trong `src/app.js`; mở các tính năng Python/WebApp |
-| Gia sư AI | `#vTutor`, `data-view="tutor"` | `src/index.html` | `Hubs` trong `src/app.js`; liên kết Live teacher, voice, chat, roleplay, exam, translator |
-| Tiến độ | `#vProgress`, `data-view="progress"` | `src/index.html` | `Progress` trong `src/app.js`; `dashboard()` và `insights()` trong `app_runtime.py` |
-| Cá nhân | `#vSettings`, `data-view="settings"` | `src/index.html` | `renderSettings()` trong `src/app.js`; hồ sơ, key, dịch vụ AI, reminder, ads, backup |
-| Bài học đang học | `#vLesson` | `src/index.html` | `Chat`/`Lesson` trong `src/app.js`; `src/pretty.js` render message |
-| Kho bài đã học | `#vLibrary` | `src/index.html` | `Library`/`Store` trong `src/app.js`; IndexedDB |
-| Hướng dẫn | `#vGuide` | `src/index.html` | `src/guide.js`, `renderGuide()` trong `src/app.js` |
+| Trang chủ | `#vHome`, `data-view="home"` | Khối gradient `.hero` (lời chào `#hello`/`#today`, `#levelBadge`, vòng `#planRing`, `#planTitle`, nút `#ctaToday`) → `#keyWarn` → thẻ **Việc hôm nay** `.plan-card` (`#planList` 3 `li` `#pLesson/#pWords/#pReview`, mỗi `li` chứa `button.pl-btn` có `data-tile`/`data-webapp`/`data-cmd` mở đúng việc; `#ctaV6`) → `#ctaResume`/`#ctaReview`/`#inbox` → dải số liệu `.statbar` (`#stStreak #stWords #stDue #stLevel`) → **Lối tắt** `.quick .tile` (4) → `.teacher-card` (nền đêm) → `#recentHead/#recentList` → `#nativeSlot` | `Home` trong `src/app.js`; dữ liệu qua `Data` và `Server.call('dashboard'/'insights')` |
+| Học tập | `#vLearn`, `data-view="learn"` | Thanh nhảy mục `nav.jump` (`data-jump` → `#lPath #lSkills #lAi #lLib`) → `#learnResume` → **1 Lộ trình học** (`.feature` Bài theo trình độ + `.v6card` 6000 từ với `#lv6Day #lv6New #lv6Due #lv6Bar`) → **2 Luyện kỹ năng** (`.skills` lưới 3 cột, 6 `.skill.tile`) → **3 Bài học AI** (`.ai-grid` 2×2: `?tab=today/mine/create`, Xưởng tạo bài) → **4 Kho bài** (`.feature.soft data-view=library`, `#libCountSub`) | `Hubs.refreshLearn()` trong `src/app.js` |
+| Gia sư AI | `#vTutor`, `data-view="tutor"` | `.teacher-hero` (nền đêm, Gặp giáo viên) → **Trò chuyện với AI** `.bento` (Hội thoại Live ô lớn, Chat, Đóng vai, Phiên dịch Live ô ngang) → **Luyện thi** `.exam-card` (`/webapp/vip?mode=exam`). Lối tắt "Tạo bài học bằng AI" trùng lặp đã bỏ khỏi màn này (vẫn ở Học tập → Bài học AI và Trang chủ → Lối tắt) | HTML tĩnh; delegation chung |
+| Tiến độ | `#vProgress`, `data-view="progress"` | `Progress.render()` vẽ: `.pg-card.pg-hero` **Tổng quan** (3 KPI + trình độ → mục tiêu) → thẻ chỉ số phụ → **7 ngày qua** → **Năng lực theo kỹ năng** → **Điểm cần cải thiện** → **Lộ trình 6000 từ** | `Progress` trong `src/app.js`; `dashboard()` và `insights()` trong `app_runtime.py` |
+| Cá nhân | `#vSettings`, `data-view="settings"` | `renderSettings()` vẽ: `.prof-head` (gradient) → `nav.jump` (`#sProfile #sLearn #sAi #sData #sHelp`) → Hồ sơ (`#fName` + `#fSave` cùng hàng, `dl.kvgrid` 6 ô, `#fProfile`) → Học tập & nhắc học (`#fV6Set #fTeach #fRemind #fReviewRemind`, `#fNotif`) → Dịch vụ AI (chip trạng thái, `#fKeys #fKeyHow`, `details#fCfBox` thu gọn chứa `#fCfTok #fCfAcc #fCfTest #fCfSave #fCfHow #fCfRes`) → Quảng cáo (`#fAdFree #fPrivacy`, khi bật) → Dữ liệu (`#fExport #fImport #fFile #fReport #fPolicy #fClearChat`) → Trợ giúp `.help-grid` (`#fStart #fGuide #fKeyGuide #fFaq`) | `renderSettings()` trong `src/app.js`; `AppHost.cloudflareHelp('settings')` tự mở `#fCfBox` trước khi cuộn tới `#fCfTok` |
+| Bài học đang học | `#vLesson` | Không đổi cấu trúc | `Chat`/`Lesson` trong `src/app.js`; `src/pretty.js` render message |
+| Kho bài đã học | `#vLibrary` | `.lib-top` dính trên cùng (`#libSearch #libChips #libDays`) → `#libList` | `Library`/`Store` trong `src/app.js`; IndexedDB |
+| Hướng dẫn | `#vGuide` | Không đổi cấu trúc (chữ đường đi cập nhật theo bố cục mới) | `src/guide.js`, `renderGuide()` trong `src/app.js` |
+
+**Design System:** `src/tokens.css` giữ nguyên mọi giá trị cũ (6000 từ và WebApp dùng chung), chỉ **thêm** biến: `--k-streak`, `--r-2xl`, `--sh-soft`, `--sh-lift`, `--g-hero` (gradient indigo → tím cho khối nổi bật), `--g-night` (nền đêm cho giáo viên/Live), `--c-on-hero*`, `--c-hero-*`. `src/app.css` viết lại phần 1–4 (thành phần, khung app, từng màn) và mục 10 (màn hình lớn/nhỏ); phần 5–9 (màn học `pretty.js`, trả lời/ghi âm, lớp phủ, Hướng dẫn, báo cáo/quảng cáo) giữ nguyên class, chỉ chỉnh bo góc/bóng.
 
 ### 3.2. Điều hướng
 
@@ -215,6 +218,7 @@ src/app.js WebApp.open(url)
 - `window.AppNav = {show, back, view}` để WebApp/test gọi.
 - Các màn con được ghi nhận tab gốc: `lesson`/`library` thuộc `learn`; `guide` thuộc `settings`.
 - Event delegation trên `#views` dựa trên `data-tile`, `data-cmd`, `data-webapp`, `data-guide`, `data-view`.
+- Thanh nhảy mục: listener thứ hai trên `#views` bắt `[data-jump]` (cuộn tới phần tử có id tương ứng); `syncJump(view)` sáng nút của nhóm đang xem khi cuộn `#vLearn`/`#vSettings`. Nhóm đích cần `scroll-margin-top` (`.block`, `.page h3`).
 - `src/index.html` chứa `data-*` và ID; `src/app.js` là nơi bind/catch events.
 
 **Khi sửa nút không hoạt động:** đọc cả `src/index.html` và vùng event delegation trong `src/app.js`; kiểm tra đúng thuộc tính `data-*`, không chỉ thay CSS/HTML.
@@ -812,6 +816,8 @@ Không thêm/bớt mapping mà không kiểm tra string URL được sử dụng
 
 Không còn file ghi đè (đã bỏ `src/webapp_overrides/` ngày 05/12/2026). Build chỉ **chèn thêm**:
 
+> Ghi chú kiểm tra 05/12/2026 (đợt 2): bản dự án trên máy người dùng vẫn còn thư mục `src/webapp_overrides/` (bản cũ: `skin.css` 14 KB, `modules/app.js` 37 KB). Đã xác minh `tools/build.py` **không** đọc thư mục này → đây là file sót, không vào APK. Nên xóa thủ công để tránh nhầm; chưa xóa vì nằm ngoài phạm vi yêu cầu.
+
 | Trang | Build chèn | Ghi chú |
 |---|---|---|
 | `bot/webapp/vip.html`, `voice.html`, `translator.html`, `taobai.html`, `hoc_homnay.html`, `api-key.html` | `tokens.css` + `bot/webapp/app-theme-dark.css` / `app-theme-light.css` | Theo danh sách THEMED trong `tools/build.py` |
@@ -835,7 +841,7 @@ Không nạp mặc định:
 | Loại test | Lệnh/file | Dùng khi |
 |---|---|---|
 | E2E luồng app chính | `python3 tools/e2e.py` | Điều hướng, onboarding, học, bài học, kho bài, dữ liệu bền vững, 6000 từ, back |
-| E2E bài học AI/tạo bài/ảnh | `python3 tools/e2e_lesson.py`, `python3 tools/e2e_image.py` | Học hôm nay, create lesson, image flow |
+| E2E bài học AI/tạo bài/ảnh | `python3 tools/e2e_lesson.py`, `python3 tools/e2e_image.py` | Học hôm nay, create lesson, image flow (`e2e_image.py` mở `#fCfBox > summary` trước khi nhập token từ 05/12/2026) |
 | E2E quảng cáo | `python3 tools/e2e_ads.py`, `python3 tools/e2e_ads_open.py` | Banner/interstitial/rewarded/app-open behavior |
 | E2E contrast | `python3 tools/e2e_contrast.py` | Theme sáng/tối, tương phản và button dimensions |
 | E2E WebApp crawl/check | `python3 tools/webcheck.py` | Tất cả trang WebApp và màn 6000 từ |

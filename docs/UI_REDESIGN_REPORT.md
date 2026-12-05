@@ -233,3 +233,48 @@ Kiểm tra hình ảnh (Chromium, sáng/tối): 360×800, 390×844, 412×915, 43
 | 38 | Quảng cáo banner / xen kẽ / app-open / gốc | – | Giữ nguyên; gốc chỉ ở Trang chủ | ✅ e2e_ads, e2e_ads_open |
 | 39 | Nút Back Android | sheet→ghi âm→composer→zoom→WebApp→Hướng dẫn→Trang chủ | …→WebApp→màn con về tab gọi nó→tab khác về Trang chủ→thu nhỏ | ✅ e2e (AppNav.back) |
 | 40 | 6000 từ: 34 route (Dashboard … Word Detail) | Luyện tập 3 nhóm | Luyện tập 6 nhóm theo mục đích, route không đổi | ✅ webcheck 34/34 |
+
+---
+
+## 11. Đợt 2 – Thiết kế lại giao diện app chính (05/12/2026)
+
+**Phạm vi:** 5 khu vực (Trang chủ, Học tập, Gia sư AI, Tiến độ, Cá nhân), Kho bài, khung app (thanh trên, thanh tab, màn khởi động, lớp phủ), chữ đường đi trong Hướng dẫn, lớp theme WebApp (sáng/Live). **Không** thiết kế lại trang Học 6000 từ (`bot/webapp/vocab6000/` không đổi; token cũ giữ nguyên giá trị nên màu 6000 từ không đổi).
+
+### 11.1. Nguyên tắc
+* Mỗi màn có **một** khối nổi bật (gradient `--g-hero` hoặc nền đêm `--g-night`) cho việc chính; còn lại là thẻ phẳng.
+* Nhóm chức năng theo **mục đích** và **thứ tự học**: Học tập đánh số 1–4 (Lộ trình → Kỹ năng → Bài học AI → Kho bài).
+* Lưới ô (bento) thay danh sách dài; mô tả 1 dòng.
+* Thanh nhảy mục (`data-jump`) ở Học tập và Cá nhân – màn nhiều chức năng vẫn tìm nhanh.
+* Giữ toàn bộ DOM ID và `data-*` cũ (đã đối chiếu tự động: không ID nào bị bỏ).
+
+### 11.2. Thay đổi theo màn
+| Màn | Trước | Sau |
+|---|---|---|
+| Trang chủ | Thẻ Kế hoạch trắng + 4 ô số liệu rời + 4 ô Truy cập nhanh | Khối gradient: lời chào, trình độ, vòng kế hoạch, nút **BẮT ĐẦU HỌC** → thẻ **Việc hôm nay**: 3 việc **bấm được** (mở bài học / 6000 từ / ôn tập) + Lộ trình 6000 từ → dải số liệu một thẻ → **Lối tắt** màu theo kỹ năng → thẻ giáo viên nền đêm |
+| Học tập | 5 nhóm cùng kiểu danh sách, ~3.700 px | Thanh nhảy 4 mục, 4 nhóm đánh số; kỹ năng lưới 3 cột; Bài học AI lưới 2×2; ~3.250 px |
+| Gia sư AI | 3 danh sách + thẻ thi; "Tạo bài học bằng AI" trùng với Học tập | Thẻ giáo viên nền đêm; **Trò chuyện với AI** dạng bento (Hội thoại Live ô lớn, Chat, Đóng vai, Phiên dịch); bỏ lối tắt trùng; ~2.170 px (trước ~2.570) |
+| Tiến độ | 5 thẻ trắng cùng cấp | Khối Tổng quan gradient (3 KPI + trình độ → mục tiêu) → chỉ số phụ → 7 ngày qua → kỹ năng → điểm cần cải thiện → 6000 từ |
+| Cá nhân | 8 nhóm dọc, ~6.500 px | Hồ sơ gradient + thanh nhảy 5 mục; tên + nút Lưu cùng hàng; hồ sơ dạng lưới 6 ô; gộp "Cài đặt học tập" + "Nhắc học"; trạng thái AI dạng chip; Cloudflare thu gọn trong `details#fCfBox`; Trợ giúp lưới 2×2; ~5.200 px |
+| Kho bài | Ô tìm + bộ lọc cuộn theo nội dung | Ô tìm + bộ lọc dính trên cùng (`.lib-top`) |
+| Khung app | Thanh tab phẳng | Thanh tab bo góc trên, chỉ báo viên thuốc; avatar gradient; màn khởi động gradient mới |
+| WebApp sáng | Thẻ bo 18 px | Thẻ bo 20 px, bóng mềm, tab dạng viên thuốc, nút chính có bóng |
+
+### 11.3. File đã sửa
+`src/index.html`, `src/app.css`, `src/tokens.css` (chỉ thêm biến), `src/app.js` (Tiến độ, Cá nhân, `data-jump`/`syncJump`, `cloudflareHelp` mở khối Cloudflare), `src/guide.js` + `docs/HUONG_DAN_SU_DUNG.md` (sinh lại), `bot/webapp/app-theme-light.css`, `bot/webapp/app-theme-dark.css`, `tools/e2e_image.py` (mở khối Cloudflare trước khi nhập), `context/APP_CODE_MAP.md`, `context/AI_CONTEXT_CORE.md`, tài liệu này.
+
+### 11.4. Kết quả kiểm thử (chạy thật trong môi trường build, Chromium headless)
+| Bộ test | Kết quả |
+|---|---|
+| `tools/build.py bot` | OK, www 26,5 MB |
+| `tools/e2e.py` | 28/28 |
+| `tools/e2e_contrast.py` | 32/32 – tương phản thấp nhất toàn app 5,14:1 (sáng) / 5,37:1 (tối); không nút nào < 40 px |
+| `tools/e2e_ads.py` / `e2e_ads_open.py` | 15/15 · 17/17 |
+| `tools/e2e_image.py` | 6/6 |
+| `tools/e2e_play.py` (build có `CONTACT_EMAIL`, `REPORT_FORM_*`) | 12/12 |
+| `tools/e2e_noauth.py` | 0 lỗi |
+| `tools/webcheck.py` | 8 trang WebApp + 34 màn 6000 từ, 0 lỗi |
+| `tools/e2e_lesson.py` | Đạt |
+| `tools/test_models.py` | 14/14 |
+| Kiểm tra hình | 360×780, 390×844, 800×1200 · sáng/tối: không tràn ngang, không lỗi JS |
+
+Chưa chạy: Gradle/APK và thiết bị Android thật (CHƯA XÁC MINH trên APK).
