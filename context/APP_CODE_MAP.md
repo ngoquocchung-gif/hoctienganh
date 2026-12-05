@@ -5,6 +5,7 @@
 > **Snapshot được lập từ:** `hoctienganh-main(5).zip`  
 > **Git commit trong ZIP:** `2841f65ec419a2ee705cabed1923d9a0a51410ce`  
 > **Mốc cấu trúc:** 04/12/2026 (theo timestamp trong ZIP)  
+> **Cập nhật 05/12/2026:** bỏ lớp `src/webapp_overrides/` (file đã chuyển vào `bot/webapp/`), `vocab6000_web.py` chỉ còn API, thiết kế lại giao diện trang Học 6000 từ (Mục 6).  
 > **Ngôn ngữ tài liệu:** Tiếng Việt; tên file, API, symbol giữ nguyên như source.
 
 ---
@@ -19,8 +20,8 @@ Khi nhận bất kỳ yêu cầu sửa chữa/nâng cấp nào:
 2. Đọc `context/APP_CODE_MAP.md` (tài liệu này) để định vị chức năng và chọn nhóm file.
 3. Phân loại yêu cầu vào một hoặc nhiều nhóm trong **Mục 7 — Bản đồ chọn file theo chức năng**.
 4. Kiểm tra tên file/đường dẫn thực tế trong workspace hiện tại. Bản đồ chỉ là snapshot; không được giả định mọi file vẫn tồn tại hoặc chưa đổi.
-5. Đọc **nhóm file tối thiểu** trước. Sau đó lần theo import, API, DOM ID, event, database, bridge và file override để xác định dependency thực tế.
-6. Chỉ mở rộng phạm vi khi có bằng chứng cụ thể: import trực tiếp, gọi hàm, endpoint, selector DOM, schema, build-copy/override, test thất bại hoặc dữ liệu được chia sẻ.
+5. Đọc **nhóm file tối thiểu** trước. Sau đó lần theo import, API, DOM ID, event, database, bridge và quy tắc copy của build để xác định dependency thực tế.
+6. Chỉ mở rộng phạm vi khi có bằng chứng cụ thể: import trực tiếp, gọi hàm, endpoint, selector DOM, schema, build-copy, test thất bại hoặc dữ liệu được chia sẻ.
 7. Không yêu cầu người dùng upload toàn bộ source code. Nếu Claude Code có quyền đọc workspace, tự mở các file cần thiết. Nếu không có quyền truy cập file, yêu cầu người dùng upload **danh sách file cụ thể** ở cột “Cần yêu cầu upload”. Chỉ yêu cầu bổ sung khi đã xem các file đầu tiên và phát hiện dependency còn thiếu.
 
 ### 0.2. Quy tắc chọn file và yêu cầu upload
@@ -29,7 +30,7 @@ Khi nhận bất kỳ yêu cầu sửa chữa/nâng cấp nào:
 - **Không yêu cầu upload cả thư mục** khi một số file cụ thể là đủ.
 - Khi yêu cầu upload, ghi rõ đường dẫn tương đối từ thư mục gốc dự án, ví dụ `bot/system/tts.py`; không nói chung chung “upload thư mục bot”.
 - Chia yêu cầu thành `Bắt buộc` và `Chỉ khi cần đối chiếu`. Không yêu cầu tất cả file dự phòng ngay từ đầu.
-- Nếu có 2 bản cùng chức năng hoặc file override, yêu cầu đúng cả hai bản để đối chiếu. Không được bỏ qua bản đang được build sử dụng.
+- Nếu có 2 bản cùng chức năng, yêu cầu đúng cả hai bản để đối chiếu. Không được bỏ qua bản đang được build sử dụng. (Từ 05/12/2026 không còn lớp override `src/webapp_overrides/`; WebApp chỉ có một nguồn là `bot/webapp/`.)
 - Nếu source code không có trong workspace và file chưa được upload, **dừng trước khi sửa**; yêu cầu đúng file còn thiếu. Không tự viết lại module từ mô tả hoặc dùng bản code cũ trong trí nhớ.
 - Nếu user chỉ yêu cầu phân tích/đề xuất, không sửa code thì chỉ yêu cầu file cần đọc, không yêu cầu các file test/build không liên quan.
 
@@ -155,7 +156,7 @@ src/app.js WebApp.open(url)
 
 | Đường dẫn | Vai trò | Nguyên tắc đọc |
 |---|---|---|
-| `src/` | App shell, UI, worker, bridge, ads, theme và các override WebApp | Đọc khi sửa giao diện chính, luồng WebView, bridge, native integration hoặc override |
+| `src/` | App shell, UI, worker, bridge, ads, token màu `tokens.css` | Đọc khi sửa giao diện chính, luồng WebView, bridge, native integration |
 | `bot/commands/` | Các Router/handler cho chức năng học kiểu chat | Đọc module command tương ứng với feature |
 | `bot/system/` | Nghiệp vụ dùng chung, AI, DB, TTS, giáo viên Live, lesson, 6000 từ | Đọc module chịu trách nhiệm dữ liệu/logic liên quan |
 | `bot/webapp/` | Các WebApp HTML/JS/CSS và dữ liệu | Đọc trang đang chạy và các script trực tiếp được trang nạp |
@@ -313,12 +314,12 @@ Không tự suy luận toàn bộ schema từ tên hàm; đọc câu lệnh SQL 
 | URL trong app | HTML source | JS/CSS liên quan | Backend/API chính |
 |---|---|---|---|
 | `/webapp/api-key` | `bot/webapp/api-key.html` | Trang nhập/quản lý key; phụ thuộc `src/inpage.js` sau build | `pyshims/app_runtime.py` (set_keys) và localStorage/Worker key flow |
-| `/webapp/voice` | `bot/webapp/voice.html` | `bot/webapp/live_teacher.js`, `bot/webapp/live_translator.js`; `src/webapp_overrides/app-theme-dark.css` | `bot/system/live_webapp.py`, `live_teacher.py`, `teacher_memory.py`, `live_audio.py`, `transcript_analysis.py` |
-| `/webapp/translator` | `bot/webapp/translator.html` | `bot/webapp/live_interpreter.js`; theme light override | `live_webapp.py`, `translator_history.py` |
+| `/webapp/voice` | `bot/webapp/voice.html` | `bot/webapp/live_teacher.js`, `bot/webapp/live_translator.js`; `bot/webapp/app-theme-dark.css` (build chèn) | `bot/system/live_webapp.py`, `live_teacher.py`, `teacher_memory.py`, `live_audio.py`, `transcript_analysis.py` |
+| `/webapp/translator` | `bot/webapp/translator.html` | `bot/webapp/live_interpreter.js`; `bot/webapp/app-theme-light.css` (build chèn) | `live_webapp.py`, `translator_history.py` |
 | `/webapp/vip` hoặc `/webapp/vip-content` | `bot/webapp/vip.html` | `live_teacher.js`, `live_translator.js`, `teacher_topics.js`, `teacher_room.js`, `teacher_room.css` | `live_webapp.py`, `live_teacher.py`, `teacher_memory.py`, `teacher.py`, `transcript_analysis.py` |
 | `/webapp/hoc-homnay` | `bot/webapp/hoc_homnay.html` | `vip_lesson_core.js`, `lesson_view.js`, `lesson_view.css` | `live_webapp.py`, `vip_lesson.py`, `lesson_factory.py`, `image.py`, `ai.py` |
 | `/webapp/taobai` | `bot/webapp/taobai.html` | `vip_lesson_core.js`, `lesson_view.js`, `lesson_view.css` | `live_webapp.py`, `vip_lesson.py`, `image.py`, `ai.py` |
-| `/webapp/tu6000/` | `bot/webapp/vocab6000/index.html` | Nhiều module ES trong `bot/webapp/vocab6000/modules/`, nhưng một số file được override từ `src/webapp_overrides/` | `vocab6000_web.py`, `vocab6000_smart_web.py`, các service vocab6000 |
+| `/webapp/tu6000/` | `bot/webapp/vocab6000/index.html` | Module ES trong `bot/webapp/vocab6000/modules/` (vỏ: `app.js`), CSS `assets/css/app.css` + `skin.css`, token `src/tokens.css` | API: `vocab6000_web.py`, `vocab6000_smart_web.py`, các service vocab6000 |
 
 **Ghi chú:** `app.js` có logical route `/webapp/app-settings` trỏ tới `/webapp/app_settings.html`, nhưng snapshot source không có `bot/webapp/app_settings.html` và `tools/build.py` không có mục `app-settings` trong `ROUTE_MAP`. Nếu yêu cầu liên quan trang này, phải xác minh hiện trạng/đường đi trước khi sửa; không giả định route này hoạt động.
 
@@ -331,7 +332,7 @@ Không tự suy luận toàn bộ schema từ tên hàm; đọc câu lệnh SQL 
 - `bot/webapp/teacher_topics.js`: danh sách/chủ đề/flow chọn bài/chủ đề giáo viên.
 - `bot/webapp/live_translator.js`: client xử lý Live translator/voice feature được nạp trong một số trang Live.
 
-**Khi lỗi chỉ xuất hiện trong phòng giáo viên:** không chỉ đọc Python backend. Đọc HTML + script được include + API handler tương ứng + theme override + bridge nếu gọi API.
+**Khi lỗi chỉ xuất hiện trong phòng giáo viên:** không chỉ đọc Python backend. Đọc HTML + script được include + API handler tương ứng + theme `bot/webapp/app-theme-*.css` + bridge nếu gọi API.
 
 ### 5.3. Phiên dịch
 
@@ -356,25 +357,6 @@ Hai giao diện tạo bài khác nhau nhưng dùng chung một số thành phầ
 
 **Không gộp hai kho bài hoặc hai luồng lưu chỉ vì nhãn giao diện tương tự.** Khi sửa, truy vết endpoint và hàm save/load thực tế để biết bài đang lưu ở đâu.
 
-#### 5.4.1. Audio bài học AI: một file + timeline (cập nhật 2026-12-05)
-
-| Việc | Nơi xử lý |
-|---|---|
-| Dựng script thống nhất (guide → context → hội thoại), ID ổn định | `vip_lesson_core.js`: `buildLessonAudioScript()`, `lessonDialogueScenes()` (LessonView dùng chung để ID khớp) |
-| TTS đúng **1 HTTP POST**, không chunk/join/retry/xoay key | `vip_lesson_core.js`: `createGemini().synthesizeOnce()`, `createSingleLessonAudio()`, `preflightSingleTts()` |
-| Transcribe `gemini-3.5-transcribe` (Files API + `v1beta/interactions`, VERBATIM + word timestamps). Mặc định gợi ý `language_codes=['vi-VN','en-US']` (`TRANSCRIBE_LANGUAGE_HINT`); API trả 400 thì gửi lại 1 lần không kèm codes | `vip_lesson_core.js`: `transcribeLessonAudio()`, `transcribeBody()`, `parseTranscribeWords()` |
-| Alignment word → segment (Needleman–Wunsch) + sửa hòa điểm ở mép đoạn (`reclaim`) + chọn cụm từ khớp lớn nhất. Trạng thái `matched` / `estimated` / `low_confidence` / `unmatched`; phát được = `matched` hoặc `estimated` | `vip_lesson_core.js`: `alignLessonTimeline()`, `segmentPlayable()` |
-| Lấp đoạn không khớp theo chữ (cập nhật 2026-12-05, sửa lỗi "chỉ căn được tiếng Việt"): khoảng lặng thật trong WAV PCM16 giữa hai mốc chắc chắn, quy hoạch động chọn ranh giới, từ chối khi giả thuyết "TTS bỏ sót 1 câu" hợp lý hơn | `vip_lesson_core.js`: `audioActivity()`, `parseWavPcm()`, `wordsActivity()` (khi không có PCM), `runWindow()`, `dpSplit()`, `splitRun()`, `calibrateRates()` |
-| Lượt nghe lại phần tiếng Anh (chỉ khi còn câu tiếng Anh chưa khớp chữ và có PCM): cắt các cửa sổ ra một WAV nhỏ, Transcribe `en-US`, quy đổi mốc về file gốc, căn lại; tối đa thêm 1 Transcribe, 0 TTS | `vip_lesson_core.js`: `englishRetryWindows()`, `buildSliceWav()`, `mapSliceWords()`, gọi trong `syncLessonAudio()` |
-| Điều phối + retry riêng | `makeLessonAudio()` (TTS + sync), `syncLessonAudio()`, `retimeLessonAudio()` (chỉ Transcribe, không TTS). Timeline (`AUDIO_TIMELINE_VERSION = 2`) lưu thêm `summary.estimated/playable/by_language/gap_fill`, `english_pass`, `transcribe_language_codes`, `audio_activity`, `transcript_words` |
-| Một player chung, phát theo đoạn | `lesson_view.js`: `setLessonAudio()`, `playSegment()`, `stopAudio()`; bubble/nút đoạn dùng `data-audio-segment-id` (từ vựng vẫn `data-say` + giọng thiết bị) |
-| Lưu trên máy | `taobai.html`, `hoc_homnay.html`: IndexedDB `english_coach_vip_audio` **v3**, store `audio` thêm `audioBlob`, `audioMime`, `audioDurationMs`, `audioTimeline`, `audioScript`, `ttsStatus`, `transcribeStatus`, `ttsHttpRequestCount`… (giữ `viBlob`/`enBlob`) |
-| Kho bài server | `live_webapp.py`: asset `audio_main` (`audio_main_path`), detail trả `audio_main_url`, `audio_timeline`, `audio_duration_ms`; bài cũ vẫn `audio_vi_url`/`audio_en_url` |
-| Tạo `audio_main_path` cho bài kho | **CHƯA LÀM / CHƯA XÁC MINH**: nằm ở `lesson_factory.py`/`learner.py`/`tts.py` (không có trong lần sửa này) |
-| Test | `node tools/test_single_audio.js`, `python3 tools/test_live_webapp_audio.py`, `node tools/browser_test_single_audio.js` (cần Playwright cài ngoài dự án) |
-
-Đường cũ `synthesize()`/`splitForTts()`/`joinAudio()`/`makeAudio(kind)` vẫn còn cho tương thích nhưng luồng bài học mới không đi qua.
-
 ### 5.5. WebApp API route groups
 
 API routes được đăng ký bởi `live_webapp.add_routes(app)`, sau đó `app_runtime._build_routes()` thu thập các route `/api/*` để dispatch trong Pyodide.
@@ -390,7 +372,7 @@ API routes được đăng ký bởi `live_webapp.add_routes(app)`, sau đó `ap
 **6000 từ cơ bản (`bot/system/vocab6000_web.py`):**
 
 - `/api/v6/state` (GET), `/api/v6/review` (POST), `/api/v6/favorite` (POST), `/api/v6/settings` (GET/POST), `/api/v6/quiz` (POST), `/api/v6/skill` (POST), `/api/v6/time` (POST), `/api/v6/word/{word_id}/enrich` (GET), `/api/v6/word/{word_id}/cached` (GET), `/api/v6/backup` (GET/POST).
-- Static app route: `/webapp/tu6000`, `/webapp/tu6000/`, `/webapp/tu6000/{path:.+}`.
+- Không còn route tĩnh `/webapp/tu6000*` trong Python (đã xóa 05/12/2026; `app_runtime._build_routes()` vốn chỉ lấy `/api/*`). Trang 6000 từ là file tĩnh `www/webapp/vocab6000/index.html` do `src/app.js` ROUTES và `tools/build.py` ROUTE_MAP ánh xạ. `_NO_CACHE`, `_err`, `_user` vẫn giữ vì `vocab6000_smart_web.py` import.
 
 **6000 từ smart (`bot/system/vocab6000_smart_web.py`):**
 
@@ -402,46 +384,49 @@ Khi sửa API: đọc cả frontend gọi API, file handler đăng ký route, mo
 
 ## 6. BẢN ĐỒ 6000 TỪ — MINDMAP / HỌC TỪ / SMART LEARNING
 
-### 6.1. Quy tắc đặc biệt: file override
+### 6.1. Một nguồn duy nhất (không còn override)
 
-Có hai lớp source:
+Từ 05/12/2026 trang 6000 từ chỉ có **một lớp source**: `bot/webapp/vocab6000/`. Thư mục `src/webapp_overrides/` đã bị xóa; các file trước đây nằm trong đó được chuyển hẳn về đúng đường dẫn:
 
-1. Bản gốc: `bot/webapp/vocab6000/`.
-2. Bản app override: `src/webapp_overrides/vocab6000/`.
+- `bot/webapp/vocab6000/index.html` — entry (nạp `../../tokens.css`, `assets/css/app.css`, `assets/css/skin.css`, rồi `modules/app.js`).
+- `bot/webapp/vocab6000/modules/app.js` — vỏ app (thay bản gốc cũ không còn được dùng).
+- `bot/webapp/vocab6000/modules/home.js`, `modules/learn.js` — Trang Hôm nay và luồng học từng từ.
+- `bot/webapp/vocab6000/assets/css/skin.css` — lớp giao diện phủ trên `app.css`, dùng token của `src/tokens.css`.
+- `bot/webapp/app-theme-dark.css`, `bot/webapp/app-theme-light.css` — theme cho các WebApp khác (vip, voice, translator, taobai, hoc_homnay, api-key); build chèn link vào trang THEMED.
 
-`tools/build.py` copy WebApp từ `bot/webapp/` trước, rồi copy nội dung `src/webapp_overrides/` đè lên đúng đường dẫn tương ứng. Trong snapshot này:
+`tools/build.py` copy `bot/webapp/` → `www/webapp/`, patch URL/inpage.js, chèn token/theme; **không còn bước chép đè**. Sửa file trong `bot/webapp/` là thay đổi đi thẳng vào APK sau khi build lại.
 
-- `src/webapp_overrides/vocab6000/modules/app.js` **ghi đè** `bot/webapp/vocab6000/modules/app.js`.
-- `src/webapp_overrides/vocab6000/index.html` ghi đè `bot/webapp/vocab6000/index.html`.
-- `src/webapp_overrides/vocab6000/assets/css/skin.css` là CSS override.
-- `src/webapp_overrides/vocab6000/modules/home.js` và `learn.js` là module giao diện bổ sung được import bởi app override.
-- Module chức năng còn lại thường được dùng từ bản gốc trong `bot/webapp/vocab6000/modules/`.
+### 6.2. Router/UI hiện hành (thiết kế lại 05/12/2026)
 
-**Vì vậy:** khi sửa router, tab, Home, Learn, nav, trang từ hoặc layout 6000 từ, luôn kiểm tra cả source gốc và override; xác nhận file nào được import và file nào thắng khi build. Không chỉ sửa `bot/.../modules/app.js` rồi kết luận xong.
+`modules/app.js` điều hướng theo hash (`#/dashboard`, `#/topics`, `#/mindmap`, `#/more`, `#/analytics`, `#/settings` và các trang con/công cụ). Các phần chính:
 
-### 6.2. Router/UI hiện hành
+- `ICON` + `ico(name)`: bộ icon SVG nét mảnh dùng cho thanh trên và thanh tab (back, search, theme, home, book, map, grid, chart).
+- `TABS`: Hôm nay · Chủ đề · Mindmap · Luyện tập · Tiến độ.
+- `MORE` + `renderMore()`: trang **Luyện tập** dạng lưới ô (bàn cờ). `MORE` là mảng nhóm `[tên nhóm, ghi chú, màu nhấn var(--k-*), [[icon, tên, mô tả, href]]]`, 6 nhóm: Luyện hằng ngày, Ghi nhớ, Nghe & Phát âm, Vận dụng, Kiểm tra & Đánh giá, Cá nhân. Render `section.pgroup` > `.pgroup-head` + `.pgrid` > `a.ptile`. Thêm/bớt công cụ: sửa mảng `MORE`, route tương ứng trong `route()`.
+- `renderSettings()`: **Cài đặt** chia nhóm thẻ với helper `seg()` (nút chọn phân đoạn), `setRow()` (dòng icon + tiêu đề + gợi ý + điều khiển; tùy chọn `stack`/`danger`), `setGroup()`, `pushRow()` (công tắc nhắc học + giờ). Nhóm: Hiển thị & giọng đọc; Mục tiêu học; Ôn tập thông minh; Dữ liệu & sao lưu; mục Giấy phép thu gọn. Vẫn gọi đúng API store cũ (`setPref`, `setSettings`, `setSmart`, `exportBackup`, `importBackup`, `resetLocal`, `setConsent`).
+- `tidyIntro()`: chạy sau mỗi lần render; thẻ `.card` đầu trang có `h2` chữ thường được gắn class `intro`, `h2` thành `eyebrow`, bỏ emoji đầu — làm đầu trang các công cụ con gọn, đồng nhất mà không sửa từng module.
+- Tiến độ (`analytics`): chèn 3 ô điều hướng (Báo cáo tuần, Bản đồ, Chỉ số) trước `renderAnalytics`.
 
-`src/webapp_overrides/vocab6000/modules/app.js` là app shell thay cho bản gốc trong build. Nó import các module dưới `./` và điều hướng theo hash (`#/dashboard`, `#/topics`, `#/mindmap`, `#/more`, `#/analytics`, và các trang con/công cụ). `home.js` và `learn.js` cung cấp `renderHome`, `renderLearn` và các helper cho trải nghiệm chính.
+`skin.css` gồm **Phần 1** – lớp dùng chung cho mọi trang con (card/intro/eyebrow, btn, chip, tabs dạng phân đoạn, select, item, stat, bar, opt, details.more, toast, modal) và **Phần 2** – màn riêng (tiles, hero, minis, wordrow, topicrow, learn, `pgroup/pgrid/ptile`, `set-group/set-row/set-ic/set-ctl/set-btns/set-note`, `.seg`, `.switch`, whero, mindmap) + media ≤520px. Tên class `.stack` đã có nghĩa khác trong `app.css` — dòng cài đặt xếp dọc dùng `.set-row.stacked`.
 
 File chính:
 
-- `bot/webapp/vocab6000/index.html`: entry gốc.
-- `src/webapp_overrides/vocab6000/index.html`: entry override.
-- `src/webapp_overrides/vocab6000/modules/app.js`: app shell hiện hành.
-- `src/webapp_overrides/vocab6000/modules/home.js`: dashboard/home.
-- `src/webapp_overrides/vocab6000/modules/learn.js`: luồng học từng từ, grade Again/Hard/Good/Easy.
+- `bot/webapp/vocab6000/index.html`: entry.
+- `bot/webapp/vocab6000/modules/app.js`: vỏ app hiện hành.
+- `bot/webapp/vocab6000/modules/home.js`: Trang Hôm nay.
+- `bot/webapp/vocab6000/modules/learn.js`: luồng học từng từ, grade Again/Hard/Good/Easy.
 - `bot/webapp/vocab6000/modules/*`: module chức năng.
 - `bot/webapp/vocab6000/assets/css/app.css`: style gốc.
-- `src/webapp_overrides/vocab6000/assets/css/skin.css`: skin override.
-- `src/webapp_overrides/app-theme-light.css`, `app-theme-dark.css`: style phủ cho nhóm WebApp của app.
+- `bot/webapp/vocab6000/assets/css/skin.css`: lớp giao diện mới.
+- `bot/webapp/app-theme-light.css`, `app-theme-dark.css`: style phủ cho nhóm WebApp khác của app.
 
 ### 6.3. Bản đồ module 6000 từ
 
 | Module | Vai trò theo code/import/cách sử dụng | Khi cần mở |
 |---|---|---|
-| `modules/app.js` (override trước) | Router, shell, tabs/nav, điều hướng, mount các màn | Sửa điều hướng/tab/layout gốc |
-| `modules/home.js` (override) | Dashboard hôm nay, tiến độ nhanh, từ và topic gợi ý | Sửa Trang Hôm nay |
-| `modules/learn.js` (override) | Học từ mới/ôn tập theo phiên, phát âm, chấm nhớ | Sửa màn học từng từ |
+| `modules/app.js` (vỏ app) | Router, shell, tabs/nav, điều hướng, mount các màn | Sửa điều hướng/tab/layout gốc |
+| `modules/home.js` | Dashboard hôm nay, tiến độ nhanh, từ và topic gợi ý | Sửa Trang Hôm nay |
+| `modules/learn.js` | Học từ mới/ôn tập theo phiên, phát âm, chấm nhớ | Sửa màn học từng từ |
 | `modules/vocabulary.js` | Nạp index/topic/word và tra cứu từ | Sửa lookup/dataset contract |
 | `modules/storage.js` | Local/API state, record/review/favorite/settings/persistence | Sửa lưu tiến độ, đồng bộ, backup hoặc cache |
 | `modules/engine.js` | Logic lập phiên/engine chọn từ hoặc state học | Sửa thứ tự/chọn từ/plan; đọc call sites |
@@ -456,7 +441,7 @@ File chính:
 | `modules/listening.js` | Listening lab | Sửa bài nghe 6000 từ |
 | `modules/speaking.js` | Speaking lab | Sửa luyện nói 6000 từ |
 | `modules/conversation.js` | Communication practice | Sửa thực hành giao tiếp/đối thoại |
-| `modules/dashboard.js` | Dashboard analytics/favorites renderer dùng chung | Sửa analytics/favorites; xem override Home trước |
+| `modules/dashboard.js` | `renderAnalytics`, `renderFavorites` (đã bỏ `renderDashboard` không dùng) | Sửa Tiến độ/Yêu thích; Trang Hôm nay nằm ở `home.js` |
 | `modules/enrich.js` | Gọi/đọc dữ liệu enrichment cho từ | Sửa ví dụ/cụm bổ sung/AI enrichment |
 | `modules/recall.js` | Active recall | Sửa tự nhớ lại |
 | `modules/reverse.js` | Reverse mindmap | Sửa bản đồ ngược |
@@ -471,7 +456,7 @@ File chính:
 | `modules/chat.js` | AI conversation UI | Sửa hội thoại AI 6000 từ |
 | `modules/placement.js` | Placement test | Sửa kiểm tra đầu vào |
 | `modules/session.js` | Today's session và weekly review UI | Sửa buổi học và tổng kết tuần |
-| `modules/smartdash.js` | Smart dashboard/insights/challenge | Sửa số liệu và công cụ thông minh |
+| `modules/smartdash.js` | `renderInsights`, `renderChallenge` (đã bỏ `smartDashboard` không dùng) | Sửa Chỉ số thông minh/Thử thách |
 | `modules/wordsmart.js` | Smart word card | Sửa thẻ từ thông minh |
 | `modules/util.js` | DOM/render/helper functions dùng chung | Sửa UI helper dùng chung |
 | `modules/errors.js` | Error handling/UI for learning data | Lỗi trong công cụ học thông minh |
@@ -593,7 +578,7 @@ Chọn đúng nhóm theo yêu cầu:
 **Nếu 6000 từ:**
 - `bot/webapp/vocab6000/modules/pronunciation.js`
 - `bot/webapp/vocab6000/modules/audio.js`
-- `src/webapp_overrides/vocab6000/modules/learn.js` (nếu phát âm ở luồng học)
+- `bot/webapp/vocab6000/modules/learn.js` (nếu phát âm ở luồng học)
 - API/Pron service 6000 từ nếu audio được tạo qua backend
 
 **Nếu Live teacher/translator:** đọc thêm page/script tương ứng trong Mục 5; không gộp TTS thường với Live audio.
@@ -652,8 +637,6 @@ Chọn đúng nhóm theo yêu cầu:
 
 **Mở rộng:** `bot/system/lesson_factory.py`, `bot/system/ai.py`, `bot/system/image.py`, `pyshims/app_runtime.py` (Cloudflare/native HTTP), `tools/build.py`.
 
-**Audio/timeline bài học AI:** thêm `tools/test_single_audio.js`, `tools/test_live_webapp_audio.py`, `tools/browser_test_single_audio.js`; xem mục 5.4.1.
-
 ### 7.14. Xưởng tạo bài từng bước
 
 **Bắt buộc:**
@@ -680,14 +663,14 @@ Chọn đúng nhóm theo yêu cầu:
 
 | Yêu cầu | Bắt buộc |
 |---|---|
-| Giao diện Home / tab / routing | `src/webapp_overrides/vocab6000/modules/app.js`, `src/webapp_overrides/vocab6000/modules/home.js`, `bot/webapp/vocab6000/modules/app.js` để đối chiếu bản bị override |
-| Màn Học từ | `src/webapp_overrides/vocab6000/modules/learn.js`, `src/webapp_overrides/vocab6000/modules/app.js`, `bot/webapp/vocab6000/modules/storage.js`, `vocabulary.js`, `flashcards.js`, `pronunciation.js` tùy behavior |
-| Mindmap | `bot/webapp/vocab6000/modules/mindmap.js`, `src/webapp_overrides/vocab6000/assets/css/skin.css`, `src/tokens.css`; thêm router override app.js |
+| Giao diện Home / tab / routing | `bot/webapp/vocab6000/modules/app.js`, `bot/webapp/vocab6000/modules/home.js`, `bot/webapp/vocab6000/assets/css/skin.css` |
+| Màn Học từ | `bot/webapp/vocab6000/modules/learn.js`, `bot/webapp/vocab6000/modules/app.js`, `bot/webapp/vocab6000/modules/storage.js`, `vocabulary.js`, `flashcards.js`, `pronunciation.js` tùy behavior |
+| Mindmap | `bot/webapp/vocab6000/modules/mindmap.js`, `bot/webapp/vocab6000/assets/css/skin.css`, `src/tokens.css`; thêm router `app.js` |
 | 30 chủ đề / danh sách từ | `modules/vocabulary.js`, `modules/statistics.js`, `modules/storage.js`, data topic JSON liên quan |
 | Flashcards / ôn tập | `modules/flashcards.js`, `modules/spaced-repetition.js`, `modules/storage.js`, `modules/statistics.js` |
 | Phát âm 6000 từ | `modules/pronunciation.js`, `modules/audio.js`, data/index JSON phù hợp; thêm `learn.js` nếu từ màn học |
 | Search | `modules/search.js`, `modules/vocabulary.js`, `modules/util.js` |
-| Dashboard / analytics | `src/webapp_overrides/vocab6000/modules/home.js`, `modules/dashboard.js`, `modules/statistics.js`, `modules/smartdash.js`, `modules/storage.js` |
+| Dashboard / analytics | `bot/webapp/vocab6000/modules/home.js`, `bot/webapp/vocab6000/modules/app.js` (`renderAnalytics` wrapper: 3 ô Báo cáo tuần/Bản đồ/Chỉ số), `modules/dashboard.js`, `modules/statistics.js`, `modules/smartdash.js`, `modules/storage.js` |
 
 **Khi sửa backend/API của 6000 từ:** thêm `bot/system/vocab6000.py`, `vocab6000_web.py`; nếu smart API thì thêm `vocab6000_smart.py`, `vocab6000_smart_web.py`; nếu AI thì `vocab6000_ai.py`.
 
@@ -759,7 +742,7 @@ Chọn đúng nhóm theo yêu cầu:
 
 **Bắt buộc:**
 - Trang HTML đang sửa (ví dụ `bot/webapp/vip.html`)
-- `src/webapp_overrides/app-theme-dark.css` hoặc `app-theme-light.css` đúng loại trang
+- `bot/webapp/app-theme-dark.css` hoặc `bot/webapp/app-theme-light.css` đúng loại trang
 - `src/tokens.css`
 - `tools/build.py` (chèn CSS/token)
 
@@ -793,7 +776,7 @@ Script này:
 - Copy WebApp từ `bot/webapp/` sang output `www/webapp/` và patch URL.
 - Chèn `inpage.js` vào trang HTML.
 - Chèn token/theme cho một số trang.
-- Copy `src/webapp_overrides/` sau cùng để đè các file trùng đường dẫn.
+- (Đã bỏ 05/12/2026) Không còn bước copy `src/webapp_overrides/` đè lên output.
 - Scrub biến bí mật từ `bot/env.example` trước khi đưa vào APK.
 
 Khi thêm một WebApp route mới, phải xác minh đồng bộ tối thiểu:
@@ -825,14 +808,14 @@ Khi thêm một WebApp route mới, phải xác minh đồng bộ tối thiểu:
 
 Không thêm/bớt mapping mà không kiểm tra string URL được sử dụng ở HTML/JS.
 
-### 8.3. Những file có bản gốc và bản ghi đè
+### 8.3. File ghi đè khi build
 
-| Source base | Override | Hành vi build |
+Không còn file ghi đè (đã bỏ `src/webapp_overrides/` ngày 05/12/2026). Build chỉ **chèn thêm**:
+
+| Trang | Build chèn | Ghi chú |
 |---|---|---|
-| `bot/webapp/vocab6000/index.html` | `src/webapp_overrides/vocab6000/index.html` | Override copy sau và thay file cùng đường dẫn |
-| `bot/webapp/vocab6000/modules/app.js` | `src/webapp_overrides/vocab6000/modules/app.js` | App shell override thay bản gốc |
-| `bot/webapp/vocab6000/assets/css/…` / `app.css` | `src/webapp_overrides/vocab6000/assets/css/skin.css` | CSS override được copy thêm; kiểm tra CSS link thật |
-| `bot/webapp/vip.html`, `voice.html`, `translator.html`, `taobai.html`, `hoc_homnay.html`, `api-key.html` | `app-theme-dark.css` / `app-theme-light.css` | Build chèn tokens và theme links; không có HTML override cùng tên trong snapshot |
+| `bot/webapp/vip.html`, `voice.html`, `translator.html`, `taobai.html`, `hoc_homnay.html`, `api-key.html` | `tokens.css` + `bot/webapp/app-theme-dark.css` / `app-theme-light.css` | Theo danh sách THEMED trong `tools/build.py` |
+| `bot/webapp/vocab6000/index.html` | (tự nạp `../../tokens.css`, `app.css`, `skin.css`) | Không cần patch theme |
 
 ### 8.4. File không phải source thường xuyên
 
@@ -863,9 +846,6 @@ Không nạp mặc định:
 | Test model registry/order | `python3 tools/test_models.py` | Gemini text/TTS model order, lifecycle |
 | Crawl/snapshot | `python3 tools/crawl.py` | Crawl WebApp để đối chiếu nội dung/route |
 | Build package | `python3 tools/build.py bot` | Build lại source thành `www/` và `bot.zip` |
-| Audio một file + timeline (lõi JS) | `node tools/test_single_audio.js` | Script, 1 request TTS, Transcribe (gợi ý ngôn ngữ, fallback 400), alignment, lấp khoảng trống theo khoảng lặng (WAV tổng hợp), lượt nghe lại tiếng Anh, retry không gọi TTS |
-| Kho bài audio_main (server) | `python3 tools/test_live_webapp_audio.py` | Route detail/asset audio_main + tương thích audio_vi/audio_en (giả lập aiohttp) |
-| Player chung trên Chrome | `node tools/browser_test_single_audio.js` | Phát theo đoạn (cả đoạn `estimated`), IndexedDB v2→v3, kho bài cũ/mới (cần Playwright + Chrome, không thuộc build) |
 
 **Nguyên tắc:** chạy test nhỏ/phù hợp trước; chạy E2E chính sau khi đụng shell, Worker, database hoặc nhiều module. Không tuyên bố test pass nếu chưa chạy.
 
@@ -951,7 +931,7 @@ Cập nhật `context/APP_CODE_MAP.md` khi có một trong các thay đổi:
 
 - Thêm/xóa/đổi tên module hoặc thư mục source.
 - Thay đổi route WebApp, API endpoint, Worker message type hoặc `Server.call`.
-- Thay đổi file nào ghi đè file nào ở build.
+- Thay đổi file nào ghi đè file nào ở build (hiện không có lớp ghi đè; nếu thêm lại phải ghi vào Mục 8.3).
 - Di chuyển feature sang module khác.
 - Đổi cơ chế persistence/database hoặc thêm bảng/migration quan trọng.
 - Thêm plugin native/permission/build workflow.

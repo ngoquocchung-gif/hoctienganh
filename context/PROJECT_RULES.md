@@ -44,7 +44,7 @@ Trước khi sửa một tính năng WebApp hoặc tài nguyên được đóng 
 
 - Xác định file nguồn thực sự được build sử dụng.
 - Kiểm tra `tools/build.py` và các quy tắc copy/override liên quan.
-- Kiểm tra có bản override cùng đường dẫn hoặc cùng chức năng trong `src/` hay không.
+- Kiểm tra có bản override cùng đường dẫn hoặc cùng chức năng trong `src/` hay không. (Từ 05/12/2026 dự án không còn lớp `src/webapp_overrides/`; nếu thêm lại cơ chế override, phải ghi vào `context/APP_CODE_MAP.md` Mục 8.3.)
 - Không mặc định rằng sửa file gốc sẽ làm thay đổi nội dung cuối cùng trong APK.
 - Không chỉnh sửa file build-generated hoặc vendor trừ khi yêu cầu thực sự liên quan và đã xác định quy trình tái tạo chúng.
 

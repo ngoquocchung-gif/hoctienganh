@@ -54,6 +54,7 @@ bot/                     Mã gia sư (Python) + trang WebApp. Tên thư mục gi
   system/                Lõi: AI, người học, ôn tập, giáo viên Live, 6000 từ, tạo bài…
   commands/              Các màn học (từ vựng, ngữ pháp, nghe, nói, viết, quiz, chat…)
   webapp/                Trang WebApp (VIP, Live, phiên dịch, tạo bài, 6000 từ) + dữ liệu 6000 từ
+                         + app-theme-{dark,light}.css (màu của app phủ lên trang WebApp)
   env.example            Cấu hình mặc định đóng vào APK (không chứa key)
 pyshims/
   app_runtime.py         Lớp nối mã gia sư ↔ app (vá, transport, router API, vòng nền, sao lưu)
@@ -61,7 +62,6 @@ pyshims/
   aiohttp/web.py         Đủ API aiohttp.web để handler WebApp chạy không cần máy chủ
   dotenv/, imageio_ffmpeg/   Bản thay thế nhỏ cho thư viện không chạy được trong Pyodide
 src/                     Giao diện app: index.html, tokens.css (Design System), app.css, app.js, pretty.js, guide.js, ads.js, worker.js, inpage.js
-  webapp_overrides/      Giao diện riêng của app phủ lên trang WebApp (màu sáng/tối, 6000 từ)
 vendor/pyodide/          Runtime Pyodide 0.29.5 + sqlite3, ssl, requests, pillow (~16 MB)
 tools/
   build.py               Ghép www/ từ bot/ + src/ + vendor/ (vá đường dẫn WebApp, đóng gói bot.zip)
@@ -122,7 +122,6 @@ Chạy `python3 tools/e2e.py` để kiểm tra lại trước khi phát hành.
 Danh sách model lấy từ `bot/env.example` (đóng vào APK thành `bot/.env`), rồi app chỉnh lại khi khởi động (`_tune_gemini_models()` trong `pyshims/app_runtime.py`):
 - **Văn bản** (chat, chấm bài, tạo bài): thử `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` trước, sau đó các model còn lại theo thứ tự ngẫu nhiên. Bỏ `gemini-3.5-flash` và `gemini-3.7-flash` vì Google tự chuyển chúng sang `gemini-3.6-flash` / `gemini-3.8-flash` (gọi trùng).
 - **Giọng đọc**: luôn thử `gemini-3.8-flash-lite-tts` / `gemini-3.8-flash-tts` trước; `gemini-3.1-flash-tts-preview` và `gemini-2.5-flash-preview-tts` chỉ là dự phòng tới 18/12/2026 (ngày Google tắt sớm nhất), sau đó app tự bỏ. Hai trang WebApp có danh sách viết cứng (`vip.html`, `hoc_homnay.html`) được vá cùng quy tắc qua `HTML_PATCHES` trong `tools/build.py`.
-- **Audio bài học AI** (Học hôm nay / Xưởng tạo bài): mỗi bài mới tạo **một file audio duy nhất bằng đúng 1 lượt TTS** (lời hướng dẫn tiếng Việt + toàn bộ hội thoại tiếng Anh), sau đó dùng `gemini-3.5-transcribe` lấy word timestamps để căn thời gian từng đoạn (gợi ý ngôn ngữ vi-VN + en-US; câu tiếng Anh chưa khớp được nghe lại riêng bằng en-US, rồi mới căn theo khoảng lặng thật trong file WAV). Bấm câu thoại/đoạn hướng dẫn sẽ phát đúng khúc của file chung (không dùng giọng đọc của điện thoại). Nếu căn thời gian lỗi, audio cả bài vẫn nghe được và có nút “Căn lại thời gian” (không tốn lượt TTS). Bài cũ có hai file vi/en vẫn mở như trước. Test: `node tools/test_single_audio.js`.
 - Khi Google công bố lịch tắt model mới: sửa `GEMINI_ROUTED_TEXT`, `GEMINI_TTS_LEGACY_UNTIL` (Python) và `APP_TTS_ORDER_JS` (build.py), rồi chạy `python3 tools/test_models.py`.
 
 ---

@@ -127,11 +127,11 @@ index.html
 | `src/worker.js` | +1 dòng: `call('insights')` |
 | `src/guide.js` | Cập nhật đường đi theo điều hướng mới; mục "App có gì: 5 khu vực" |
 | `src/privacy.html`, `docs/play/website/privacy-policy.html` | "trong Cài đặt" → "trong tab Cá nhân" |
-| `src/webapp_overrides/app-theme-dark.css` | Bảng màu Live thống nhất (vip/voice/translator) |
-| `src/webapp_overrides/app-theme-light.css` | Theo token, sáng/tối, segmented tab, `.app-xlink` |
-| `src/webapp_overrides/vocab6000/index.html` | Nạp `tokens.css` |
-| `src/webapp_overrides/vocab6000/assets/css/skin.css` | Biến lấy từ token, tab dưới, danh sách công cụ nhóm |
-| `src/webapp_overrides/vocab6000/modules/app.js` | `MORE` 6 nhóm + `renderMore()` mới (route giữ nguyên) |
+| `bot/webapp/app-theme-dark.css` | Bảng màu Live thống nhất (vip/voice/translator) |
+| `bot/webapp/app-theme-light.css` | Theo token, sáng/tối, segmented tab, `.app-xlink` |
+| `bot/webapp/vocab6000/index.html` | Nạp `tokens.css` |
+| `bot/webapp/vocab6000/assets/css/skin.css` | Biến lấy từ token, tab dưới, danh sách công cụ nhóm |
+| `bot/webapp/vocab6000/modules/app.js` | `MORE` 6 nhóm + `renderMore()` mới (route giữ nguyên) |
 | `bot/webapp/hoc_homnay.html` | Chữ hiển thị, `?tab=`, liên kết sang Xưởng (không đổi logic tạo/lưu bài) |
 | `bot/webapp/taobai.html` | Tiêu đề, chữ hiển thị, liên kết về Bài học AI |
 | `pyshims/app_runtime.py` | Hàm mới `insights()` (chỉ đọc); 2 thông báo "Cài đặt → Tùy chọn nâng cao" → "Cá nhân → Dịch vụ AI" |

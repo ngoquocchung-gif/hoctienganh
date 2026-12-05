@@ -75,7 +75,7 @@ JS_PATCHES = {
 }
 
 
-# Trang WebApp của bot được phủ thêm màu của app (file ở src/webapp_overrides/)
+# Trang WebApp của bot được phủ thêm màu của app (bot/webapp/app-theme-{dark,light}.css)
 THEMED = {'vip.html': 'dark', 'voice.html': 'dark', 'translator.html': 'dark', 'taobai.html': 'light', 'hoc_homnay.html': 'light', 'api-key.html': 'light'}
 
 
@@ -146,23 +146,6 @@ def build_webapp():
         else:
             shutil.copy2(p, out)
     log('webapp pages patched:', n)
-    # Giao diện riêng của app (đè lên file gốc của bot): src/webapp_overrides/<đường dẫn như trong bot/webapp>
-    ov = APP / 'src' / 'webapp_overrides'
-    m = 0
-    for p in ov.rglob('*') if ov.exists() else []:
-        if p.is_dir():
-            continue
-        rel = p.relative_to(ov)
-        out = dst / rel
-        out.parent.mkdir(parents=True, exist_ok=True)
-        if p.suffix == '.html':
-            out.write_text(patch_page(p.read_text(encoding='utf-8'), len(rel.parts)), encoding='utf-8')
-        elif p.suffix == '.js':
-            out.write_text(patch_js(p.read_text(encoding='utf-8')), encoding='utf-8')
-        else:
-            shutil.copy2(p, out)
-        m += 1
-    log('app UI overrides:', m)
 
 
 # Biến chứa bí mật của bot trên VPS: không bao giờ được đóng vào APK (ai cũng giải nén được APK từ CH Play).

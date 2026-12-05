@@ -1,8 +1,6 @@
 import { Vocab } from './vocabulary.js';
 import { Store } from './storage.js';
-import { Pron } from './pronunciation.js';
-import { analyticsFrom, badgesFrom, STATES, STATE_VI, STATE_COLOR, weekStart, weeklyFrom, skillOf } from './engine.js';
-import { MODES } from './session.js';
+import { analyticsFrom, badgesFrom, weekStart, weeklyFrom, skillOf } from './engine.js';
 import { interleave } from './recall.js';
 import { h, clear, shuffle, sample, dayKey, pct } from './util.js';
 
@@ -13,21 +11,6 @@ function analytics() {
 
 function pb() { try { return JSON.parse(localStorage.getItem('v6_personal_best') || '{}'); } catch { return {}; } }
 function setPb(k, v) { const p = pb(); if (!(k in p) || v > p[k]) { p[k] = v; try { localStorage.setItem('v6_personal_best', JSON.stringify(p)); } catch {} return true; } return false; }
-
-export function smartDashboard() {
-  const an = analytics();
-  const total = Object.values(an.states).reduce((a, b) => a + b, 0);
-  const errorsDue = Object.values(Store.state.errors).filter((e) => e.status !== 'resolved' && (e.next_review || 0) <= Date.now() / 1000).length;
-  const placement = Store.state.smart.placement;
-  return h('div', { class: 'card', style: { marginTop: '12px' } },
-    h('div', { class: 'row between' }, h('h3', {}, '🧠 Mức thành thạo thật (5 trạng thái)'), h('a', { class: 'btn sm', href: '#/mymap' }, 'Bản đồ kiến thức')),
-    h('div', { class: 'stack big' }, ...STATES.slice(1).map((s) => h('i', { title: `${STATE_VI[s]}: ${an.states[s]}`, style: { width: `${total ? (100 * an.states[s]) / total : 0}%`, background: STATE_COLOR[s] } }))),
-    h('div', { class: 'row tiny', style: { marginTop: '6px' } }, ...STATES.slice(1).map((s) => h('span', {}, h('b', { style: { color: STATE_COLOR[s] } }, '■ '), `${STATE_VI[s]}: ${an.states[s]}`))),
-    h('p', { class: 'tiny muted' }, 'Chỉ tính “thành thạo” khi từ được nhận diện đúng, tự nhớ lại ở các ngày khác nhau, dùng đúng trong câu và trong hội thoại – không tính việc chỉ xem từ.'),
-    h('div', { class: 'row' }, h('a', { class: 'btn pri', href: '#/session' }, '📆 Buổi học hôm nay'), errorsDue ? h('a', { class: 'btn warn', href: '#/errors' }, `🧯 ${errorsDue} lỗi cần sửa`) : null,
-      h('a', { class: 'btn', href: '#/weekly' }, '🗓️ Báo cáo tuần'), h('a', { class: 'btn', href: '#/insights' }, '📐 Chỉ số học tập'), !placement ? h('a', { class: 'btn', href: '#/placement' }, '🧪 Kiểm tra đầu vào') : null),
-    h('div', { class: 'row', style: { marginTop: '8px' } }, ...MODES.map(([, l, href, desc]) => h('a', { class: 'chip', href, title: desc }, l))));
-}
 
 export async function renderInsights(view) {
   const an = analytics();

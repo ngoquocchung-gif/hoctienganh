@@ -27,8 +27,8 @@ index.html (vỏ app, 1 trang)
 * `src/app.js` – một IIFE: `Server` (worker Pyodide), `Store` (IndexedDB kho bài), `Chat` (tile/command/press/sendText/sendVoice), `Lesson`, `Answer`, `Home`, `Library`, `UI.show(view)`, `Recorder`, `ROUTES`/`WebApp`, `window.AppHost` (API cục bộ cho iframe), `Bridge`, `Report`, `Notify`, `renderSettings`, `onboarding`, nút Back Android.
 * Điều hướng Trang chủ bằng **event delegation** trên `#vHome`: `[data-tile]` → `Chat.tile()`, `[data-cmd]` → `Chat.command()`, `[data-webapp]` → `WebApp.open()`, `[data-guide]` → Hướng dẫn.
 * `src/pretty.js` biến tin nhắn bot (HTML/Markdown + inline keyboard) thành màn học; `src/guide.js` dữ liệu Hướng dẫn; `src/ads.js` AdMob (banner, xen kẽ, thưởng, app-open, native trên Trang chủ `#nativeSlot`); `src/inpage.js` tạo `window.AppWebView` cho iframe.
-* WebApp (`bot/webapp/*.html`) được `tools/build.py` chép sang `www/webapp`, đổi đường dẫn theo `ROUTE_MAP`, chèn `inpage.js` và CSS phủ `src/webapp_overrides/app-theme-{dark,light}.css`.
-* 6000 từ: **app dùng router riêng** `src/webapp_overrides/vocab6000/modules/app.js` (+ `home.js`, `learn.js`, `assets/css/skin.css`) đè lên bản gốc trong `bot/webapp/vocab6000/modules/app.js` khi build.
+* WebApp (`bot/webapp/*.html`) được `tools/build.py` chép sang `www/webapp`, đổi đường dẫn theo `ROUTE_MAP`, chèn `inpage.js` và CSS phủ `bot/webapp/app-theme-{dark,light}.css`.
+* 6000 từ: router của app nằm thẳng trong `bot/webapp/vocab6000/modules/app.js` (+ `home.js`, `learn.js`, `assets/css/skin.css`). Không còn lớp ghi đè `src/webapp_overrides/`; trang được mở dạng file tĩnh trong `www/`, Python chỉ phục vụ `/api/v6/*`.
 
 ## 2. Danh sách chức năng (đã đối chiếu với mã)
 

@@ -1,6 +1,6 @@
 # ENGLISH AI TUTOR — AI CONTEXT CORE
 
-> Tài liệu định hướng đọc mã cho AI/Claude Code. Được tổng hợp từ source ZIP `hoctienganh-main(5).zip`, kiểm tra ngày 05/12/2026.
+> Tài liệu định hướng đọc mã cho AI/Claude Code. Được tổng hợp từ source ZIP `hoctienganh-main(5).zip`, kiểm tra ngày 05/12/2026; cập nhật cùng ngày sau khi bỏ lớp `src/webapp_overrides/` và thiết kế lại giao diện trang Học 6000 từ.
 > Mục tiêu: khi sửa một tính năng, đọc tài liệu này + đúng các file phụ thuộc; không nạp toàn bộ repository vào context.
 
 ## 1. Quy tắc sử dụng tài liệu này
@@ -24,7 +24,7 @@ Android native shell (Capacitor)
        │         ├─ pyshims/app_runtime.py: entrypoint/runtime adapter của app
        │         ├─ pyshims/appchat/: Router/Dispatcher/message compatibility layer
        │         └─ bot/commands + bot/system: tính năng và nghiệp vụ Python
-       ├─ WebApp iframe: HTML/JS/CSS từ bot/webapp/ và các override
+       ├─ WebApp iframe: HTML/JS/CSS từ bot/webapp/ (không còn lớp override)
        │    ├─ src/inpage.js: tạo window.AppWebView; chuyển fetch('/api/...') về app
        │    └─ app.js/AppHost: nhận request iframe, gửi tới worker/app_runtime.handle_http
        └─ Capacitor plugins: AdMob, TTS, Speech Recognition, Filesystem, Notifications, Share
@@ -54,7 +54,7 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 ### 4.1 Nguồn gốc và build artifact
 
 - `bot/` là nguồn Python và WebApp gốc được build đưa vào ứng dụng.
-- `src/` là nguồn vỏ app, cầu nối, CSS, worker, guide, quảng cáo và override.
+- `src/` là nguồn vỏ app, cầu nối, CSS, worker, guide, quảng cáo và token màu (`src/tokens.css`). Không còn thư mục `src/webapp_overrides/`.
 - `pyshims/` là lớp tương thích/runtime để mã Python bot chạy trong Pyodide.
 - `vendor/pyodide/` là runtime và wheel đã đóng gói; không sửa thủ công nếu không thay phiên bản/runtime/thư viện.
 - `www/`, `bot.zip`, APK/AAB, `node_modules/`, thư mục Gradle build và cache là đầu ra/phụ thuộc sinh tự động; không sửa trực tiếp. Sửa nguồn rồi build lại.
@@ -79,8 +79,8 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 - `bot/system/live_webapp.py` đăng ký các route `/webapp/...` và `/api/...`; file này còn gọi đăng ký route 6000 từ.
 - `tools/build.py` có `ROUTE_MAP` để đổi URL `/webapp/...` sang file tĩnh trong `www/webapp` khi build; đây không phải route API của Python.
 - Thêm WebApp mới thường cần rà `bot/system/live_webapp.py`, `tools/build.py:ROUTE_MAP`, link/điểm mở trong `src/app.js` hoặc nơi gọi, và test tương ứng.
-- `tools/build.py` copy `bot/webapp/` sang `www/webapp/`, chèn `inpage.js`, áp CSS theme và các patch, sau đó chép các file `src/webapp_overrides/` đè lên đường dẫn tương ứng.
-- Với 6000 từ, file override trong `src/webapp_overrides/vocab6000/` có thể ghi đè bản gốc cùng đường dẫn trong `bot/webapp/vocab6000/`. Khi sửa giao diện 6000 từ, phải kiểm tra cả hai vị trí để không sửa nhầm file không được dùng.
+- `tools/build.py` copy `bot/webapp/` sang `www/webapp/`, chèn `inpage.js`, áp CSS theme (`bot/webapp/app-theme-{dark,light}.css`, `src/tokens.css`) và các patch JS. Không còn bước chép đè: file trong `bot/webapp/` chính là file được đóng vào APK.
+- Với 6000 từ, nguồn duy nhất là `bot/webapp/vocab6000/` (trước đây `src/webapp_overrides/vocab6000/` ghi đè `index.html`, `modules/app.js` và thêm `home.js`, `learn.js`, `assets/css/skin.css`; các file đó đã được chuyển hẳn vào `bot/webapp/vocab6000/` và thư mục override đã xóa). Trang `/webapp/tu6000` là file tĩnh `www/webapp/vocab6000/index.html`; `bot/system/vocab6000_web.py` chỉ còn API `/api/v6/*`.
 
 ### 4.5 Giao diện chính
 
@@ -96,14 +96,12 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 - README ghi rõ một số tên cũ như `users.telegram_id`, `vip_lessons.telegram_sent_at`, `telegram_voice`, `telegram_review` vẫn cần giữ để dữ liệu/backup cũ đọc được.
 - Trước khi đổi schema: đọc `bot/system/learner.py`, `bot/system/backup.py`, các nơi query/insert/update liên quan và thiết kế migration có thể chạy trên database đã tồn tại.
 - IDBFS, IndexedDB, localStorage là ba vùng lưu độc lập; xác định đúng vùng trước khi sửa backup/restore/xóa dữ liệu.
-- IndexedDB `english_coach_vip_audio` (trang `taobai.html`, `hoc_homnay.html`) đang ở **version 3**; store `audio` (keyPath `jobId`) chứa cả `viBlob`/`enBlob` của bài cũ và `audioBlob` + `audioTimeline` của bài mới trong cùng record. Không xóa store/field cũ; nâng version phải idempotent. Timeline của bài trên máy chỉ lưu ở record này (nguồn chuẩn), không lưu vào lesson JSON. `audio_timeline_version` hiện là **2** (thêm trạng thái `estimated`; mọi nơi kiểm tra "phát được" phải dùng `VipLessonCore.segmentPlayable()` thay vì so `timing_status === 'matched'`).
 
 ### 4.7 Model Gemini / TTS
 
 - Cấu hình model gốc nằm trong `bot/env.example`; app điều chỉnh danh sách trong `pyshims/app_runtime.py` (`_tune_gemini_models`, `GEMINI_ROUTED_TEXT`, `GEMINI_TTS_PREFERRED`, `GEMINI_TTS_LEGACY_UNTIL`).
 - `tools/build.py` có `APP_TTS_ORDER_JS` và `HTML_PATCHES` để đồng bộ thứ tự model TTS trong một số WebApp. Tránh cập nhật Python mà bỏ sót JS hoặc ngược lại.
 - Khi thay model: kiểm tra `bot/system/ai.py`, `bot/system/tts.py`, `bot/system/live_model_registry.py`, `pyshims/app_runtime.py`, `tools/build.py`, `bot/env.example`, các trang WebApp hard-code model và `tools/test_models.py` tùy phạm vi.
-- **Audio bài học AI (từ 2026-12-05):** mỗi lần tạo audio = **đúng 1 HTTP request TTS** (`synthesizeOnce` trong `vip_lesson_core.js`): không chunk, không ghép, không tự retry/xoay key/model/payload sau khi đã gửi; timeout/mất mạng ghi `ttsStatus=unknown`. Sau đó gọi `gemini-3.5-transcribe` (Files API + `v1beta/interactions`, `mode.type=verbatim`, `timestamp_granularities=['word']`, gợi ý `language_codes=['vi-VN','en-US']`; API trả 400 thì gửi lại 1 lần không kèm codes) để căn thời gian; Transcribe tính riêng, retry riêng không gọi TTS. Nếu còn câu tiếng Anh chưa khớp theo chữ (Transcribe có thể dịch/phiên âm tiếng Anh sang tiếng Việt), `syncLessonAudio` cắt đúng các khoảng đó từ WAV và Transcribe lại với `en-US` (tối đa thêm 1 lượt, 0 TTS); đoạn vẫn chưa khớp thì căn theo khoảng lặng thật giữa hai mốc chắc chắn (`timing_status='estimated'`, phát được). Không bịa thời gian khi không có bằng chứng (không có lời nói trong cửa sổ, cửa sổ lệch độ dài, nghi TTS bỏ sót câu). "Tạo lại audio" chỉ khi người dùng bấm xác nhận 2 lần. Không đưa lại chunking vào luồng này.
 
 ## 5. Các tài liệu hiện có: mức độ tin cậy và cách dùng
 
@@ -173,9 +171,9 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 ### G. Hệ thống 6000 từ / Mindmap / dữ liệu từ vựng
 
 Đọc theo phạm vi:
-- Python: `bot/system/vocab6000.py`, `vocab6000_smart.py`, `vocab6000_ai.py`, `vocab6000_pron.py`, `vocab6000_web.py`, `vocab6000_smart_web.py`, `bot/commands/vocab6000.py`
+- Python: `bot/system/vocab6000.py`, `vocab6000_smart.py`, `vocab6000_ai.py`, `vocab6000_pron.py`, `vocab6000_web.py` (chỉ API `/api/v6/*`), `vocab6000_smart_web.py`, `bot/commands/vocab6000.py`
 - Frontend: `bot/webapp/vocab6000/` (chỉ các module/page liên quan)
-- Override: `src/webapp_overrides/vocab6000/`
+- Vỏ giao diện: `bot/webapp/vocab6000/modules/app.js` (router, thanh tab, Luyện tập, Cài đặt), `modules/home.js`, `modules/learn.js`, `assets/css/skin.css` (lớp giao diện phủ trên `app.css`)
 - Data: `bot/webapp/vocab6000/data/` (chỉ JSON/topic cụ thể, không nạp toàn bộ data vào context)
 - Integration: `bot/system/live_webapp.py`, `tools/build.py`, `src/inpage.js` nếu API/route/build thay đổi.
 
@@ -272,7 +270,7 @@ Báo cáo `docs/UI_REDESIGN_REPORT.md` ghi kết quả test của lần redesign
 | `src/worker.js` | Không đổi protocol/IDBFS/appbridge nếu không hiểu tác động tới `app.js` và `app_runtime.py`. |
 | `src/inpage.js` | Không thay cơ chế monkey-patch fetch/AppWebView nếu chưa kiểm tra mọi WebApp. |
 | `pyshims/app_runtime.py` | File tích hợp trọng yếu; chỉ sửa đúng phần cần thiết, phải kiểm tra boot, API, dispatcher, DB và bridge. |
-| `tools/build.py` | File build trọng yếu; mọi thay đổi cần kiểm tra ROUTE_MAP, patch, override, đóng gói, env scrubbing. |
+| `tools/build.py` | File build trọng yếu; mọi thay đổi cần kiểm tra ROUTE_MAP, patch, theme, đóng gói, env scrubbing. |
 | `src/index.html` | Không tùy tiện đổi ID/data-* hooks; có thể thay giao diện khi đồng bộ `app.js` và tests. |
 | `src/tokens.css` | Design tokens chung; thay đổi có thể ảnh hưởng toàn app và WebApp theme. |
 | `bot/system/learner.py` + schema DB | Bảo vệ dữ liệu học; migration bắt buộc khi schema thay đổi. |
@@ -282,7 +280,7 @@ Báo cáo `docs/UI_REDESIGN_REPORT.md` ghi kết quả test của lần redesign
 
 Dán nguyên chỉ thị sau vào đầu yêu cầu sửa app:
 
-> Đọc `context/AI_CONTEXT_CORE.md` trước. Chỉ đọc các file thuộc đúng nhóm chức năng và dependency trực tiếp được chỉ ra trong tài liệu; không nạp toàn bộ repository. Trước khi sửa, hãy truy vết definition → call sites → API/bridge → build/override → tests. Phân biệt source thật với file sinh tự động. Không sửa `www/`, bot.zip, APK/AAB hoặc output build trực tiếp. Bảo toàn các hợp đồng Worker/App Runtime/WebApp bridge, database cũ, route và DOM hooks. Không thay đổi file ngoài phạm vi trừ khi có dependency được chứng minh. Sau sửa, chạy test nhỏ nhất phù hợp và báo rõ file đã đọc, file đã sửa, test đã chạy, test chưa chạy và rủi ro còn lại.
+> Đọc `context/AI_CONTEXT_CORE.md` trước. Chỉ đọc các file thuộc đúng nhóm chức năng và dependency trực tiếp được chỉ ra trong tài liệu; không nạp toàn bộ repository. Trước khi sửa, hãy truy vết definition → call sites → API/bridge → build → tests. Phân biệt source thật với file sinh tự động. Không sửa `www/`, bot.zip, APK/AAB hoặc output build trực tiếp. Bảo toàn các hợp đồng Worker/App Runtime/WebApp bridge, database cũ, route và DOM hooks. Không thay đổi file ngoài phạm vi trừ khi có dependency được chứng minh. Sau sửa, chạy test nhỏ nhất phù hợp và báo rõ file đã đọc, file đã sửa, test đã chạy, test chưa chạy và rủi ro còn lại.
 
 ---
 
@@ -290,4 +288,5 @@ Dán nguyên chỉ thị sau vào đầu yêu cầu sửa app:
 
 - Cấu trúc dự án, `README.md`, `tools/build.py`, `pyshims/app_runtime.py`, `src/worker.js`, `src/app.js`, `src/inpage.js`, route đăng ký và tài liệu UI đã được đối chiếu trực tiếp với source ZIP tại thời điểm tổng hợp.
 - `docs/UI_REDESIGN_AUDIT.md` là audit trước redesign, trong khi `docs/UI_REDESIGN_REPORT.md` mô tả kết quả sau redesign; không trộn hai trạng thái giao diện.
+- Cập nhật 05/12/2026: đã xác minh trực tiếp trong source rằng `tools/build.py` không còn bước chép `src/webapp_overrides/`, output `www/webapp/` trước/sau khi bỏ override giống nhau (trừ thay đổi giao diện có chủ đích), và 34 màn của trang 6000 từ chạy không lỗi JS/không tràn ngang ở 375px (sáng/tối) trên trình duyệt desktop. Chưa chạy trên thiết bị Android thật — CHƯA XÁC MINH trên APK.
 - Những phần không thể xác nhận chỉ từ source ZIP (ví dụ runtime thật trên mọi thiết bị Android, Gemini key thật, quảng cáo production và build release trên CI) phải được kiểm tra riêng trên thiết bị/môi trường phát hành.

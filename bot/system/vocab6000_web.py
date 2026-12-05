@@ -6,7 +6,7 @@ from aiohttp import web
 from system import config, vocab6000 as v6
 from system.live_webapp import _current_user, _json_body
 
-APP_ROOT = config.ROOT / 'webapp' / 'vocab6000'
+# Trang 6000 từ là file tĩnh đóng trong app (www/webapp/vocab6000); ở đây chỉ còn API /api/v6/*.
 _NO_CACHE = {'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0', 'Pragma': 'no-cache', 'Expires': '0'}
 
 
@@ -20,31 +20,6 @@ def _user(request):
 
 def _err(status, message):
     return web.json_response({'ok': False, 'message': message}, status=status)
-
-
-async def index_page(request):
-    return web.FileResponse(APP_ROOT / 'index.html', headers=_NO_CACHE)
-
-
-async def index_redirect(request):
-    qs = request.query_string
-    raise web.HTTPFound('/webapp/tu6000/' + (('?' + qs) if qs else ''))
-
-
-async def static_file(request):
-    rel = request.match_info.get('path', '')
-    if not rel or '..' in rel.split('/') or rel.startswith('/') or '\\' in rel:
-        raise web.HTTPNotFound()
-    path = (APP_ROOT / rel).resolve()
-    if APP_ROOT.resolve() not in path.parents or not path.is_file():
-        raise web.HTTPNotFound()
-    if path.suffix not in ('.js', '.css', '.json', '.svg', '.png', '.webmanifest', '.html'):
-        raise web.HTTPNotFound()
-    headers = {'Cache-Control': 'public, max-age=3600'} if '/data/' in f'/{rel}' else {'Cache-Control': 'no-cache'}
-    ctype = {'.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8'}.get(path.suffix)
-    if ctype:
-        headers['Content-Type'] = ctype
-    return web.FileResponse(path, headers=headers)
 
 
 async def api_state(request):
@@ -170,9 +145,6 @@ async def api_backup(request):
 def add_routes(app):
     from system import vocab6000_smart_web
     vocab6000_smart_web.add_routes(app)
-    app.router.add_get('/webapp/tu6000', index_redirect)
-    app.router.add_get('/webapp/tu6000/', index_page)
-    app.router.add_get('/webapp/tu6000/{path:.+}', static_file)
     app.router.add_get('/api/v6/state', api_state)
     app.router.add_post('/api/v6/review', api_review)
     app.router.add_post('/api/v6/favorite', api_favorite)

@@ -1,36 +1,10 @@
 import { Vocab } from './vocabulary.js';
 import { Store } from './storage.js';
-import { counts, byTopic, byLevel, streak, studySeconds, quizAverage, skillScores, todaySession, series, aggregate } from './statistics.js';
+import { counts, byTopic, skillScores, series, aggregate } from './statistics.js';
 import { statusOf, STATUS_LABEL } from './spaced-repetition.js';
-import { h, clear, pct, bar, cefrChip, fmtDuration, fmtWhen } from './util.js';
+import { h, clear, pct, bar, cefrChip, fmtWhen } from './util.js';
 
-const CEFR_COLOR = { A1: '#22c55e', A2: '#3b82f6', B1: '#eab308', B2: '#f97316', C1: '#a855f7' };
 const stat = (v, label, href) => h(href ? 'a' : 'div', { class: 'card stat', href, style: { textDecoration: 'none', color: 'inherit' } }, h('b', {}, v), h('span', {}, label));
-
-export async function renderDashboard(view) {
-  const c = counts(), tp = byTopic(), lv = byLevel(), sk = skillScores(), s = await todaySession();
-  const qa = quizAverage();
-  clear(view).append(
-    h('div', { class: 'card' }, h('div', { class: 'row between' }, h('div', {}, h('h2', { style: { margin: 0 } }, '🗺️ 6.000 English Vocabulary · Mindmap'),
-      h('div', { class: 'muted small' }, `Ngày ${s.planDay}/300 · Giai đoạn ${s.phase}/4 · Mục tiêu ${s.goal} từ/ngày · ${Store.mode === 'server' ? 'Đồng bộ với dữ liệu học trên máy' : 'Lưu trên thiết bị này'}`)),
-    h('div', { class: 'row' }, h('a', { class: 'btn pri', href: '#/review' }, `📅 Học hôm nay (${s.due.length} ôn · ${s.fresh.length} mới)`), h('a', { class: 'btn', href: '#/mindmap' }, 'Mở Mindmap'))),
-      s.reason ? h('p', { class: 'small', style: { color: 'var(--warn)' } }, '⚠️ ', s.reason) : null),
-    h('div', { class: 'grid g4', style: { marginTop: '12px' } },
-      stat(c.total.toLocaleString('vi-VN'), 'Tổng số từ'), stat(c.learned, 'Đã học', '#/analytics'), stat(c.mastered, 'Nhớ tốt (≥21 ngày)'), stat(c.learning, 'Đang học'),
-      stat(c.due, 'Cần ôn hôm nay', '#/flashcards?set=due'), stat(c.not_started, 'Chưa học', '#/flashcards?set=new'), stat(`${streak()} 🔥`, 'Ngày học liên tục'), stat(fmtDuration(studySeconds()), 'Thời gian học')),
-    h('div', { class: 'grid g2', style: { marginTop: '12px' } },
-      h('div', { class: 'card' }, h('h3', {}, 'Tiến độ theo CEFR'), ...Object.entries(lv).map(([k, v]) => h('div', { style: { margin: '6px 0' } }, h('div', { class: 'row between small' }, h('span', {}, cefrChip(k), ` ${v.learned}/${v.total} đã học · ${v.mastered} nhớ tốt`), h('span', {}, `${pct(v.learned, v.total)}%`)), bar(v.learned, v.total, CEFR_COLOR[k])))),
-      h('div', { class: 'card' }, h('h3', {}, 'Năng lực'),
-        ...[['vocabulary', 'Vocabulary'], ['listening', 'Listening'], ['speaking', 'Speaking']].map(([k, n]) => h('div', { style: { margin: '8px 0' } }, h('div', { class: 'row between small' }, h('span', {}, n), h('span', {}, sk[k].score === null ? 'chưa có dữ liệu' : `${sk[k].score}% · ${sk[k].attempts} lượt`)), bar(sk[k].score || 0, 100))),
-        h('div', { class: 'small muted' }, `Điểm kiểm tra trung bình: ${qa === null ? '—' : qa + '%'} · ${Store.state.quizzes.length} bài`),
-        h('div', { class: 'tiny muted' }, 'Năng lực = tỷ lệ đúng trong 200 lượt luyện gần nhất (Listening Lab, Speaking Lab tự đánh giá/tình huống, Flashcard & Quiz).'))),
-    h('div', { class: 'card', style: { marginTop: '12px' } }, h('div', { class: 'row between' }, h('h3', {}, 'Tiến độ 30 chủ đề'), h('a', { class: 'btn sm', href: '#/topics' }, 'Topic Explorer')),
-      h('div', { class: 'heat' }, ...Vocab.topics.topics.map((t) => h('a', { href: `#/topic/${t.id}`, style: { textDecoration: 'none', color: 'inherit' } },
-        h('span', {}, `${t.icon} ${t.num}. ${t.name_vi}`), h('span', { class: 'tiny muted', style: { display: 'block' } }, `${tp[t.id].learned}/200 · ${pct(tp[t.id].learned, 200)}%`), bar(tp[t.id].learned, 200))))),
-    h('div', { class: 'card', style: { marginTop: '12px' } }, h('h3', {}, 'Mục tiêu học mỗi ngày'),
-      h('div', { class: 'row' }, ...[10, 15, 20, 25, 30].map((g) => h('button', { class: `btn ${Number(Store.state.settings.daily_goal) === g ? 'pri' : ''}`, onclick: async () => { await Store.setSettings({ daily_goal: g }); renderDashboard(view); } }, `${g} từ/ngày`))),
-      h('p', { class: 'tiny muted' }, 'Hệ thống tự giảm số từ mới khi bạn có quá nhiều từ chưa nhớ (đến hạn > 2× mục tiêu hoặc nhiều từ bị quên lặp lại).')));
-}
 
 function lineChart(points, keys, colors) {
   const W = 600, H = 200, P = 26;
