@@ -58,7 +58,14 @@ jobs:
         run: npm ci
 
       - name: Build web assets (bot V15 + Python runtime)
+        # CI=true (GitHub đặt sẵn): bản vá JS/HTML không áp được → build dừng (tools/build.py, STRICT_PATCHES)
         run: python3 tools/build.py bot
+
+      - name: Tests
+        # Bộ test nhanh, không cần mạng/key. requests + pillow chỉ cho CPython chạy test (app dùng wheel trong vendor/pyodide).
+        run: |
+          python3 -m pip install --quiet requests pillow
+          bash tools/test_all.sh
 
       - name: Capacitor sync
         run: npx cap sync android
