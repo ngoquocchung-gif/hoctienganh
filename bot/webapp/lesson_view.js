@@ -2,12 +2,17 @@
  * - Mỗi phần là một thẻ đánh số, mở/đóng được, có nút "Xong phần này" và thanh tiến độ lưu trên máy.
  * - Hướng dẫn tiếng Việt lấy từ VipLessonCore.lessonGuide(): mỗi bài một cách dạy khác nhau.
  * - Hội thoại dạng bong bóng chat, bấm để nghe; từ vựng dạng thẻ có chế độ che nghĩa; quiz chấm điểm ngay.
- * API: LessonView.render(el, lesson, opts) · LessonView.setImage(url, note, opts) · LessonView.setAudio(kind, url, note, opts)
+ * - Audio bài học mới: MỘT file audio chung + timeline. Bấm câu thoại / đoạn hướng dẫn phát đúng khoảng thời gian
+ *   của file chung (không dùng TTS của thiết bị). Bài cũ có hai file vi/en vẫn chạy theo cách cũ (setAudio).
+ * API: LessonView.render(el, lesson, opts) · LessonView.setImage(url, note, opts)
+ *      LessonView.setLessonAudio(url, timeline, opts) · LessonView.playSegment(id) · LessonView.stopAudio()
+ *      LessonView.setAudio(kind, url, note, opts)  (legacy: hai file vi/en)
  */
 (function (root) {
   'use strict';
   var doc = root.document;
-  var state = { key: '', lesson: null, opts: {}, steps: [], done: {} };
+  var state = { key: '', lesson: null, opts: {}, steps: [], done: {}, segIds: {}, script: null,
+    audio: { mode: 'pending', url: '', timeline: null, map: {}, durationMs: 0, fallbackSpeak: false, seg: null, token: 0, nowId: '', selfSeek: false, internalPause: false } };
 
   function s(v) { return v == null ? '' : String(v).replace(/\s+/g, ' ').trim(); }
   function esc(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
@@ -92,11 +97,22 @@
       + '<button type="button" class="lv-btn lv-btn-soft" id="lvRetryAudio-' + kind + '" hidden>🔊 Tạo lại audio</button></div>';
   }
 
+  // ------------------------------------------------------------ một audio chung cho bài học mới
+  function segBtn(id) { return state.segIds[id] ? '<button type="button" class="lv-seg" data-audio-segment-id="' + esc(id) + '" aria-label="Nghe đoạn này">🔊</button>' : ''; }
+  function lessonPlayer() {
+    return '<div class="lv-player" id="lvPlayer"><div class="lv-audio-head"><span class="lv-audio-ico">🎧</span><div><b>Audio bài học</b><small>Một file gồm lời hướng dẫn và toàn bộ hội thoại. Bấm 🔊 cạnh từng đoạn hoặc bấm vào câu thoại để nghe riêng đoạn đó.</small></div></div>'
+      + '<audio id="lvAudioLesson" controls preload="metadata" hidden></audio>'
+      + '<div class="lv-player-actions"><button type="button" class="lv-btn lv-btn-soft" id="lvPlayAll" hidden>▶ Phát toàn bài</button>'
+      + '<button type="button" class="lv-btn lv-btn-soft" id="lvRetrySync" hidden>🕒 Căn lại thời gian</button>'
+      + '<button type="button" class="lv-btn lv-btn-soft" id="lvRetryLessonAudio" hidden>🔊 Tạo lại audio</button></div>'
+      + '<div class="lv-audio-status" id="lvAudioLessonStatus">⏳ Đang chuẩn bị audio...</div></div>';
+  }
+
   function secGuide(L) {
     var Core = root.VipLessonCore, g = Core && Core.lessonGuide ? Core.lessonGuide(L) : null;
-    var h = '';
+    var h = lessonPlayer();
     if (s(L.introduction_vi) || s(L.introduction_en)) {
-      h += '<div class="lv-intro">' + (s(L.introduction_vi) ? '<p>' + esc(L.introduction_vi) + '</p>' : '') + (s(L.introduction_en) ? reveal('🇬🇧 Đọc giới thiệu bằng tiếng Anh', '<p lang="en">' + esc(L.introduction_en) + '</p>') : '') + '</div>';
+      h += '<div class="lv-intro">' + (s(L.introduction_vi) ? '<p class="lv-segline">' + esc(L.introduction_vi) + segBtn('guide-intro') + '</p>' : '') + (s(L.introduction_en) ? reveal('🇬🇧 Đọc giới thiệu bằng tiếng Anh', '<p lang="en">' + esc(L.introduction_en) + '</p>') : '') + '</div>';
     }
     var obj_ = arr(L.learning_objectives).filter(function (x) { return txt(x); });
     if (obj_.length) h += block('🎯 Học xong bài này bạn sẽ', list(obj_));
@@ -114,31 +130,43 @@
     }
     if (g) {
       h += '<div class="lv-coach"><div class="lv-coach-badge"><span>' + esc(g.icon || '🧭') + '</span>' + esc(g.approach) + (g.source === 'ai' ? '<em>soạn riêng cho bài này</em>' : '') + '</div>'
-        + (g.hook ? '<p class="lv-coach-hook">' + esc(g.hook) + '</p>' : '')
-        + (g.steps.length ? '<ol class="lv-timeline">' + g.steps.map(function (st) { return '<li>' + (st.title ? '<b>' + esc(st.title) + '</b>' : '') + '<span>' + esc(st.action) + '</span></li>'; }).join('') + '</ol>' : '')
-        + (g.coach ? '<div class="lv-coach-say"><span>💬</span><p>' + esc(g.coach) + '</p></div>' : '')
-        + (g.challenge ? '<div class="lv-challenge"><b>🏁 Thử thách cuối bài</b><p>' + esc(g.challenge) + '</p></div>' : '')
+        + (g.hook ? '<p class="lv-coach-hook lv-segline" data-seg-host="guide-hook">' + esc(g.hook) + segBtn('guide-hook') + '</p>' : '')
+        + (g.steps.length ? '<ol class="lv-timeline">' + g.steps.map(function (st, i) { return '<li class="lv-segline" data-seg-host="guide-step-' + (i + 1) + '">' + (st.title ? '<b>' + esc(st.title) + segBtn('guide-step-' + (i + 1)) + '</b>' : '') + '<span>' + esc(st.action) + (st.title ? '' : segBtn('guide-step-' + (i + 1))) + '</span></li>'; }).join('') + '</ol>' : '')
+        + (g.coach ? '<div class="lv-coach-say lv-segline" data-seg-host="guide-coach"><span>💬</span><p>' + esc(g.coach) + segBtn('guide-coach') + '</p></div>' : '')
+        + (g.challenge ? '<div class="lv-challenge lv-segline" data-seg-host="guide-challenge"><b>🏁 Thử thách cuối bài' + segBtn('guide-challenge') + '</b><p>' + esc(g.challenge) + '</p></div>' : '')
         + '</div>';
     }
-    h += audioSlot('vi', 'Nghe hướng dẫn bằng giọng nói', 'Lời dẫn tiếng Việt cho bài này');
+    h += '<div class="lv-legacy" hidden>' + audioSlot('vi', 'Nghe hướng dẫn bằng giọng nói', 'Lời dẫn tiếng Việt cho bài này') + '</div>';
     return h;
   }
 
+  // Cùng nguồn hội thoại với VipLessonCore.buildLessonAudioScript() để ID câu thoại khớp timeline.
+  function dialogueScenes(L) {
+    var Core = root.VipLessonCore;
+    if (Core && Core.lessonDialogueScenes) return Core.lessonDialogueScenes(L);
+    var sits = arr(L.situations).filter(function (x) { return x && typeof x === 'object'; }), out = [];
+    sits.forEach(function (st, i) { out.push({ situation_index: i, title: s(st.title), context_vi: s(st.context_vi), context_en: s(st.context_en), source: 'situations', turns: arr(st.dialogue).map(function (t, j) { return t && s(t.text) ? { speaker: s(t.speaker), text: s(t.text), line_index: j } : null; }).filter(Boolean) }); });
+    if (!out.length && arr(L.dialogue).length) out = [{ situation_index: 0, title: '', source: 'dialogue', turns: arr(L.dialogue).map(function (t, j) { return t && s(t.text) ? { speaker: s(t.speaker), text: s(t.text), line_index: j } : null; }).filter(Boolean) }];
+    return out;
+  }
+  function lineId(sc, t) { return sc.source === 'dialogue' ? 'dlg-root-l' + (t.line_index + 1) : 'dlg-s' + (sc.situation_index + 1) + '-l' + (t.line_index + 1); }
   function secDialogue(L) {
-    var sits = arr(L.situations).filter(function (x) { return x && typeof x === 'object'; });
-    if (!sits.length && arr(L.dialogue).length) sits = [{ title: '', dialogue: L.dialogue }];
-    var speakers = [];
-    var h = audioSlot('en', 'Audio hội thoại tiếng Anh', 'Nghe trọn các đoạn hội thoại của bài');
+    var sits = dialogueScenes(L);
+    var speakers = [], firstLine = '';
+    sits.forEach(function (sc) { if (!firstLine && sc.turns.length) firstLine = lineId(sc, sc.turns[0]); });
+    var h = '<div class="lv-legacy" hidden>' + audioSlot('en', 'Audio hội thoại tiếng Anh', 'Nghe trọn các đoạn hội thoại của bài') + '</div>';
+    if (firstLine && state.segIds[firstLine]) h += '<div class="lv-from-row"><button type="button" class="lv-btn lv-btn-soft lv-from" data-audio-from="' + esc(firstLine) + '">▶ Nghe liền mạch từ câu thoại đầu tiên</button></div>';
     h += '<div class="lv-tools"><label class="lv-switch"><input type="checkbox" id="lvHideLines"><span></span>Che lời thoại để luyện nghe</label><small>Bấm vào câu bất kỳ để nghe lại</small></div>';
-    sits.forEach(function (st, i) {
-      var turns = arr(st.dialogue).filter(function (t) { return t && s(t.text); });
-      h += '<div class="lv-scene">' + (s(st.title) || sits.length > 1 ? '<div class="lv-scene-title"><span>Cảnh ' + (i + 1) + '</span>' + esc(st.title) + '</div>' : '')
-        + (s(st.context_vi) ? '<p class="lv-scene-ctx">' + esc(st.context_vi) + '</p>' : '')
-        + (s(st.context_en) ? '<p class="lv-scene-ctx en" lang="en">' + esc(st.context_en) + '</p>' : '')
-        + '<div class="lv-chat">' + turns.map(function (t) {
+    sits.forEach(function (sc, i) {
+      var ctxId = 'ctx-s' + (sc.situation_index + 1);
+      var ctxVi = sc.context_vi ? '<p class="lv-scene-ctx lv-segline">' + esc(sc.context_vi) + segBtn(ctxId) + '</p>' : '';
+      var ctxEn = sc.context_en ? '<p class="lv-scene-ctx en lv-segline" lang="en">' + esc(sc.context_en) + (sc.context_vi ? '' : segBtn(ctxId)) + '</p>' : '';
+      h += '<div class="lv-scene">' + (s(sc.title) || sits.length > 1 ? '<div class="lv-scene-title"><span>Cảnh ' + (i + 1) + '</span>' + esc(sc.title) + '</div>' : '')
+        + ctxVi + ctxEn
+        + '<div class="lv-chat">' + sc.turns.map(function (t) {
           var sp = s(t.speaker); if (sp && speakers.indexOf(sp) < 0) speakers.push(sp);
           var side = speakers.indexOf(sp) % 2 ? 'r' : 'l';
-          return '<button type="button" class="lv-bubble ' + side + '" data-say="' + esc(t.text) + '"><small>' + esc(sp || '…') + '</small><span lang="en">' + esc(t.text) + '</span></button>';
+          return '<button type="button" class="lv-bubble ' + side + '" data-audio-segment-id="' + esc(lineId(sc, t)) + '" data-text="' + esc(t.text) + '"><small>' + esc(sp || '…') + '</small><span lang="en">' + esc(t.text) + '</span></button>';
         }).join('') + '</div></div>';
     });
     return h;
@@ -299,7 +327,11 @@
   function render(container, lesson, opts) {
     if (!container || !lesson) return;
     opts = opts || {};
+    stopAudio(true);
     state.lesson = lesson; state.opts = opts;
+    state.script = null; state.segIds = {};
+    try { var CoreR = root.VipLessonCore; if (CoreR && CoreR.buildLessonAudioScript) { state.script = CoreR.buildLessonAudioScript(lesson); state.script.segments.forEach(function (x) { state.segIds[x.id] = x; }); } } catch (e) { state.script = null; state.segIds = {}; }
+    state.audio = { mode: 'pending', url: '', timeline: null, map: {}, durationMs: 0, fallbackSpeak: false, seg: null, token: 0, nowId: '', selfSeek: false, internalPause: false };
     state.key = String(opts.key || (s(lesson.title) + '|' + s(lesson.level))).slice(0, 120);
     loadDone();
     var L = lesson, built = [];
@@ -310,7 +342,7 @@
     if (parseInt(L.estimated_time, 10) > 0) chips.push('<span class="lv-pill">⏱ ' + parseInt(L.estimated_time, 10) + ' phút</span>');
     if (s(L.place)) chips.push('<span class="lv-pill">📍 ' + esc(L.place) + '</span>');
     if (opts.badge) chips.push('<span class="lv-pill">' + esc(opts.badge) + '</span>');
-    var h = '<div class="lv">'
+    var h = '<div class="lv lv-audio-pending">'
       + '<header class="lv-hero"><div class="lv-media" id="lvMedia"><img id="lvHeroImg" alt="Ảnh minh họa bài học" hidden><div class="lv-media-empty" id="lvHeroEmpty"><div class="lv-media-art">' + esc((built[1] || built[0] || {}).icon || '📘') + '</div><div class="lv-media-note" id="lvHeroNote">' + esc(opts.imageNote || '⏳ Đang tải ảnh minh họa...') + '</div><button type="button" class="lv-btn lv-btn-soft" id="lvRetryImage" hidden>🖼️ Tạo lại ảnh</button></div></div>'
       + '<div class="lv-head">' + (opts.back ? '<button type="button" class="lv-back" id="lvBack">‹ ' + esc(opts.back) + '</button>' : '') + '<div class="lv-pills">' + chips.join('') + '</div><h2 class="lv-title">' + esc(L.title || 'English Lesson') + '</h2>'
       + (s(L.situation) ? '<p class="lv-sub">' + esc(L.situation) + '</p>' : '') + '</div></header>'
@@ -325,6 +357,7 @@
       + '</div>';
     container.innerHTML = h;
     bind(container);
+    bindPlayer();
     updateProgress();
     var first = built.filter(function (st) { return !state.done[st.id]; })[0] || built[0];
     if (first) openStep(first.id, false);
@@ -332,8 +365,26 @@
   }
 
   function bind(c) {
+    // render() có thể chạy nhiều lần trên cùng container (mở bài khác): chỉ gắn listener uỷ quyền MỘT lần,
+    // nếu không mỗi lần bấm sẽ chạy nhiều handler (vd. nút “Tạo lại audio” tự xác nhận ngay lần bấm đầu).
+    if (!c._lvDelegated) { c._lvDelegated = true; bindDelegated(c); }
+    var wr = c.querySelector('#lvWrite');
+    if (wr) {
+      var count = function () { var n = (wr.value.trim().match(/\S+/g) || []).length; var el = c.querySelector('#lvWriteCount'); if (el) el.textContent = n ? n + ' từ · đã lưu trên máy' : ''; };
+      wr.addEventListener('input', function () { ls(function () { localStorage.setItem('lv_write_' + state.key, wr.value); }); count(); });
+      count();
+    }
+  }
+  function bindDelegated(c) {
     c.addEventListener('click', function (e) {
       var t = e.target;
+      var segEl = t.closest('[data-audio-segment-id]');
+      if (segEl) { e.preventDefault(); onSegmentClick(segEl); return; }
+      var from = t.closest('[data-audio-from]');
+      if (from) { e.preventDefault(); playSegment(from.dataset.audioFrom, { toEnd: true }); return; }
+      if (t.id === 'lvPlayAll') { playAll(); return; }
+      if (t.id === 'lvRetrySync') { if (typeof state.opts.onRetrySync === 'function') state.opts.onRetrySync(); return; }
+      if (t.id === 'lvRetryLessonAudio' || (t.id && t.id.indexOf('lvRetryAudio-') === 0 && typeof state.opts.onRetryLessonAudio === 'function')) { armRetryTts(t); return; }
       var say = t.closest('[data-say]');
       if (say) { e.preventDefault(); speak(say.dataset.say, say.dataset.lang || 'en-US'); say.classList.add('playing'); setTimeout(function () { say.classList.remove('playing'); }, 900); if (say.classList.contains('lv-bubble')) say.classList.add('heard'); return; }
       var tg = t.closest('[data-toggle]'); if (tg) { toggleStep(tg.dataset.toggle); return; }
@@ -374,12 +425,6 @@
       var chk = t.closest('[data-chk]');
       if (chk) { var o = {}; chk.querySelectorAll('input').forEach(function (x) { if (x.checked) o[x.dataset.i] = 1; }); ls(function () { localStorage.setItem('lv_chk_' + state.key + '_' + chk.dataset.chk, JSON.stringify(o)); }); }
     });
-    var wr = c.querySelector('#lvWrite');
-    if (wr) {
-      var count = function () { var n = (wr.value.trim().match(/\S+/g) || []).length; var el = c.querySelector('#lvWriteCount'); if (el) el.textContent = n ? n + ' từ · đã lưu trên máy' : ''; };
-      wr.addEventListener('input', function () { ls(function () { localStorage.setItem('lv_write_' + state.key, wr.value); }); count(); });
-      count();
-    }
   }
   function scoreQuiz(c) {
     var qs = c.querySelectorAll('.lv-q'), done = 0, ok = 0, graded = 0;
@@ -402,13 +447,202 @@
     var n = $('lvHeroNote'); if (n) n.textContent = note || (o.working ? '⏳ Đang tạo ảnh minh họa...' : 'Bài này chưa có ảnh minh họa.');
     var b = $('lvRetryImage'); if (b) { b.hidden = !o.retry; b.disabled = !!o.working; }
   }
+  // Legacy: bài cũ có hai file riêng (viBlob/enBlob hoặc audio_vi_url/audio_en_url). Chỉ chuyển sang giao diện
+  // hai slot khi thật sự có URL (hoặc o.legacy), để không làm mất player chung của bài mới.
   function setAudio(kind, url, note, o) {
     o = o || {};
     var a = $('lvAudio-' + kind), st = $('lvAudioStatus-' + kind), b = $('lvRetryAudio-' + kind); if (!st) return;
+    if ((url || o.legacy) && state.audio.mode !== 'single') setMode('legacy');
     if (url) { a.src = url; a.hidden = false; st.textContent = note || ''; st.hidden = !note; if (b) b.hidden = true; return; }
     a.hidden = true; st.hidden = false; st.textContent = note || (o.working ? '⏳ Đang tạo audio...' : 'Chưa có audio.');
     if (b) { b.hidden = !o.retry; b.disabled = !!o.working; }
   }
 
-  root.LessonView = { progress: function (key) { return ls(function () { return JSON.parse(localStorage.getItem('lv_prog_' + String(key).slice(0, 120)) || 'null'); }, null); }, render: render, setImage: setImage, setAudio: setAudio, speak: speak, correctIndex: correctIndex };
+  // ------------------------------------------------------------ player chung + phát theo đoạn
+  function playerEl() { return $('lvAudioLesson'); }
+  function setMode(mode) {
+    state.audio.mode = mode;
+    var lv = doc.querySelector('.lv'); if (lv) { lv.classList.toggle('lv-audio-single', mode === 'single'); lv.classList.toggle('lv-audio-legacy', mode === 'legacy'); lv.classList.toggle('lv-audio-pending', mode === 'pending'); }
+    var p = $('lvPlayer'); if (p) p.hidden = mode === 'legacy';
+    doc.querySelectorAll('.lv-legacy').forEach(function (x) { x.hidden = mode !== 'legacy'; });
+  }
+  function playerStatus(text, cls) { var st = $('lvAudioLessonStatus'); if (!st) return; st.textContent = text || ''; st.hidden = !text; st.className = 'lv-audio-status' + (cls ? ' ' + cls : ''); }
+  var flashTimer = null;
+  function flash(text) {
+    var st = $('lvAudioLessonStatus'); if (!st) return;
+    playerStatus(text, 'warn');
+    // Hết 4,5 giây thì trả lại trạng thái nền HIỆN TẠI (đọc lại lúc đó, vì bài/timeline có thể đã đổi).
+    clearTimeout(flashTimer); flashTimer = setTimeout(function () { var cur = $('lvAudioLessonStatus'); if (cur) playerStatus(cur.dataset.base || '', cur.dataset.cls || ''); }, 4500);
+    var toast = doc.querySelector('.lv-toast'); if (!toast) { toast = doc.createElement('div'); toast.className = 'lv-toast'; toast.setAttribute('role', 'status'); doc.body.appendChild(toast); }
+    toast.textContent = text; toast.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(function () { toast.classList.remove('show'); }, 3200);
+  }
+  function baseStatus(text, cls) { clearTimeout(flashTimer); var st = $('lvAudioLessonStatus'); if (st) { st.dataset.base = text || ''; st.dataset.cls = cls || ''; } playerStatus(text, cls); }
+  function segEls(id) { return doc.querySelectorAll('[data-audio-segment-id="' + (root.CSS && CSS.escape ? CSS.escape(id) : id) + '"], [data-seg-host="' + (root.CSS && CSS.escape ? CSS.escape(id) : id) + '"]'); }
+  function setPlaying(id, on) { if (id) segEls(id).forEach(function (x) { x.classList.toggle('playing', !!on); }); }
+  function setNow(id) {
+    var A = state.audio; if (A.nowId === id) return;
+    if (A.nowId) segEls(A.nowId).forEach(function (x) { x.classList.remove('lv-now'); });
+    A.nowId = id || ''; if (id) segEls(id).forEach(function (x) { x.classList.add('lv-now'); });
+  }
+  function markHeard(id) { segEls(id).forEach(function (x) { x.classList.add('heard'); }); }
+  function playableSeg(id) {
+    var A = state.audio, seg = A.map[id], Core = root.VipLessonCore;
+    if (!seg) return null;
+    var ok = Core && Core.segmentPlayable ? Core.segmentPlayable(seg, A.durationMs) : (seg.timing_status === 'matched' && seg.end_ms > seg.start_ms);
+    return ok ? seg : null;
+  }
+  function refreshSegButtons() {
+    var A = state.audio;
+    doc.querySelectorAll('.lv [data-audio-segment-id]').forEach(function (b) {
+      var id = b.dataset.audioSegmentId, single = A.mode === 'single', ok = single && A.url && playableSeg(id);
+      b.classList.toggle('lv-seg-off', single && !!A.url && !ok);
+      if (b.classList.contains('lv-seg')) b.hidden = !(single && A.url);
+      if (b.classList.contains('lv-seg')) b.setAttribute('aria-label', ok ? 'Nghe đoạn này' : 'Đoạn này chưa đồng bộ được với audio');
+    });
+    doc.querySelectorAll('.lv [data-audio-from]').forEach(function (b) { b.hidden = !(A.mode === 'single' && A.url && playableSeg(b.dataset.audioFrom)); });
+  }
+  function onSegmentClick(el) {
+    var A = state.audio, id = el.dataset.audioSegmentId;
+    if (A.mode === 'single' && !(A.fallbackSpeak && !A.url)) {
+      if (A.seg && A.seg.id === id) { finishSegment(false); return; }
+      playSegment(id); return;
+    }
+    // Bài cũ (không có audio chung): giữ cách cũ là đọc bằng giọng của thiết bị cho bong bóng hội thoại.
+    var text = el.dataset.text || el.dataset.say;
+    if (A.mode === 'legacy' || A.fallbackSpeak) {
+      if (!text) return;
+      speak(text, el.dataset.lang || 'en-US'); el.classList.add('playing'); setTimeout(function () { el.classList.remove('playing'); }, 900);
+      if (el.classList.contains('lv-bubble')) el.classList.add('heard');
+      return;
+    }
+    flash('⏳ Audio của bài đang được chuẩn bị. Khi xong, bấm lại để nghe đúng đoạn này.');
+  }
+  function waitEvent(el, names, ms) {
+    return new Promise(function (resolve) {
+      var done = false, fin = function (ok) { if (done) return; done = true; names.forEach(function (n) { el.removeEventListener(n, h); }); clearTimeout(t); resolve(ok); };
+      var h = function () { fin(true); }, t = setTimeout(function () { fin(false); }, ms);
+      names.forEach(function (n) { el.addEventListener(n, h); });
+    });
+  }
+  function playSegment(id, o) {
+    o = o || {};
+    var A = state.audio, el = playerEl();
+    if (A.mode !== 'single') return false;
+    if (!A.url || !el) { flash('Bài này chưa có audio. Hãy chờ audio tạo xong hoặc bấm “Tạo lại audio”.'); return false; }
+    var seg = playableSeg(id);
+    if (!seg) { flash('Đoạn này chưa đồng bộ được thời gian với audio nên chưa phát riêng được. Bạn vẫn nghe được cả bài bằng nút ▶ Phát toàn bài.'); return false; }
+    stopSegmentState();
+    var token = ++A.token, start = seg.start_ms / 1000;
+    A.seg = { id: id, start: start, end: o.toEnd ? Infinity : seg.end_ms / 1000, token: token };
+    setPlaying(id, true); setNow('');
+    var ready = el.readyState >= 1;
+    try {
+      if (ready) { A.selfSeek = true; el.currentTime = start; }
+      else el.muted = true;                       // chưa có metadata: phát im lặng tới khi tua xong để không lọt âm đầu file
+      var pr = el.play();                          // gọi play() ngay trong thao tác chạm (yêu cầu của Android WebView)
+      if (pr && pr.catch) pr.catch(function (err) { if (token !== A.token) return; el.muted = false; setPlaying(id, false); A.seg = null; flash('Thiết bị chưa cho phát audio (' + (err && err.name || 'lỗi') + '). Hãy bấm lại một lần nữa.'); });
+    } catch (e) { setPlaying(id, false); A.seg = null; el.muted = false; flash('Không phát được audio trên thiết bị này.'); return false; }
+    if (!ready) {
+      waitEvent(el, ['loadedmetadata'], 10000).then(function (ok) {
+        if (token !== A.token) { el.muted = false; return; }
+        if (!ok) { el.muted = false; finishSegment(false); flash('Audio tải quá lâu, hãy thử lại.'); return; }
+        A.selfSeek = true; el.currentTime = start;
+        waitEvent(el, ['seeked'], 3000).then(function () { if (token === A.token) el.muted = false; });
+      });
+    }
+    tick(token);
+    return true;
+  }
+  function tick(token) {
+    var A = state.audio, el = playerEl();
+    if (!A.seg || A.seg.token !== token || !el) return;
+    if (!el.paused && !el.seeking && !A.selfSeek && el.currentTime >= A.seg.end - 0.02) { finishSegment(true); return; }
+    if (root.requestAnimationFrame) root.requestAnimationFrame(function () { tick(token); });
+  }
+  function stopSegmentState() {
+    var A = state.audio;
+    if (A.seg) { setPlaying(A.seg.id, false); A.seg = null; }
+  }
+  function finishSegment(completed) {
+    var A = state.audio, el = playerEl(), seg = A.seg;
+    if (!seg) return;
+    A.seg = null; A.token++;
+    if (el && !el.paused) { A.internalPause = true; try { el.pause(); } catch (e) {} A.internalPause = false; }
+    setPlaying(seg.id, false);
+    if (completed) markHeard(seg.id);
+    else if (el && isFinite(seg.end) && el.currentTime - seg.start >= (seg.end - seg.start) * 0.6) markHeard(seg.id);
+  }
+  function playAll() {
+    var A = state.audio, el = playerEl();
+    if (!el || !A.url) { flash('Bài này chưa có audio.'); return; }
+    stopSegmentState(); A.token++;
+    if (el.ended) { A.selfSeek = true; el.currentTime = 0; }
+    var pr = el.play(); if (pr && pr.catch) pr.catch(function (err) { flash('Thiết bị chưa cho phát audio (' + (err && err.name || 'lỗi') + '). Hãy bấm lại.'); });
+  }
+  function stopAudio(silent) {
+    var el = playerEl(), A = state.audio;
+    if (A) { if (A.seg) setPlaying(A.seg.id, false); A.seg = null; A.token++; }
+    if (el) { try { A.internalPause = true; el.pause(); } catch (e) {} A.internalPause = false; }
+    if (!silent) setNow('');
+  }
+  function bindPlayer() {
+    var el = playerEl(); if (!el || el._lvBound) return; el._lvBound = true;
+    el.addEventListener('timeupdate', function () {
+      var A = state.audio;
+      if (A.seg) { if (!el.seeking && !A.selfSeek && el.currentTime >= A.seg.end - 0.02) finishSegment(true); return; }
+      // Phát toàn bài: tô sáng đoạn đang đọc (chỉ đoạn đã đồng bộ).
+      var t = el.currentTime * 1000, cur = '';
+      if (A.timeline && !el.paused) (A.timeline.segments || []).some(function (sg) { if (sg.timing_status === 'matched' && t >= sg.start_ms && t < sg.end_ms) { cur = sg.id; return true; } return false; });
+      setNow(cur);
+    });
+    el.addEventListener('seeking', function () { var A = state.audio; if (!A.selfSeek && A.seg) { setPlaying(A.seg.id, false); A.seg = null; A.token++; } });
+    el.addEventListener('seeked', function () { state.audio.selfSeek = false; });
+    el.addEventListener('pause', function () { var A = state.audio; if (!A.internalPause && A.seg && !el.seeking) finishSegment(false); if (!A.seg) setNow(''); });
+    el.addEventListener('ended', function () { if (state.audio.seg) finishSegment(true); setNow(''); });
+    el.addEventListener('error', function () { if (state.audio.url) baseStatus('⚠️ Không đọc được file audio của bài này trên thiết bị.', 'warn'); });
+  }
+  function armRetryTts(btn) {
+    if (btn.dataset.armed !== '1') {
+      btn.dataset.armed = '1'; btn.dataset.label = btn.textContent;
+      btn.textContent = '⚠️ Tạo lại sẽ dùng thêm 1 lượt TTS · bấm lần nữa để xác nhận';
+      setTimeout(function () { if (btn.isConnected && btn.dataset.armed === '1') { btn.dataset.armed = ''; btn.textContent = btn.dataset.label || '🔊 Tạo lại audio'; } }, 5000);
+      return;
+    }
+    btn.dataset.armed = ''; btn.textContent = btn.dataset.label || '🔊 Tạo lại audio';
+    if (typeof state.opts.onRetryLessonAudio === 'function') state.opts.onRetryLessonAudio();
+    else if (typeof state.opts.onRetryAudio === 'function') state.opts.onRetryAudio(btn.id.indexOf('lvRetryAudio-') === 0 ? btn.id.slice(13) : 'main');
+  }
+  /* Gắn file audio chung + timeline cho bài đang mở.
+   * opts: working (đang tạo audio), syncing (đang căn thời gian), retry (hiện nút Tạo lại audio),
+   *       canRetrySync (hiện nút Căn lại thời gian), fallbackSpeak (bài cũ chưa có audio: giữ đọc bằng giọng thiết bị), note. */
+  function setLessonAudio(url, timeline, o) {
+    o = o || {};
+    var A = state.audio, el = playerEl();
+    setMode('single');
+    A.fallbackSpeak = !!o.fallbackSpeak;
+    if (A.url !== (url || '')) { stopAudio(); A.url = url || ''; if (el) { if (url) el.src = url; else { el.removeAttribute('src'); try { el.load(); } catch (e) {} } } }
+    A.timeline = timeline && typeof timeline === 'object' ? timeline : null;
+    A.map = {};
+    (A.timeline && Array.isArray(A.timeline.segments) ? A.timeline.segments : []).forEach(function (sg) { if (sg && sg.id) A.map[sg.id] = sg; });
+    A.durationMs = (A.timeline && A.timeline.audio_duration_ms) || o.durationMs || 0;
+    if (el) el.hidden = !url;
+    var pa = $('lvPlayAll'); if (pa) pa.hidden = !url;
+    var tl = A.timeline, sum = tl && tl.summary;
+    var rs = $('lvRetrySync'); if (rs) { rs.hidden = !(url && o.canRetrySync && !o.syncing && (!tl || tl.alignment_status !== 'ok')); rs.disabled = !!o.syncing; }
+    var rt = $('lvRetryLessonAudio'); if (rt) { rt.hidden = !(o.retry && !url && !o.working); rt.disabled = !!o.working; }
+    var note = o.note;
+    if (!note) {
+      if (!url) note = o.working ? '⏳ Đang tạo một file audio duy nhất cho bài học...' : (o.fallbackSpeak ? 'Bài này chưa có audio chung. Bấm câu thoại sẽ đọc bằng giọng của thiết bị như trước.' : 'Bài này chưa có audio.');
+      else if (o.syncing) note = '⏳ Audio đã sẵn sàng. Đang căn thời gian từng đoạn...';
+      else if (!tl || tl.transcribe_status !== 'completed') note = '⚠️ Audio đã sẵn sàng; phần căn thời gian từng câu chưa hoàn tất. Bạn vẫn nghe được cả bài.';
+      else if (tl.alignment_status === 'ok') note = '';
+      else if (tl.alignment_status === 'partial' && sum) note = 'Đã đồng bộ ' + sum.matched + '/' + sum.segments + ' đoạn. Đoạn có biểu tượng mờ chưa phát riêng được.';
+      else note = '⚠️ Chưa khớp được đoạn nào với audio. Bạn vẫn nghe được cả bài.';
+    }
+    baseStatus(note, /⚠️/.test(note) ? 'warn' : '');
+    refreshSegButtons();
+  }
+
+  root.LessonView = { progress: function (key) { return ls(function () { return JSON.parse(localStorage.getItem('lv_prog_' + String(key).slice(0, 120)) || 'null'); }, null); }, render: render, setImage: setImage, setAudio: setAudio, speak: speak, correctIndex: correctIndex,
+    setLessonAudio: setLessonAudio, playSegment: playSegment, stopAudio: stopAudio, playAll: playAll, audioState: function () { var A = state.audio; return { mode: A.mode, url: A.url, playing: A.seg ? A.seg.id : '', segments: Object.keys(A.map).length }; } };
 })(typeof window !== 'undefined' ? window : globalThis);

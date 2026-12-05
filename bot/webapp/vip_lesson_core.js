@@ -292,7 +292,65 @@
       return audio;
     }
 
-    return { generateJson: generateJson, synthesize: synthesize, state: state, limits: limits, usableKeys: usableKeys, keys: keys };
+    // ------------------------------------------------------------ TTS MỘT REQUEST DUY NHẤT (audio bài học mới)
+    // Khác synthesize(): không chia chunk, không ghép audio, không xoay key/model, không thử payload khác,
+    // không retry. Chọn đúng 1 cặp (model, key) trước khi gửi, gửi đúng 1 HTTP POST, lỗi thì dừng.
+    async function synthesizeOnce(text, opts) {
+      opts = opts || {};
+      text = String(text || '').trim();
+      var info = { httpRequestCount: 0, model: '', voice: '', shape: '', status: 'not_sent' };
+      var stop = function (kind, msg) { return LessonError(kind, msg, { ttsInfo: info, ttsStatus: 'failed' }); };
+      if (!text) throw stop('bad_audio', 'Không có nội dung để đọc.');
+      if (!keys().length) throw stop('no_key', 'Chưa có Gemini API key.');
+      var ks = usableKeys();
+      if (!ks.length) throw stop('all_keys_invalid', 'Không còn key hợp lệ.');
+      var order = alive(options.ttsModels || []);
+      if (!order.length) throw stop('no_model', 'Không có model TTS khả dụng.');
+      var model = '', key = '';
+      for (var mi = 0; mi < order.length && !model; mi++) {
+        for (var ki = 0; ki < ks.length; ki++) {
+          if (!quotaBlocked(ks[ki], order[mi]) && !state.denied[ks[ki] + '|' + order[mi]]) { model = order[mi]; key = ks[ki]; break; }
+        }
+      }
+      if (!model) throw stop('quota', 'Tất cả key đang bị giới hạn cho model TTS.');
+      var voices = (options.ttsVoices || []).filter(Boolean);
+      var voice = opts.voice || voices[Math.floor(Math.random() * voices.length)] || 'Kore';
+      var shape = state.ttsShape[model] || defaultShape(model);
+      // Không gửi languageCode: script trộn Việt–Anh, model TTS tự nhận diện ngôn ngữ từng đoạn.
+      var body = ttsBody(text, voice, opts.languageCode || '', shape);
+      info.model = model; info.voice = voice; info.shape = shape;
+      var timeout = opts.timeoutMs || limits.single_tts_timeout_ms || Math.max(limits.tts_timeout_ms || 0, 240000);
+      info.httpRequestCount = 1; info.status = 'sent'; info.sentAt = now();
+      if (opts.jobId) { state.ttsHttpCount = state.ttsHttpCount || {}; state.ttsHttpCount[opts.jobId] = (state.ttsHttpCount[opts.jobId] || 0) + 1; }
+      if (typeof opts.onHttpRequest === 'function') { try { opts.onHttpRequest(info); } catch (x) {} }
+      var d;
+      try {
+        d = await post(model, key, body, timeout);
+      } catch (e) {
+        // Timeout / mất mạng: không biết Google đã xử lý hay chưa -> 'unknown'. Tuyệt đối không gửi lại.
+        info.status = (e.kind === 'timeout' || e.kind === 'network') ? 'unknown' : 'failed';
+        if (e.kind === 'key_invalid') state.badKeys[key] = true;
+        if (e.kind === 'quota') state.quota[key + '|' + model] = now() + Math.min(600, Math.max(30, e.retryAfter || 60)) * 1000;
+        if (e.kind === 'model_not_found') state.deadModels[model] = now() + 6 * 3600 * 1000;
+        e.ttsInfo = info; e.ttsStatus = info.status;
+        throw e;
+      }
+      state.ttsShape[model] = shape;
+      var cand = (d && d.candidates && d.candidates[0]) || {};
+      info.finishReason = String(cand.finishReason || '');
+      var part = extractAudio(d);
+      if (!part) { info.status = 'failed'; throw LessonError('bad_audio', 'Gemini TTS không trả audio' + (info.finishReason ? ' (' + info.finishReason + ')' : '') + '.', { model: model, ttsInfo: info, ttsStatus: 'failed' }); }
+      var dec;
+      try { dec = decodeAudio(part.data, part.mime); } catch (e) { info.status = 'failed'; e.ttsInfo = info; e.ttsStatus = 'failed'; throw e; }
+      info.status = 'ok';
+      if (dec.pcm) {
+        var wav = pcmToWav([dec.pcm], dec.rate, dec.channels);
+        return { bytes: wav, mime: 'audio/wav', seconds: dec.pcm.length / (dec.rate * dec.channels * 2), sourceMime: part.mime, model: model, voice: voice, info: info, httpRequestCount: 1 };
+      }
+      return { bytes: dec.opaque, mime: dec.mime, seconds: 0, sourceMime: part.mime, model: model, voice: voice, info: info, httpRequestCount: 1 };
+    }
+
+    return { generateJson: generateJson, synthesize: synthesize, synthesizeOnce: synthesizeOnce, fetch: fetchFn, state: state, limits: limits, usableKeys: usableKeys, keys: keys };
   }
 
   function splitForTts(text, maxChars) {
@@ -598,7 +656,8 @@
     { id: 'validate', label: 'Đang kiểm tra chất lượng' },
     { id: 'image', label: 'Đang tạo ảnh minh họa' },
     { id: 'save', label: 'Đang lưu bài học' },
-    { id: 'audio', label: 'Đang tạo audio' },
+    { id: 'audio', label: 'Đang tạo audio bài học' },
+    { id: 'sync', label: 'Đang căn thời gian từng đoạn' },
     { id: 'done', label: 'Hoàn tất' },
   ];
 
@@ -611,7 +670,7 @@
 
   async function createLesson(deps, request) {
     request = request || {};
-    var ui = deps.ui, api = deps.api, result = { ok: false, jobId: '', lesson: null, image: 'none', saved: false, audio: { vi: 'none', en: 'none' } };
+    var ui = deps.ui, api = deps.api, result = { ok: false, jobId: '', lesson: null, image: 'none', saved: false, audio: { main: 'none', transcribe: 'none', alignment: 'none' } };
     function fail(step, message, extra) { ui.step(step, 'fail', message); return Object.assign(result, { failedStep: step, error: message }, extra || {}); }
 
     ui.step('vip', 'run');
@@ -696,7 +755,7 @@
 
   async function finishLesson(deps, jobId, lesson, gemini, result, known) {
     var ui = deps.ui, imageBlob = null;
-    result = result || { ok: false, jobId: jobId, lesson: lesson, image: 'none', saved: false, audio: { vi: 'none', en: 'none' } };
+    result = result || { ok: false, jobId: jobId, lesson: lesson, image: 'none', saved: false, audio: { main: 'none', transcribe: 'none', alignment: 'none' } };
 
     ui.step('image', 'run');
     try { imageBlob = await makeImage(deps, jobId, lesson, gemini, known); result.image = 'ok'; ui.image(jobId, imageBlob); ui.step('image', 'ok'); }
@@ -706,17 +765,17 @@
     try { await deps.store.saveLesson(jobId, lesson, imageBlob); result.saved = true; ui.step('save', 'ok', 'Đã lưu vĩnh viễn trên máy này.'); }
     catch (e) { result.saved = false; ui.step('save', 'warn', 'Chưa ghi được bài vào bộ nhớ máy (có thể bộ nhớ đầy). Bài vẫn còn bản sao trong dữ liệu app và sẽ tự khôi phục khi bạn mở lại.'); }
 
-    ui.step('audio', 'run', 'Đang tạo hướng dẫn tiếng Việt...');
-    result.audio.vi = await makeAudio(deps, jobId, lesson, gemini, 'vi') ? 'ok' : 'fail';
-    ui.step('audio', 'run', 'Đang tạo hội thoại tiếng Anh...');
-    result.audio.en = await makeAudio(deps, jobId, lesson, gemini, 'en') ? 'ok' : 'fail';
-    var bad = ['vi', 'en'].filter(function (k) { return result.audio[k] !== 'ok'; });
-    if (!bad.length) ui.step('audio', 'ok');
-    else ui.step('audio', 'warn', 'Chưa tạo được audio ' + bad.map(function (k) { return k === 'vi' ? 'tiếng Việt' : 'tiếng Anh'; }).join(' và ') + '. Bài học không bị ảnh hưởng; bạn có thể tạo lại audio.');
+    // Một file audio duy nhất (1 request TTS) + Gemini 3.5 Transcribe để căn thời gian từng đoạn.
+    var au = await makeLessonAudio(deps, jobId, lesson, gemini, {});
+    result.audio = { main: au.tts, transcribe: au.transcribe, alignment: au.alignment, ttsHttpRequestCount: au.httpRequestCount, error: au.error || '' };
+    var audioOk = au.tts === 'ok', syncOk = au.alignment === 'ok';
 
     result.ok = true;
-    ui.step('done', (result.image === 'ok' && !bad.length && result.saved) ? 'ok' : 'warn',
-      (result.image === 'ok' && !bad.length && result.saved) ? 'Bài học, ảnh và audio đã sẵn sàng.' : 'Bài học đã sẵn sàng. Một số phần phụ chưa xong, xem các bước phía trên để thử lại riêng phần đó.');
+    var allOk = result.image === 'ok' && audioOk && syncOk && result.saved;
+    ui.step('done', allOk ? 'ok' : 'warn',
+      allOk ? 'Bài học, ảnh và audio (đã đồng bộ từng câu) đã sẵn sàng.'
+        : (audioOk && !syncOk && result.image === 'ok' && result.saved) ? 'Audio đã sẵn sàng; phần căn thời gian từng câu chưa hoàn tất.'
+        : 'Bài học đã sẵn sàng. Một số phần phụ chưa xong, xem các bước phía trên để thử lại riêng phần đó.');
     return result;
   }
 
@@ -750,12 +809,453 @@
     }
   }
 
+
+  // ==================================================================== MỘT FILE AUDIO + TIMELINE (v3)
+  // Luồng bài học mới: buildLessonAudioScript -> 1 request TTS (synthesizeOnce) -> lưu 1 Blob
+  // -> gemini-3.5-transcribe (word timestamps, VERBATIM) -> alignLessonTimeline -> lưu timeline theo jobId.
+  var AUDIO_SCRIPT_VERSION = 3, AUDIO_TIMELINE_VERSION = 1, TRANSCRIBE_MODEL = 'gemini-3.5-transcribe';
+  var GEMINI_ROOT = 'https://generativelanguage.googleapis.com/';
+  var SINGLE_AUDIO_DEFAULTS = {
+    single_tts_max_chars: 9000,            // chặn trước khi gửi; không tự chia nhỏ
+    single_tts_max_minutes: 25,            // ước lượng; word timestamps của Transcribe giới hạn 30 phút
+    transcribe_max_minutes: 30,
+    transcribe_timeout_ms: 240000,
+    chars_per_second: 14,                  // ước lượng tốc độ đọc để cảnh báo trước
+  };
+  function singleLimits(gemini) { return Object.assign({}, SINGLE_AUDIO_DEFAULTS, (gemini && gemini.limits) || {}); }
+
+  // Nguồn hội thoại chuẩn (dùng chung với LessonView để ID khớp nhau):
+  // situations[].dialogue[] nếu có ít nhất một câu; nếu không, dialogue[] gốc. Không bao giờ đọc cả hai
+  // (vip_lesson.py tự sinh dialogue[] gốc bằng cách flatten situations, nên đọc cả hai sẽ trùng câu).
+  function lessonDialogueScenes(lesson) {
+    lesson = lesson || {};
+    var sits = (Array.isArray(lesson.situations) ? lesson.situations : []), scenes = [], total = 0;
+    sits.forEach(function (st, i) {
+      if (!st || typeof st !== 'object') return;
+      var turns = [];
+      (Array.isArray(st.dialogue) ? st.dialogue : []).forEach(function (t, j) { if (t && gs(t.text)) turns.push({ speaker: gs(t.speaker), text: gs(t.text), line_index: j }); });
+      total += turns.length;
+      scenes.push({ situation_index: i, title: gs(st.title), context_vi: gs(st.context_vi), context_en: gs(st.context_en), turns: turns, source: 'situations', raw: st });
+    });
+    if (!total && Array.isArray(lesson.dialogue)) {
+      var turns = [];
+      lesson.dialogue.forEach(function (t, j) { if (t && gs(t.text)) turns.push({ speaker: gs(t.speaker), text: gs(t.text), line_index: j }); });
+      if (turns.length) scenes = [{ situation_index: 0, title: '', context_vi: '', context_en: '', turns: turns, source: 'dialogue', raw: null }];
+    }
+    return scenes;
+  }
+  function dialogueSegmentId(scene, turn) { return scene.source === 'dialogue' ? 'dlg-root-l' + (turn.line_index + 1) : 'dlg-s' + (scene.situation_index + 1) + '-l' + (turn.line_index + 1); }
+  function contextSegmentId(scene) { return 'ctx-s' + (scene.situation_index + 1); }
+
+  function buildLessonAudioScript(lesson) {
+    lesson = lesson || {};
+    var segs = [], seq = 0;
+    function add(seg) { seg.text = gDot(seg.text); if (!gs(seg.text)) return; seq++; seg.sequence = seq; segs.push(seg); }
+    var g = lessonGuide(lesson), guideSrc = g.source === 'ai' ? 'study_guide_vi' : 'auto_guide';
+    if (gs(lesson.introduction_vi)) add({ id: 'guide-intro', type: 'guide_intro', language: 'vi-VN', section_id: 'guide', speaker: 'Teacher', text: gs(lesson.introduction_vi), source_path: 'introduction_vi' });
+    if (g.hook) add({ id: 'guide-hook', type: 'guide_hook', language: 'vi-VN', section_id: 'guide', speaker: 'Teacher', text: g.hook, source_path: guideSrc + '.hook' });
+    (g.steps || []).forEach(function (st, i) {
+      add({ id: 'guide-step-' + (i + 1), type: 'guide_step', language: 'vi-VN', section_id: 'guide', speaker: 'Teacher', step_index: i,
+        text: 'Bước ' + (i + 1) + (st.title ? ', ' + st.title : '') + ': ' + gDot(st.action), source_path: guideSrc + '.steps[' + i + ']' });
+    });
+    if (g.coach) add({ id: 'guide-coach', type: 'guide_coach', language: 'vi-VN', section_id: 'guide', speaker: 'Teacher', text: g.coach, source_path: guideSrc + (g.source === 'ai' ? '.speaking_coach' : '.coach') });
+    if (g.challenge) add({ id: 'guide-challenge', type: 'guide_challenge', language: 'vi-VN', section_id: 'guide', speaker: 'Teacher', text: 'Thử thách cuối bài: ' + gDot(g.challenge), source_path: guideSrc + '.challenge' });
+    lessonDialogueScenes(lesson).forEach(function (sc) {
+      var section = sc.source === 'dialogue' ? 'dialogue' : 'situation-' + (sc.situation_index + 1);
+      if (sc.source === 'situations' && (sc.context_vi || sc.context_en)) {
+        add({ id: contextSegmentId(sc), type: 'dialogue_context', language: sc.context_vi ? 'vi-VN' : 'en-US', section_id: section, speaker: 'Narrator', situation_index: sc.situation_index,
+          text: sc.context_vi || sc.context_en, source_path: 'situations[' + sc.situation_index + '].' + (sc.context_vi ? 'context_vi' : 'context_en') });
+      }
+      sc.turns.forEach(function (t) {
+        add({ id: dialogueSegmentId(sc, t), type: 'dialogue_line', language: 'en-US', section_id: section, speaker: t.speaker, situation_index: sc.situation_index, line_index: t.line_index,
+          text: t.text, source_path: sc.source === 'dialogue' ? 'dialogue[' + t.line_index + ']' : 'situations[' + sc.situation_index + '].dialogue[' + t.line_index + ']' });
+      });
+    });
+    // Chỉ nội dung thật được đọc: không nhãn kỹ thuật, không ID, không tên người nói.
+    var ttsText = segs.map(function (x) { return x.text; }).join('\n\n');
+    var chars = ttsText.length;
+    return { version: AUDIO_SCRIPT_VERSION, audio_script_version: AUDIO_SCRIPT_VERSION, segments: segs, ttsText: ttsText, charCount: chars,
+      expectedDurationHint: Math.round(chars / SINGLE_AUDIO_DEFAULTS.chars_per_second * 1000) };
+  }
+
+  function preflightSingleTts(script, limits) {
+    limits = Object.assign({}, SINGLE_AUDIO_DEFAULTS, limits || {});
+    if (!script || !script.segments || !script.segments.length || !gs(script.ttsText)) return { ok: false, code: 'empty_script', message: 'Bài học không có lời hướng dẫn hay hội thoại để đọc.' };
+    if (script.charCount > limits.single_tts_max_chars) return { ok: false, code: 'too_long', message: 'Bài học quá dài để tạo trong một lần đọc (' + script.charCount + ' ký tự, tối đa ' + limits.single_tts_max_chars + '). App không tự chia nhỏ để tránh tốn thêm lượt TTS.' };
+    var est = script.charCount / limits.chars_per_second / 60;
+    if (est > limits.single_tts_max_minutes) return { ok: false, code: 'too_long', message: 'Audio ước tính khoảng ' + Math.round(est) + ' phút, vượt giới hạn ' + limits.single_tts_max_minutes + ' phút.' };
+    return { ok: true, estimatedMinutes: est };
+  }
+
+  // Đúng 1 HTTP POST TTS. Không chunk, không join, không fallback. Ném lỗi kèm ttsInfo.httpRequestCount (0 hoặc 1).
+  async function createSingleLessonAudio(gemini, script, opts) {
+    opts = opts || {};
+    var pre = preflightSingleTts(script, singleLimits(gemini));
+    if (!pre.ok) throw LessonError(pre.code, pre.message, { ttsInfo: { httpRequestCount: 0, status: 'not_sent' }, ttsStatus: 'failed' });
+    if (!gemini || typeof gemini.synthesizeOnce !== 'function') throw LessonError('bad_audio', 'Thiếu cấu hình TTS.', { ttsInfo: { httpRequestCount: 0, status: 'not_sent' }, ttsStatus: 'failed' });
+    var a = await gemini.synthesizeOnce(script.ttsText, { jobId: opts.jobId, voice: opts.voice, onHttpRequest: opts.onHttpRequest });
+    return { bytes: a.bytes, mime: a.mime, seconds: a.seconds, sourceMime: a.sourceMime, model: a.model, voice: a.voice, finishReason: a.info && a.info.finishReason, httpRequestCount: 1 };
+  }
+
+  // ------------------------------------------------------------ Gemini 3.5 Transcribe (Interactions API + Files API)
+  function offsetMs(v) {
+    if (v == null || v === '') return NaN;
+    if (typeof v === 'number') return Math.round(v * 1000);
+    if (typeof v === 'object') return Math.round((parseFloat(v.seconds || 0) + parseFloat(v.nanos || 0) / 1e9) * 1000);
+    var m = String(v).trim().match(/^(-?\d+(?:\.\d+)?)\s*(ms|s)?$/i);
+    if (!m) return NaN;
+    return Math.round(parseFloat(m[1]) * (String(m[2] || 's').toLowerCase() === 'ms' ? 1 : 1000));
+  }
+  function parseTranscribeWords(d) {
+    var words = [], text = '';
+    (d && Array.isArray(d.steps) ? d.steps : []).forEach(function (st) {
+      (st && Array.isArray(st.content) ? st.content : []).forEach(function (c) {
+        if (c && typeof c.text === 'string') text += (text ? ' ' : '') + c.text;
+        (c && Array.isArray(c.annotations) ? c.annotations : []).forEach(function (a) {
+          if (!a || (a.type && a.type !== 'word_info')) return;
+          var s0 = offsetMs(a.start_offset != null ? a.start_offset : a.startOffset), e0 = offsetMs(a.end_offset != null ? a.end_offset : a.endOffset);
+          var w = gs(a.text != null ? a.text : a.word);
+          if (!w || !(s0 >= 0) || !(e0 >= s0)) return;
+          words.push({ word: w, start_ms: s0, end_ms: e0, speaker: a.speaker || '' });
+        });
+      });
+    });
+    if (!text && d && typeof d.output_text === 'string') text = d.output_text;
+    words.sort(function (a, b) { return a.start_ms - b.start_ms; });
+    return { words: words, text: text };
+  }
+  async function geminiJson(fetchFn, url, init, ms, model) {
+    var r = await fetchWithTimeout(fetchFn, url, init, ms);
+    var d = await r.json().catch(function () { return {}; });
+    if (!r.ok) throw httpError(r, d, model);
+    return { r: r, d: d };
+  }
+  async function uploadAudioFile(fetchFn, key, blob, mime, ms, counter) {
+    var size = blob.size;
+    counter.upload++;
+    var start = await fetchWithTimeout(fetchFn, GEMINI_ROOT + 'upload/v1beta/files', { method: 'POST', headers: {
+      'x-goog-api-key': key, 'X-Goog-Upload-Protocol': 'resumable', 'X-Goog-Upload-Command': 'start',
+      'X-Goog-Upload-Header-Content-Length': String(size), 'X-Goog-Upload-Header-Content-Type': mime, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ file: { display_name: 'lesson-audio' } }) }, ms);
+    if (!start.ok) { var d0 = await start.json().catch(function () { return {}; }); throw httpError(start, d0, 'files'); }
+    var uploadUrl = start.headers && start.headers.get && (start.headers.get('x-goog-upload-url') || start.headers.get('X-Goog-Upload-URL'));
+    if (!uploadUrl) throw LessonError('upload_blocked', 'Files API không trả URL upload (có thể WebView chặn header CORS).');
+    counter.upload++;
+    var up = await geminiJson(fetchFn, uploadUrl, { method: 'POST', headers: { 'X-Goog-Upload-Offset': '0', 'X-Goog-Upload-Command': 'upload, finalize', 'Content-Length': String(size) }, body: blob }, ms, 'files');
+    var file = up.d && (up.d.file || up.d);
+    if (!file || !file.uri) throw LessonError('upload_failed', 'Files API không trả URI của tệp audio.');
+    return file;
+  }
+  async function waitFileActive(fetchFn, key, file, sleep, ms) {
+    for (var i = 0; i < 20 && file && file.state && file.state !== 'ACTIVE'; i++) {
+      if (file.state === 'FAILED') throw LessonError('upload_failed', 'Google không xử lý được tệp audio đã upload.');
+      await sleep(1500);
+      file = (await geminiJson(fetchFn, GEMINI_ROOT + 'v1beta/' + file.name, { method: 'GET', headers: { 'x-goog-api-key': key } }, ms, 'files')).d || file;
+    }
+    return file;
+  }
+  function transcribeBody(model, uri, mime, opts) {
+    var tc = { mode: { type: 'verbatim', timestamp_granularities: ['word'] } };
+    // Không đặt language_codes cố định: tài liệu Google cho biết để trống = tự nhận diện + hỗ trợ code-switching (Việt–Anh).
+    if (Array.isArray(opts.languageCodes) && opts.languageCodes.length) tc.language_codes = opts.languageCodes.slice();
+    return { model: model, input: [{ type: 'audio', uri: uri, mime_type: mime }], generation_config: { transcription_config: tc } };
+  }
+  async function transcribeLessonAudio(blob, opts) {
+    opts = opts || {};
+    var fetchFn = opts.fetch, sleep = opts.sleep || sleepMs, model = opts.model || TRANSCRIBE_MODEL;
+    var ms = opts.timeoutMs || SINGLE_AUDIO_DEFAULTS.transcribe_timeout_ms;
+    var counter = opts.counter || { upload: 0, transcribe: 0 };
+    if (!blob || !(blob.size > 0)) throw LessonError('bad_audio', 'Không có file audio để căn thời gian.');
+    if (opts.durationMs && opts.durationMs > (opts.maxMinutes || SINGLE_AUDIO_DEFAULTS.transcribe_max_minutes) * 60000) throw LessonError('too_long', 'Audio dài hơn giới hạn word timestamps của ' + model + '.');
+    var keys = (opts.keys || []).filter(Boolean);
+    if (!keys.length) throw LessonError('no_key', 'Chưa có Gemini API key.');
+    var mime = String(blob.type || 'audio/wav').split(';')[0].trim() || 'audio/wav', last = null;
+    for (var i = 0; i < keys.length; i++) {
+      var key = keys[i], file = null;
+      try {
+        file = await uploadAudioFile(fetchFn, key, blob, mime, ms, counter);
+        file = await waitFileActive(fetchFn, key, file, sleep, ms);
+        counter.transcribe++;
+        var res = await geminiJson(fetchFn, GEMINI_ROOT + 'v1beta/interactions', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+          body: JSON.stringify(transcribeBody(model, file.uri, mime, opts)) }, ms, model);
+        var d = res.d || {};
+        for (var p = 0; p < 40 && d && d.id && /^(in_progress|queued|running|pending)$/i.test(String(d.status || '')); p++) {
+          await sleep(2000);
+          d = (await geminiJson(fetchFn, GEMINI_ROOT + 'v1beta/interactions/' + encodeURIComponent(d.id), { method: 'GET', headers: { 'x-goog-api-key': key } }, ms, model)).d || d;
+        }
+        if (d.status && /^(failed|cancelled|incomplete)$/i.test(String(d.status))) throw LessonError('transcribe_failed', 'Transcribe trả trạng thái ' + d.status + '.', { model: model });
+        var out = parseTranscribeWords(d);
+        if (!out.words.length) throw LessonError('no_timestamps', 'Transcribe không trả word timestamps.', { model: model });
+        return { words: out.words, text: out.text, model: model, rawMetadata: { id: d.id || '', status: d.status || '' }, counter: counter };
+      } catch (e) {
+        last = e;
+        if (!(e.kind === 'key_invalid' || e.kind === 'quota' || e.kind === 'forbidden')) throw e;
+      } finally {
+        if (file && file.name) { try { fetchFn(GEMINI_ROOT + 'v1beta/' + file.name, { method: 'DELETE', headers: { 'x-goog-api-key': key } }).catch(function () {}); } catch (x) {} }
+      }
+    }
+    throw last || LessonError('transcribe_failed', 'Không gọi được Transcribe.');
+  }
+
+  // ------------------------------------------------------------ alignment word -> segment
+  var CONTRACTIONS = { "i'm": 'i am', "you're": 'you are', "we're": 'we are', "they're": 'they are', "he's": 'he is', "she's": 'she is', "it's": 'it is',
+    "that's": 'that is', "there's": 'there is', "what's": 'what is', "where's": 'where is', "who's": 'who is', "how's": 'how is', "let's": 'let us',
+    "i've": 'i have', "you've": 'you have', "we've": 'we have', "they've": 'they have', "i'll": 'i will', "you'll": 'you will', "we'll": 'we will',
+    "they'll": 'they will', "he'll": 'he will', "she'll": 'she will', "it'll": 'it will', "i'd": 'i would', "you'd": 'you would', "we'd": 'we would',
+    "they'd": 'they would', "he'd": 'he would', "she'd": 'she would', "don't": 'do not', "doesn't": 'does not', "didn't": 'did not', "can't": 'can not',
+    "cannot": 'can not', "won't": 'will not', "wouldn't": 'would not', "shouldn't": 'should not', "couldn't": 'could not', "isn't": 'is not',
+    "aren't": 'are not', "wasn't": 'was not', "weren't": 'were not', "haven't": 'have not', "hasn't": 'has not', "hadn't": 'had not', "y'all": 'you all',
+    "gonna": 'going to', "wanna": 'want to', "gotta": 'got to' };
+  var NUMS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+  function alignTokens(text) {
+    var out = [];
+    String(text == null ? '' : text).normalize('NFC').toLowerCase().replace(/[’‘`´]/g, "'").split(/[\s\-–—\/]+/).forEach(function (raw) {
+      var w = raw.replace(/^[^\p{L}\p{N}']+|[^\p{L}\p{N}']+$/gu, '').replace(/^'+|'+$/g, '');
+      if (!w) return;
+      if (CONTRACTIONS[w]) { CONTRACTIONS[w].split(' ').forEach(function (x) { out.push(x); }); return; }
+      if (/^\d+$/.test(w) && parseInt(w, 10) <= 20) { out.push(NUMS[parseInt(w, 10)]); return; }
+      w = w.replace(/'s$/, 's').replace(/[^\p{L}\p{N}]+/gu, '');
+      if (w) out.push(w);
+    });
+    return out;
+  }
+  function foldTok(w) { return String(w).normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd'); }
+  function editRatio(a, b) {
+    if (a === b) return 1;
+    var la = a.length, lb = b.length; if (!la || !lb) return 0;
+    if (Math.abs(la - lb) > 2) return 0;
+    var prev = [], cur = [], i, j;
+    for (j = 0; j <= lb; j++) prev[j] = j;
+    for (i = 1; i <= la; i++) { cur[0] = i; for (j = 1; j <= lb; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); var t = prev; prev = cur; cur = t; }
+    return 1 - prev[lb] / Math.max(la, lb);
+  }
+  function tokScore(a, b) {
+    if (a.t === b.t) return 3;
+    if (a.f === b.f) return 2;
+    if (a.f.length >= 3 && b.f.length >= 3 && editRatio(a.f, b.f) >= 0.75) return 1;
+    return -2;
+  }
+  // Global alignment (Needleman–Wunsch) giữa chuỗi token của toàn bộ script và chuỗi từ Transcribe.
+  function alignLessonTimeline(scriptSegments, words, durationMs, opts) {
+    opts = opts || {};
+    var segs = (scriptSegments || []).slice().sort(function (a, b) { return (a.sequence || 0) - (b.sequence || 0); });
+    var S = [], T = [];
+    segs.forEach(function (sg, si) { alignTokens(sg.text).forEach(function (t) { S.push({ t: t, f: foldTok(t), seg: si }); }); });
+    (words || []).forEach(function (w, wi) {
+      if (!(w && w.end_ms >= w.start_ms && w.start_ms >= 0)) return;
+      alignTokens(w.word).forEach(function (t) { T.push({ t: t, f: foldTok(t), w: wi, s: w.start_ms, e: w.end_ms }); });
+    });
+    var maxWordEnd = T.reduce(function (m, x) { return Math.max(m, x.e); }, 0);
+    var dur = durationMs > 0 ? durationMs : maxWordEnd;
+    var summary = { segments: segs.length, matched: 0, low_confidence: 0, unmatched: 0, script_tokens: S.length, transcript_tokens: T.length, duration_ms: dur, duration_source: durationMs > 0 ? 'audio' : 'words' };
+    var out = segs.map(function (sg) { return { id: sg.id, type: sg.type, start_ms: null, end_ms: null, timing_status: 'unmatched', alignment_confidence: 0 }; });
+    var N = S.length, M = T.length;
+    if (!N || !M || N * M > 12000000) {
+      summary.unmatched = segs.length; summary.reason = !M ? 'no_words' : !N ? 'no_script' : 'too_large';
+      return { segments: out, summary: summary, status: 'failed' };
+    }
+    var GAP = -1, W = M + 1, H = new Float32Array((N + 1) * W), B = new Uint8Array((N + 1) * W), i, j;
+    for (i = 1; i <= N; i++) { H[i * W] = i * GAP; B[i * W] = 1; }
+    for (j = 1; j <= M; j++) { H[j] = j * GAP; B[j] = 2; }
+    for (i = 1; i <= N; i++) {
+      var si = S[i - 1];
+      for (j = 1; j <= M; j++) {
+        var dg = H[(i - 1) * W + j - 1] + tokScore(si, T[j - 1]), up = H[(i - 1) * W + j] + GAP, lf = H[i * W + j - 1] + GAP;
+        if (dg >= up && dg >= lf) { H[i * W + j] = dg; B[i * W + j] = 0; } else if (up >= lf) { H[i * W + j] = up; B[i * W + j] = 1; } else { H[i * W + j] = lf; B[i * W + j] = 2; }
+      }
+    }
+    var pairOf = new Int32Array(N).fill(-1), good = new Uint8Array(N);
+    i = N; j = M;
+    while (i > 0 && j > 0) {
+      var b = B[i * W + j];
+      if (b === 0) { pairOf[i - 1] = j - 1; if (tokScore(S[i - 1], T[j - 1]) > 0) good[i - 1] = 1; i--; j--; }
+      else if (b === 1) i--; else j--;
+    }
+    var segTok = segs.map(function () { return { n: 0, m: 0, s: Infinity, e: -Infinity }; });
+    for (i = 0; i < N; i++) { segTok[S[i].seg].n++; if (good[i]) segTok[S[i].seg].m++; }
+    // Biên đoạn lấy từ các từ khớp tốt; từ bị nhận sai nằm sát một từ khớp tốt (cùng đoạn) cũng được tính để không cắt mất âm đầu/cuối.
+    for (i = 0; i < N; i++) {
+      if (pairOf[i] < 0) continue;
+      var near = (i > 0 && S[i - 1].seg === S[i].seg && good[i - 1]) || (i + 1 < N && S[i + 1].seg === S[i].seg && good[i + 1]);
+      if (!good[i] && !near) continue;
+      var st = segTok[S[i].seg], tw = T[pairOf[i]];
+      st.s = Math.min(st.s, tw.s); st.e = Math.max(st.e, tw.e);
+    }
+    var minConf = opts.minConfidence || 0.5, lowConf = opts.lowConfidence || 0.25;
+    segTok.forEach(function (st, k) {
+      var o = out[k]; if (!st.n) return;
+      var conf = st.m / st.n;
+      o.alignment_confidence = Math.round(conf * 100) / 100;
+      if (st.m === 0 || conf < lowConf || !(st.e > st.s)) return;
+      o.raw_start_ms = st.s; o.raw_end_ms = st.e;
+      o.timing_status = conf >= minConf ? 'matched' : 'low_confidence';
+    });
+    // Thứ tự thời gian phải tăng dần theo sequence; chồng lấn nhỏ được cắt, lớn thì hạ cấp.
+    var prevEnd = 0;
+    out.forEach(function (o) {
+      if (o.raw_start_ms == null) return;
+      if (o.raw_start_ms < prevEnd) {
+        if (prevEnd - o.raw_start_ms <= 300 && o.raw_end_ms > prevEnd) o.raw_start_ms = prevEnd;
+        else { o.timing_status = 'low_confidence'; o.overlap = true; }
+      }
+      if (o.timing_status === 'matched') prevEnd = Math.max(prevEnd, o.raw_end_ms);
+    });
+    // Đệm nhỏ (≤120ms đầu, ≤180ms cuối) nhưng không lấn sang đoạn liền kề.
+    var timed = out.filter(function (o) { return o.raw_start_ms != null; });
+    timed.forEach(function (o, k) {
+      var prev = timed[k - 1], next = timed[k + 1];
+      var lo = prev ? Math.max(prev.raw_end_ms, o.raw_start_ms - 120) : Math.max(0, o.raw_start_ms - 120);
+      var hi = next ? Math.min(next.raw_start_ms, o.raw_end_ms + 180) : Math.min(dur, o.raw_end_ms + 180);
+      o.start_ms = Math.max(0, Math.min(o.raw_start_ms, lo));
+      o.end_ms = Math.min(dur, Math.max(o.raw_end_ms, hi));
+      if (o.start_ms > o.raw_start_ms) o.start_ms = o.raw_start_ms;
+      if (!(o.start_ms >= 0 && o.start_ms < o.end_ms && o.end_ms <= dur)) { o.start_ms = null; o.end_ms = null; o.timing_status = 'unmatched'; }
+    });
+    out.forEach(function (o) {
+      delete o.raw_start_ms; delete o.raw_end_ms;
+      if (o.timing_status === 'unmatched') { o.start_ms = null; o.end_ms = null; }
+      summary[o.timing_status]++;
+    });
+    var status = summary.matched === segs.length ? 'ok' : summary.matched > 0 ? 'partial' : 'failed';
+    return { segments: out, summary: summary, status: status };
+  }
+  function segmentPlayable(seg, durationMs) {
+    return !!seg && seg.timing_status === 'matched' && seg.start_ms >= 0 && seg.end_ms > seg.start_ms && (!(durationMs > 0) || seg.end_ms <= durationMs);
+  }
+
+  function measureBlobDuration(blob) {
+    return new Promise(function (resolve) {
+      try {
+        if (typeof document === 'undefined' || !blob || typeof URL === 'undefined') { resolve(0); return; }
+        var a = document.createElement('audio'), url = URL.createObjectURL(blob), done = false;
+        var fin = function (v) { if (done) return; done = true; try { URL.revokeObjectURL(url); } catch (e) {} resolve(v > 0 && isFinite(v) ? Math.round(v * 1000) : 0); };
+        a.preload = 'metadata'; a.onloadedmetadata = function () { fin(a.duration); }; a.onerror = function () { fin(0); };
+        setTimeout(function () { fin(0); }, 10000); a.src = url;
+      } catch (e) { resolve(0); }
+    });
+  }
+  function wavDurationMs(bytes) {
+    try {
+      if (!bytes || bytes.length < 44 || ascii(bytes, 0, 4) !== 'RIFF' || ascii(bytes, 8, 4) !== 'WAVE') return 0;
+      var v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), pos = 12, byteRate = 0;
+      while (pos + 8 <= bytes.length) {
+        var id = ascii(bytes, pos, 4), size = v.getUint32(pos + 4, true);
+        if (id === 'fmt ') byteRate = v.getUint32(pos + 16, true);
+        if (id === 'data') return byteRate ? Math.round(Math.min(size, bytes.length - pos - 8) / byteRate * 1000) : 0;
+        pos += 8 + size + (size % 2);
+      }
+    } catch (e) {}
+    return 0;
+  }
+
+  function audioLog(deps, msg) { try { if (deps.log) deps.log('[audio] ' + redact(msg)); } catch (e) {} }
+
+  // Luồng chính: 1 request TTS rồi căn thời gian. opts.manual=true khi người dùng chủ động bấm "Tạo lại audio".
+  async function makeLessonAudio(deps, jobId, lesson, gemini, opts) {
+    opts = opts || {};
+    var ui = deps.ui || {}, res = { tts: 'none', transcribe: 'none', alignment: 'none', httpRequestCount: 0, error: '' };
+    var step = function (id, st, text) { try { if (ui.step) ui.step(id, st, text); } catch (e) {} };
+    var emit = function (p) { try { if (ui.lessonAudio) ui.lessonAudio(jobId, p); } catch (e) {} };
+    step('audio', 'run', 'Đang chuẩn bị kịch bản audio...');
+    var script = buildLessonAudioScript(lesson);
+    emit({ phase: 'tts', script: script });
+    var meta = { audioScriptVersion: AUDIO_SCRIPT_VERSION, ttsStatus: 'unknown', transcribeStatus: 'none', audioCreatedAt: Date.now(), manual: !!opts.manual };
+    var a;
+    try {
+      if (!gemini) throw LessonError('no_key', 'Chưa có cấu hình Gemini.', { ttsInfo: { httpRequestCount: 0 }, ttsStatus: 'failed' });
+      step('audio', 'run', 'Đang tạo một file audio duy nhất...');
+      a = await createSingleLessonAudio(gemini, script, { jobId: jobId });
+      res.httpRequestCount = 1;
+    } catch (e) {
+      res.httpRequestCount = (e.ttsInfo && e.ttsInfo.httpRequestCount) || 0;
+      res.tts = e.ttsStatus === 'unknown' ? 'unknown' : 'fail';
+      res.error = e.ttsStatus === 'unknown'
+        ? 'Không rõ Gemini đã nhận yêu cầu tạo audio hay chưa (' + explain(e) + '). App không tự gửi lại để tránh tốn thêm lượt TTS.'
+        : explain(e);
+      audioLog(deps, 'job=' + jobId + ' tts_http_request_count=' + res.httpRequestCount + ' tts_status=' + (e.ttsStatus || 'failed') + ' kind=' + (e.kind || '') + ' model=' + ((e.ttsInfo && e.ttsInfo.model) || '') + ' msg=' + e.message);
+      try { if (deps.store && deps.store.saveLessonAudioMeta) await deps.store.saveLessonAudioMeta(jobId, { ttsStatus: e.ttsStatus === 'unknown' ? 'unknown' : 'failed', ttsError: res.error, ttsHttpRequestCount: res.httpRequestCount, ttsAttemptAt: Date.now() }); } catch (x) {}
+      step('audio', 'warn', res.error + ' Bài học không bị ảnh hưởng; bạn có thể bấm “Tạo lại audio” trong bài.');
+      step('sync', 'skip');
+      emit({ phase: 'error', stage: 'tts', ttsStatus: res.tts, message: res.error });
+      return res;
+    }
+    var blob = new Blob([a.bytes], { type: a.mime });
+    var durationMs = Math.round((a.seconds || 0) * 1000) || wavDurationMs(a.bytes) || await measureBlobDuration(blob);
+    audioLog(deps, 'job=' + jobId + ' tts_http_request_count=1 tts_status=ok model=' + a.model + ' voice=' + a.voice + ' mime=' + a.mime + ' bytes=' + blob.size + ' duration_ms=' + durationMs + (a.finishReason ? ' finish=' + a.finishReason : ''));
+    Object.assign(meta, { ttsStatus: 'ok', ttsError: '', ttsModel: a.model, ttsVoice: a.voice, ttsHttpRequestCount: 1, audioMime: a.mime, audioDurationMs: durationMs, audioBytes: blob.size, audioScript: script.segments, audioTimeline: null, audioTimelineVersion: AUDIO_TIMELINE_VERSION });
+    if (script.expectedDurationHint && durationMs && durationMs < script.expectedDurationHint * 0.4) meta.ttsWarning = 'audio_shorter_than_expected';
+    var saved = false;
+    try { await deps.store.saveLessonAudio(jobId, blob, meta); saved = true; } catch (e) { audioLog(deps, 'job=' + jobId + ' save_failed ' + (e && e.message)); }
+    res.tts = 'ok'; res.saved = saved;
+    step('audio', saved ? 'ok' : 'warn', saved ? 'Đã tạo audio (1 lượt TTS). ' + (durationMs ? Math.round(durationMs / 1000) + ' giây.' : '') : 'Đã tạo audio nhưng chưa lưu được vào bộ nhớ máy (có thể bộ nhớ đầy). Audio chỉ nghe được trong lần mở này.');
+    emit({ phase: 'tts_done', blob: blob, durationMs: durationMs, saved: saved, meta: meta });
+    var sync = await syncLessonAudio(deps, jobId, gemini, blob, durationMs, script, { saved: saved });
+    res.transcribe = sync.transcribe; res.alignment = sync.alignment; res.timeline = sync.timeline;
+    return res;
+  }
+
+  // Chỉ Transcribe + alignment trên file đã có. KHÔNG bao giờ gọi TTS.
+  async function syncLessonAudio(deps, jobId, gemini, blob, durationMs, script, opts) {
+    opts = opts || {};
+    var ui = deps.ui || {}, out = { transcribe: 'none', alignment: 'none', timeline: null, error: '' };
+    var step = function (id, st, text) { try { if (ui.step) ui.step(id, st, text); } catch (e) {} };
+    var emit = function (p) { try { if (ui.lessonAudio) ui.lessonAudio(jobId, p); } catch (e) {} };
+    step('sync', 'run', 'Đã tạo audio. Đang căn thời gian từng đoạn...');
+    emit({ phase: 'sync' });
+    var timeline = { audio_timeline_version: AUDIO_TIMELINE_VERSION, audio_script_version: AUDIO_SCRIPT_VERSION, transcribe_model: TRANSCRIBE_MODEL,
+      transcribe_status: 'failed', alignment_status: 'failed', audio_duration_ms: durationMs || 0, created_at: Date.now(), segments: [], summary: null, error: '' };
+    var counter = { upload: 0, transcribe: 0 };
+    try {
+      var keys = gemini && gemini.usableKeys ? gemini.usableKeys() : [];
+      var tr = await transcribeLessonAudio(blob, { fetch: deps.fetch || (gemini && gemini.fetch) || (typeof fetch !== 'undefined' ? fetch.bind(root) : null), keys: keys, durationMs: durationMs, counter: counter, sleep: deps.sleep, timeoutMs: (gemini && gemini.limits && gemini.limits.transcribe_timeout_ms) || 0 });
+      timeline.transcribe_status = 'completed'; out.transcribe = 'ok';
+      var al = alignLessonTimeline(script.segments, tr.words, durationMs);
+      timeline.segments = al.segments; timeline.summary = al.summary; timeline.alignment_status = al.status;
+      if (!(durationMs > 0)) timeline.audio_duration_ms = al.summary.duration_ms;
+      out.alignment = al.status;
+    } catch (e) {
+      out.transcribe = 'fail'; out.alignment = 'failed';
+      timeline.error = (e.kind || 'error') + ': ' + redact(explain(e)).slice(0, 240);
+      out.error = explain(e);
+    }
+    timeline.transcribe_http = counter;
+    out.timeline = timeline;
+    audioLog(deps, 'job=' + jobId + ' transcribe_model=' + TRANSCRIBE_MODEL + ' transcribe_status=' + timeline.transcribe_status + ' alignment=' + timeline.alignment_status + ' upload_http=' + counter.upload + ' transcribe_http=' + counter.transcribe + ' tts_http_request_count_in_sync=0' + (timeline.summary ? ' matched=' + timeline.summary.matched + '/' + timeline.summary.segments : '') + (timeline.error ? ' err=' + timeline.error : ''));
+    try { if (deps.store && deps.store.saveLessonAudioMeta) await deps.store.saveLessonAudioMeta(jobId, { audioTimeline: timeline, audioTimelineVersion: AUDIO_TIMELINE_VERSION, transcribeStatus: timeline.transcribe_status, alignmentStatus: timeline.alignment_status }); } catch (e) {}
+    if (out.transcribe !== 'ok') step('sync', 'warn', 'Audio đã sẵn sàng; phần căn thời gian từng câu chưa hoàn tất (' + out.error + '). Bạn có thể bấm “Căn lại thời gian” — thao tác này không tạo lại audio.');
+    else if (out.alignment === 'ok') step('sync', 'ok', 'Đã đồng bộ timeline.');
+    else if (out.alignment === 'partial') step('sync', 'warn', 'Đã đồng bộ ' + timeline.summary.matched + '/' + timeline.summary.segments + ' đoạn. Các đoạn còn lại chưa phát riêng được.');
+    else step('sync', 'warn', 'Chưa khớp được đoạn nào với audio. Audio cả bài vẫn nghe được.');
+    emit({ phase: 'done', timeline: timeline, transcribe: out.transcribe, alignment: out.alignment, message: out.error });
+    return out;
+  }
+
+  // Nút "Căn lại thời gian": đọc file audio đã lưu theo jobId, chạy lại Transcribe/alignment, không gọi TTS.
+  async function retimeLessonAudio(deps, jobId, lesson, gemini) {
+    var rec = deps.store && deps.store.getAudio ? await deps.store.getAudio(jobId) : null;
+    if (!rec || !rec.audioBlob) {
+      var msg = 'Không tìm thấy file audio của bài này trên máy, nên không thể căn lại thời gian.';
+      try { if (deps.ui && deps.ui.lessonAudio) deps.ui.lessonAudio(jobId, { phase: 'error', stage: 'sync', message: msg }); } catch (e) {}
+      return { transcribe: 'fail', alignment: 'failed', error: msg };
+    }
+    var script = buildLessonAudioScript(lesson);
+    var dur = rec.audioDurationMs || wavDurationMs(new Uint8Array(await rec.audioBlob.arrayBuffer().catch(function () { return new ArrayBuffer(0); }))) || await measureBlobDuration(rec.audioBlob);
+    return syncLessonAudio(deps, jobId, gemini, rec.audioBlob, dur, script, {});
+  }
+
   var api = {
     STEPS: STEPS, redact: redact, uid: uid, LessonError: LessonError, classifyHttp: classifyHttp, explain: explain, KIND_VI: KIND_VI,
     parseLessonJson: parseLessonJson, createGemini: createGemini, splitForTts: splitForTts, decodeAudio: decodeAudio, pcmToWav: pcmToWav,
     joinAudio: joinAudio, extractAudio: extractAudio, lessonAudioText: lessonAudioText, lessonGuidanceVi: lessonGuidanceVi, lessonGuide: lessonGuide,
     imagePromptRequest: imagePromptRequest, createLesson: createLesson, finishLesson: finishLesson, makeImage: makeImage, makeAudio: makeAudio,
     apiErrorVi: apiErrorVi,
+    // một file audio + timeline
+    AUDIO_SCRIPT_VERSION: AUDIO_SCRIPT_VERSION, AUDIO_TIMELINE_VERSION: AUDIO_TIMELINE_VERSION, TRANSCRIBE_MODEL: TRANSCRIBE_MODEL, SINGLE_AUDIO_DEFAULTS: SINGLE_AUDIO_DEFAULTS,
+    lessonDialogueScenes: lessonDialogueScenes, dialogueSegmentId: dialogueSegmentId, contextSegmentId: contextSegmentId,
+    buildLessonAudioScript: buildLessonAudioScript, preflightSingleTts: preflightSingleTts, createSingleLessonAudio: createSingleLessonAudio,
+    transcribeLessonAudio: transcribeLessonAudio, parseTranscribeWords: parseTranscribeWords, offsetMs: offsetMs, transcribeBody: transcribeBody,
+    alignTokens: alignTokens, alignLessonTimeline: alignLessonTimeline, segmentPlayable: segmentPlayable, wavDurationMs: wavDurationMs,
+    makeLessonAudio: makeLessonAudio, syncLessonAudio: syncLessonAudio, retimeLessonAudio: retimeLessonAudio,
   };
   root.VipLessonCore = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

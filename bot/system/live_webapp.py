@@ -544,6 +544,7 @@ def _vip_asset_path(shared, asset):
         'image': 'image_path',
         'audio_en': 'audio_en_path',
         'audio_vi': 'audio_vi_path',
+        'audio_main': 'audio_main_path',   # bài mới: một file audio chung (hướng dẫn + hội thoại)
     }
     field = mapping.get(str(asset or '').strip().lower())
     if not field:
@@ -567,6 +568,44 @@ def _vip_asset_path(shared, asset):
         raise web.HTTPForbidden(text='Asset path không hợp lệ.')
     return path
 
+def _shared_main_audio(shared):
+    """Thông tin audio chung (v3) của bài kho, hoặc None nếu bài chỉ có audio_vi/audio_en cũ.
+
+    Không đổi schema DB: chỉ đọc thêm các khóa nếu learner/lesson_factory đã ghi chúng
+    (audio_main_path, audio_timeline, audio_duration_ms). Bài cũ không có các khóa này vẫn đi đường cũ.
+    """
+    try:
+        path = _vip_asset_path(shared, 'audio_main')
+    except web.HTTPException:
+        return None
+    content = shared.get('content') if isinstance(shared.get('content'), dict) else {}
+    timeline = shared.get('audio_timeline') or content.get('audio_timeline')
+    if isinstance(timeline, str):
+        try:
+            timeline = json.loads(timeline)
+        except Exception:
+            timeline = None
+    if not isinstance(timeline, dict):
+        timeline = None
+    try:
+        duration = int(shared.get('audio_duration_ms') or (timeline or {}).get('audio_duration_ms') or 0)
+    except Exception:
+        duration = 0
+    return {'path': path, 'timeline': timeline, 'duration_ms': duration,
+            'timeline_version': (timeline or {}).get('audio_timeline_version')}
+
+
+def _shared_assets_ready(shared):
+    """Bài cũ: cần ảnh + audio_vi + audio_en (logic cũ). Bài mới: ảnh + một audio chung là đủ."""
+    if learner.shared_lesson_assets_ready(shared):
+        return True
+    try:
+        _vip_asset_path(shared, 'image')
+    except web.HTTPException:
+        return False
+    return _shared_main_audio(shared) is not None
+
+
 async def vip_lesson_library_detail(request):
     try:
         user = _current_user(request)
@@ -577,19 +616,29 @@ async def vip_lesson_library_detail(request):
         if not shared or str(shared.get('status') or '').lower()!='published':
             return _json_http_error(404, 'Không tìm thấy bài học trong kho.')
         shared=learner.repair_shared_lesson_assets(shared)
-        if not learner.shared_lesson_assets_ready(shared):
+        if not _shared_assets_ready(shared):
             return _json_http_error(409, 'Bài học trong kho chưa đủ ảnh và audio.')
         lesson=shared.get('content') or {}
         base=f'/api/vip/lesson/library/{lesson_id}/asset'
-        return web.json_response({
+        out={
             'ok':True,
             'lesson':lesson,
             'image_url':f'{base}/image',
-            'audio_en_url':f'{base}/audio_en',
-            'audio_vi_url':f'{base}/audio_vi',
             'source':'warehouse',
             'lesson_id':lesson_id
-        })
+        }
+        # Giữ nguyên hai URL cũ cho bài cũ / client cũ.
+        if shared.get('audio_en_path'):
+            out['audio_en_url']=f'{base}/audio_en'
+        if shared.get('audio_vi_path'):
+            out['audio_vi_url']=f'{base}/audio_vi'
+        main=_shared_main_audio(shared)
+        if main:
+            out['audio_main_url']=f'{base}/audio_main'
+            out['audio_timeline']=main['timeline']
+            out['audio_duration_ms']=main['duration_ms']
+            out['audio_timeline_version']=main['timeline_version']
+        return web.json_response(out)
     except web.HTTPException as exc:
         return _json_http_error(exc.status, exc.text or 'Không thể mở bài học.')
     except Exception as exc:
@@ -606,13 +655,13 @@ async def vip_lesson_library_asset(request):
         if not shared or str(shared.get('status') or '').lower()!='published':
             return _json_http_error(404, 'Không tìm thấy bài học trong kho.')
         shared=learner.repair_shared_lesson_assets(shared)
-        if not learner.shared_lesson_assets_ready(shared):
+        if not _shared_assets_ready(shared):
             return _json_http_error(409, 'Bài học trong kho chưa đủ ảnh và audio.')
         path=_vip_asset_path(shared, request.match_info.get('asset'))
         suffix=path.suffix.lower()
         content_type={
             '.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.webp':'image/webp',
-            '.mp3':'audio/mpeg','.wav':'audio/wav','.ogg':'audio/ogg','.m4a':'audio/mp4'
+            '.mp3':'audio/mpeg','.wav':'audio/wav','.ogg':'audio/ogg','.m4a':'audio/mp4','.opus':'audio/ogg','.webm':'audio/webm'
         }.get(suffix,'application/octet-stream')
         return web.FileResponse(path, headers={
             'Content-Type':content_type,

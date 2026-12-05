@@ -356,6 +356,23 @@ Hai giao diện tạo bài khác nhau nhưng dùng chung một số thành phầ
 
 **Không gộp hai kho bài hoặc hai luồng lưu chỉ vì nhãn giao diện tương tự.** Khi sửa, truy vết endpoint và hàm save/load thực tế để biết bài đang lưu ở đâu.
 
+#### 5.4.1. Audio bài học AI: một file + timeline (cập nhật 2026-12-05)
+
+| Việc | Nơi xử lý |
+|---|---|
+| Dựng script thống nhất (guide → context → hội thoại), ID ổn định | `vip_lesson_core.js`: `buildLessonAudioScript()`, `lessonDialogueScenes()` (LessonView dùng chung để ID khớp) |
+| TTS đúng **1 HTTP POST**, không chunk/join/retry/xoay key | `vip_lesson_core.js`: `createGemini().synthesizeOnce()`, `createSingleLessonAudio()`, `preflightSingleTts()` |
+| Transcribe `gemini-3.5-transcribe` (Files API + `v1beta/interactions`, VERBATIM + word timestamps) | `vip_lesson_core.js`: `transcribeLessonAudio()`, `parseTranscribeWords()` |
+| Alignment word → segment (Needleman–Wunsch), trạng thái matched/low_confidence/unmatched | `vip_lesson_core.js`: `alignLessonTimeline()`, `segmentPlayable()` |
+| Điều phối + retry riêng | `makeLessonAudio()` (TTS + sync), `syncLessonAudio()`, `retimeLessonAudio()` (chỉ Transcribe, không TTS) |
+| Một player chung, phát theo đoạn | `lesson_view.js`: `setLessonAudio()`, `playSegment()`, `stopAudio()`; bubble/nút đoạn dùng `data-audio-segment-id` (từ vựng vẫn `data-say` + giọng thiết bị) |
+| Lưu trên máy | `taobai.html`, `hoc_homnay.html`: IndexedDB `english_coach_vip_audio` **v3**, store `audio` thêm `audioBlob`, `audioMime`, `audioDurationMs`, `audioTimeline`, `audioScript`, `ttsStatus`, `transcribeStatus`, `ttsHttpRequestCount`… (giữ `viBlob`/`enBlob`) |
+| Kho bài server | `live_webapp.py`: asset `audio_main` (`audio_main_path`), detail trả `audio_main_url`, `audio_timeline`, `audio_duration_ms`; bài cũ vẫn `audio_vi_url`/`audio_en_url` |
+| Tạo `audio_main_path` cho bài kho | **CHƯA LÀM / CHƯA XÁC MINH**: nằm ở `lesson_factory.py`/`learner.py`/`tts.py` (không có trong lần sửa này) |
+| Test | `node tools/test_single_audio.js`, `python3 tools/test_live_webapp_audio.py`, `node tools/browser_test_single_audio.js` (cần Playwright cài ngoài dự án) |
+
+Đường cũ `synthesize()`/`splitForTts()`/`joinAudio()`/`makeAudio(kind)` vẫn còn cho tương thích nhưng luồng bài học mới không đi qua.
+
 ### 5.5. WebApp API route groups
 
 API routes được đăng ký bởi `live_webapp.add_routes(app)`, sau đó `app_runtime._build_routes()` thu thập các route `/api/*` để dispatch trong Pyodide.
@@ -633,6 +650,8 @@ Chọn đúng nhóm theo yêu cầu:
 
 **Mở rộng:** `bot/system/lesson_factory.py`, `bot/system/ai.py`, `bot/system/image.py`, `pyshims/app_runtime.py` (Cloudflare/native HTTP), `tools/build.py`.
 
+**Audio/timeline bài học AI:** thêm `tools/test_single_audio.js`, `tools/test_live_webapp_audio.py`, `tools/browser_test_single_audio.js`; xem mục 5.4.1.
+
 ### 7.14. Xưởng tạo bài từng bước
 
 **Bắt buộc:**
@@ -842,6 +861,9 @@ Không nạp mặc định:
 | Test model registry/order | `python3 tools/test_models.py` | Gemini text/TTS model order, lifecycle |
 | Crawl/snapshot | `python3 tools/crawl.py` | Crawl WebApp để đối chiếu nội dung/route |
 | Build package | `python3 tools/build.py bot` | Build lại source thành `www/` và `bot.zip` |
+| Audio một file + timeline (lõi JS) | `node tools/test_single_audio.js` | Script, 1 request TTS, Transcribe, alignment, retry không gọi TTS |
+| Kho bài audio_main (server) | `python3 tools/test_live_webapp_audio.py` | Route detail/asset audio_main + tương thích audio_vi/audio_en (giả lập aiohttp) |
+| Player chung trên Chrome | `node tools/browser_test_single_audio.js` | Phát theo đoạn, IndexedDB v2→v3, kho bài cũ/mới (cần Playwright + Chrome, không thuộc build) |
 
 **Nguyên tắc:** chạy test nhỏ/phù hợp trước; chạy E2E chính sau khi đụng shell, Worker, database hoặc nhiều module. Không tuyên bố test pass nếu chưa chạy.
 

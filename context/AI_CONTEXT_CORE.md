@@ -96,12 +96,14 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 - README ghi rõ một số tên cũ như `users.telegram_id`, `vip_lessons.telegram_sent_at`, `telegram_voice`, `telegram_review` vẫn cần giữ để dữ liệu/backup cũ đọc được.
 - Trước khi đổi schema: đọc `bot/system/learner.py`, `bot/system/backup.py`, các nơi query/insert/update liên quan và thiết kế migration có thể chạy trên database đã tồn tại.
 - IDBFS, IndexedDB, localStorage là ba vùng lưu độc lập; xác định đúng vùng trước khi sửa backup/restore/xóa dữ liệu.
+- IndexedDB `english_coach_vip_audio` (trang `taobai.html`, `hoc_homnay.html`) đang ở **version 3**; store `audio` (keyPath `jobId`) chứa cả `viBlob`/`enBlob` của bài cũ và `audioBlob` + `audioTimeline` của bài mới trong cùng record. Không xóa store/field cũ; nâng version phải idempotent. Timeline của bài trên máy chỉ lưu ở record này (nguồn chuẩn), không lưu vào lesson JSON.
 
 ### 4.7 Model Gemini / TTS
 
 - Cấu hình model gốc nằm trong `bot/env.example`; app điều chỉnh danh sách trong `pyshims/app_runtime.py` (`_tune_gemini_models`, `GEMINI_ROUTED_TEXT`, `GEMINI_TTS_PREFERRED`, `GEMINI_TTS_LEGACY_UNTIL`).
 - `tools/build.py` có `APP_TTS_ORDER_JS` và `HTML_PATCHES` để đồng bộ thứ tự model TTS trong một số WebApp. Tránh cập nhật Python mà bỏ sót JS hoặc ngược lại.
 - Khi thay model: kiểm tra `bot/system/ai.py`, `bot/system/tts.py`, `bot/system/live_model_registry.py`, `pyshims/app_runtime.py`, `tools/build.py`, `bot/env.example`, các trang WebApp hard-code model và `tools/test_models.py` tùy phạm vi.
+- **Audio bài học AI (từ 2026-12-05):** mỗi lần tạo audio = **đúng 1 HTTP request TTS** (`synthesizeOnce` trong `vip_lesson_core.js`): không chunk, không ghép, không tự retry/xoay key/model/payload sau khi đã gửi; timeout/mất mạng ghi `ttsStatus=unknown`. Sau đó gọi `gemini-3.5-transcribe` (Files API + `v1beta/interactions`, `mode.type=verbatim`, `timestamp_granularities=['word']`, không ép `language_codes`) để căn thời gian; Transcribe tính riêng, retry riêng không gọi TTS. "Tạo lại audio" chỉ khi người dùng bấm xác nhận 2 lần. Không đưa lại chunking vào luồng này.
 
 ## 5. Các tài liệu hiện có: mức độ tin cậy và cách dùng
 

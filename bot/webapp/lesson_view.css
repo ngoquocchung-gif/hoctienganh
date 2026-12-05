@@ -185,3 +185,24 @@
 
 @media (min-width:640px){.lv-title{font-size:26px!important}}
 @media (prefers-reduced-motion:reduce){.lv *{transition:none!important}}
+
+/* ---------- Một audio chung + phát theo đoạn (audio bài học v3) ---------- */
+.lv-player{margin:0 0 14px;padding:12px;border-radius:var(--r-md,14px);background:var(--lv-bg2);border:1px solid var(--lv-line)}
+.lv-player audio{width:100%;margin-top:10px;display:block}
+.lv-player-actions{display:flex;flex-wrap:wrap;gap:8px}
+.lv-player-actions .lv-btn{flex:1 1 auto}
+.lv-player-actions .lv-btn[hidden]{display:none}
+.lv-audio-status.warn{color:var(--lv-warn)}
+.lv-seg{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:32px;height:32px;min-height:32px!important;margin:0 0 0 6px!important;padding:0!important;border-radius:50%!important;border:1px solid var(--lv-line)!important;background:var(--lv-bg)!important;color:var(--lv-text)!important;font-size:15px;line-height:1;box-shadow:none!important;cursor:pointer}
+.lv-seg[hidden]{display:none!important}
+.lv-seg.lv-seg-off{opacity:.38}
+.lv-seg.playing{outline:2px solid var(--lv-pri);background:var(--lv-pri-soft)!important}
+.lv-bubble.lv-seg-off{opacity:.75}
+.lv-bubble.lv-seg-off small::after{content:' · chưa đồng bộ';text-transform:none;font-weight:600}
+.lv-bubble.lv-now,.lv-segline.lv-now{outline:2px dashed color-mix(in srgb,var(--lv-pri) 55%,transparent);outline-offset:2px}
+.lv-segline.playing{outline:2px solid var(--lv-pri);outline-offset:2px;border-radius:10px}
+.lv-from-row{margin:0 0 8px}
+.lv-from-row .lv-btn{width:100%}
+.lv-from[hidden]{display:none}
+.lv-toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);max-width:min(92vw,520px);padding:10px 14px;border-radius:12px;background:rgba(20,26,46,.92);color:#fff;font-size:14px;line-height:1.45;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:9999}
+.lv-toast.show{opacity:1;transform:translate(-50%,0)}

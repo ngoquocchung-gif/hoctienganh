@@ -167,12 +167,29 @@ const api = {
 };
 
 // ------------------------------------------------------------------ lưu trên máy (vĩnh viễn, đến khi xóa bài hoặc gỡ app)
+// IndexedDB v3 (trước đây v2). Nâng version chỉ để đánh dấu schema audio mới; KHÔNG xóa store, KHÔNG sửa record cũ.
+// Store 'audio' giữ nguyên viBlob/enBlob của bài cũ; bài mới thêm audioBlob + audioTimeline... vào cùng record jobId.
+// onupgradeneeded chỉ tạo store còn thiếu nên chạy lại bao nhiêu lần cũng không mất dữ liệu (idempotent).
+const VIP_DB_NAME = 'english_coach_vip_audio', VIP_DB_VERSION = 3;
 function openDb() {
   return new Promise((resolve, reject) => {
-    let r; try { r = indexedDB.open('english_coach_vip_audio', 2); } catch (e) { reject(e); return; }
+    let r, settled = false; try { r = indexedDB.open(VIP_DB_NAME, VIP_DB_VERSION); } catch (e) { reject(e); return; }
     r.onupgradeneeded = () => { const db = r.result; if (!db.objectStoreNames.contains('audio')) db.createObjectStore('audio', { keyPath: 'jobId' }); if (!db.objectStoreNames.contains('lessons')) db.createObjectStore('lessons', { keyPath: 'jobId' }); };
-    r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error || new Error('IndexedDB error')); r.onblocked = () => reject(new Error('IndexedDB blocked'));
+    r.onsuccess = () => { settled = true; const db = r.result; db.onversionchange = () => { try { db.close(); } catch (e) {} }; resolve(db); };
+    r.onerror = () => { settled = true; reject(r.error || new Error('IndexedDB error')); };
+    r.onblocked = () => { setTimeout(() => { if (!settled) reject(new Error('IndexedDB blocked')); }, 8000); };
   });
+}
+// Đọc-sửa-ghi trong MỘT transaction để không ghi đè record do tác vụ khác vừa lưu.
+async function idbUpdate(storeName, key, fn) {
+  const db = await openDb();
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, 'readwrite'), os = tx.objectStore(storeName); let out;
+      const g = os.get(key); g.onsuccess = () => { out = fn(g.result || null); os.put(out); };
+      tx.oncomplete = () => resolve(out); tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error || new Error('IndexedDB aborted'));
+    });
+  } finally { try { db.close(); } catch (e) {} }
 }
 async function idb(storeName, mode, fn) {
   const db = await openDb();
@@ -186,6 +203,9 @@ const store = {
     ls(() => localStorage.setItem(LS_LAST, jobId));
   },
   async saveAudio(jobId, kind, blob) { const old = await idb('audio', 'readonly', s => s.get(jobId)).catch(() => null) || { jobId }; old[kind === 'vi' ? 'viBlob' : 'enBlob'] = blob; old.createdAt = Date.now(); await idb('audio', 'readwrite', s => s.put(old)); },
+  // Audio bài học mới: một Blob chính + metadata. Giữ nguyên viBlob/enBlob nếu record đã có.
+  async saveLessonAudio(jobId, blob, meta) { await idbUpdate('audio', jobId, old => Object.assign(old || { jobId }, meta || {}, { jobId, audioBlob: blob, createdAt: Date.now() })); },
+  async saveLessonAudioMeta(jobId, meta) { await idbUpdate('audio', jobId, old => { return Object.assign(old || { jobId }, meta || {}, { jobId }); }); },
   getLesson: jobId => idb('lessons', 'readonly', s => s.get(jobId)).catch(() => null),
   getAudio: jobId => idb('audio', 'readonly', s => s.get(jobId)).catch(() => null),
   allLessons: () => idb('lessons', 'readonly', s => s.getAll()).then(r => (r || []).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))).catch(() => []),
@@ -214,7 +234,7 @@ function showReader(source) {
   $('readerSource').textContent = source || '';
   window.scrollTo(0, 0);
 }
-$('readerBack').onclick = () => { try { speechSynthesis.cancel(); } catch (e) {} document.querySelectorAll('#lessonContent audio').forEach(a => { try { a.pause(); } catch (e) {} }); setView(currentView); };
+$('readerBack').onclick = () => { try { speechSynthesis.cancel(); } catch (e) {} try { View.stopAudio(); } catch (e) {} document.querySelectorAll('#lessonContent audio').forEach(a => { try { a.pause(); } catch (e) {} }); setView(currentView); };
 
 // ------------------------------------------------------------------ bộ lọc trình độ dạng chip
 function levelChips(boxId, onChange) {
@@ -266,11 +286,19 @@ async function openWarehouseLesson(id) {
   View.render($('lessonContent'), d.lesson, { key: openKey, imageNote: '⏳ Đang tải ảnh minh họa...' });
   showReader('Bài trong kho');
   readerStatus('');
-  ['vi', 'en'].forEach(k => View.setAudio(k, null, '⏳ Đang tải audio...'));
+  setUrl('audio-main', null); setUrl('audio-vi', null); setUrl('audio-en', null);
   const load = (url, slot) => api.blob(url).then(b => setUrl(slot, b));
   load(d.image_url, 'image').then(u => View.setImage(u), () => View.setImage(null, 'Không tải được ảnh minh họa của bài này.'));
-  load(d.audio_vi_url, 'audio-vi').then(u => View.setAudio('vi', u), () => View.setAudio('vi', null, 'Không tải được audio hướng dẫn.'));
-  load(d.audio_en_url, 'audio-en').then(u => View.setAudio('en', u), () => View.setAudio('en', null, 'Không tải được audio hội thoại.'));
+  if (d.audio_main_url) {
+    // Bài kho mới: một file audio chung + timeline do server trả.
+    View.setLessonAudio(null, null, { working: true, note: '⏳ Đang tải audio...' });
+    load(d.audio_main_url, 'audio-main').then(u => { if (openKey === 'lib:' + id) View.setLessonAudio(u, d.audio_timeline || null, { durationMs: d.audio_duration_ms || 0 }); }, () => { if (openKey === 'lib:' + id) View.setLessonAudio(null, null, { note: '⚠️ Không tải được audio của bài này.' }); });
+  } else {
+    // Bài kho cũ: hai file vi/en như trước.
+    ['vi', 'en'].forEach(k => View.setAudio(k, null, '⏳ Đang tải audio...', { legacy: true }));
+    if (d.audio_vi_url) load(d.audio_vi_url, 'audio-vi').then(u => View.setAudio('vi', u), () => View.setAudio('vi', null, 'Không tải được audio hướng dẫn.', { legacy: true })); else View.setAudio('vi', null, 'Bài này không có audio hướng dẫn.', { legacy: true });
+    if (d.audio_en_url) load(d.audio_en_url, 'audio-en').then(u => View.setAudio('en', u), () => View.setAudio('en', null, 'Không tải được audio hội thoại.', { legacy: true })); else View.setAudio('en', null, 'Bài này không có audio hội thoại.', { legacy: true });
+  }
 }
 
 // ------------------------------------------------------------------ Bài của tôi
@@ -309,8 +337,8 @@ $('mineNext').onclick = () => { minePage++; renderMine(); window.scrollTo(0, 0);
 function renderJobLesson(jobId, lesson, imageBlob, source) {
   shownJob = jobId; openKey = 'job:' + jobId;
   ls(() => { localStorage.setItem(LS_LAST, jobId); localStorage.setItem(LS_OPEN, JSON.stringify({ kind: 'job', id: jobId, title: lesson?.title || '' })); });
-  setUrl('image', null); setUrl('audio-vi', null); setUrl('audio-en', null);
-  View.render($('lessonContent'), lesson, { key: openKey, imageNote: imageBlob ? '' : '⏳ Đang tạo ảnh minh họa...', onRetryImage: () => retryImage(jobId, lesson), onRetryAudio: kind => retryAudio(jobId, lesson, kind) });
+  setUrl('image', null); setUrl('audio-vi', null); setUrl('audio-en', null); setUrl('audio-main', null);
+  View.render($('lessonContent'), lesson, { key: openKey, imageNote: imageBlob ? '' : '⏳ Đang tạo ảnh minh họa...', onRetryImage: () => retryImage(jobId, lesson), onRetryLessonAudio: () => retryLessonAudio(jobId, lesson), onRetrySync: () => retrySync(jobId, lesson) });
   if (imageBlob) View.setImage(setUrl('image', imageBlob));
   showReader(source);
 }
@@ -320,8 +348,7 @@ async function openMine(jobId) {
   renderJobLesson(jobId, row.lesson, row.imageBlob, 'Bài của tôi');
   readerStatus('');
   if (!row.imageBlob) View.setImage(null, 'Bài này chưa có ảnh minh họa.', { retry: true });
-  const audio = await store.getAudio(jobId);
-  for (const k of ['vi', 'en']) { const b = audio?.[k + 'Blob']; if (b) View.setAudio(k, setUrl('audio-' + k, b)); else View.setAudio(k, null, 'Bài này chưa có audio trên máy.', { retry: true }); }
+  showStoredAudio(jobId, await store.getAudio(jobId));
 }
 
 // ------------------------------------------------------------------ tạo lại ảnh / audio
@@ -336,16 +363,60 @@ async function retryImage(jobId, lesson) {
     if (shownJob === jobId) View.setImage(setUrl('image', blob));
   } catch (e) { if (shownJob === jobId) View.setImage(null, '⚠️ ' + Core.apiErrorVi(e, 'Tạo ảnh'), { retry: true }); }
 }
-async function retryAudio(jobId, lesson, kind) {
-  View.setAudio(kind, null, '⏳ Đang tạo audio...', { working: true, retry: true });
-  let gemini; try { gemini = await geminiForRetry(); } catch (e) { View.setAudio(kind, null, '⚠️ ' + Core.apiErrorVi(e, 'Tạo audio'), { retry: true }); return; }
-  if (!gemini.keys().length) { View.setAudio(kind, null, '⚠️ ' + Core.KIND_VI.no_key, { retry: true }); return; }
-  await Core.makeAudio(deps, jobId, lesson, gemini, kind);
+
+// ------------------------------------------------------------------ audio chung (1 file) + timeline
+const audioBusy = {};
+function quietDeps() { return { ...deps, ui: { ...ui, step() {} } }; }
+function showStoredAudio(jobId, rec) {
+  if (rec && rec.audioBlob) {
+    View.setLessonAudio(setUrl('audio-main', rec.audioBlob), rec.audioTimeline || null, { canRetrySync: true, durationMs: rec.audioDurationMs || 0 });
+    return;
+  }
+  if (rec && (rec.viBlob || rec.enBlob)) {           // bài cũ: hai file riêng, giữ nguyên cách phát cũ
+    for (const k of ['vi', 'en']) { const b = rec[k + 'Blob']; if (b) View.setAudio(k, setUrl('audio-' + k, b)); else View.setAudio(k, null, 'Bài này chưa có audio trên máy.', { retry: true, legacy: true }); }
+    return;
+  }
+  const attempted = !!(rec && rec.ttsStatus);
+  View.setLessonAudio(null, null, { retry: true, fallbackSpeak: !attempted, note: attempted ? '⚠️ ' + (rec.ttsError || 'Lần tạo audio trước chưa thành công.') + ' Bấm “Tạo lại audio” nếu muốn thử lại.' : '' });
+}
+function onLessonAudio(jobId, p) {
+  if (shownJob !== jobId) return;
+  if (p.phase === 'tts') View.setLessonAudio(null, null, { working: true });
+  else if (p.phase === 'tts_done') View.setLessonAudio(setUrl('audio-main', p.blob), null, { syncing: true, durationMs: p.durationMs, note: p.saved ? '' : '⚠️ Audio đã tạo nhưng chưa lưu được vào bộ nhớ máy; chỉ nghe được trong lần mở này. Đang căn thời gian từng đoạn...' });
+  else if (p.phase === 'done') View.setLessonAudio(urls['audio-main'] || '', p.timeline || null, { canRetrySync: true });
+  else if (p.phase === 'error' && p.stage === 'sync') View.setLessonAudio(urls['audio-main'] || '', null, { canRetrySync: true, note: '⚠️ ' + (p.message || 'Chưa căn được thời gian.') });
+  else if (p.phase === 'error') View.setLessonAudio(null, null, { retry: true, note: '⚠️ Chưa tạo được audio: ' + (p.message || 'lỗi không rõ') });
+}
+// "Tạo lại audio" chỉ chạy khi người dùng chủ động bấm (đã cảnh báo sẽ dùng thêm 1 lượt TTS). Đúng 1 request TTS.
+async function retryLessonAudio(jobId, lesson) {
+  if (audioBusy[jobId]) return; audioBusy[jobId] = true;
+  try {
+    View.setLessonAudio(null, null, { working: true });
+    let gemini; try { gemini = await geminiForRetry(); } catch (e) { View.setLessonAudio(null, null, { retry: true, note: '⚠️ ' + Core.apiErrorVi(e, 'Tạo audio') }); return; }
+    if (!gemini.keys().length) { View.setLessonAudio(null, null, { retry: true, note: '⚠️ ' + Core.KIND_VI.no_key }); return; }
+    await Core.makeLessonAudio(quietDeps(), jobId, lesson, gemini, { manual: true });
+  } finally { delete audioBusy[jobId]; }
+}
+// "Căn lại thời gian": chỉ Transcribe + alignment trên file đã lưu. Không bao giờ gọi TTS.
+async function retrySync(jobId, lesson) {
+  if (audioBusy[jobId]) return; audioBusy[jobId] = true;
+  try {
+    View.setLessonAudio(urls['audio-main'] || '', null, { syncing: true });
+    let gemini; try { gemini = await geminiForRetry(); } catch (e) { View.setLessonAudio(urls['audio-main'] || '', null, { canRetrySync: true, note: '⚠️ ' + Core.apiErrorVi(e, 'Căn thời gian') }); return; }
+    if (!gemini.keys().length) { View.setLessonAudio(urls['audio-main'] || '', null, { canRetrySync: true, note: '⚠️ ' + Core.KIND_VI.no_key }); return; }
+    await Core.retimeLessonAudio(quietDeps(), jobId, lesson, gemini);
+  } finally { delete audioBusy[jobId]; }
+}
+function audioSummary(a) {
+  a = a || {};
+  if (a.main !== 'ok') return { bad: 'audio' };
+  if (a.alignment !== 'ok') return { bad: 'căn thời gian từng câu', partial: true };
+  return {};
 }
 
 // ------------------------------------------------------------------ tạo bài mới (cùng quy trình với Xưởng tạo bài)
 const ICON = { pending: '○', run: '⏳', ok: '✅', warn: '⚠️', fail: '❌', skip: '➖' };
-const PCT = { vip: 6, prepare: 12, generate: 20, validate: 60, image: 70, save: 86, audio: 90, done: 100 };
+const PCT = { vip: 6, prepare: 12, generate: 20, validate: 60, image: 70, save: 82, audio: 88, sync: 95, done: 100 };
 function resetSteps() { $('steps').innerHTML = Core.STEPS.map((s, i) => `<li id="step-${s.id}" class="pending"><span class="ico">${ICON.pending}</span><span class="txt">${i + 1}. ${esc(s.label)}<span class="detail"></span></span></li>`).join(''); $('steps').classList.remove('hide'); bar.style.width = '2%'; actionsEl.innerHTML = ''; }
 const ui = {
   step(id, st, text) {
@@ -355,9 +426,10 @@ const ui = {
     if (st === 'run') { bar.style.width = PCT[id] + '%'; setStatus(`⏳ Bước ${n}/${Core.STEPS.length}: ${meta.label}${text ? ' — ' + text : '...'}`); }
     if (st === 'ok' && id === 'done') bar.style.width = '100%';
   },
-  lesson(jobId, lesson) { renderJobLesson(jobId, lesson, null, 'Bài vừa tạo'); View.setImage(null, '⏳ Đang tạo ảnh minh họa...', { working: true }); ['vi', 'en'].forEach(k => View.setAudio(k, null, '⏳ Chờ tạo audio...')); },
+  lesson(jobId, lesson) { renderJobLesson(jobId, lesson, null, 'Bài vừa tạo'); View.setImage(null, '⏳ Đang tạo ảnh minh họa...', { working: true }); View.setLessonAudio(null, null, { working: true, note: '⏳ Chờ tạo audio...' }); },
   image(jobId, blob) { if (shownJob === jobId) View.setImage(setUrl('image', blob)); },
   audio(jobId, kind, blob, error) { if (shownJob !== jobId) return; if (blob) View.setAudio(kind, setUrl('audio-' + kind, blob)); else View.setAudio(kind, null, '⚠️ Chưa tạo được audio: ' + (error || 'lỗi không rõ'), { retry: true }); },
+  lessonAudio(jobId, p) { onLessonAudio(jobId, p); },
 };
 const deps = { api, ui, store, drafts, makeGemini, log, onJob(jobId, ctx) { ls(() => localStorage.setItem(LS_ACTIVE, jobId)); serverConfig = ctx; } };
 function action(label, fn, cls = 'secondary') { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label; b.onclick = fn; actionsEl.appendChild(b); return b; }
@@ -375,9 +447,12 @@ async function run(request) {
     forgetActive(result.jobId);
     const extras = [];
     if (result.image !== 'ok') extras.push('ảnh minh họa');
-    if (result.audio.vi !== 'ok' || result.audio.en !== 'ok') extras.push('audio');
+    const au = audioSummary(result.audio);
+    if (au.bad && !au.partial) extras.push('audio');
     if (result.image !== 'ok' && shownJob === result.jobId) View.setImage(null, '⚠️ ' + (result.imageError || 'Chưa tạo được ảnh minh họa.'), { retry: true });
-    setStatus(extras.length ? `✅ Bài học đã tạo xong và được lưu. Phần ${extras.join(' và ')} chưa tạo được, bạn có thể bấm tạo lại ngay trong bài.` : '✅ Bài học, ảnh minh họa và audio đã sẵn sàng.', 'ok');
+    setStatus(extras.length ? `✅ Bài học đã tạo xong và được lưu. Phần ${extras.join(' và ')} chưa tạo được, bạn có thể bấm tạo lại ngay trong bài.`
+      : au.partial ? '✅ Bài học và audio đã sẵn sàng. Phần căn thời gian từng câu chưa hoàn tất, bạn có thể bấm “Căn lại thời gian” trong bài (không tốn thêm lượt TTS).'
+      : '✅ Bài học, ảnh minh họa và audio (đã đồng bộ từng câu) đã sẵn sàng.', 'ok');
     readerStatus('');
     return;
   }
