@@ -177,13 +177,17 @@ learner.DB_PATH = tmp
 ai_usage._SCHEMA_READY = False
 reset(KEYS3[:2])
 RULE['fn'] = lambda m, k, j: Resp(500, {'error': {'code': 500, 'message': 'x'}}) if k == KEYS3[0] else OK(m)
-for _ in range(4):
+# ai.py xáo thứ tự key bằng SystemRandom (không gieo được hạt) → 4 lần gọi có thể đều trúng key tốt ngay
+# (xác suất 1/16) và bài kiểm tra trượt ngẫu nhiên trên CI. Gọi tới khi key lỗi được dùng ít nhất 1 lần (tối đa 40 lần).
+calls = 0
+while calls < 4 or (ai_usage.summary(7)['fail'] < 1 and calls < 40):
     ai.generate('nội dung bí mật của người học')
+    calls += 1
 summ = ai_usage.summary(7)
 c = sqlite3.connect(str(tmp))
 dump = '\n'.join(c.iterdump())
 c.close()
-check(summ['ok'] == 4 and summ['fail'] >= 1 and all(r['feature'] == 'text' for r in summ['rows']), f"app_ai_usage đếm đúng: {summ['ok']} ok, {summ['fail']} lỗi theo tính năng/model")
+check(summ['ok'] == calls and summ['fail'] >= 1 and all(r['feature'] == 'text' for r in summ['rows']), f"app_ai_usage đếm đúng: {summ['ok']}/{calls} ok, {summ['fail']} lỗi theo tính năng/model")
 check('nội dung bí mật' not in dump and not any(k in dump for k in KEYS3) and 'CREATE TABLE app_ai_usage' in dump.replace('IF NOT EXISTS ', ''),
       'bảng chỉ chứa số đếm: không có prompt, không có API key')
 learner.DB_PATH = Path('/nonexistent/englishbot.db')
