@@ -269,7 +269,7 @@ check(config.GEMINI_TEXT_MODELS[0] == reg.pick('text')[0] and config.GEMINI_TRAN
 # ------------------------------------------------------------ www/ sau build: tên model chỉ còn ở fallback có kiểm soát
 WWW = APP / 'www'
 if (WWW / 'index.html').exists():
-    allowed = {'models.json', 'webapp/vip.html', 'webapp/vip_lesson_core.js', 'webapp/live_translator.js', 'webapp/live_interpreter.js'}
+    allowed = {'models.json', 'webapp/vip.html', 'webapp/vip_lesson_core.js', 'webapp/live_translator.js', 'webapp/live_interpreter.js', 'webapp/exam_core.js'}  # exam_core.js: dự phòng ngoài app như vip.html (07/12/2026)
     found = set()
     for f in WWW.rglob('*'):
         if f.is_file() and f.suffix in ('.js', '.html', '.json') and 'vendor' not in f.parts:

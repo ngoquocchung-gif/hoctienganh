@@ -5,6 +5,7 @@
 > Cập nhật 06/12/2026: rút gọn Trang chủ (mục 4.5).
 > Cập nhật 06/12/2026 (đợt 5): thông báo "Chưa có API key" ở vỏ app và WebApp (mục 4.3, 4.5, 4.9); Gặp giáo viên đổi thứ tự/tên mục (4.6d); bỏ chữ "Gemini" khỏi giao diện (4.15).
 > Cập nhật 06/12/2026 (đợt 7): Học tập gộp từ vựng thành thẻ "Từ vựng mỗi ngày" + bảng Từ vựng (4.5); gói PRO ở vỏ app – `src/premium.js`, chặn Live tại `AppHost.apiFetch` (4.3, 4.16); `app.config.json → pro` (4.1/4.16).
+> Cập nhật 07/12/2026 (đợt 11): API key tối đa 3 (4.3, 4.9); trang Luyện thi `exam.html` và trang Ngữ pháp `grammar.html` mới (4.4, 4.5, 4.17); IndexedDB `english_coach_exam` (2, 4.9).
 > Mục tiêu: khi sửa một tính năng, đọc tài liệu này + đúng các file phụ thuộc; không nạp toàn bộ repository vào context.
 
 ## 1. Quy tắc sử dụng tài liệu này
@@ -43,6 +44,7 @@ Build:
 
 - SQLite của gia sư: nằm trong `/app/bot/data` bên Pyodide; worker mount IDBFS để lưu qua lần mở app.
 - Lịch sử tin nhắn/kho bài của vỏ app: IndexedDB `english_ai_tutor_chat`, object store `msgs` trong `src/app.js`.
+- Luyện thi (07/12/2026): IndexedDB `english_coach_exam` (store `reviews`) + localStorage `exam_*`; Ngữ pháp: localStorage `grammar_*`.
 - Bài học AI của WebApp: IndexedDB `english_coach_vip_audio` (v3; store `audio` và `lessons`, keyPath `jobId`; audio bài một file `audioBlob` + `audioTimeline`, bài cũ `viBlob/enBlob`). Dữ liệu 6000 từ phía WebApp: IndexedDB `vocab6000` (store `kv`).
 - Cài đặt và API key trên máy: localStorage do `src/app.js` quản lý (ví dụ các key Gemini, Cloudflare, tên người học; `app_models_snapshot`, `app_ai_usage_js`).
 - Dữ liệu 6000 từ: các JSON trong `bot/webapp/vocab6000/data/`; không phải source logic Python. Trong app chúng nằm ở `www/webapp/vocab6000/data/` (không trong bot.zip) và Python đọc qua HTTP.
@@ -392,3 +394,12 @@ Dán nguyên chỉ thị sau vào đầu yêu cầu sửa app:
 - Đề xuất kinh doanh, bảng giá, checklist bật thanh toán: `docs/GOI_PRO_DE_XUAT.md`.
 - Chống lách (06/12/2026 đợt 9): đồng hồ một chiều `clock()` (lastSeen, giờ máy chủ khi vừa đồng bộ), `isPro()` trên Android chỉ tin `source ∈ {refresh,purchase,restore,listener}` + `checkedAt` ≤ 3 ngày + có `rcKey`; hoàn lượt ≤ 3/chu kỳ; `SessionTimer` giới hạn buổi miễn phí `freeSessionMin` phút (postMessage `{type:'app-pro-timeup'}` tới `#waFrame`, `live_teacher.js` lắng nghe và gọi `end()`, 20 s sau `AppHost.closeWebApp()`); `beforeApi` là **async** (app.js `await`).
 - Máy chủ đếm lượt tùy chọn: `tools/pro-quota-worker/` (Worker + D1, `POST /v1/quota` action status/consume/refund, `X-App-Key`), cấu hình `pro.quotaUrl/quotaKey` từ `PRO_QUOTA_URL`/`PRO_QUOTA_KEY`; mã máy = SHA-256(`eat-pro-v1|vn.englishcoach.aitutor|` + ANDROID_ID) từ plugin gốc `DeviceIdentity` (`android/.../DeviceIdentityPlugin.java`, đăng ký trong `MainActivity`). Chưa đối chiếu được máy chủ ở lần cài này (hoặc > 2 ngày) → 503 `pro_unverified`. CSP `connect-src` có `https://*.workers.dev`; tên miền khác do `build.py csp_allow_quota()` thêm. `render_privacy()` thêm dòng RevenueCat/máy chủ đếm lượt khi bật. Test: `tools/test_pro_worker.mjs` (trong test_all), `tools/e2e_pro_exploits.py`.
+
+### 4.17 Luyện thi & Ngữ pháp (07/12/2026)
+
+- Trang tĩnh độc lập, không có route API mới: `bot/webapp/exam.html` (`/webapp/exam`) và `grammar.html` (`/webapp/grammar`), đăng ký ở `tools/build.py:ROUTE_MAP`, `src/app.js:ROUTES`, `bot/system/live_webapp.py` (trả file). AI gọi thẳng Gemini bằng key trên máy qua `exam_core.js` (`window.EX`), giống `vip.html`.
+- `vip.html` chỉ còn phòng giáo viên: không có `teacher=1`/`mode=teacher` → chuyển sang `exam.html`; `mapWebAppUrl` trong `src/app.js` cũng chuyển link cũ.
+- API key: tối đa 3 (`MAX_KEYS` trong `api-key.html`; `appKeys()` và `EX.keys()` cắt `slice(0, 3)`). Không tự xóa key thừa của người dùng cũ – trang API key cảnh báo.
+- `AppHost.openTile('menu:<tên>')` (mới): WebApp mở một mục chat của gia sư (đóng WebApp rồi `Chat.tile`). Chỉ nhận mã khớp `^menu:[a-z_]+$`.
+- Chi tiết file/khóa lưu trữ: `context/APP_CODE_MAP.md` Mục 5.4–5.5.
+

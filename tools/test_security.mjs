@@ -84,7 +84,7 @@ check(idx && !idx['script-src'].includes("'unsafe-inline'") && !idx['script-src'
 check(idx && ['https://generativelanguage.googleapis.com', 'wss://generativelanguage.googleapis.com', 'https://docs.google.com', 'https://api.cloudflare.com'].every((h) => idx['connect-src'].includes(h)), 'index.html: connect-src đủ Gemini (https+wss), Google Form, Cloudflare');
 const indexHtml = fs.readFileSync(path.join(ROOT, 'src', 'index.html'), 'utf8');
 check(!/<script(?![^>]*\bsrc=)[^>]*>/i.test(indexHtml) && !/\son[a-z]+="/i.test(indexHtml), 'index.html: không có script inline / thuộc tính onclick (CSP không cần unsafe-inline cho script)');
-for (const f of ['api-key.html', 'hoc_homnay.html', 'taobai.html', 'translator.html', 'vip.html', 'voice.html', 'vocab6000/index.html']) {
+for (const f of ['api-key.html', 'hoc_homnay.html', 'taobai.html', 'translator.html', 'vip.html', 'voice.html', 'vocab6000/index.html', 'exam.html', 'grammar.html']) {
   const c = csp(fs.readFileSync(path.join(ROOT, 'bot', 'webapp', f), 'utf8'));
   check(c && c['object-src'][0] === "'none'" && c['connect-src'].includes("'self'") && c['connect-src'].includes('wss://generativelanguage.googleapis.com') && !c['script-src'],
     `WebApp ${f}: CSP giới hạn connect-src/object-src (không đụng script inline)`);

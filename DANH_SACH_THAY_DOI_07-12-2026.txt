@@ -1,0 +1,25 @@
+DANH SÁCH THAY ĐỔI – 07/12/2026 (đợt 11)
+Giải nén đè vào thư mục gốc dự án hoctienganh (giữ nguyên cấu trúc thư mục).
+
+1) API key: nạp tối đa 3 key (phương án 3)
+   SỬA  bot/webapp/api-key.html   – thanh "Đã nạp x/3 key", 3 mức 🔴/🟡/🟢, thẻ "Hoàn tất", chặn key thứ 4, cảnh báo key thừa
+   SỬA  src/app.js                – chỉ dùng 3 key đầu; lời nhắc trong banner/Cá nhân theo 3 mức; bỏ cách nói "lượt miễn phí"
+   SỬA  src/inpage.js             – banner chưa có key: bỏ "(miễn phí)", thêm gợi ý 3 key
+   SỬA  src/guide.js, docs/HUONG_DAN_SU_DUNG.md – hướng dẫn nạp đủ 3 key
+
+2) Trang Luyện thi IELTS & SAT mới (/webapp/exam)
+   MỚI  bot/webapp/exam.html, exam.css, exam.js, exam_core.js, exam_ielts.js, exam_sat.js
+   SỬA  bot/webapp/vip.html       – chế độ luyện thi cũ tự chuyển sang exam.html (phòng giáo viên không đổi)
+   SỬA  src/index.html            – nút "Luyện thi IELTS & SAT" mở /webapp/exam
+
+3) Trang Ngữ pháp mới (/webapp/grammar)
+   MỚI  bot/webapp/grammar.html, grammar.css, grammar.js (dùng teacher_grammar.js, exam_core.js, exam.css)
+   SỬA  src/index.html            – ô "Ngữ pháp" ở Học tập mở trang mới
+   SỬA  src/app.js                – route exam/grammar, AppHost.openTile (mở chat ngữ pháp cũ), sao lưu IndexedDB english_coach_exam
+
+4) Nối route, test, tài liệu
+   SỬA  tools/build.py, bot/system/live_webapp.py, tools/test_security.mjs, tools/test_model_registry.py
+   SỬA  context/APP_CODE_MAP.md, context/AI_CONTEXT_CORE.md
+
+Đã chạy: npm test (tools/test_all.sh) – tất cả đạt; thử giao diện trên Chrome headless với AI giả lập
+(IELTS 4 kỹ năng + thi thử, SAT đầy đủ 4 module + luyện nhanh, Ngữ pháp: bài học, AI, ôn tập, xác định trình độ).

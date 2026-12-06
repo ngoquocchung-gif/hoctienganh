@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com; object-src 'none'; base-uri 'self'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Luyện thi IELTS &amp; SAT · English AI Tutor</title>
+<!-- Trang Luyện thi IELTS & Digital SAT (07/12/2026) – thay cho chế độ ?mode=exam của vip.html.
+     Mã: exam_core.js (AI, audio, lưu trữ, giao diện chung) → exam_ielts.js → exam_sat.js → exam.js (điều hướng). -->
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="exam.css">
+</head>
+<body class="ex">
+<header class="ex-app">
+  <button class="ex-back" id="exBack" aria-label="Quay lại" hidden>‹</button>
+  <div class="ex-app-t"><b id="exTitle">Luyện thi</b><small id="exSub"></small></div>
+</header>
+<main id="exView" class="ex-view" aria-live="polite"></main>
+<script src="exam_core.js"></script>
+<script src="exam_ielts.js"></script>
+<script src="exam_sat.js"></script>
+<script src="exam.js"></script>
+</body>
+</html>

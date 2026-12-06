@@ -80,7 +80,7 @@
       return '⛔ Google từ chối quyền truy cập (HTTP 403). Thử tạo key mới trong Google AI Studio.';
     }
     if (s === 404) return '🔎 Model này không còn được cung cấp (HTTP 404). App sẽ tự chọn model khác — bấm "Kiểm tra model mới ngay" nếu lỗi lặp lại.';
-    if (s === 429) return '⏳ Key đã hết lượt miễn phí tạm thời (HTTP 429). Đợi ít phút hoặc nạp thêm key từ một Gmail khác trong Cá nhân → Dịch vụ AI (càng nhiều key, càng ít bị gián đoạn).';
+    if (s === 429) return '⏳ Key đang chạm giới hạn tốc độ (HTTP 429). Đợi ít phút, hoặc nạp đủ 3 key (mỗi key từ một Gmail khác) trong Cá nhân → Dịch vụ AI để app luân phiên, ít bị gián đoạn.';
     if (s >= 500 && s <= 504) return '🛠️ Máy chủ AI của Google đang quá tải hoặc lỗi tạm thời (HTTP ' + s + '). Thử lại sau ít phút.';
     if (s === 400) return '⚠️ Yêu cầu gửi tới AI không hợp lệ (HTTP 400)' + (msg ? ': ' + redactSecrets(msg).slice(0, 160) : '.');
     return '⚠️ Lỗi AI HTTP ' + s + (msg ? ': ' + redactSecrets(msg).slice(0, 160) : '.');
@@ -115,6 +115,7 @@
     if (!Array.isArray(gemini)) gemini = [];
     const single = localStorage.getItem('english_coach_gemini_key');
     if (single && !gemini.includes(single)) gemini.push(single);
+    gemini = gemini.slice(0, 3); // app dùng tối đa 3 key (07/12/2026) – trang api-key.html cảnh báo nếu lưu thừa
     return { gemini, groq: LS.get('app_groq_keys', []), cloudflare: LS.get('app_cloudflare', []), first_name: LS.get('app_name', 'Bạn') };
   }
   // Chưa có API key → thông báo đầu màn + 3 bước lấy/nạp key (06/12/2026). Vẽ vào mọi [data-keyban] của vỏ app
@@ -128,14 +129,14 @@
   };
   function keyBannerHtml(scope) {
     return `<div class="kb-head"><span class="kb-ico"><svg class="ic"><use href="#i-key"/></svg></span>
-      <span class="kb-tx"><b>Chưa có API key (miễn phí)</b><small>${esc(KEY_BANNER_TEXT[scope] || KEY_BANNER_TEXT.home)}</small></span></div>
+      <span class="kb-tx"><b>Chưa có API key</b><small>${esc(KEY_BANNER_TEXT[scope] || KEY_BANNER_TEXT.home)}</small></span></div>
       <div class="kb-how">Cách lấy và nạp key · khoảng 3 phút</div>
       <ol class="kb-steps">
         <li>Bấm <b>Mở Google AI Studio</b>, đăng nhập bằng Gmail cá nhân.</li>
         <li>Bấm <b>Create API key</b>, rồi sao chép key (chuỗi bắt đầu bằng <b>AIza…</b> hoặc <b>AQ.</b>).</li>
         <li>Quay lại app, bấm <b>Nhập API key</b> và dán key vào. App tự kiểm tra và lưu.</li>
       </ol>
-      <div class="kb-tip">💡 <b>Mẹo:</b> nạp càng nhiều key càng tốt, mỗi key từ một Gmail khác nhau. Mỗi Gmail có lượt miễn phí riêng, app tự chuyển key khi một key hết lượt, nên càng nhiều key thì dùng AI càng nhiều và càng mượt.</div>
+      <div class="kb-tip">💡 <b>Nạp đủ 3 key để có trải nghiệm tốt nhất:</b> 🔴 1 key dùng được nhưng hay phải chờ · 🟡 2 key khá mượt · 🟢 3 key mượt nhất (tối đa). Mỗi key tạo từ một tài khoản Gmail khác nhau.</div>
       <div class="kb-act"><button class="btn btn-primary btn-sm" type="button" data-kb="enter"><svg class="ic sm"><use href="#i-key"/></svg><span>Nhập API key</span></button><button class="btn btn-soft btn-sm" type="button" data-kb="studio"><svg class="ic sm"><use href="#i-globe"/></svg><span>Mở Google AI Studio</span></button></div>
       <button class="link kb-more" type="button" data-kb="guide">📖 Xem hướng dẫn chi tiết có hình</button>`;
   }
@@ -665,7 +666,7 @@
       const t = String(err.text || '').replace(/(AIza[0-9A-Za-z_\-]{8,}|AQ\.[0-9A-Za-z_\-.]{8,})/g, '[API key]').replace(/([?&]key=)[^&\s"']+/g, '$1[API key]');
       let why = 'Gia sư gặp lỗi khi xử lý. Bấm Thử lại; nếu vẫn lỗi, hãy chụp màn hình này gửi người phát triển.';
       let key = false;
-      if (/429|quota|RESOURCE_EXHAUSTED|rate.?limit|hết lượt/i.test(t)) why = 'API key đã hết lượt miễn phí. Nếu vừa dùng liên tục: đợi khoảng 1 phút rồi thử lại. Nếu đã dùng nhiều trong ngày: lượt được làm mới vào khoảng 14–15 giờ (giờ Việt Nam). Thêm key chỉ có tác dụng khi key đó được tạo ở một dự án (project) khác.';
+      if (/429|quota|RESOURCE_EXHAUSTED|rate.?limit|hết lượt/i.test(t)) why = 'API key đang chạm giới hạn sử dụng. Nếu vừa dùng liên tục: đợi khoảng 1 phút rồi thử lại. Nếu đã dùng nhiều trong ngày: lượt được làm mới vào khoảng 14–15 giờ (giờ Việt Nam). Thêm key chỉ có tác dụng khi key đó được tạo ở một dự án (project) khác.';
       else if (/quá tải|overloaded|503|UNAVAILABLE|high demand/i.test(t)) why = 'Máy chủ AI của Google đang quá tải (lỗi phía Google, không phải do key). App đã tự chuyển sang model khác nhưng vẫn chưa được, đợi 1–2 phút rồi bấm Thử lại.';
       else if (/api.?key|API_KEY|401|403|PERMISSION|not valid|invalid.*key|chưa có key|thiếu key/i.test(t)) { why = 'API key chưa đúng hoặc chưa được nhập.'; key = true; }
       else if (/fetch|network|mạng|timed? ?out|timeout|ECONN|offline|connection/i.test(t)) why = 'Không kết nối được tới Google. Kiểm tra Internet rồi thử lại.';
@@ -1158,6 +1159,8 @@
     [/^\/webapp\/translator\/?$/, '/webapp/translator.html', '🌐 Phiên dịch giọng nói Live'],
     [/^\/webapp\/taobai\/?$/, '/webapp/taobai.html', '🖼️ Xưởng tạo bài từng bước'],
     [/^\/webapp\/hoc-homnay\/?$/, '/webapp/hoc_homnay.html', '📚 Bài học AI'],
+    [/^\/webapp\/exam(\.html)?\/?$/, '/webapp/exam.html', '🎓 Luyện thi IELTS & SAT'],
+    [/^\/webapp\/grammar(\.html)?\/?$/, '/webapp/grammar.html', '📖 Ngữ pháp A1 → C2'],
     [/^\/webapp\/vip(-content)?\/?$/, '/webapp/vip.html', (u) => (u.searchParams.get('teacher') === '1' || u.searchParams.get('mode') === 'teacher') ? '👩‍🏫 Gặp giáo viên' : '🎓 Luyện thi IELTS & SAT'],
     [/^\/webapp\/tu6000\/?(index\.html)?$/, '/webapp/vocab6000/index.html', '📚 Học 6000 từ'],
     [/^\/webapp\/app-settings\/?$/, '/webapp/app_settings.html', '⚙️ Cài đặt ứng dụng'],
@@ -1166,6 +1169,8 @@
   ];
   function mapWebAppUrl(url) {
     let u; try { u = new URL(url, location.href); } catch (_) { return { src: url, title: 'WebApp' }; }
+    // 07/12/2026: Luyện thi đã chuyển sang trang riêng exam.html; link cũ /webapp/vip?mode=exam (không phải giáo viên) → exam.html
+    if (/^\/webapp\/vip(-content)?(\.html)?\/?$/.test(u.pathname) && !(u.searchParams.get('teacher') === '1' || u.searchParams.get('mode') === 'teacher')) return { src: '/webapp/exam.html' + u.hash, title: '🎓 Luyện thi IELTS & SAT' };
     for (const [rx, file, title] of ROUTES) if (rx.test(u.pathname)) return { src: file + u.search + u.hash, title: typeof title === 'function' ? title(u) : title };
     return { src: u.pathname + u.search + u.hash, title: 'WebApp' };
   }
@@ -1243,6 +1248,8 @@
       return out;
     },
     openWebApp: (u, label) => WebApp.open(u, label), closeWebApp: () => WebApp.close(), openExternal, toast,
+    // 07/12/2026: trang WebApp mở một mục chat của gia sư (vd. Ngữ pháp → 'menu:grammar'); chỉ nhận mã menu:<tên>
+    openTile(t) { if (!/^menu:[a-z_]+$/.test(String(t || ''))) return; WebApp.close(); Chat.tile(t); },
     // Nút "bật ảnh minh họa" trong trang Tạo bài / Học hôm nay
     cloudflareHelp(where) {
       if (WebApp.isOpen()) WebApp.close();
@@ -1555,10 +1562,10 @@
       <h3 id="sAi">${ico('i-key')}Dịch vụ AI</h3>
       <div class="group">
         <div class="ai-status ${nKeys ? 'ok' : 'no'}"><span class="ri" style="--k:${nKeys ? 'var(--c-success)' : 'var(--c-warning)'}">${ico('i-key')}</span>
-          <span class="rt"><b>${nKeys ? 'Gia sư AI đã sẵn sàng' : 'Chưa có API key'}</b><small>${nKeys ? `Đang dùng ${nKeys} API key · key 1: ${esc(maskKey(k.gemini[0]))}` : 'Cần 1 API key miễn phí để giáo viên AI hoạt động'}${Server.ready ? '' : ' · gia sư đang khởi động…'}</small></span></div>
+          <span class="rt"><b>${nKeys ? 'Gia sư AI đã sẵn sàng' : 'Chưa có API key'}</b><small>${nKeys ? `Đang dùng ${nKeys}/3 API key · key 1: ${esc(maskKey(k.gemini[0]))}` : 'Cần API key để giáo viên AI hoạt động · nên nạp đủ 3 key'}${Server.ready ? '' : ' · gia sư đang khởi động…'}</small></span></div>
         <button class="btn pri wide" id="fKeys">${ico('i-key', 'sm')}${nKeys ? 'Quản lý API key' : 'Thêm API key'}</button>
         <div class="btn2"><button class="btn" id="fKeyCheck">🩺 Kiểm tra key</button><button class="btn" id="fKeyHow">Cách lấy key</button></div>
-        <div class="small muted key-tip">💡 Nạp càng nhiều key càng tốt, mỗi key từ một Gmail khác nhau: mỗi Gmail có lượt miễn phí riêng, app tự chuyển key khi một key hết lượt, nên dùng AI được nhiều hơn và mượt hơn.</div>
+        <div class="small muted key-tip">💡 Nạp đủ <b>3 key</b>, mỗi key từ một Gmail khác nhau: 🔴 1 key hay phải chờ · 🟡 2 key khá mượt · 🟢 3 key mượt nhất (tối đa). ${nKeys < 3 ? `Bạn đang có ${nKeys}/3 key.` : 'Bạn đã nạp đủ 3/3 key ✅'}</div>
         <div id="fKeyRes"></div>
         <details class="subcard cf-box" id="fCfBox"${renderSettings.cfOpen ? ' open' : ''}><summary><span class="ri" style="--k:var(--k-write)">${ico('i-image')}</span><span class="rt"><b>Ảnh minh họa cho bài học</b><small>${cf.token && cf.account ? '✅ Đã bật' : 'Không bắt buộc · miễn phí qua Cloudflare'}</small></span><svg class="ic chev"><use href="#i-chev"/></svg></summary>
           <label class="field"><span>Cloudflare API token</span><input id="fCfTok" type="password" autocomplete="off" spellcheck="false" value="${esc(cf.token || '')}"></label>
@@ -1685,6 +1692,7 @@
     { name: 'english_ai_tutor_chat' },                       // tin chat + bài đã lưu
     { name: 'english_coach_vip_audio', audioStore: 'audio' }, // bài VIP; store "audio" chỉ khi chọn "kèm audio"
     { name: 'vocab6000' },                                   // 6000 từ
+    { name: 'english_coach_exam' },                          // Luyện thi: bài để xem lại (07/12/2026)
   ];
   async function saveBackupFile(name, bytes, title) {
     const FS = plugin('Filesystem'); const Share = plugin('Share');

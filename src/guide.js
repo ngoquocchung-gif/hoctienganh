@@ -30,15 +30,15 @@
         { tip: 'Trên điện thoại, nếu không thấy menu bên trái của AI Studio, bấm biểu tượng ☰ ở góc trên rồi chọn [[Get API key]] hoặc [[API Keys]]. Cũng có thể mở menu ⋮ của Chrome và bật **Trang web cho máy tính**.' },
         { h: 'Muốn dùng được nhiều hơn mỗi ngày' },
         { p: 'Bản miễn phí giới hạn số lần dùng mỗi phút và mỗi ngày. Lượt theo ngày được làm mới lúc nửa đêm giờ Thái Bình Dương (Mỹ), tức khoảng **14–15 giờ chiều theo giờ Việt Nam**.' },
-        { tip: '**Nạp càng nhiều key càng tốt, mỗi key tạo từ một tài khoản Gmail khác nhau.** Mỗi Gmail có lượt dùng AI miễn phí riêng; khi một key hết lượt, app tự chuyển sang key tiếp theo. Vì vậy càng nhiều key, bạn học với AI càng lâu, càng mượt và ít phải chờ.' },
-        { p: 'Lưu ý: lượt miễn phí được tính **theo dự án (project), không theo key** – nhiều key trong cùng một dự án vẫn dùng chung lượt. Nên với mỗi Gmail, chỉ cần một key; muốn thêm lượt thì lấy key từ Gmail khác (hoặc khi bấm [[Create API key]] chọn **tạo dự án mới**). Dán tất cả key vào app, mỗi lần dán một key.' },
+        { tip: '**Nạp đủ 3 key để có trải nghiệm tốt nhất, mỗi key tạo từ một tài khoản Gmail khác nhau.** 🔴 1 key: dùng được nhưng hay phải chờ · 🟡 2 key: khá mượt · 🟢 3 key: mượt nhất, gần như không gián đoạn. App nhận tối đa 3 key và tự luân phiên giữa các key.' },
+        { p: 'Lưu ý: lượt miễn phí được tính **theo dự án (project), không theo key** – nhiều key trong cùng một dự án vẫn dùng chung lượt. Nên với mỗi Gmail, chỉ cần một key; muốn thêm lượt thì lấy key từ Gmail khác (hoặc khi bấm [[Create API key]] chọn **tạo dự án mới**). Dán lần lượt 3 key vào app, mỗi lần dán một key.' },
         { warn: 'Giữ key như mật khẩu: không gửi cho người khác, không đăng lên mạng xã hội hay nhóm chat. Key chỉ lưu trên điện thoại của bạn và được gửi thẳng tới Google. Nếu lỡ để lộ: vào `aistudio.google.com/apikey`, xóa key cũ, tạo key mới rồi thay trong app.' },
         { note: 'Với bản miễn phí, Google có thể dùng nội dung bạn gửi để cải thiện dịch vụ. Đừng gõ thông tin nhạy cảm (mật khẩu, số tài khoản, giấy tờ tùy thân…) vào bài học.' },
         { h: 'Gặp lỗi với key' },
         {
           qa: [
             ['Kiểm tra key báo "❌ không hợp lệ hoặc bị khóa"', 'Thường do sao chép thiếu ký tự hoặc thừa dấu cách. Xóa key đó trong app, sao chép lại toàn bộ key rồi dán. Nếu vẫn lỗi, tạo key mới ở một dự án mới.'],
-            ['Báo "⚠️ hết lượt (429)" hoặc thẻ lỗi nói AI quá tải', 'Bạn đã dùng hết lượt miễn phí trong phút hoặc trong ngày. Đợi vài phút (lượt theo ngày làm mới khoảng 14–15 giờ chiều), hoặc nạp thêm key từ một Gmail khác – càng nhiều key, càng ít bị báo hết lượt.'],
+            ['Báo "⚠️ hết lượt (429)" hoặc thẻ lỗi nói AI quá tải', 'Bạn đã dùng hết lượt miễn phí trong phút hoặc trong ngày. Đợi vài phút (lượt theo ngày làm mới khoảng 14–15 giờ chiều), hoặc nạp đủ 3 key (mỗi key từ một Gmail khác) để app luân phiên, ít bị gián đoạn.'],
             ['Nút Create API key bị mờ hoặc báo "không có quyền"', 'Tài khoản đang thuộc trường học/công ty. Hãy đăng nhập bằng Gmail cá nhân.'],
             ['Không mở được trang AI Studio', 'Kiểm tra mạng, thử bằng Chrome, tắt VPN nếu đang bật, rồi mở lại `aistudio.google.com/apikey`.'],
           ],

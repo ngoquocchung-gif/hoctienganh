@@ -45,15 +45,40 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:700;padding:6px 0}
 details li{margin:6px 0;line-height:1.5}
 .tipbox{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--c-primary-soft,#eef0ff);border:1px solid var(--c-primary-line,#c7d2fe);font-size:14px;line-height:1.55}
 .tipbox b{display:block;font-size:15px;margin-bottom:2px}
+/* Nạp đủ 3 key (07/12/2026): tiến độ x/3 + 3 mức */
+.kbar{margin-top:12px}.kbar .kb-top{display:flex;justify-content:space-between;align-items:baseline;font-size:14px}
+.kbar .kb-top b{font-size:15px}.kbar .track{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+.kbar .seg{height:8px;border-radius:99px;background:var(--c-border,#e2e8f0)}.kbar .seg.on{background:var(--c-success-fill,#16a34a)}
+.kbar small{display:block;margin-top:6px;color:var(--c-text-2,#475569);font-size:13.5px;line-height:1.45}
+.lvls{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.lvls li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;border:1px solid transparent;font-size:14px;line-height:1.35}
+.lvls li .dot{flex:none;font-size:15px}.lvls li b{display:inline;font-size:14px;margin:0}
+.lvls li.cur{background:var(--c-surface,#fff);border-color:var(--c-primary-line,#c7d2fe);box-shadow:0 2px 8px #4f46e51a}
+.lvls li .tag{margin-left:auto;font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:99px;background:var(--c-primary-fill,#4f46e5);color:#fff;white-space:nowrap}
+.tipbox .foot{margin-top:8px;font-size:13.5px}
+.done-card{text-align:center}.done-card .big{font-size:34px}.done-card h2{margin-top:4px}
+.warn{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--c-warning-soft,#fff5e1);font-size:14px;line-height:1.5}
 [hidden]{display:none!important}
 </style></head><body><main class="kp">
 
-<section class="card hero" id="hero"><span class="ico" id="heroIco">🔑</span><div class="tx"><h1 id="heroTitle">API key</h1><small class="muted" id="heroSub"></small></div></section>
+<section class="card"><div class="hero" id="hero"><span class="ico" id="heroIco">🔑</span><div class="tx"><h1 id="heroTitle">API key</h1><small class="muted" id="heroSub"></small></div></div>
+  <div class="kbar" aria-live="polite"><div class="kb-top"><b id="kbCount">Đã nạp 0/3 key</b><span class="muted" id="kbLvl"></span></div>
+  <div class="track" aria-hidden="true"><i class="seg" data-seg="1"></i><i class="seg" data-seg="2"></i><i class="seg" data-seg="3"></i></div>
+  <small id="kbNudge"></small></div></section>
+
+<section class="card done-card" id="doneCard" hidden><div class="big">✅</div><h2>Hoàn tất! AI đã sẵn sàng ở mức tốt nhất</h2>
+  <div class="muted">Bạn đã nạp đủ 3 key – mức tối đa của app. App sẽ tự luân phiên giữa 3 key để AI luôn phản hồi nhanh, không gián đoạn.</div></section>
 
 <section class="card" id="stepsCard">
-  <h2 id="stepsTitle">Lấy key miễn phí – 3 bước, khoảng 2 phút</h2>
-  <div class="muted">Cần một tài khoản Gmail cá nhân.</div>
-  <div class="tipbox" id="multiTip"><b>💡 Nạp càng nhiều key càng tốt</b>Mỗi key nên tạo từ <b style="display:inline;font-size:inherit">một tài khoản Gmail khác nhau</b>. Mỗi Gmail có lượt dùng AI miễn phí riêng; khi một key hết lượt, app tự chuyển sang key tiếp theo. Vì vậy càng nhiều key, bạn học với AI càng lâu, càng mượt và ít phải chờ.</div>
+  <h2 id="stepsTitle">Lấy API key – 3 bước, khoảng 2 phút</h2>
+  <div class="muted" id="stepsSub">Lặp lại 3 bước này 3 lần, mỗi lần với một Gmail cá nhân khác nhau.</div>
+  <div class="tipbox" id="multiTip"><b>💡 Nạp đủ 3 key để có trải nghiệm tốt nhất</b>
+    <ul class="lvls" id="lvls">
+      <li data-lv="1"><span class="dot">🔴</span><span><b>1 key:</b> dùng được nhưng hay phải chờ</span></li>
+      <li data-lv="2"><span class="dot">🟡</span><span><b>2 key:</b> khá mượt</span></li>
+      <li data-lv="3"><span class="dot">🟢</span><span><b>3 key:</b> mượt nhất, gần như không gián đoạn (tối đa)</span></li>
+    </ul>
+    <div class="foot">Mỗi key tạo từ <b style="display:inline;font-size:inherit">một tài khoản Gmail khác nhau</b>.</div></div>
   <ol class="flow">
     <li id="st1" class="now"><span class="num">1</span><div class="bd"><b>Mở trang lấy key của Google</b>
       <div class="muted">Đăng nhập Gmail. Lần đầu Google hỏi điều khoản: tích đồng ý rồi bấm <kbd>Continue</kbd>.</div>
@@ -80,8 +105,9 @@ details li{margin:6px 0;line-height:1.5}
   <h2>Key đang lưu trên máy</h2>
   <div class="muted">Key chỉ nằm trên điện thoại này và được gửi thẳng tới Google.</div>
   <div id="keyList"></div>
+  <div id="overWarn" class="warn" hidden></div>
+  <div id="listStatus" class="res" hidden></div>
   <div class="row2"><button class="back" id="check">🩺 Kiểm tra key</button><button class="back" id="more">➕ Thêm key từ Gmail khác</button></div>
-  <div class="tipbox" id="moreTip"></div>
   <button class="danger wide" id="clear">🗑️ Xóa tất cả key</button>
 </section>
 
@@ -93,20 +119,30 @@ const AISTUDIO='https://aistudio.google.com/apikey';
 const KEY_RE=/(AIza[0-9A-Za-z_\-]{30,}|AQ\.[0-9A-Za-z_\-.]{20,})/g;
 let keys=[];try{const x=JSON.parse(localStorage.getItem('english_coach_gemini_keys')||'[]');if(Array.isArray(x))keys=[...new Set(x.map(v=>String(v).trim()).filter(Boolean))]}catch(e){}
 const verdicts={};
+const MAX_KEYS=3; // app dùng tối đa 3 key, mỗi key từ một Gmail khác (07/12/2026)
 function mask(k){k=String(k);return (k.length>10?k.slice(0,4)+'…'+k.slice(-4):'••••').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}
 function plain(k){k=String(k);return k.length>10?k.slice(0,4)+'…'+k.slice(-4):'••••'}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}
 function save(){localStorage.setItem('english_coach_gemini_keys',JSON.stringify(keys));render()}
-function status(cls,text){const s=$('status');s.hidden=!text;s.className='res '+cls;s.textContent=text||''}
+function status(cls,text){const inSteps=!$('stepsCard').hidden;['status','listStatus'].forEach(id=>{const s=$(id);const on=!!text&&(id==='status')===inSteps;s.hidden=!on;s.className='res '+cls;s.textContent=on?text:''})}
 function step(n){[1,2,3].forEach(i=>{const li=$('st'+i);li.classList.toggle('now',i===n);li.classList.toggle('done',i<n)})}
 function render(){
   const n=keys.length;
   $('hero').classList.toggle('ok',n>0);$('heroIco').textContent=n?'✅':'🔑';
   $('heroTitle').textContent=n?'Đã có '+n+' API key':'Chưa có API key';
-  $('heroSub').textContent=n?'Gia sư AI đã sẵn sàng. Muốn đổi hoặc thêm key, làm lại 3 bước dưới đây.':'Làm theo 3 bước dưới đây để gia sư AI hoạt động.';
-  $('stepsTitle').textContent=n?'Thêm key mới – 3 bước':'Lấy key miễn phí – 3 bước, khoảng 2 phút';
+  $('heroSub').textContent=!n?'Làm theo 3 bước dưới đây để gia sư AI hoạt động.':n>=MAX_KEYS?'Gia sư AI đã sẵn sàng ở mức tốt nhất.':'Gia sư AI đã chạy được. Nạp đủ 3 key để AI mượt nhất.';
+  const full=n>=MAX_KEYS,used=Math.min(n,MAX_KEYS);
+  $('stepsTitle').textContent=n?'Thêm key thứ '+(n+1)+' – 3 bước':'Lấy API key – 3 bước, khoảng 2 phút';
+  $('stepsSub').textContent=n?'Dùng một Gmail cá nhân khác với các key đã nạp.':'Lặp lại 3 bước này 3 lần, mỗi lần với một Gmail cá nhân khác nhau.';
+  $('stepsCard').hidden=full;$('doneCard').hidden=!full;
   $('listCard').hidden=!n;
-  $('moreTip').innerHTML='<b>💡 '+(n<3?'Nên có thêm key':'Càng nhiều key càng mượt')+'</b>Bạn đang có '+n+' key. Nạp thêm key, mỗi key từ một Gmail khác: mỗi Gmail có lượt AI miễn phí riêng và app tự chuyển key khi một key hết lượt, nên bạn dùng AI được nhiều hơn, ít bị báo hết lượt hơn.';
+  $('kbCount').textContent='Đã nạp '+used+'/'+MAX_KEYS+' key';
+  $('kbLvl').textContent=['','🔴 hay phải chờ','🟡 khá mượt','🟢 mượt nhất'][used];
+  document.querySelectorAll('[data-seg]').forEach(x=>x.classList.toggle('on',Number(x.dataset.seg)<=used));
+  $('kbNudge').textContent=!n?'Nạp đủ 3 key, mỗi key từ một Gmail khác nhau, để AI chạy mượt nhất.':full?'✅ Hoàn tất! AI đã sẵn sàng ở mức tốt nhất.':'Thêm '+(MAX_KEYS-n)+' key nữa để AI chạy mượt nhất.';
+  document.querySelectorAll('#lvls [data-lv]').forEach(li=>{const on=Number(li.dataset.lv)===used;li.classList.toggle('cur',on);const t=li.querySelector('.tag');if(t)t.remove();if(on)li.insertAdjacentHTML('beforeend','<span class="tag">Bạn đang ở đây</span>')});
+  $('more').hidden=full;
+  $('overWarn').hidden=n<=MAX_KEYS;$('overWarn').textContent=n>MAX_KEYS?'App dùng tối đa '+MAX_KEYS+' key và đang dùng '+MAX_KEYS+' key đầu tiên. Hãy xóa bớt '+(n-MAX_KEYS)+' key thừa.':'';
   $('keyList').innerHTML=keys.map((k,i)=>{const v=verdicts[k];return '<div class="key"><span class="kt"><code>🔑 '+(i+1)+'. '+mask(k)+'</code>'+(v?'<small>'+esc(v)+'</small>':'')+'</span><button class="back" data-i="'+i+'">Xóa</button></div>'}).join('');
   document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const k=keys[Number(b.dataset.i)];const go=()=>{keys=keys.filter(x=>x!==k);save()};if(tg&&tg.showConfirm)tg.showConfirm('Xóa key '+plain(k)+' khỏi máy?',ok=>{if(ok)go()});else go()});
 }
@@ -125,15 +161,19 @@ let busy=false;
 async function addFrom(text){
   if(busy)return;const found=extract(text);
   if(!found.length){status('no','Chưa thấy API key. Key là chuỗi dài bắt đầu bằng AIza… hoặc AQ. – hãy sao chép lại ở bước 2 rồi dán.');return}
-  const fresh=found.filter(k=>!keys.includes(k));$('keys').value='';
+  let fresh=found.filter(k=>!keys.includes(k));$('keys').value='';
   if(!fresh.length){status('ok','Key này đã có trong app rồi.');return}
+  const room=MAX_KEYS-keys.length;
+  if(room<=0){status('hint','Bạn đã nạp đủ '+MAX_KEYS+' key – mức tối đa của app. Muốn thay key, hãy xóa một key trong danh sách bên dưới trước.');return}
+  const skipped=fresh.length>room?fresh.length-room:0;fresh=fresh.slice(0,room);
   busy=true;status('wait','⏳ Đang kiểm tra key với Google…');
   const res=await Promise.all(fresh.map(check));const added=[],bad=[];
   fresh.forEach((k,i)=>{verdicts[k]=res[i].msg;if(res[i].ok===false)bad.push(plain(k)+': '+res[i].msg);else added.push(k)});
-  if(added.length){keys=[...added,...keys.filter(k=>!added.includes(k))];save();step(4)}
+  if(added.length){keys=[...keys.filter(k=>!added.includes(k)),...added];save();step(4)}
   busy=false;
-  if(added.length&&!bad.length){const r0=res[fresh.indexOf(added[0])];status(r0.ok?'ok':'hint',r0.ok?'🎉 Xong! Key dùng được và đã lưu. Gia sư AI sẵn sàng.':'Đã lưu key. '+r0.msg+'\nBạn vẫn có thể bắt đầu học, app sẽ tự thử lại.');$('back').textContent=backTo?backTo[1]:'✅ Xong, bắt đầu học';$('back').classList.add('pulse');if(tg&&tg.HapticFeedback)tg.HapticFeedback.notificationOccurred('success')}
-  else if(added.length)status('hint','Đã lưu '+added.length+' key. Có key không dùng được:\n'+bad.join('\n'));
+  const left=MAX_KEYS-keys.length,nextTip=left>0?'\n👉 Thêm '+left+' key nữa (Gmail khác) để AI chạy mượt nhất.':'\n✅ Đã đủ 3 key – AI sẵn sàng ở mức tốt nhất.',skipTip=skipped?'\n(Bỏ qua '+skipped+' key vì app nhận tối đa '+MAX_KEYS+' key.)':'';
+  if(added.length&&!bad.length){const r0=res[fresh.indexOf(added[0])];status(r0.ok?'ok':'hint',(r0.ok?'🎉 Xong! Key dùng được và đã lưu.':'Đã lưu key. '+r0.msg+'\nBạn vẫn có thể bắt đầu học, app sẽ tự thử lại.')+nextTip+skipTip);$('back').textContent=backTo?backTo[1]:'✅ Xong, bắt đầu học';$('back').classList.add('pulse');if(keys.length>=MAX_KEYS)$('doneCard').scrollIntoView({behavior:'smooth',block:'center'});if(tg&&tg.HapticFeedback)tg.HapticFeedback.notificationOccurred('success')}
+  else if(added.length)status('hint','Đã lưu '+added.length+' key. Có key không dùng được:\n'+bad.join('\n')+nextTip);
   else status('no',bad.join('\n')+'\n\nKey chưa được lưu. Sao chép lại toàn bộ key ở bước 2 rồi dán.');
 }
 $('add').onclick=()=>addFrom($('keys').value);

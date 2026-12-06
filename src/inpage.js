@@ -189,7 +189,7 @@
   }, true);
 
   // ---------------------------------------------------- chưa có API key
-  // (06/12/2026) Trang dùng AI mà máy chưa có key: hiện thông báo ngay đầu trang + 3 bước lấy key miễn phí và nạp vào app.
+  // (06/12/2026) Trang dùng AI mà máy chưa có key: hiện thông báo ngay đầu trang + 3 bước lấy key và nạp vào app.
   // Nút "Nhập API key" mở trang api-key ngay trong khung này (?back=<trang hiện tại>) để nạp xong quay lại đúng chỗ.
   // Có key rồi (trang api-key/Cài đặt ghi localStorage) → banner đổi thành "Đã có key · Tải lại trang".
   (function keyBanner() {
@@ -201,7 +201,9 @@
       cfg = (q.get('teacher') === '1' || q.get('mode') === 'teacher')
         ? { name: 'Gặp giáo viên', desc: 'Trò chuyện với giáo viên theo chủ đề, Học ngữ pháp với giáo viên và Buổi học 1–1 đều cần key để cô Lily nghe, trả lời và chấm bài của bạn.' }
         : { name: 'Luyện thi IELTS & SAT', desc: 'Tạo đề, chấm bài và chữa bài IELTS/SAT đều do AI làm nên cần key.' };
-    } else if (/\/voice\.html$/.test(path)) cfg = { name: 'Hội thoại Live', desc: 'Hội thoại Live cần key để giáo viên AI nghe, trả lời bằng giọng nói và tổng kết buổi học.' };
+    } else if (/\/exam\.html$/.test(path)) cfg = { name: 'Luyện thi IELTS & SAT', desc: 'Tạo đề, chấm bài và chữa bài IELTS/SAT đều do AI làm nên cần key (nên nạp đủ 3 key).' };
+    else if (/\/grammar\.html$/.test(path)) cfg = { name: 'Ngữ pháp', desc: 'Bài học, luyện tập và ôn tập vẫn dùng bình thường. Phần luyện sâu với AI và AI sửa câu cần key.', compact: true, closable: true };
+    else if (/\/voice\.html$/.test(path)) cfg = { name: 'Hội thoại Live', desc: 'Hội thoại Live cần key để giáo viên AI nghe, trả lời bằng giọng nói và tổng kết buổi học.' };
     else if (/\/translator\.html$/.test(path)) cfg = { name: 'Phiên dịch Live', desc: 'Phiên dịch Live cần key để nghe và dịch giọng nói hai chiều.', compact: true };
     else if (/\/hoc_homnay\.html$/.test(path)) cfg = { name: 'Bài học AI', desc: 'Tạo bài mới bằng AI cần key. Bài trong Kho bài và Bài của tôi vẫn mở được.', compact: true };
     else if (/\/taobai\.html$/.test(path)) cfg = { name: 'Xưởng tạo bài', desc: 'Xưởng tạo bài dùng AI để viết bài và đọc audio nên cần key.' };
@@ -243,13 +245,13 @@
     let box = null; let mode = '';
     const here = () => location.pathname + location.search + location.hash;
     function html() {
-      return '<div class="kb-h"><span class="kb-i" aria-hidden="true">🔑</span><div class="kb-t"><b>Chưa có API key (miễn phí)</b><span>' + esc(cfg.desc) + '</span></div>'
+      return '<div class="kb-h"><span class="kb-i" aria-hidden="true">🔑</span><div class="kb-t"><b>Chưa có API key</b><span>' + esc(cfg.desc) + '</span></div>'
         + (cfg.closable ? '<button type="button" class="kb-x" data-k="x" aria-label="Ẩn thông báo">✕</button>' : '') + '</div>'
-        + '<details' + (cfg.compact ? '' : ' open') + '><summary>Cách lấy key miễn phí và nạp vào app (khoảng 3 phút)</summary><ol>'
+        + '<details' + (cfg.compact ? '' : ' open') + '><summary>Cách lấy key và nạp vào app (khoảng 3 phút)</summary><ol>'
         + '<li>Bấm <b>Mở Google AI Studio</b>, đăng nhập bằng Gmail cá nhân (lần đầu tích đồng ý điều khoản rồi bấm <b>Continue</b>).</li>'
         + '<li>Bấm <b>Create API key</b>, rồi bấm nút sao chép ⧉ cạnh key (chuỗi bắt đầu bằng <b>AIza…</b> hoặc <b>AQ.</b>).</li>'
         + '<li>Quay lại app, bấm <b>Nhập API key</b> và dán key vào. App tự kiểm tra, lưu rồi đưa bạn về lại ' + esc(cfg.name) + '.</li>'
-        + '</ol></details>'
+        + '</ol><p style="margin:6px 0 0;font-size:13px">💡 Nạp đủ <b>3 key</b>, mỗi key từ một Gmail khác: 🔴 1 key hay phải chờ · 🟡 2 key khá mượt · 🟢 3 key mượt nhất.</p></details>'
         + '<div class="kb-a"><button type="button" class="p" data-k="enter">🔑 Nhập API key</button><button type="button" class="s" data-k="studio">🌐 Mở Google AI Studio</button></div>'
         + '<button type="button" class="kb-g" data-k="guide">📖 Xem hướng dẫn chi tiết có hình</button>';
     }
