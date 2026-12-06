@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""Test trình duyệt: Gặp giáo viên – trang chính và màn "Buổi học 1–1" (thiết kế lại 06/12/2026).
+
+    python3 tools/build.py bot && python3 tools/e2e_teacher_lesson.py [port]
+
+- Trang chính: thứ tự ① Chọn cách học (Buổi học 1–1 / Gọi giáo viên / Ngữ pháp) → ② Củng cố → ③ Gợi ý → ④ Tiến độ & cài đặt.
+- "Chọn mức học" mở bảng trượt (nút A2…C1 + Để giáo viên tự đánh giá), Esc đóng.
+- Buổi học 1–1 (Gemini giả): lời giáo viên, khối Bài học (trọng tâm + ví dụ chạm để nghe), khối Nhiệm vụ + ô trả lời.
+- Gửi câu trả lời → khối "Nhận xét bài vừa làm" ĐỨNG TRƯỚC bài mới, có điểm, sai → đúng; số liệu buổi (đúng x/y, điểm TB).
+- Bài dạng chọn đáp án: ẩn ô viết/nút gửi, chỉ còn các lựa chọn. "Bước N" tăng dần. Không lỗi JS/CSP.
+"""
+import json
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import e2e  # noqa: E402
+from playwright.sync_api import sync_playwright  # noqa: E402
+
+e2e.PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8783
+
+LESSON_START = {
+    'phase': 'Nền tảng', 'topic': 'Giới thiệu bản thân', 'skill': 'speaking',
+    'teacher_message_vi': 'Chào bạn! Hôm nay mình luyện cách giới thiệu bản thân thật tự nhiên nhé.',
+    'explanation_vi': 'Khi giới thiệu tên, người bản xứ hay dùng "I\'m…" thay cho "My name is…" vì nghe thân thiện hơn.',
+    'english_focus': "I'm + tên. Nice to meet you.",
+    'examples': ["Hi, I'm Lan. Nice to meet you.", "I'm from Hanoi."],
+    'task': 'Hãy viết 1 câu giới thiệu tên và quê của bạn bằng tiếng Anh.', 'task_type': 'text',
+    'choices': [], 'correct_answer': '', 'correction': {'has_error': False}, 'score': 0,
+    'result': '', 'next_action': '', 'should_repeat': False, 'finished': False,
+}
+LESSON_ANSWER = {
+    'phase': 'Nền tảng', 'topic': 'Giới thiệu bản thân', 'skill': 'grammar',
+    'teacher_message_vi': 'Bạn làm gần đúng rồi! Giờ mình kiểm tra lại điểm vừa sai nhé.',
+    'explanation_vi': 'Sau "I" luôn dùng "am", không dùng "is".',
+    'english_focus': 'I am / I\'m', 'examples': ["I'm Chung.", "I'm from Hue."],
+    'task': 'Chọn câu đúng:', 'task_type': 'choice', 'choices': ["I is Chung.", "I'm Chung."], 'correct_answer': "I'm Chung.",
+    'correction': {'has_error': True, 'wrong': 'I is Chung from Hue.', 'correct': "I'm Chung. I'm from Hue.", 'explanation': 'Chủ ngữ "I" đi với "am".', 'error_type': 'grammar', 'pattern': 'be-agreement'},
+    'score': 60, 'result': 'Bạn đã dùng đúng thứ tự câu, chỉ sai động từ "to be".', 'next_action': 'Làm câu chọn đáp án để chắc điểm này.',
+    'should_repeat': True, 'finished': False,
+}
+_orig_fake = e2e.fake_gemini
+
+
+def fake(prompt):
+    if 'Đây là buổi học thật' in prompt:
+        return e2e.text_reply(LESSON_ANSWER if 'Loại yêu cầu: answer' in prompt else LESSON_START)
+    return _orig_fake(prompt)
+
+
+e2e.fake_gemini = fake
+
+
+def wait_js(target, expr, timeout=20000):
+    import time
+    end = time.time() + timeout / 1000
+    while not target.evaluate(expr):
+        if time.time() > end:
+            raise TimeoutError('wait_js hết giờ: ' + expr[:90])
+        time.sleep(0.15)
+
+
+def shot(page, fr, name):
+    """Chụp cả trang trong iframe: nới khung nhìn theo chiều cao nội dung rồi trả lại."""
+    h = fr.evaluate('document.documentElement.scrollHeight')
+    page.set_viewport_size({'width': 400, 'height': min(max(860, h + 80), 4000)})
+    fr.evaluate('window.scrollTo(0, 0)')
+    page.wait_for_timeout(400)
+    page.screenshot(path=str(e2e.SHOTS / name))
+    page.set_viewport_size({'width': 400, 'height': 860})
+
+
+def main():
+    e2e.serve()
+    results = []
+
+    def check(name, ok, detail=''):
+        results.append((name, bool(ok)))
+        print(('✅' if ok else '❌'), name, detail)
+
+    with sync_playwright() as pw:
+        b = pw.chromium.launch()
+        ctx = b.new_context(viewport={'width': 400, 'height': 860})
+        ctx.route(re.compile(r'https://generativelanguage\.googleapis\.com/.*'), e2e.route_google)
+        page = ctx.new_page()
+        errs = []
+        page.on('pageerror', lambda e: errs.append(str(e)))
+        page.on('console', lambda m: m.type == 'error' and errs.append('console: ' + m.text))
+        page.goto(f'http://127.0.0.1:{e2e.PORT}/index.html')
+        page.wait_for_selector('#boot', state='hidden', timeout=120000)
+        page.wait_for_selector('#oName', timeout=15000)
+        page.fill('#oName', 'Chung'); page.fill('#oKey', 'AIzaSyTEST_KEY_1234567890abcdef'); page.click('#oGo')
+        page.wait_for_selector('#vHome:not([hidden])', timeout=60000)
+        page.evaluate("""(u) => { const b = document.createElement('button'); b.dataset.webapp = u; b.innerHTML = '<b>x</b>'; document.getElementById('vHome').appendChild(b); b.click(); b.remove(); }""", '/webapp/vip?teacher=1')
+        page.wait_for_selector('#webapp:not([hidden])', timeout=10000)
+        fr = None
+        for _ in range(150):
+            fr = next((f for f in page.frames if f != page.main_frame and '/webapp/vip' in f.url), None)
+            if fr:
+                try:
+                    if fr.evaluate('document.readyState') == 'complete' and fr.evaluate('!!window.TeacherRoom'):
+                        break
+                except Exception:  # noqa: BLE001
+                    pass
+            page.wait_for_timeout(200)
+        page.wait_for_timeout(800)
+
+        # ------------------------------------------------------------ trang chính
+        secs = fr.evaluate("[...document.querySelectorAll('#trHome .tr-sec b')].map(x => x.textContent.trim())")
+        check('Trang chính có 4 mục đánh số theo thứ tự học', len(secs) == 4 and secs[0].startswith('1') and 'cách học' in secs[0] and secs[3].startswith('4'), str(secs))
+        modes = fr.evaluate("[...document.querySelectorAll('#trHome .tr-modes > .tr-mode, #trHome .tr-mode-row > .tr-mode')].map(x => x.id)")
+        check('① Chọn cách học: Buổi học 1–1 (chính) + Gọi giáo viên + Ngữ pháp', modes == ['teacherStart', 'trOpenTopics', 'trOpenGrammar'], str(modes))
+        rows = fr.evaluate("[...document.querySelectorAll('#trHome .tr-list .tr-row')].map(x => x.id)")
+        check('② Củng cố: Ôn điểm yếu, Kiểm tra trình độ, Chọn mức học', rows == ['teacherReview', 'teacherReset', 'trOpenLevel'], str(rows))
+        check('Không còn khối "Đã có nền tảng" trùng lặp trên trang chính', fr.evaluate("!document.querySelector('#trHome #teacherUpgradeBox')"))
+        check('Trình độ khi gọi nằm trong mục cài đặt, hiện giá trị đang chọn', fr.evaluate("document.querySelectorAll('#trLvlFold [data-live-lv]').length") == 6 and fr.evaluate("document.getElementById('trLvlCur').textContent.length > 0"))
+        shot(page, fr, 'teacher_home.png')
+
+        fr.click('#trOpenLevel')
+        fr.wait_for_selector('#trLevelSheet:not([hidden])', timeout=3000)
+        check('Chọn mức học → bảng trượt có A2…C1 + Để giáo viên tự đánh giá', fr.evaluate("document.querySelectorAll('#trLevelSheet [data-teacher-level]').length") == 4 and fr.is_visible('#teacherUpgrade'))
+        page.wait_for_timeout(300)
+        page.screenshot(path=str(e2e.SHOTS / 'teacher_level_sheet.png'))
+        page.keyboard.press('Escape')
+        check('Esc đóng bảng chọn mức', fr.evaluate("document.getElementById('trLevelSheet').hidden"))
+
+        # ------------------------------------------------------------ buổi học 1–1
+        fr.click('#teacherStart')
+        wait_js(fr, "!document.getElementById('trTaskBox').classList.contains('hide')", 20000)
+        page.wait_for_timeout(300)
+        v = fr.evaluate("""(() => { const L = document.getElementById('teacherLesson');
+          return { say: !!L.querySelector('.tr-say .tr-bubble'), focus: !!L.querySelector('.tr-focus'), ex: L.querySelectorAll('.tr-phrase').length,
+            task: document.getElementById('trTask').innerText, ta: !document.getElementById('teacherAnswer').classList.contains('hide'),
+            fb: document.getElementById('teacherFeedback').innerHTML.trim(), step: document.getElementById('trLsStep').textContent,
+            sub: document.getElementById('trLsSub').textContent, oldTask: L.innerText.includes('Bài của bạn') }; })()""")
+        check('Bước 1: lời giáo viên + Bài học (trọng tâm, 2 ví dụ) + Nhiệm vụ + ô viết', v['say'] and v['focus'] and v['ex'] == 2 and 'Nhiệm vụ' in v['task'] and v['ta'] and not v['oldTask'], json.dumps(v, ensure_ascii=False)[:300])
+        check('Bước 1 chưa có nhận xét, thanh trên hiện "Bước 1" + chủ đề', v['fb'] == '' and v['step'] == 'Bước 1' and 'Giới thiệu' in v['sub'])
+        shot(page, fr, 'teacher_lesson_step1.png')
+
+        fr.fill('#teacherAnswer', 'I is Chung from Hue.')
+        fr.click('#teacherSubmit')
+        wait_js(fr, "!!document.querySelector('#teacherFeedback .tr-fb')", 20000)
+        page.wait_for_timeout(300)
+        v = fr.evaluate("""(() => { const st = document.querySelector('#trLesson .t-stage'); const kids = [...st.children].filter(x => x.offsetParent !== null).map(x => x.id);
+          return { order: kids, score: (document.querySelector('.tr-fb .tr-score') || {}).textContent || '',
+            fix: !!document.querySelector('.tr-fix .w') && !!document.querySelector('.tr-fix .r'), you: (document.querySelector('.tr-fb-you') || {}).textContent || '',
+            choices: document.querySelectorAll('#teacherChoices button').length, ta: document.getElementById('teacherAnswer').classList.contains('hide'),
+            submit: document.getElementById('teacherSubmit').classList.contains('hide'), step: document.getElementById('trLsStep').textContent,
+            stats: document.getElementById('trLsStats').innerText, prog: document.getElementById('teacherProgress').innerHTML.slice(0, 40) }; })()""")
+        check('Sau khi gửi: Nhận xét đứng TRƯỚC bài mới và nhiệm vụ', v['order'][:3] == ['teacherFeedback', 'teacherLesson', 'trTaskBox'], str(v['order']))
+        check('Nhận xét có điểm 60/100, câu bạn trả lời, sai → đúng', v['score'].startswith('60') and 'I is Chung' in v['you'] and v['fix'], json.dumps(v, ensure_ascii=False)[:200])
+        check('Bài chọn đáp án: chỉ hiện lựa chọn, ẩn ô viết và nút gửi', v['choices'] == 2 and v['ta'] and v['submit'])
+        check('Bước 2 + số liệu buổi (Đúng 0/1, Điểm TB 60)', v['step'] == 'Bước 2' and '0/1' in v['stats'] and '60' in v['stats'], v['stats'])
+        check('Dòng "bước tiếp" không bắt đầu bằng dòng trống', not v['prog'].lower().startswith('<br'), v['prog'])
+        shot(page, fr, 'teacher_lesson_feedback.png')
+
+        check('Màn buổi học tập trung: ẩn thanh tab, thanh buổi học dính trên cùng', not fr.is_visible('#teacherNav') and fr.evaluate("getComputedStyle(document.querySelector('#trLesson .tr-bar')).position") == 'sticky')
+        fr.click('[data-tr-home]')
+        page.wait_for_timeout(300)
+        check('Về phòng giáo viên → thanh tab hiện lại', fr.is_visible('#teacherNav'))
+        check('Về phòng giáo viên → hiện "Tiếp tục buổi học đang dở" ở đầu', fr.is_visible('#trResume'))
+        fr.click('#trResume')
+        page.wait_for_timeout(300)
+        check('Tiếp tục → mở lại đúng nhiệm vụ đang làm', 'Chọn câu đúng' in fr.evaluate("document.getElementById('trTask').innerText") and fr.evaluate("document.querySelectorAll('#teacherChoices button').length") == 2)
+        check('Không có lỗi JS/CSP', not errs, '; '.join(errs)[:300])
+        b.close()
+
+    ok = sum(1 for _, x in results if x)
+    print(f'\n{ok}/{len(results)} đạt')
+    sys.exit(0 if ok == len(results) else 1)
+
+
+if __name__ == '__main__':
+    main()

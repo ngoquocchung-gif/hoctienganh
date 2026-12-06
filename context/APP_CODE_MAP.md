@@ -11,6 +11,7 @@
 > **Cập nhật 05/12/2026 (nâng cấp toàn diện GĐ0–GĐ10, chi tiết `UPGRADE_LOG.md`):** bộ test nhanh `npm test`; model registry (`model_registry.py`, `bot/models.json`); timeout RPC + tự khởi động lại worker; sao lưu `.eatbackup` (`src/backup_pack.js`); dữ liệu 6000 từ ra khỏi bot.zip; AI async; quota/đếm lượt; audio bài kho một file + timeline; CSP + allowlist native HTTP; Cá nhân → Dung lượng & dữ liệu, kiểm tra key, hộp thoại sheet; splash core-splashscreen + icon WebP; bỏ ssl khỏi Pyodide (Mục 1, 2, 4.2, 5.5, 6.4, 7.7, 7.13, 7.21, 7.23, 8.1, 9, 10).  
 > **Cập nhật 06/12/2026:** gộp bản "trình độ Live" vào bản nâng cấp; thêm "Học ngữ pháp với giáo viên" A1–C2 trong Gặp giáo viên (`teacher_grammar.js`, kind `grammar` ở `live_teacher.topic_rule`) (Mục 5.1, 5.2, 7.10, 9).  
 > **Cập nhật 06/12/2026 (đợt 2):** rút gọn Trang chủ – bỏ thẻ "Việc hôm nay", dòng "Lộ trình 6000 từ", vòng kế hoạch và dải 4 số liệu; còn khối chào (2 số liệu + Bắt đầu học), Luyện nhanh, giáo viên, 2 bài gần đây (Mục 3.1).  
+> **Cập nhật 06/12/2026 (đợt 3):** thiết kế lại phòng Gặp giáo viên – trang chính 4 mục đánh số, "Chọn mức học" thành bảng trượt `#trLevelSheet`, màn Buổi học 1–1 trình bày lại (nhận xét → bài học → nhiệm vụ, số liệu buổi, màn tập trung); hook `TeacherRoom.onLessonData/onLessonError` trong `teacherRun()`; test `tools/e2e_teacher_lesson.py` (Mục 5.2, 7.10, 9).  
 > **Ngôn ngữ tài liệu:** Tiếng Việt; tên file, API, symbol giữ nguyên như source.
 
 ---
@@ -368,6 +369,13 @@ Không tự suy luận toàn bộ schema từ tên hàm; đọc câu lệnh SQL 
 - `payload(t)` với chủ điểm ngữ pháp gửi `conversation_topic = {id, title, title_vi, kind:'grammar', structure ("dòng 1 | dòng 2"), goals≤4, phrases≤6 (câu ví dụ), mistakes≤4 ("sai → đúng"), level A1…C2, category:'Grammar', custom:false}`; chủ đề trò chuyện giữ nguyên dạng cũ.
 - Máy chủ: `live_teacher.topic_rule()` nhánh `kind == 'grammar'` → khối "GRAMMAR LESSON" 7 bước (khởi động → cách dùng + câu hỏi kiểm tra → cấu trúc khẳng định/phủ định/câu hỏi, phát âm, dấu hiệu → so sánh + lỗi người Việt kèm lý do → luyện có kiểm soát 6–10 câu từng câu → luyện tự do → tóm tắt), ngôn ngữ giảng theo khối LEVEL AND LANGUAGE nếu có, không thì theo trình độ chủ điểm. `GRAMMAR_LEVELS = APP_LEVELS + ('C2',)` chỉ dùng cho nhãn chủ điểm; `APP_LEVELS` không đổi. Mọi giá trị từ app vẫn cắt ngắn + trong ngoặc kép (`TOPIC_MAX_STRUCTURE = 360`, `TOPIC_MAX_MISTAKES = 4`).
 
+**Thiết kế lại phòng giáo viên + Buổi học 1–1 (06/12/2026, đợt 3):**
+
+- Trang chính `#trHome` (markup trong `vip.html`): thẻ `.tr-hero` (giữ `#trHello #teacherPhase #trStLevel #trStDue #trStMastered #trStCalls`) → `#trResume` (`.tr-resume`, chỉ hiện khi `teacherState.lesson` có) → **① Chọn cách học** `.tr-modes`: `#teacherStart` (thẻ chính `.tr-mode.main`), `#trOpenTopics`, `#trOpenGrammar` (`.tr-mode-row`) → **② Củng cố & đánh giá** `.tr-list .tr-row`: `#teacherReview` (+ `#trDueBadge` số mục cần ôn), `#teacherReset`, `#trOpenLevel` → **③ Chủ đề gợi ý** `#trSuggest` (`#trSeeAll`) → **④ Tiến độ & cài đặt**: `details.t-fold` (`#teacherRoadmap #teacherPlan`) + `#trLvlFold` (hàng `.tr-lvl`, giá trị đang chọn `#trLvlCur`). Đã bỏ `.tr-call-cta`, `.tr-tiles/.tr-tile` và khối `details#teacherUpgradeBox` trùng lặp.
+- "Chọn mức học": bảng trượt `#trLevelSheet` (trong `vip.html`, `teacher_room.js` chuyển ra `body` khi bind), bên trong `#teacherUpgradeBox` giữ nguyên `[data-teacher-level]` A2…C1 và `#teacherUpgrade` (logic `teacherUpgrade()` của `vip.html` không đổi). Esc / chạm nền để đóng.
+- Màn Buổi học `#trLesson`: thanh `.tr-bar` dính trên cùng (`#trLsSub` chủ đề · kỹ năng, `#trLsStep` "Bước N"), `#trLsStats` (đúng x/y, điểm TB, số bài – chỉ trong phiên trang, không lưu). Trong `.t-stage`: `#teacherFeedback` (① nhận xét bài vừa làm: `.tr-fb` điểm `.tr-score`, `.tr-fb-you`, sai → đúng `.tr-fix`) → `#teacherLesson` (lời giáo viên `.tr-say`, khối Bài học `.tr-blk` với `.tr-focus` + ví dụ `.tr-phrase[data-lsay]` chạm để nghe bằng speechSynthesis) → `#trTaskBox` (`#trTask` nhiệm vụ + gợi ý theo `task_type`, `#teacherChoices`, `#teacherAnswer`, `.teacher-actions`) → `#teacherProgress`. Bài `task_type=choice` ẩn ô viết/nút gửi; `#teacherContinue` là nút phụ "Bỏ qua" khi chưa `finished`. Khi ở màn này `body.tr-in-lesson` ẩn tiêu đề trang + `#teacherNav`.
+- Hợp đồng vip.html ↔ teacher_room.js: `teacherRun()` vẫn gọi AI, lưu `teacherState` và đặt hiển thị nút như cũ, cuối khối `try` gọi `TeacherRoom.onLessonData(d, kind, evaluationInput)` (vẽ lại theo bố cục mới), trong `catch` gọi `TeacherRoom.onLessonError(kind, e)` (thẻ lỗi + nút Thử lại). `onLessonStep(kind)` hiện trạng thái "đang soạn bước" / "đang chấm bài" và xóa `#teacherProgress` đầu mỗi bước. `show()` đặt `#teacherFeedback` **trước** `#teacherLesson`. Không đổi API, payload, localStorage hay SQLite.
+
 **Khi lỗi chỉ xuất hiện trong phòng giáo viên:** không chỉ đọc Python backend. Đọc HTML + script được include + API handler tương ứng + theme `bot/webapp/app-theme-*.css` + bridge nếu gọi API.
 
 ### 5.3. Phiên dịch
@@ -644,7 +652,9 @@ Chọn đúng nhóm theo yêu cầu:
 
 **Nếu yêu cầu liên quan trình độ / tỉ lệ tiếng Việt–tiếng Anh của giáo viên Live:** `bot/system/live_teacher.py` (`_LEVEL_LANGUAGE_RULES`, `level_rule`, `build_system_instruction`, `build_live_setup`), `bot/webapp/live_teacher.js` (`LiveLevel`, tùy chọn `liveLevel`), `bot/webapp/teacher_room.js` (`renderLevels`), `bot/webapp/voice.html`, `bot/system/prompts/live_teacher_master.txt` (mục 4 "Language selection").
 
-**Nếu yêu cầu liên quan "Học ngữ pháp với giáo viên" (A1–C2):** `bot/webapp/teacher_grammar.js` (dữ liệu chủ điểm), `bot/webapp/teacher_room.js` (`ensureGrammar`, `renderGrammar`, `openGrammarDetail`, `payload`), `bot/webapp/teacher_room.css` (`.tr-call-cta.grammar`, `.tr-g-*`), `bot/webapp/vip.html` (`#trOpenGrammar`, thẻ script), `bot/system/live_teacher.py` (`topic_rule`, `GRAMMAR_LEVELS`); test `tools/test_teacher_grammar.py`, `tools/e2e_teacher_grammar.py`, mục cuối `tools/test_pyodide.mjs`.
+**Nếu yêu cầu liên quan giao diện phòng giáo viên / Buổi học 1–1 (chữ):** `bot/webapp/vip.html` (markup `#panel-teacher`, `teacherRun`, `teacherStart`, `teacherUpgrade`, `renderTeacherChoices`), `bot/webapp/teacher_room.js` (`renderHome`, `onContext`, `onLessonStep`, `onLessonData`, `renderLesson`, `onLessonError`, `resumeLesson`), `bot/webapp/teacher_room.css` (`.tr-mode*`, `.tr-row`, `.tr-fb`, `.tr-blk`, `.tr-taskbox`); test `tools/e2e_teacher_lesson.py`.
+
+**Nếu yêu cầu liên quan "Học ngữ pháp với giáo viên" (A1–C2):** `bot/webapp/teacher_grammar.js` (dữ liệu chủ điểm), `bot/webapp/teacher_room.js` (`ensureGrammar`, `renderGrammar`, `openGrammarDetail`, `payload`), `bot/webapp/teacher_room.css` (`.tr-mode.gram`, `.tr-g-*`), `bot/webapp/vip.html` (`#trOpenGrammar`, thẻ script), `bot/system/live_teacher.py` (`topic_rule`, `GRAMMAR_LEVELS`); test `tools/test_teacher_grammar.py`, `tools/e2e_teacher_grammar.py`, mục cuối `tools/test_pyodide.mjs`.
 
 ### 7.11. Hội thoại Live / voice room / xử lý âm thanh realtime
 
@@ -905,6 +915,7 @@ Không nạp mặc định:
 | Bảo mật vỏ app | `node tools/test_security.mjs` | Che key trong log, allowlist native HTTP, CSP |
 | UX vỏ app | `node tools/test_ux.mjs`, `python3 tools/e2e_ux.py` | Bảng lỗi Gemini, kiểm tra key, offline, hộp thoại sheet, dung lượng & dọn audio |
 | Ngữ pháp A1–C2 + trình độ Live | `python3 tools/test_teacher_grammar.py` (trong `npm test`), `python3 tools/e2e_teacher_grammar.py` | Dữ liệu chủ điểm, `topic_rule` kind grammar, `level_rule`; giao diện danh sách/thẻ/payload, nút trình độ ở Gặp giáo viên và Hội thoại Live |
+| Phòng giáo viên + Buổi học 1–1 | `python3 tools/e2e_teacher_lesson.py` (Gemini giả trả bài học/nhận xét) | Trang chính 4 mục, bảng Chọn mức học, thứ tự nhận xét → bài học → nhiệm vụ, bài chọn đáp án, số liệu buổi, Tiếp tục buổi học |
 | Đóng gói | `python3 tools/test_packaging.py` | Gói Pyodide ↔ PYODIDE_FILES, resource Android (thay cho Gradle khi không có SDK) |
 | Đo kích thước / khởi động | `python3 tools/measure.py --label X`, `python3 tools/measure_boot.py --runs 3 --label X` | So sánh trước/sau (ghi `test-shots/*.json`) |
 

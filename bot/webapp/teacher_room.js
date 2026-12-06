@@ -1,7 +1,10 @@
 /* English AI Tutor – Phòng giáo viên (Gặp giáo viên)
  *
  * Giao diện mới cho panel "Buổi học" của vip.html?teacher=1:
- *   • Trang chính: thẻ Cô Lily, số liệu học, nút Trò chuyện, gợi ý chủ đề, các cách học
+ *   • Trang chính (thiết kế lại 06/12/2026): thẻ Cô Lily + số liệu → "Tiếp tục" (nếu đang dở) → ① Chọn cách học
+ *     (Buổi học 1–1 / Gọi giáo viên / Ngữ pháp) → ② Củng cố & đánh giá → ③ Chủ đề gợi ý → ④ Tiến độ & cài đặt
+ *   • Buổi học 1–1 (chữ): thanh bước + số liệu buổi, ① nhận xét bài vừa làm → ② bài học → ③ nhiệm vụ + ô trả lời
+ *     theo loại bài (chọn / viết / nói). Dữ liệu vẫn do teacherRun() trong vip.html tạo; vip.html gọi onLessonData().
  *   • Bộ chọn chủ đề (teacher_topics.js): tìm kiếm, lọc theo nhóm / trình độ / đóng vai, Yêu thích, Gần đây
  *   • Thẻ chi tiết chủ đề: vai, mục tiêu, mẫu câu (chạm để nghe) → Gọi giáo viên
  *   • Học ngữ pháp A1 → C2 (teacher_grammar.js): chọn trình độ → chủ điểm → giáo viên Live giảng + luyện (kind 'grammar')
@@ -72,6 +75,8 @@
   function renderLevels() {
     var L = window.LiveLevel; if (!L) return;
     var cur = L.get(), busy = liveActive();
+    var curLv = L.LEVELS.filter(function (x) { return x.code === cur; })[0];
+    if ($('trLvlCur')) $('trLvlCur').textContent = curLv ? curLv.label : 'Tự động';
     document.querySelectorAll('.tr-lvl').forEach(function (box) {
       box.innerHTML = '<div class="tr-lvl-h">🎯 Trình độ khi nói chuyện</div><div class="tr-lvl-seg" role="radiogroup">'
         + L.LEVELS.map(function (x) {
@@ -113,8 +118,9 @@
     view = v;
     ['home', 'lesson', 'call'].forEach(function (n) { var el = $('tr' + n.charAt(0).toUpperCase() + n.slice(1)); if (el) el.classList.toggle('hide', n !== v); });
     document.body.classList.toggle('tr-in-call', v === 'call');
+    document.body.classList.toggle('tr-in-lesson', v === 'lesson');
     var fb = $('teacherFeedback');
-    if (fb) { if (v === 'call') $('trCallFb').appendChild(fb); else if ($('teacherLesson')) $('teacherLesson').after(fb); }
+    if (fb) { if (v === 'call') $('trCallFb').appendChild(fb); else if ($('teacherLesson')) $('teacherLesson').before(fb); }
     if (v === 'home') renderHome();
     try { window.scrollTo(0, 0); } catch (e) {}
   }
@@ -142,7 +148,7 @@
     if ($('trStLevel')) $('trStLevel').textContent = learnerLevel();
     renderLevels();
     var nRole = T.topics.filter(function (t) { return t.t === 'role'; }).length;
-    if ($('trCtaSub')) $('trCtaSub').textContent = T.topics.length + ' chủ đề · ' + nRole + ' tình huống đóng vai · nói bằng giọng';
+    if ($('trCtaSub')) $('trCtaSub').textContent = T.topics.length + ' chủ đề · ' + nRole + ' tình huống đóng vai';
     var box = $('trSuggest');
     if (box) {
       box.innerHTML = suggestions().map(function (x) {
@@ -163,34 +169,138 @@
     var mem = t.memory || {};
     var due = Number(mem.due || 0) + ((t.due_reviews || []).length || 0);
     if ($('trStDue')) $('trStDue').textContent = String(due);
+    var db = $('trDueBadge');
+    if (db) { db.textContent = due + ' cần ôn'; db.classList.toggle('hide', !due); }
     if ($('trStMastered')) $('trStMastered').textContent = String(Number(mem.mastered || 0));
     if ($('trStLevel')) $('trStLevel').textContent = learnerLevel();
   }
 
-  /* ---------- bài học dạng chữ ---------- */
-  function lessonHtml(d) {
-    return '<b>👩‍🏫 Giáo viên</b><br>' + esc(d.teacher_message_vi || '') + '<br><br>'
-      + (d.explanation_vi ? '<b>🇻🇳 Giải thích</b><br>' + esc(d.explanation_vi) + '<br><br>' : '')
-      + (d.english_focus ? '<b>🇬🇧 Trọng tâm</b><br>' + esc(d.english_focus) + '<br><br>' : '')
-      + ((d.examples || []).length ? '<b>📌 Ví dụ</b><br>' + d.examples.map(function (x) { return '• ' + esc(x); }).join('<br>') + '<br><br>' : '')
-      + '<b>📝 Bài của bạn</b><br>' + esc(d.task || '');
+  /* ---------- Buổi học 1–1 (chữ) ---------- */
+  // teacherRun() trong vip.html gọi AI và lưu teacherState; ở đây chỉ trình bày lại kết quả theo thứ tự học:
+  // ① Nhận xét bài vừa làm (#teacherFeedback) → ② Bài học (#teacherLesson) → ③ Nhiệm vụ + ô trả lời (#trTaskBox).
+  var SKILL = { vocabulary: '📚 Từ vựng', grammar: '🧩 Ngữ pháp', listening: '🎧 Nghe', speaking: '🎙️ Nói', writing: '✍️ Viết' };
+  var TASK = {
+    text: ['✍️ Viết câu trả lời', 'Tự làm trước, sai cũng không sao – ' + TEACHER + ' sẽ sửa từng lỗi.'],
+    speak: ['🎙️ Nói', 'Bấm 🎙️ để nói trực tiếp với ' + TEACHER + ', hoặc gõ câu trả lời rồi gửi.'],
+    choice: ['☑️ Chọn đáp án', 'Chạm vào một đáp án – ' + TEACHER + ' chấm ngay.'],
+    repeat: ['🔁 Nhắc lại', 'Đọc to câu mẫu (chạm 🔊 để nghe trước) rồi gõ lại câu đó.'],
+    listen: ['🎧 Nghe và trả lời', 'Chạm 🔊 để nghe, rồi viết câu trả lời.']
+  };
+  var START_KINDS = ['start', 'review', 'reset', 'upgrade'];
+  var sess = { steps: 0, answered: 0, good: 0, sum: 0 }, lessonNow = null;
+  function scoreCls(n) { return n >= 80 ? 'ok' : n >= 50 ? 'mid' : 'bad'; }
+  function skillOf(d) { return SKILL[String((d && d.skill) || '').toLowerCase()] || ''; }
+  function renderSessStats() {
+    if ($('trLsStep')) $('trLsStep').textContent = 'Bước ' + Math.max(1, sess.steps);
+    var box = $('trLsStats'); if (!box) return;
+    box.innerHTML = sess.answered ? '<span>✅ Đúng <b>' + sess.good + '/' + sess.answered + '</b></span><span>📊 Điểm TB <b>' + Math.round(sess.sum / sess.answered) + '</b></span><span>📝 Đã làm <b>' + sess.answered + '</b> bài</span>' : '';
+  }
+  function feedbackHtml(d, input) {
+    var c = d.correction || {};
+    var score = Number(d.score);
+    var hasScore = isFinite(score) && d.score !== '' && d.score != null;
+    if (!d.result && !c.has_error && !hasScore) return '';
+    var cls = c.has_error ? (hasScore && score >= 80 ? 'mid' : 'bad') : (hasScore ? scoreCls(score) : 'ok');
+    return '<div class="tr-fb ' + cls + '">'
+      + '<div class="tr-fb-h">' + (hasScore ? '<span class="tr-score">' + Math.round(score) + '<small>/100</small></span>' : '<span class="tr-score">' + (c.has_error ? '✏️' : '✓') + '</span>')
+      + '<span><b>① Nhận xét bài vừa làm</b><small>' + (c.has_error ? 'Có lỗi cần sửa – xem bên dưới' : 'Làm tốt lắm!') + '</small></span></div>'
+      + (input ? '<div class="tr-fb-you"><small>Bạn trả lời</small>' + esc(String(input).slice(0, 400)) + '</div>' : '')
+      + (d.result ? '<p>' + esc(d.result) + '</p>' : '')
+      + (c.has_error ? '<div class="tr-fix"><div class="w"><i>✗</i>' + esc(c.wrong || '') + '</div><div class="r"><i>✓</i>' + esc(c.correct || '') + '</div>' + (c.explanation ? '<p>' + esc(c.explanation) + '</p>' : '') + '</div>' : '')
+      + '</div>';
+  }
+  function lessonHtml(d, n) {
+    var ex = d.examples || [];
+    return '<div class="tr-say"><span class="tr-say-ava" data-ava></span><div class="tr-bubble"><small>' + TEACHER + '</small>' + esc(d.teacher_message_vi || '') + '</div></div>'
+      + ((d.explanation_vi || d.english_focus || ex.length) ? '<div class="tr-blk"><div class="tr-blk-h">' + n + ' Bài học' + (skillOf(d) ? '<em>' + esc(skillOf(d)) + '</em>' : '') + '</div>'
+        + (d.explanation_vi ? '<p class="tr-expl">' + esc(d.explanation_vi) + '</p>' : '')
+        + (d.english_focus ? '<button class="tr-focus" data-lsay="f"><span><small>🇬🇧 Trọng tâm</small><b>' + esc(d.english_focus) + '</b></span><i>🔊</i></button>' : '')
+        + (ex.length ? '<div class="tr-sub-h">📌 Ví dụ <small>· chạm để nghe</small></div>' + ex.map(function (x, i) { return '<button class="tr-phrase" data-lsay="' + i + '"><span><b>' + esc(x) + '</b></span><i>🔊</i></button>'; }).join('') : '')
+        + '</div>' : '');
+  }
+  function taskHtml(d, n) {
+    var tt = TASK[d.task_type] || TASK.text;
+    return '<div class="tr-blk-h">' + n + ' Nhiệm vụ của bạn<em>' + tt[0] + '</em></div>'
+      + '<div class="tr-task-text">' + esc(d.task || '') + '</div><div class="tr-task-hint">💡 ' + esc(tt[1]) + '</div>';
+  }
+  function applyAnswerUi(d) {
+    var choice = d.task_type === 'choice' && (d.choices || []).length;
+    ['teacherAnswer', 'teacherAnswerLabel', 'teacherSubmit'].forEach(function (id) { if ($(id)) $(id).classList.toggle('hide', !!choice); });
+    var rec = $('teacherRecord');
+    if (rec && !rec.classList.contains('hide') && !liveActive()) rec.textContent = '🎙️ Nói với ' + TEACHER;
+    var cont = $('teacherContinue');
+    if (cont) {
+      cont.classList.toggle('primary', !!d.finished);
+      cont.classList.toggle('tr-skip', !d.finished);
+      cont.textContent = d.finished ? '➡️ Sang bước tiếp theo' : '⏭️ Bỏ qua, sang bước khác';
+    }
+    var ans = $('teacherAnswer'); if (ans) ans.readOnly = false;
+  }
+  function renderLesson(d, kind, input) {
+    lessonNow = d;
+    var answered = kind === 'answer';
+    var fbHtml = answered ? feedbackHtml(d, input) : '';
+    if ($('teacherFeedback')) $('teacherFeedback').innerHTML = fbHtml;
+    var keepAudio = $('teacherLesson').querySelector('audio');
+    $('teacherLesson').innerHTML = lessonHtml(d, fbHtml ? '②' : '①');
+    if (keepAudio) $('teacherLesson').appendChild(keepAudio);
+    $('trTask').innerHTML = taskHtml(d, fbHtml ? '③' : '②');
+    $('trTaskBox').classList.remove('hide');
+    paintAvatars($('teacherLesson'));
+    var p = $('teacherProgress'); if (p) p.innerHTML = p.innerHTML.replace(/^(\s*<br\s*\/?>)+/i, '');
+    if ($('trLsSub')) $('trLsSub').textContent = [d.topic, skillOf(d).replace(/^\S+\s/, '')].filter(Boolean).join(' · ').slice(0, 80) || (TEACHER + ' dạy · bạn tự làm · sửa ngay');
+    applyAnswerUi(d);
+    renderSessStats();
+  }
+  function onLessonData(d, kind, input) {
+    if (!d) return;
+    if (START_KINDS.indexOf(kind) >= 0) sess = { steps: 0, answered: 0, good: 0, sum: 0 };
+    sess.steps++;
+    if (kind === 'answer') {
+      var sc = Number(d.score) || 0, err = !!(d.correction && d.correction.has_error);
+      sess.answered++; sess.sum += sc; if (!err && sc >= 60) sess.good++;
+    }
+    if (view !== 'lesson') show('lesson');
+    renderLesson(d, kind, input);
+    try { (kind === 'answer' && $('teacherFeedback').innerHTML ? $('teacherFeedback') : $('trLesson')).scrollIntoView({ block: 'start' }); } catch (e) {}
+  }
+  function onLessonError(kind) {
+    if (kind === 'answer') { var a = $('teacherAnswer'); if (a) a.readOnly = false; return; }
+    $('teacherLesson').innerHTML = '<div class="tr-err"><b>😕 Chưa tải được bước học</b><small>Kiểm tra mạng hoặc API key rồi thử lại.</small><button class="primary" id="trLsRetry">🔄 Thử lại</button></div>';
+    $('trLsRetry').onclick = function () { var l = null; try { l = teacherState.lesson; } catch (e) {} $(l ? 'teacherContinue' : 'teacherStart').click(); };
+    if (lessonNow) $('trTaskBox').classList.add('hide');
   }
   function resumeLesson() {
     var d = null;
     try { d = teacherState.lesson; } catch (e) {}
     show('lesson');
     if (!d) return;
-    $('teacherLesson').innerHTML = lessonHtml(d);
-    ['teacherAnswer', 'teacherAnswerLabel', 'teacherSubmit'].forEach(function (id) { $(id).classList.remove('hide'); });
-    $('teacherContinue').classList.remove('hide');
+    if (!sess.steps) sess.steps = 1;
+    ['teacherAnswer', 'teacherAnswerLabel', 'teacherSubmit', 'teacherContinue'].forEach(function (id) { $(id).classList.remove('hide'); });
+    $('teacherRecord').classList.toggle('hide', d.task_type !== 'speak');
     try { renderTeacherChoices(); } catch (e) {}
+    renderLesson(d, 'resume', '');
   }
   function onLessonStep(kind) {
     if (view !== 'lesson') show('lesson');
-    if (kind !== 'answer') {
-      $('teacherLesson').innerHTML = '<div class="tr-typing"><span class="tr-mini-ava" data-ava></span><span>' + TEACHER + ' đang soạn bước học cho bạn</span><i></i><i></i><i></i></div>';
-      paintAvatars($('teacherLesson'));
+    var p = $('teacherProgress'); if (p) p.innerHTML = '';
+    if (kind === 'answer') {
+      $('teacherFeedback').innerHTML = '<div class="tr-typing"><span class="tr-mini-ava" data-ava></span><span>' + TEACHER + ' đang chấm bài của bạn</span><i></i><i></i><i></i></div>';
+      paintAvatars($('teacherFeedback'));
+      var a = $('teacherAnswer'); if (a) a.readOnly = true;
+      try { $('teacherFeedback').scrollIntoView({ block: 'start' }); } catch (e) {}
+      return;
     }
+    $('teacherFeedback').innerHTML = '';
+    $('trTaskBox').classList.add('hide');
+    $('teacherLesson').innerHTML = '<div class="tr-typing"><span class="tr-mini-ava" data-ava></span><span>' + TEACHER + ' đang soạn bước học cho bạn</span><i></i><i></i><i></i></div>';
+    paintAvatars($('teacherLesson'));
+  }
+  function lessonSay(e) {
+    var b = e.target.closest && e.target.closest('[data-lsay]'); if (!b || !lessonNow) return;
+    var k = b.dataset.lsay;
+    speak(k === 'f' ? lessonNow.english_focus : (lessonNow.examples || [])[+k]);
+    b.classList.add('said'); setTimeout(function () { b.classList.remove('said'); }, 900);
   }
 
   /* ---------- bộ chọn chủ đề ---------- */
@@ -245,15 +355,15 @@
     };
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
-      ['trCustom', 'trDetail', 'trGrammar', 'trPicker'].some(function (id) { if ($(id) && !$(id).hidden) { closeSheet(id); return true; } return false; });
+      ['trLevelSheet', 'trCustom', 'trDetail', 'trGrammar', 'trPicker'].some(function (id) { if ($(id) && !$(id).hidden) { closeSheet(id); return true; } return false; });
     });
   }
   function openSheet(id) { $(id).hidden = false; document.body.classList.add('tr-noscroll'); }
   function closeSheet(id) {
     if ($(id)) $(id).hidden = true;
-    if (!['trPicker', 'trDetail', 'trCustom', 'trGrammar'].some(function (x) { return $(x) && !$(x).hidden; })) document.body.classList.remove('tr-noscroll');
+    if (!['trPicker', 'trDetail', 'trCustom', 'trGrammar', 'trLevelSheet'].some(function (x) { return $(x) && !$(x).hidden; })) document.body.classList.remove('tr-noscroll');
   }
-  function closeAllSheets() { ['trCustom', 'trDetail', 'trGrammar', 'trPicker'].forEach(closeSheet); }
+  function closeAllSheets() { ['trCustom', 'trDetail', 'trGrammar', 'trPicker', 'trLevelSheet'].forEach(closeSheet); }
   function renderCats() {
     var chips = [['all', '🌈 Tất cả'], ['fav', '★ Yêu thích'], ['recent', '🕘 Gần đây']].concat(T.cats.map(function (c) { return [c.id, c.i + ' ' + c.vi]; }));
     $('trCats').innerHTML = chips.map(function (c) { return '<button class="tr-cat' + (F.cat === c[0] ? ' on' : '') + '" data-cat="' + c[0] + '">' + esc(c[1]) + '</button>'; }).join('');
@@ -649,10 +759,22 @@
       if (b.dataset.more) openPicker(); else openDetail(b.dataset.id);
     });
     $('trResume').onclick = resumeLesson;
-    $('trOpenLevel').onclick = function () { var d = $('teacherUpgradeBox'); d.open = true; try { d.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} };
+    // Chọn mức học: bảng trượt #trLevelSheet (nút A2…C1 + "Để giáo viên tự đánh giá" vẫn do vip.html xử lý)
+    var lvSheet = $('trLevelSheet');
+    if (lvSheet) {
+      document.body.appendChild(lvSheet); // ra khỏi panel để luôn nổi trên cùng
+      lvSheet.addEventListener('click', function (e) { if (e.target === lvSheet || e.target.closest('[data-close]')) closeSheet('trLevelSheet'); });
+    }
+    $('trOpenLevel').onclick = function () { if (lvSheet) openSheet('trLevelSheet'); };
+    if (!$('trPicker')) document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && lvSheet && !lvSheet.hidden) closeSheet('trLevelSheet'); });
     // các nút bắt đầu bài học chữ → sang màn Buổi học (logic học vẫn do vip.html xử lý)
-    ['teacherStart', 'teacherReview', 'teacherReset', 'teacherUpgrade'].forEach(function (id) { var b = $(id); if (b) b.addEventListener('click', function () { show('lesson'); }); });
-    document.querySelectorAll('[data-teacher-level]').forEach(function (b) { b.addEventListener('click', function () { show('lesson'); }); });
+    ['teacherStart', 'teacherReview', 'teacherReset', 'teacherUpgrade'].forEach(function (id) { var b = $(id); if (b) b.addEventListener('click', function () { closeSheet('trLevelSheet'); show('lesson'); }); });
+    document.querySelectorAll('[data-teacher-level]').forEach(function (b) { b.addEventListener('click', function () { closeSheet('trLevelSheet'); show('lesson'); }); });
+    $('teacherLesson').addEventListener('click', lessonSay);
+    $('teacherChoices').addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      this.querySelectorAll('button').forEach(function (x) { x.classList.toggle('picked', x === b); });
+    });
     document.querySelectorAll('[data-tr-home]').forEach(function (b) { b.onclick = function () { show('home'); }; });
     $('trCtlEnd').onclick = function () { $('teacherChatLive').click(); };
     $('trCtlSub').onclick = function () { $('teacherTranslate').click(); setTimeout(paintSub, 300); setTimeout(paintSub, 2500); };
@@ -676,6 +798,7 @@
     liveFocus: function () { return pendingFocus; },
     onButtons: onButtons, onStatus: onStatus, onReady: onReady, onSpeaking: onSpeaking, onLevel: onLevel, onPaused: onPaused,
     onSubtitle: onSubtitle, onTurn: onTurn, onEnded: onEnded, onContext: onContext, onLessonStep: onLessonStep,
+    onLessonData: onLessonData, onLessonError: onLessonError,
     open: openPicker, openTopic: openDetail, openGrammar: openGrammar, openGrammarTopic: openGrammarDetail, show: show, avatarSvg: avatarSvg
   };
   bind();

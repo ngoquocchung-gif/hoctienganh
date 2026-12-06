@@ -165,7 +165,7 @@ _Từ vựng, ngữ pháp, nghe, nói, viết, kiểm tra_
 
 _Nói chuyện trực tiếp bằng giọng nói_
 
-- 👩‍🏫 **Gặp giáo viên**: phòng học của Cô Lily. Bấm **📞 Trò chuyện với giáo viên** để chọn 1 trong 116 chủ đề (12 nhóm, 46 tình huống đóng vai, hoặc tự nhập chủ đề) rồi nói chuyện trực tiếp bằng giọng; **📖 Học theo lộ trình** để giáo viên dạy từng bước. Thanh trên cùng chuyển nhanh giữa Buổi học, Hỏi gia sư, Tình huống, Nói, Phát âm, Chat và Kế hoạch.
+- 👩‍🏫 **Gặp giáo viên**: phòng học của Cô Lily. Mục **① Chọn cách học** có 3 lựa chọn: **📖 Buổi học 1–1 theo lộ trình** (giáo viên chọn bài vừa sức → giảng ngắn → giao bài → chấm điểm và chỉ rõ sai → đúng, rồi sang bước tiếp; bài chọn đáp án chỉ cần chạm), **📞 Gọi giáo viên** (chọn 1 trong 116 chủ đề, 46 tình huống đóng vai hoặc tự nhập chủ đề rồi nói bằng giọng) và **📘 Học ngữ pháp với giáo viên** (A1 → C2). Mục ② có Ôn điểm yếu, Kiểm tra trình độ, Chọn mức học; mục ④ có lộ trình, tiến độ và trình độ khi gọi giáo viên. Đang học dở thì nút **▶️ Tiếp tục buổi học** hiện ngay đầu trang. Thanh trên cùng chuyển nhanh giữa Buổi học, Hỏi gia sư, Tình huống, Nói, Phát âm, Chat và Kế hoạch.
 - 🎙️ **Hội thoại Live**: trò chuyện tự nhiên bằng giọng nói. Giáo viên nhớ lỗi bạn hay gặp và từ bạn đã học; có thể bật phụ đề Anh ⇄ Việt, cuối buổi có tổng kết lỗi và từ mới.
 - 🌐 **Phiên dịch**: chọn hai ngôn ngữ (ví dụ Việt ⇄ Anh) rồi bấm **🎙️ Bắt đầu phiên dịch**; mỗi người nói ngôn ngữ của mình, app đọc bản dịch ngay. Nên dùng tai nghe.
 - 🎓 **Luyện thi IELTS & SAT** (tab Gia sư AI → Luyện thi): chọn IELTS hoặc Digital SAT, luyện từng kỹ năng hoặc thi thử, có chấm điểm ước tính.
@@ -214,8 +214,8 @@ _Đừng để mất tiến độ_
 
 > ⚠️ Mọi tiến độ học nằm trên điện thoại. **Gỡ app hoặc xóa dữ liệu app là mất tiến độ**, nên hãy sao lưu định kỳ.
 
-1. **Sao lưu** – Tab **Cá nhân** → **Xuất bản sao lưu** → chọn nơi lưu tệp `english_ai_tutor_….db`: Google Drive, Gmail, hoặc Zalo "Cloud của tôi".
-2. **Khôi phục trên máy mới** – Cài app → tab **Cá nhân** → **Khôi phục dữ liệu** → chọn tệp .db đã lưu. App khởi động lại với tiến độ cũ.
+1. **Sao lưu** – Tab **Cá nhân** → **Xuất bản sao lưu** → **Sao lưu đầy đủ** (có thể tick "kèm audio bài học") → chọn nơi lưu tệp `english_ai_tutor_….eatbackup`: Google Drive, Gmail, hoặc Zalo "Cloud của tôi". Tệp không chứa API key.
+2. **Khôi phục trên máy mới** – Cài app → tab **Cá nhân** → **Khôi phục dữ liệu** → chọn tệp .eatbackup (hoặc .db kiểu cũ) đã lưu. App khởi động lại với tiến độ cũ; nhớ dán lại API key.
 3. **Nhập lại key** – Gemini API key và Kho bài không nằm trong bản sao lưu: nhập lại key theo mục "Lấy Gemini API key".
 
 <a id="13-ads"></a>

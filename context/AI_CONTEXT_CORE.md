@@ -113,6 +113,11 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 - Hợp đồng: `client_context.conversation_topic.kind` nhận thêm `'grammar'` với `structure` (chuỗi một dòng, ngăn " | ") và `mistakes[]` ("sai → đúng"); `level` có thể là `C2`. `kind` lạ → `'talk'` như cũ. Kind `talk`/`roleplay` cho ra instruction y hệt trước (đã so sánh với bản trước khi sửa).
 - `live_teacher.topic_rule()` → khối "GRAMMAR LESSON" 7 bước; dữ liệu app luôn qua `_q()` (ngoặc kép, cắt ngắn) – không bao giờ ghép thẳng thành chỉ dẫn. `APP_LEVELS` (A1–C1, dùng cho tool `level` và đánh giá) **không đổi**; C2 chỉ có trong `GRAMMAR_LEVELS`.
 
+### 4.6d Giao diện phòng giáo viên / Buổi học 1–1 (06/12/2026)
+
+- Chỉ đổi trình bày phía WebApp (`vip.html` markup + `teacher_room.js/css`); logic học `teacherRun()`/`teacherStart()`/`teacherUpgrade()` trong `vip.html`, API `/api/vip/teacher/*`, `teacherState` (localStorage `english_vip_teacher_v3`) và SQLite **không đổi**.
+- Ranh giới: `vip.html` tạo dữ liệu bước học rồi gọi `TeacherRoom.onLessonData(d, kind, input)` / `TeacherRoom.onLessonError(kind, e)`; `teacher_room.js` chịu trách nhiệm bố cục (nhận xét → bài học → nhiệm vụ). Ô trả lời `#trTaskBox` do `teacher_room.js` mở, nên `teacher_room.js` (và `teacher_topics.js` nó cần) phải nạp được. Chi tiết DOM: `context/APP_CODE_MAP.md` Mục 5.2.
+
 ### 4.7 Model Gemini / TTS
 
 - **Từ 05/12/2026 model được chọn tự động** bởi `bot/system/model_registry.py` (xem 4.10). `bot/models.json` là hạt giống/dự phòng offline (seeds, family_rank, routed, deprecated, `legacy_until`, `features` → hồ sơ newest/lite, `thinking`, voices); `bot/env.example` chỉ còn là gợi ý.

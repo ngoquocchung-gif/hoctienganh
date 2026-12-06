@@ -89,7 +89,7 @@ svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;strok
 .btn{border-radius:12px;background:var(--x-s2);border:1px solid var(--x-line);padding:9px 12px;font-weight:700;font-size:13px}
 .grp{margin-top:14px}.grp>h4{margin:0 0 6px;font-size:11.5px;letter-spacing:.3px;text-transform:uppercase;color:var(--x-dim)}
 .opt{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid var(--x-line);font-size:14px}.opt:last-child{border-bottom:0}
-.opt input[type=checkbox]{width:22px;height:22px;accent-color:var(--x-pri)}
+.opt input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--x-pri)}.opt small{display:block;color:var(--x-mut);font-size:12px;margin-top:2px}
 .opt input[type=range]{flex:1;max-width:220px;accent-color:var(--x-acc);background:transparent!important}
 .tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
 .tools button{display:flex;align-items:center;gap:8px;text-align:left;border-radius:14px;background:var(--x-s1);border:1px solid var(--x-line);padding:11px 12px;font-weight:600;font-size:13.5px}
@@ -126,7 +126,7 @@ svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;strok
     <div class="segc" id="outRow" role="group" aria-label="Thiết bị nghe bản dịch">
       <button type="button" data-out="auto">🔄 Tự động<small>Tự nhận tai nghe</small></button>
       <button type="button" data-out="speaker">🔊 Loa ngoài<small>Chống vọng</small></button>
-      <button type="button" data-out="headphones">🎧 Tai nghe<small>Nói chen được</small></button>
+      <button type="button" data-out="headphones">🎧 Tai nghe<small>Micro luôn nghe</small></button>
     </div>
     <div class="hint" id="outHint"></div>
   </section>
@@ -134,7 +134,7 @@ svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;strok
 <div id="feedWrap" class="wrap"><div id="feed">
   <div class="empty" id="empty"><h3>Bắt đầu trong 3 bước</h3><ol>
     <li><i>1</i><span><b>Chọn hai ngôn ngữ.</b> Bên trái là của bạn, bên phải là của người kia. Bản dịch của bạn hiện bên trái, của người kia hiện bên phải.</span></li>
-    <li><i>2</i><span><b>Chọn nghe qua loa hay tai nghe.</b> Dùng loa ngoài thì micro tự nghỉ khi máy đang đọc bản dịch, nên không bị dịch lại tiếng vọng.</span></li>
+    <li><i>2</i><span><b>Chọn nghe qua loa hay tai nghe.</b> Dùng loa ngoài thì micro chỉ nghỉ khi máy đang đọc mà không ai nói, nên không bị vọng mà vẫn nói chen được.</span></li>
     <li><i>3</i><span><b>Bấm nút micro và nói tự nhiên.</b> Ở chế độ hai chiều, hệ thống tự nhận ai đang nói, không cần bấm đổi chiều.</span></li>
   </ol><p>Chỉ lưu văn bản song ngữ vào lịch sử, không lưu âm thanh.</p></div>
   <div id="live"></div>
@@ -159,6 +159,9 @@ svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;strok
   <div class="grp"><h4>Âm thanh bản dịch</h4>
     <label class="opt"><span>Đọc to bản dịch</span><input type="checkbox" id="optSound" checked></label>
     <div class="opt"><span>Âm lượng <b id="volVal">100</b>%</span><input type="range" id="volume" min="0" max="150" step="5" value="100" aria-label="Âm lượng bản dịch"></div>
+  </div>
+  <div class="grp"><h4>Tốc độ</h4>
+    <label class="opt"><span>Tiết kiệm quota<small>Chỉ gửi âm thanh khi có tiếng nói. Tốn ít quota hơn nhưng bản dịch ra chậm hơn và có thể hụt chữ cuối. Nên tắt.</small></span><input type="checkbox" id="optQuota"></label>
   </div>
   <div class="grp"><h4>Hiển thị</h4>
     <label class="opt"><span>Hiện câu gốc dưới bản dịch</span><input type="checkbox" id="optSrc" checked></label>
@@ -186,7 +189,7 @@ const LVI=window.LiveVoiceInterpreter;
 function loadKeys(){try{const a=JSON.parse(localStorage.getItem('english_coach_gemini_keys')||'[]');return Array.isArray(a)?[...new Set(a.map(x=>String(x).trim()).filter(Boolean))]:[]}catch(e){return[]}}
 let keys=loadKeys();
 const PREF_KEY='v13_interpreter_prefs';
-let prefs={langA:'vi',langB:'en',mode:'auto',showSrc:true,dstOnly:false,autoScroll:true,font:18,volume:100,muted:false,audioOut:'auto',chosen:false};
+let prefs={langA:'vi',langB:'en',mode:'auto',showSrc:true,dstOnly:false,autoScroll:true,font:18,volume:100,muted:false,audioOut:'auto',saveQuota:false,chosen:false};
 try{const saved=JSON.parse(localStorage.getItem(PREF_KEY)||'{}');Object.assign(prefs,saved);
   // Bản cũ có công tắc "Tai nghe: có/không" dễ bật nhầm (gây vọng khi dùng loa): chuyển một lần sang chế độ Tự động.
   if(!saved.audioOut)prefs.audioOut='auto';delete prefs.headphones}catch(e){}
@@ -225,7 +228,7 @@ function applyPrefs(){
   const cb=$('cbar');cb.innerHTML='';cb.append(el('span','fl',flag(prefs.langA)),el('span',null,a+(prefs.mode==='auto'?' ⇄ ':prefs.mode==='a2b'?' → ':' ← ')+b),el('span','fl',flag(prefs.langB)),el('span','muted',prefs.mode==='auto'?'· hai chiều':'· một chiều'));
   document.body.classList.toggle('hideSrc',!prefs.showSrc||prefs.dstOnly);document.body.classList.toggle('dstOnly',!!prefs.dstOnly);
   const fs=prefs.dstOnly?Math.max(prefs.font,22):prefs.font;document.documentElement.style.setProperty('--fs',fs+'px');$('fsVal').textContent=prefs.font;
-  $('optSrc').checked=!!prefs.showSrc;$('optDst').checked=!!prefs.dstOnly;$('optScroll').checked=!!prefs.autoScroll;$('optSound').checked=!prefs.muted;
+  $('optSrc').checked=!!prefs.showSrc;$('optDst').checked=!!prefs.dstOnly;$('optScroll').checked=!!prefs.autoScroll;$('optQuota').checked=!!prefs.saveQuota;$('optSound').checked=!prefs.muted;
   $('volume').value=prefs.volume;$('volVal').textContent=prefs.volume;
   renderOutHint();
 }
@@ -233,7 +236,7 @@ function renderOutHint(){
   const h=$('outHint'),st=outState||{mode:prefs.audioOut,effective:prefs.audioOut==='auto'?'speaker':prefs.audioOut,device:'',checked:false};let t='',note='';
   if(prefs.muted){t='🔇 Đang tắt tiếng bản dịch, chỉ hiện phụ đề. Micro luôn nghe.';note='tắt tiếng'}
   else if(st.effective==='headphones'){t=st.mode==='auto'&&st.device?'🎧 Đã nhận tai nghe <b>'+escapeHtml(st.device)+'</b>: micro luôn nghe, có thể nói chen khi bản dịch đang đọc.':'🎧 Micro luôn nghe, có thể nói chen. Chỉ chọn khi thật sự đeo tai nghe, nếu không sẽ bị vọng.';note=st.mode==='auto'?'tự động: tai nghe':'tai nghe'}
-  else{t=st.mode==='auto'&&!st.checked?'🔊 Mặc định chống vọng như loa ngoài. Khi bắt đầu, app tự nhận nếu bạn đang cắm hoặc kết nối tai nghe.':(st.mode==='auto'?'🔊 Không thấy tai nghe nên chống vọng như loa ngoài: ':'🔊 ')+'micro tự nghỉ khi máy đang đọc bản dịch để không bị vọng. Bấm <b>⏭ Bỏ qua</b> nếu muốn nói ngay.';note=st.mode==='auto'?'tự động: loa ngoài':'loa ngoài'}
+  else{t=st.mode==='auto'&&!st.checked?'🔊 Mặc định chống vọng như loa ngoài. Khi bắt đầu, app tự nhận nếu bạn đang cắm hoặc kết nối tai nghe.':(st.mode==='auto'?'🔊 Không thấy tai nghe nên chống vọng như loa ngoài: ':'🔊 ')+'đang nói dở thì micro vẫn nghe tiếp; chỉ khi không ai nói micro mới nghỉ lúc máy đọc. Cứ nói chen rõ ràng là micro mở lại ngay.';note=st.mode==='auto'?'tự động: loa ngoài':'loa ngoài'}
   h.innerHTML=t;$('outNote').textContent=note;
 }
 function setLocked(on){['langA','langB','swap'].forEach(id=>$(id).disabled=on);document.querySelectorAll('#modeRow button').forEach(b=>b.disabled=on)}
@@ -257,7 +260,7 @@ $('langA').onclick=()=>openPicker('A');$('langB').onclick=()=>openPicker('B');
 $('swap').onclick=()=>{if(it)return;[prefs.langA,prefs.langB]=[prefs.langB,prefs.langA];prefs.chosen=true;savePrefs();applyPrefs()};
 document.querySelectorAll('#modeRow button').forEach(b=>b.onclick=()=>{if(it)return;prefs.mode=b.dataset.mode;savePrefs();applyPrefs()});
 document.querySelectorAll('#outRow button').forEach(b=>b.onclick=()=>{prefs.audioOut=b.dataset.out;savePrefs();if(it){it.setOutputMode(prefs.audioOut);outState=it.outputState()}else outState=null;applyPrefs();renderPill();
-  say(prefs.audioOut==='headphones'?'Chế độ tai nghe: micro luôn nghe. Nếu nghe thấy tiếng vọng, hãy chuyển về Loa ngoài hoặc Tự động.':prefs.audioOut==='speaker'?'Chế độ loa ngoài: micro tự nghỉ khi máy đang đọc bản dịch để không bị vọng.':'Tự động: dùng chế độ tai nghe khi app nhận ra tai nghe, ngược lại chống vọng như loa ngoài.')});
+  say(prefs.audioOut==='headphones'?'Chế độ tai nghe: micro luôn nghe. Nếu nghe thấy tiếng vọng, hãy chuyển về Loa ngoài hoặc Tự động.':prefs.audioOut==='speaker'?'Chế độ loa ngoài: micro chỉ nghỉ khi máy đang đọc và không ai nói, để không bị vọng. Nói chen là micro mở lại.':'Tự động: dùng chế độ tai nghe khi app nhận ra tai nghe, ngược lại chống vọng như loa ngoài.')});
 /* ---------------- 2. hội thoại ---------------- */
 const feed=$('feed');
 function nearBottom(){return feed.scrollHeight-feed.scrollTop-feed.clientHeight<90}
@@ -312,7 +315,7 @@ function renderPill(){
   if(gemState&&gemState!=='live'){const l=GEM_LABEL[gemState]||[gemState,''];pill(l[0].charAt(0).toUpperCase()+l[0].slice(1),l[1]);return}
   if(Date.now()<overlapUntil){pill('Chồng tiếng','warn');return}
   const playing=!!(it.isPlaying&&it.isPlaying());
-  if(playing&&!prefs.muted&&outState&&outState.effective!=='headphones'){pill('Đang đọc · micro nghỉ','play');return}
+  if(playing&&it.echoGated&&it.echoGated()){pill('Đang đọc · micro nghỉ','play');return}
   if(playing){pill('Đang đọc bản dịch','play');return}
   if(translatingDir){pill('Đang dịch '+translatingDir,'ok');return}
   pill('Đang nghe','ok');
@@ -333,10 +336,10 @@ function renderStats(s){
   const lines=[
     `Model: ${s.model||'—'}${s.modelFallbacks?` (đã tự lùi ${s.modelFallbacks} lần)`:''} · chế độ: ${s.mode==='auto'?'hai chiều':s.mode==='a2b'?'một chiều A → B':'một chiều B → A'} · phiên cần ${s.sessionsPlanned}, đang mở ${s.activeSessions}, WebSocket đã mở ${s.socketsOpened}`,
     `Đã dịch: ${dirs}`,
-    `Âm thanh micro: ${s.inputAudioSec}s · đã gửi A ${s.audioSentSecA}s · B ${s.audioSentSecB}s (tổng đầu vào ≈ ${s.audioSentSec}s) · bỏ qua im lặng ${s.gatedSec}s`,
+    `Âm thanh micro: ${s.inputAudioSec}s · đã gửi A ${s.audioSentSecA}s · B ${s.audioSentSecB}s (tổng đầu vào ≈ ${s.audioSentSec}s) · ${s.silenceGate?'tiết kiệm quota, bỏ qua im lặng '+s.gatedSec+'s':'gửi liên tục (nhanh nhất)'}`,
     `Âm thanh bản dịch nhận: ${s.outputAudioSec}s · token: ${s.totalTokens||0}`,
     `Độ trễ: TB ${fmt(s.avgLatencyMs)} · p90 ${fmt(s.p90LatencyMs)} · chồng tiếng ${s.conflicts} · ngoài cặp ${s.outOfPair}`,
-    `Chống vọng: ${s.outputEffective==='headphones'?'tắt (tai nghe)':'bật (loa ngoài)'}${s.outputMode==='auto'?' · tự động':''} · khử vọng hệ thống ${s.echoCancellation||'—'} · micro nghỉ khi đọc ${s.echoGuardSec||0}s (đuôi thích ứng ${s.echoSoftSec||0}s) · trễ loa ${s.outputLatencyMs||0}ms · bỏ qua ${s.skips||0}`,
+    `Chống vọng: ${s.outputEffective==='headphones'?'tắt (tai nghe)':'bật (loa ngoài)'}${s.outputMode==='auto'?' · tự động':''} · khử vọng hệ thống ${s.echoCancellation||'—'} · micro nghỉ khi đọc ${s.echoGuardSec||0}s · nghe tiếp khi đang nói ${s.echoPassSec||0}s · nói chen ${s.bargeIns||0} lần · trễ loa ${s.outputLatencyMs||0}ms · bộ đệm phát ${s.playLeadMs||0}ms · bỏ qua ${s.skips||0}`,
     `Lọc: âm thanh câm ${s.silentOutputSec||0}s · chặn bản lặp câu gốc ${s.echoSuppressed||0} · tự phân xử chồng tiếng ${s.resolvedConflicts||0} · phát thiếu dữ liệu ${s.playbackUnderruns||0}`,
     `Kết nối: nối lại ${s.reconnects} · đổi phiên ${s.rotations} · lỗi setup ${s.setupFailures} · quota 429 ${s.quotaEvents} · chờ ${s.standbyCount}`];
   $('stats').innerHTML='';lines.forEach(l=>$('stats').appendChild(el('div',null,l)));renderKv();
@@ -358,6 +361,7 @@ $('more').onclick=()=>{$('setSheet').classList.add('on');renderKv();if(it||lastI
 $('optSrc').onchange=e=>{prefs.showSrc=e.target.checked;if(prefs.showSrc)prefs.dstOnly=false;savePrefs();applyPrefs()};
 $('optDst').onchange=e=>{prefs.dstOnly=e.target.checked;savePrefs();applyPrefs()};
 $('optScroll').onchange=e=>{prefs.autoScroll=e.target.checked;savePrefs()};
+$('optQuota').onchange=e=>{prefs.saveQuota=e.target.checked;savePrefs();if(it&&it.setSilenceGate)it.setSilenceGate(prefs.saveQuota);say(prefs.saveQuota?'Tiết kiệm quota: chỉ gửi khi có tiếng nói (bản dịch có thể chậm hơn).':'Gửi âm thanh liên tục: bản dịch ra nhanh và liền mạch nhất.')};
 $('optSound').onchange=e=>{prefs.muted=!e.target.checked;savePrefs();applyPrefs();if(it){it.unlockAudio();it.setMuted(prefs.muted)}say(prefs.muted?'Đã tắt tiếng bản dịch (phụ đề vẫn chạy).':'Đã bật đọc to bản dịch.')};
 $('fsDown').onclick=()=>{prefs.font=Math.max(13,prefs.font-1);savePrefs();applyPrefs()};
 $('fsUp').onclick=()=>{prefs.font=Math.min(32,prefs.font+1);savePrefs();applyPrefs()};
@@ -409,7 +413,7 @@ async function start(){
   try{
     const c=cfg||await loadConfig();
     for(const [,n] of nodes)n.root.classList.remove('latest');latestId=null;finalsCount=0;$('sCount').textContent='0 câu';translatingDir='';
-    cur=new LVI({config:c.interpreter||{},langA:prefs.langA,langB:prefs.langB,mode:prefs.mode,outputMode:prefs.audioOut,getKeys:()=>keys,on:{
+    cur=new LVI({config:c.interpreter||{},langA:prefs.langA,langB:prefs.langB,mode:prefs.mode,outputMode:prefs.audioOut,tuning:{silenceGate:!!prefs.saveQuota},getKeys:()=>keys,on:{
       segment:renderSeg,
       interim:x=>{const e=$('live');if(x.text){e.style.display='block';e.textContent='🎙 '+x.text;afterContent()}else e.style.display='none'},
       status:(s,x)=>{gemState=s;const l=GEM_LABEL[s];if(l)statSpan('sGem','✨ Gemini: '+l[0]+(s==='live'&&x&&x.sessions?' '+x.sessions+'/'+cur.sessionsPlanned():''),l[1]);

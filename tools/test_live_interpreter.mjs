@@ -1,7 +1,8 @@
 // Test bộ phiên dịch giọng nói Live (bot/webapp/live_interpreter.js) — không cần mạng/key/micro thật.
 //   node tools/test_live_interpreter.mjs
 // Kiểm tra: danh sách model (Gemini 4 Live Translate đứng đầu) + tự lùi model khi 404, nhận tai nghe,
-// chống vọng thích ứng (chặn micro khi đang phát, đuôi mềm, mở khi người nói to hơn mức vọng), bỏ qua bản dịch đang đọc.
+// chống vọng không cắt ngang người đang nói (nghe tiếp / nói chen / gửi im lặng giữ dòng âm thanh),
+// giữ chờ chống vọng chỉ khi có đường vọng, nhường lượt phát nhanh, bộ đệm phát thích ứng, bỏ qua bản dịch đang đọc.
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -85,33 +86,224 @@ class FakeWS {
   check(err && err.kind === 'model' && /đã thử hết/.test(err.message), 'hết model dự phòng → báo lỗi rõ ràng (không treo)');
 }
 
-// ---------------------------------------------------------------- 4) chống vọng
-function makeIt(w, opts = {}) {
-  const t0 = { v: 1000 };
-  const clock = { now: () => t0.v, setTimeout: (fn, ms) => setTimeout(fn, 0x7fffffff > ms ? 1e9 : ms), clearTimeout: (id) => clearTimeout(id) };
-  const it = new w.LiveVoiceInterpreter({ WebSocket: FakeWS, getKeys: () => ['k'], clock, storage: { getItem: () => null, setItem() {} }, on: opts.on || {}, outputMode: opts.outputMode });
-  let playMs = 0, lat = 0;
-  it.player.msUntilIdle = () => playMs; it.player.outputLatencyMs = () => lat;
-  return { it, t0, setPlay: (v) => { playMs = v; }, setLat: (v) => { lat = v; } };
+// ---------------------------------------------------------------- 4) chống vọng không cắt ngang người nói + độ trễ
+class FakeClock {
+  constructor(t = 1000) { this.t = t; this.q = []; this.id = 0; }
+  now() { return this.t; }
+  setTimeout(fn, ms) { const id = ++this.id; this.q.push({ id, at: this.t + Math.max(0, ms || 0), fn }); return id; }
+  clearTimeout(id) { this.q = this.q.filter((x) => x.id !== id); }
+  advance(ms) {
+    const end = this.t + ms;
+    for (;;) {
+      this.q.sort((a, b) => a.at - b.at || a.id - b.id);
+      const x = this.q[0];
+      if (!x || x.at > end) break;
+      this.q.shift(); this.t = Math.max(this.t, x.at); x.fn();
+    }
+    this.t = end;
+  }
 }
+function makeIt(w, opts = {}) {
+  const clock = new FakeClock();
+  const t0 = { get v() { return clock.t; }, set v(x) { clock.t = x; } };
+  const it = new w.LiveVoiceInterpreter({ WebSocket: FakeWS, getKeys: () => ['k'], clock, storage: { getItem: () => null, setItem() {} }, on: opts.on || {}, outputMode: opts.outputMode, tuning: opts.tuning });
+  let playMs = 0, lat = 0;
+  const busy = new Set(), enq = [];
+  it.player.msUntilIdle = (owner) => (owner == null ? playMs : (busy.has(owner) ? 500 : 0));
+  it.player.busyFor = (owner) => busy.has(owner);
+  it.player.msSinceEnd = () => Infinity;
+  it.player.outputLatencyMs = () => lat;
+  it.player.enqueue = (owner) => { enq.push(owner); return 1; };
+  it.player.flush = () => {};
+  return { it, t0, clock, enq, busy, setPlay: (v) => { playMs = v; }, setLat: (v) => { lat = v; } };
+}
+function pcm(amp, ms = 20) {
+  const n = 16 * ms, b = new Uint8Array(n * 2), dv = new DataView(b.buffer);
+  for (let i = 0; i < n; i++) dv.setInt16(i * 2, Math.round((i % 2 ? 1 : -1) * amp * 32767), true);
+  return b;
+}
+let segN = 0;
+function mkSeg(it, role, extra = {}) {
+  const now = it.now();
+  const s = Object.assign({ id: 's' + (segN++), seq: segN, role, sourceLanguage: role === 'A' ? it.langB : it.langA, targetLanguage: role === 'A' ? it.langA : it.langB,
+    source: '', translation: '', state: 'translating', startedAt: now, createdAt: now, firstAudioAt: now, latencyMs: 0, audioMs: 0, detected: '', outOfPair: false,
+    held: false, heldSince: 0, holdQueue: [], holdMs: 0, dropped: false, overlap: false, closedAt: 0, lastOutAt: now, gen: 0, voicedMs: 500, echo: false, echoReason: '',
+    graceMs: 0, graceQueue: null, graceTimer: null, graceDone: false, detectedAt: 0, langEcho: false }, extra);
+  it.segs.push(s); it.byId[s.id] = s;
+  return s;
+}
+const F = () => new Float32Array(240);
 {
   const w = load();
   const outs = [];
   const { it, t0, setPlay, setLat } = makeIt(w, { on: { output: (o) => outs.push(o) } });
-  check(it.outputState().mode === 'auto' && it.outputState().effective === 'speaker' && it.tuning.echoGuard === true, 'mặc định: Tự động → coi như loa ngoài, bật chặn micro (an toàn)');
+  check(it.outputState().mode === 'auto' && it.outputState().effective === 'speaker' && it.tuning.echoGuard === true, 'mặc định: Tự động → coi như loa ngoài, bật chống vọng (an toàn)');
+  check(it.tuning.silenceGate === false, 'mặc định gửi âm thanh liên tục (không chặn im lặng) để Gemini chốt câu ngay');
+  const thr = 0.005;
+  // a) người dùng còn đang nói khi bản dịch bắt đầu đọc → micro KHÔNG bị cắt
+  it.vad.lastSpeechAt = t0.v - 100; it.vad.speechAvg = 0.08;
+  setLat(150); setPlay(2000);
+  let r = [];
+  for (let i = 0; i < 25; i++) { r.push(it._echoGate(0.08, t0.v, 20, thr)); t0.v += 20; }
+  check(r.every((x) => x === ''), 'đang nói dở mà máy bắt đầu đọc (dịch song song) → micro vẫn nghe tiếp, không cắt câu');
+  r = [];
+  for (let i = 0; i < 20; i++) { r.push(it._echoGate(0.004, t0.v, 20, thr)); t0.v += 20; }
+  check(r[0] === '' && r.at(-1) === 'gate' && it.echoGated(), 'người nói ngừng (≥ vadHangMs) → lúc đó micro mới nghỉ để chặn tiếng loa');
+  check(it.publicStats().echoPassSec > 0, 'thống kê thời gian nghe tiếp khi đang nói (echoPassSec)');
+  setPlay(20); it._echoGate(0.004, t0.v, 20, thr);
+  setPlay(0); t0.v += 100;
+  check(it._echoGate(0.004, t0.v, 20, thr) === 'gate', 'vừa đọc xong: còn chặn trong độ trễ loa + echoTailMs');
+  t0.v += 20 + 150 + 300 - 100 + 20;
+  check(it._echoGate(0.004, t0.v, 20, thr) === '' && !it.echoGated(), 'hết đuôi ngắn (trễ loa + 300 ms) → mở micro, không giữ tới 1,6 s như trước');
+}
+{
+  const w = load();
+  const { it, t0, setPlay } = makeIt(w);
+  const thr = 0.005;
+  it.vad.lastSpeechAt = t0.v - 5000;
+  setPlay(3000);
+  let r = [];
+  for (let i = 0; i < 30; i++) { r.push(it._echoGate(i % 2 ? 0.02 : 0.045, t0.v, 20, thr)); t0.v += 20; }
+  check(r.every((x) => x === 'gate'), 'không ai nói, máy đang đọc → micro nghỉ; đỉnh âm của tiếng vọng không bị tưởng là người nói chen');
+  r = [];
+  for (let i = 0; i < 9; i++) { r.push(it._echoGate(0.3, t0.v, 20, thr)); t0.v += 20; }
+  check(r.includes('barge') && r.indexOf('barge') <= 8 && r.at(-1) === '' && it.publicStats().bargeIns === 1, `người nói chen to hơn hẳn tiếng vọng ~150 ms → mở micro ngay (bargeIns=${it.publicStats().bargeIns})`);
+  // pass có giới hạn
+  r = [];
+  for (let i = 0; i < 600; i++) { r.push(it._echoGate(0.3, t0.v, 20, thr)); t0.v += 20; }
+  check(r.at(-1) !== '' && r.indexOf('gate') > 400, 'nghe tiếp có giới hạn echoPassMaxMs (không mở mãi khi loa quá to)');
+}
+{
+  // onPcm: chế độ liên tục → lúc micro nghỉ gửi im lặng (giữ dòng thời gian), nói chen → gửi lại phần đầu câu thật
+  const w = load();
+  const { it, t0, setPlay } = makeIt(w);
+  it.state = 'live';
+  const fwd = [];
+  it._forward = (b) => fwd.push(b);
+  it.vad.noise = 0.002; it.vad.lastSpeechAt = t0.v - 5000;
+  setPlay(3000);
+  for (let i = 0; i < 20; i++) { it.onPcm(pcm(0.02)); t0.v += 20; }
+  const zeros = fwd.length === 20 && fwd.every((b) => b.every((x) => x === 0));
+  check(zeros && it.stats.echoGuardMs >= 400, 'loa ngoài, micro nghỉ: tiếng loa không lên Gemini, thay bằng im lặng cùng độ dài (dòng âm thanh liên tục)');
+  fwd.length = 0;
+  for (let i = 0; i < 10; i++) { it.onPcm(pcm(0.4)); t0.v += 20; }
+  const real = fwd.filter((b) => b.some((x) => x !== 0));
+  check(real.length >= 8, `nói chen: gửi luôn phần đầu câu đang giữ + phần tiếp theo (${real.length} khung thật)`);
+  it.setOutputMode('headphones');
+  fwd.length = 0;
+  for (let i = 0; i < 3; i++) { it.onPcm(pcm(0.02)); t0.v += 20; }
+  check(fwd.length === 3 && fwd.every((b) => b.some((x) => x !== 0)), 'tai nghe: micro luôn gửi âm thanh thật khi đang phát');
+}
+{
+  // Tiết kiệm quota (silenceGate) → giữ hành vi cũ: micro nghỉ thì không gửi gì; im lặng không gửi
+  const w = load();
+  const { it, t0, setPlay } = makeIt(w, { tuning: { silenceGate: true } });
+  it.state = 'live';
+  const fwd = [];
+  it._forward = (b) => fwd.push(b);
+  it.vad.noise = 0.002; it.vad.lastSpeechAt = t0.v - 5000;
+  for (let i = 0; i < 10; i++) { it.onPcm(pcm(0.0005)); t0.v += 20; }
+  check(fwd.length === 0, 'tiết kiệm quota: im lặng không gửi');
+  setPlay(3000);
+  for (let i = 0; i < 10; i++) { it.onPcm(pcm(0.02)); t0.v += 20; }
+  check(fwd.length === 0, 'tiết kiệm quota + loa ngoài: lúc micro nghỉ không gửi gì');
+  it.setSilenceGate(false); setPlay(0); t0.v += 2000;
+  for (let i = 0; i < 5; i++) { it.onPcm(pcm(0.0005)); t0.v += 20; }
+  check(fwd.length === 5 && it.publicStats().silenceGate === false, 'tắt tiết kiệm quota giữa phiên → gửi liên tục ngay');
+}
+{
+  // Đang kết nối: chỉ giữ ≤ prerollMs im lặng trước tiếng nói, giữ trọn tiếng nói
+  const w = load();
+  const { it, t0 } = makeIt(w);
+  it.state = 'connecting';
   it.vad.noise = 0.002;
-  setLat(200); setPlay(1000);
-  check(it._echoGate(0.05, t0.v) === 'play', 'đang phát bản dịch → chặn micro');
-  setPlay(0); t0.v += 1000 + 200 + 600;
-  check(it._echoGate(0.04, t0.v) === 'tail', 'đuôi cứng tính cả độ trễ đầu ra (Bluetooth/loa rời) → vẫn chặn');
-  t0.v += 200;
-  check(it._echoGate(0.03, t0.v) === 'soft', 'đuôi mềm: âm vang còn ở mức giống tiếng vọng → tiếp tục chặn');
-  check(it._echoGate(0.2, t0.v + 20) === '', 'đuôi mềm: tiếng to hơn hẳn mức vọng (người nói gần micro) → mở micro ngay');
-  setPlay(500); it._echoGate(0.03, t0.v); setPlay(0); t0.v += 500 + 200 + 700 + 10;
-  check(it._echoGate(0.001, t0.v) === '', 'đuôi mềm: phòng đã yên → mở micro');
-  setPlay(500); it._echoGate(0.03, t0.v); setPlay(0); t0.v += 500 + 200 + 1600 + 10;
-  check(it._echoGate(0.03, t0.v) === '', 'đuôi mềm có giới hạn (echoTailMaxMs) → không chặn mãi');
+  for (let i = 0; i < 150; i++) { it.onPcm(pcm(0.0005)); t0.v += 20; }
+  const silentMs = it.backlogBytes / 32;
+  check(silentMs <= 520, `đang kết nối + im lặng 3 s → chỉ giữ ${Math.round(silentMs)} ms (không dồn mấy giây im lặng gửi lên)`);
+  for (let i = 0; i < 50; i++) { it.onPcm(pcm(0.2)); t0.v += 20; }
+  for (let i = 0; i < 50; i++) { it.onPcm(pcm(0.0005)); t0.v += 20; }
+  const ms = it.backlogBytes / 32;
+  check(ms >= 2400 && it.backlog.filter((x) => x.sp).length >= 50, `có tiếng nói khi đang kết nối → giữ trọn câu để gửi khi xong (${Math.round(ms)} ms)`);
+}
+{
+  // Giữ chờ chống vọng (grace) chỉ khi có đường vọng thật
+  const w = load();
+  const { it, clock, enq, busy } = makeIt(w, { outputMode: 'headphones' });
+  const rival = mkSeg(it, 'B', { source: 'xin chào bạn khỏe không', translation: 'hello how are you' });
+  it.floor = null;
+  const seg = mkSeg(it, 'A');
+  busy.add(rival.id);
+  it._route(seg, F(), 24000, 10);
+  check(!seg.graceKind && seg.graceDone, 'tai nghe: không giữ chờ chống vọng (không có đường vọng từ loa)');
+  busy.clear(); it.segs.length = 0; it.floor = null; enq.length = 0;
 
+  const w2 = load();
+  const m2 = makeIt(w2);
+  const it2 = m2.it;
+  const rv = mkSeg(it2, 'B', { source: 'xin chào bạn khỏe không', translation: 'hello how are you' });
+  m2.busy.add(rv.id); it2.floor = rv.id;
+  const s2 = mkSeg(it2, 'A', { detected: 'en', detectedAt: it2.now() });
+  check(it2._classify(s2) === 'real' && it2._classify(s2, true) === 'unknown', 'nhận ngôn ngữ khác đích: bình thường coi là thật, nhưng khi có bản dịch đang phát thì chưa kết luận (tiếng vọng cũng là ngôn ngữ khác)');
+  it2._route(s2, F(), 24000, 10);
+  check(s2.graceKind === 'rival' && s2.graceQueue.length === 1 && !m2.enq.includes(s2.id), 'loa ngoài + câu kia đang phát → giữ chờ ngắn để nhận diện tiếng vọng');
+  s2.translation = 'xin chào bạn khỏe không';
+  m2.clock.advance(710);
+  check(s2.echo && s2.state === 'removed', 'nội dung trùng câu gốc vừa đọc → xác định là tiếng vọng, bỏ');
+
+  const s3 = mkSeg(it2, 'A', { detected: 'en', detectedAt: it2.now() });
+  it2._route(s3, F(), 24000, 10);
+  s3.translation = 'tôi muốn đặt bàn cho tối nay';
+  it2._onOutputText({ role: 'A', seg: s3, target: 'vi' }, '');
+  check(s3.graceDone && !s3.echo, 'người nói chen thật (nội dung khác hẳn) → hết chờ ngay khi đủ chữ, không đợi hết thời gian');
+
+  const s4 = mkSeg(it2, 'A');
+  it2._route(s4, F(), 24000, 10);
+  s4.translation = 'vâng';
+  m2.clock.advance(710);
+  check(!s4.echo && s4.graceExt, 'chưa đủ chữ để phân biệt → chờ thêm một nhịp (một lần)');
+  m2.clock.advance(710);
+  check(s4.echo, 'vẫn không rõ khi câu kia đang đọc → bỏ cho an toàn (như cũ)');
+}
+{
+  // Nhường lượt phát: không phải chờ Gemini đóng câu (segmentIdleMs 1,6 s)
+  const w = load();
+  const { it, clock, enq } = makeIt(w, { outputMode: 'headphones' });
+  const owner = mkSeg(it, 'B', { translation: 'hello there my friend', source: 'chào bạn của tôi' });
+  it.floor = owner.id;
+  const next = mkSeg(it, 'A', { translation: 'tôi khỏe cảm ơn bạn', source: 'i am fine thank you' });
+  it._route(next, F(), 24000, 10);
+  check(next.held && enq.length === 0, 'câu kia vừa đọc xong (chưa đóng) → câu mới chờ lượt');
+  clock.advance(470);
+  check(enq.includes(next.id) && !next.held && it.floor === next.id, 'sau ~450 ms không còn âm thanh mới → câu mới được đọc ngay (trước đây chờ tới 1,6 s)');
+  next.lastOutAt = it.now();
+  const late = mkSeg(it, 'B', { translation: '', voicedMs: 60 });
+  it._route(late, F(), 24000, 10);
+  check(!late.echo && late.held, 'câu thật mới đến chưa có chữ → chờ lượt, không bị xóa nhầm là tiếng vọng');
+  const dup = mkSeg(it, 'B', { translation: '', voicedMs: 60, langEcho: true, graceDone: true });
+  it._route(dup, F(), 24000, 10);
+  check(dup.echo, 'câu lặp đúng ngôn ngữ đích (Gemini nhại lại) khi đang có câu thật → vẫn bỏ');
+}
+{
+  // Bộ đệm phát thích ứng
+  class Src { connect() {} start() {} stop() {} disconnect() {} }
+  class Ctx { constructor() { this.currentTime = 0; this.state = 'running'; this.destination = {}; }
+    createGain() { return { gain: { value: 1 }, connect() {} }; } createBuffer(c, n) { return { getChannelData: () => new Float32Array(n) }; } createBufferSource() { return new Src(); } }
+  const P = load().LiveVoiceInterpreter._internals.Player;
+  const p = new P({ AudioContext: Ctx, leadMs: 200, leadMaxMs: 700 });
+  const f = new Float32Array(2400);
+  const s1 = p.enqueue('x', f, 24000);
+  check(Math.abs(s1 - 0.2) < 1e-6, 'câu mới bắt đầu sau bộ đệm 200 ms');
+  p.ctx.currentTime = 0.5;
+  p.enqueue('x', f, 24000);
+  check(p.stats.underruns === 1 && p.leadMs() >= 390 && p.leadMs() <= 430, `mạng giật giữa câu → nới bộ đệm theo độ trễ thực tế (${p.leadMs()} ms)`);
+  p.ctx.currentTime = 5;
+  p.enqueue('y', f, 24000);
+  check(p.leadMs() < 400 && p.leadMs() >= 200, `câu mới → thu dần bộ đệm về mức gốc (${p.leadMs()} ms)`);
+}
+{
+  const w = load();
+  const outs = [];
+  const { it } = makeIt(w, { on: { output: (o) => outs.push(o) } });
   it.setOutputMode('headphones');
   check(it.tuning.echoGuard === false && outs.at(-1).effective === 'headphones', 'chọn Tai nghe → micro luôn nghe');
   it.setHeadphones(false);
@@ -119,22 +311,6 @@ function makeIt(w, opts = {}) {
   it.setOutputMode('auto');
   it.output.detected = 'Bluetooth headset'; it._applyOutput();
   check(it.outputState().effective === 'headphones' && it.tuning.echoGuard === false, 'Tự động + đã nhận tai nghe Bluetooth → không chặn micro');
-}
-{
-  // onPcm: âm thanh micro trong lúc phát không được gửi đi
-  const w = load();
-  const { it, t0, setPlay } = makeIt(w);
-  it.state = 'live';
-  const fwd = [];
-  it._forward = (b) => fwd.push(b.length);
-  it._pushPreroll = () => {};
-  const loud = new Uint8Array(3200); const dv = new DataView(loud.buffer); for (let i = 0; i < 1600; i++) dv.setInt16(i * 2, (i % 2 ? 1 : -1) * 9000, true);
-  setPlay(800);
-  for (let i = 0; i < 5; i++) { it.onPcm(loud); t0.v += 100; }
-  check(fwd.length === 0 && it.stats.echoGuardMs >= 500, 'loa ngoài: micro thu tiếng bản dịch trong lúc phát → không gửi lên Gemini');
-  it.setOutputMode('headphones');
-  for (let i = 0; i < 3; i++) { it.onPcm(loud); t0.v += 100; }
-  check(fwd.length > 0, 'tai nghe: micro vẫn gửi khi đang phát');
 }
 {
   // bỏ qua bản dịch đang đọc
@@ -150,6 +326,38 @@ function makeIt(w, opts = {}) {
   it._route(seg, new Float32Array(10), 24000, 100);
   check(enq === 0, 'Bỏ qua: phần âm thanh còn lại của câu đang dịch không phát nữa (phụ đề vẫn giữ)');
   check(it.publicStats().skips === 1, 'thống kê số lần bỏ qua');
+}
+{
+  // Tích hợp: Gemini (giả) trả bản dịch trong lúc người dùng vẫn đang nói (dịch song song) qua loa ngoài.
+  const w = load();
+  const T0 = Date.now();
+  class Src { connect() {} start() {} stop() {} disconnect() {} }
+  class Ctx { constructor() { this.state = 'running'; this.destination = {}; this.sampleRate = 48000; }
+    get currentTime() { return (Date.now() - T0) / 1000; }
+    createGain() { return { gain: { value: 1 }, connect() {}, disconnect() {} }; }
+    createBuffer(c, n) { return { getChannelData: () => new Float32Array(n) }; } createBufferSource() { return new Src(); }
+    resume() { return Promise.resolve(); } close() { return Promise.resolve(); } }
+  FakeWS.log = []; FakeWS.deny = new Set();
+  const segs = [];
+  const it = new w.LiveVoiceInterpreter({ WebSocket: FakeWS, AudioContext: Ctx, getKeys: () => ['k'], langA: 'vi', langB: 'en', mode: 'auto', storage: { getItem: () => null, setItem() {} },
+    on: { segment: (s) => segs.push(s) } });
+  await it.startWithoutMic();
+  const sockB = it.socks.B, sockA = it.socks.A;
+  const audioMsgs = (ws) => ws.sent.map((x) => JSON.parse(x)).filter((m) => m.realtimeInput && m.realtimeInput.audio);
+  const before = audioMsgs(sockB.ws).length;
+  for (let i = 0; i < 10; i++) it.onPcm(pcm(0.2, 20));
+  const out = new Uint8Array(24 * 200 * 2), dv = new DataView(out.buffer); for (let i = 0; i < out.length / 2; i++) dv.setInt16(i * 2, (i % 2 ? 1 : -1) * 8000, true);
+  const t1 = Date.now();
+  sockB.ws.onmessage({ data: JSON.stringify({ serverContent: { inputTranscription: { text: 'xin chào các bạn' }, outputTranscription: { text: 'hello everyone' }, modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: Buffer.from(out).toString('base64') } }] } } }) });
+  await new Promise((r) => setTimeout(r, 20));
+  check(it.player.items.length === 1 && it.player.msUntilIdle() > 0 && Date.now() - t1 < 200, 'bản dịch đầu tiên được phát ngay khi tới (không giữ chờ khi không có câu nào khác đang đọc)');
+  for (let i = 0; i < 10; i++) it.onPcm(pcm(0.2, 20));
+  it._flushSend();
+  const sent = audioMsgs(sockB.ws).slice(before);
+  const nonZero = sent.filter((m) => Buffer.from(m.realtimeInput.audio.data, 'base64').some((x) => x !== 0)).length;
+  check(sent.length >= 3 && nonZero === sent.length && audioMsgs(sockA.ws).length === audioMsgs(sockB.ws).length, `người dùng vẫn đang nói khi máy bắt đầu đọc → toàn bộ âm thanh thật vẫn gửi cho cả 2 phiên (${nonZero}/${sent.length})`);
+  check(segs.some((s) => s.translation === 'hello everyone'), 'phụ đề bản dịch hiện ngay');
+  await it.stop();
 }
 {
   // getUserMedia: xin echoCancellation 'all', trình duyệt từ chối → thử lại true

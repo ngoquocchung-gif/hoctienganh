@@ -139,7 +139,7 @@
     vadNoiseRatio: 2.2,
     vadOnsetMs: 60,
     vadHangMs: 300,
-    silenceGate: true,
+    silenceGate: false,
     tailMs: 1200,
     prerollMs: 500,
     keepaliveMs: 8000,
@@ -160,15 +160,17 @@
     finalGraceMs: 2500,
     outVoiceRms: 0.006,
     langEchoMs: 8000,
-    langEchoGraceMs: 1500,
+    langEchoGraceMs: 700,
     overlapNoticeMs: 6000,
     diagEntries: 400,
     echoGuard: true,
-    echoTailMs: 700,
-    echoTailMaxMs: 1600,
-    echoReleaseRatio: 1.25,
-    playLeadMs: 160,
-    playLeadMaxMs: 480,
+    echoTailMs: 300,
+    echoPassMaxMs: 10000,
+    echoReleaseRatio: 2.5,
+    bargeInMs: 150,
+    floorIdleMs: 450,
+    playLeadMs: 200,
+    playLeadMaxMs: 700,
     autosaveEvery: 8,
     autosaveMs: 45000
   };
@@ -177,7 +179,7 @@
     keepaliveMs: [0, 30000], vadHangMs: [100, 1500], vadOnsetMs: [20, 400], setupTimeoutMs: [5000, 60000], segmentIdleMs: [500, 6000], inputGapMs: [500, 8000],
     maxHoldMs: [0, 20000], maxHoldAgeMs: [1000, 30000], maxAheadMs: [3000, 60000], maxReconnects: [0, 12],
     reconnectBaseMs: [200, 10000], retireGraceMs: [0, 10000], rotateMs: [0, 3600000], pauseDisconnectMs: [5000, 600000],
-    standbyAfterMs: [5000, 600000], echoTailMs: [0, 3000], echoTailMaxMs: [0, 4000], echoReleaseRatio: [1, 4], playLeadMs: [40, 1000], playLeadMaxMs: [40, 2000], outVoiceRms: [0, 0.1], langEchoMs: [0, 60000], langEchoGraceMs: [0, 5000], overlapNoticeMs: [0, 60000], diagEntries: [0, 3000], idleSleepMs: [0, 3600000], finalGraceMs: [0, 10000], autosaveEvery: [1, 100], autosaveMs: [5000, 600000]
+    standbyAfterMs: [5000, 600000], echoTailMs: [0, 3000], echoPassMaxMs: [0, 30000], echoReleaseRatio: [1.2, 8], bargeInMs: [60, 1000], floorIdleMs: [100, 4000], playLeadMs: [40, 1000], playLeadMaxMs: [40, 2000], outVoiceRms: [0, 0.1], langEchoMs: [0, 60000], langEchoGraceMs: [0, 5000], overlapNoticeMs: [0, 60000], diagEntries: [0, 3000], idleSleepMs: [0, 3600000], finalGraceMs: [0, 10000], autosaveEvery: [1, 100], autosaveMs: [5000, 600000]
   };
   function clampTuning(t) {
     var out = Object.assign({}, DEFAULT_TUNING);
@@ -509,11 +511,17 @@
     if (!ctx || !floats || !floats.length) return false;
     if (ctx.state === 'suspended' && ctx.resume) { try { ctx.resume(); } catch (e) {} }
     var now = ctx.currentTime, dur = floats.length / rate;
-    if (this.lead == null) this.lead = (this.opts.leadMs || 160) / 1000;
+    var base = (this.opts.leadMs || 200) / 1000, leadMax = Math.max(base, (this.opts.leadMaxMs || 700) / 1000);
+    if (this.lead == null) this.lead = base;
     if (this.nextTime < now + 0.01) {
-      if (this.nextTime > 0 && now - this.nextTime < 0.6 && this.lastOwner === owner) {
+      var gap = now - this.nextTime;
+      if (this.nextTime > 0 && gap < 0.6 && this.lastOwner === owner) {
+        // Hết âm giữa câu (mạng giật) → nới bộ đệm đúng bằng độ trễ vừa gặp.
         this.stats.underruns++;
-        this.lead = Math.min((this.opts.leadMaxMs || 480) / 1000, this.lead + 0.06);
+        this.lead = Math.min(leadMax, this.lead + Math.max(0.04, Math.min(0.2, gap + 0.03)));
+      } else if (this.lastOwner !== owner) {
+        // Câu mới → thu dần bộ đệm về mức gốc để không trễ mãi.
+        this.lead = Math.max(base, this.lead - 0.03);
       }
       this.nextTime = now + this.lead;
     }
@@ -541,6 +549,12 @@
     return Math.max(0, (end - this.ctx.currentTime) * 1000);
   };
   Player.prototype.busyFor = function (owner) { return this.msUntilIdle(owner) > 0; };
+  Player.prototype.msSinceEnd = function (owner) {
+    var end = this.endByOwner[owner];
+    if (!this.ctx || !end) return Infinity;
+    return Math.max(0, (this.ctx.currentTime - end) * 1000);
+  };
+  Player.prototype.leadMs = function () { return Math.round((this.lead == null ? (this.opts.leadMs || 200) / 1000 : this.lead) * 1000); };
   Player.prototype.flush = function (owner) {
     var keep = [];
     for (var i = 0; i < this.items.length; i++) {
@@ -566,7 +580,7 @@
     return Promise.resolve();
   };
 
-  var WORKLET_SRC = "class V13Cap extends AudioWorkletProcessor{constructor(){super();this.buf=new Float32Array(2048);this.n=0}process(inputs){var ch=inputs[0]&&inputs[0][0];if(ch){for(var i=0;i<ch.length;i++){this.buf[this.n++]=ch[i];if(this.n===this.buf.length){this.port.postMessage(this.buf.slice(0));this.n=0}}}return true}}registerProcessor('v13-capture',V13Cap);";
+  var WORKLET_SRC = "class V13Cap extends AudioWorkletProcessor{constructor(){super();this.buf=new Float32Array(1024);this.n=0}process(inputs){var ch=inputs[0]&&inputs[0][0];if(ch){for(var i=0;i<ch.length;i++){this.buf[this.n++]=ch[i];if(this.n===this.buf.length){this.port.postMessage(this.buf.slice(0));this.n=0}}}return true}}registerProcessor('v13-capture',V13Cap);";
 
   function micErrorMessage(e) {
     var name = e && e.name || '';
@@ -600,8 +614,8 @@
     this.gen = 0; this.socks = {}; this.allSocks = []; this.connecting = null;
     this.closedByUser = false; this.paused = false; this.standby = false;
     this.reconnects = 0; this.reconnectTimer = null; this.rotateTimer = null; this.pauseTimer = null; this.idleTimer = null; this.floorTimer = null;
-    this.sendBuf = []; this.sendBufBytes = 0; this.backlog = []; this.backlogBytes = 0; this.preroll = []; this.prerollBytes = 0;
-    this.vad = { speaking: false, loudMs: 0, silenceMs: 0, noise: 0.003, gated: true, lastSentAt: 0, lastLevelAt: 0, lastSpeechAt: 0, onsetAt: 0, tailLeftMs: 0 };
+    this.sendBuf = []; this.sendBufBytes = 0; this.backlog = []; this.backlogBytes = 0; this.backlogLead = 0; this.backlogSpeech = false; this.preroll = []; this.prerollBytes = 0;
+    this.vad = { speaking: false, loudMs: 0, silenceMs: 0, noise: 0.003, gated: true, lastSentAt: 0, lastLevelAt: 0, lastSpeechAt: 0, onsetAt: 0, tailLeftMs: 0, speechAvg: 0 };
     this.segs = []; this.byId = {}; this.nextSeq = 0; this.floor = null; this.held = [];
     this.sessionId = 'v13-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
     this.savedSeqs = {}; this.savedTotal = 0; this.saveChain = Promise.resolve(); this.autosave = null; this.autosaveBusy = false;
@@ -611,11 +625,11 @@
       socketsOpened: 0, setupFailures: 0, reconnects: 0, rotations: 0, quotaEvents: 0, conflicts: 0, heldChunks: 0, droppedHeldMs: 0,
       outOfPair: 0, inputAudioMs: 0, gatedMs: 0, sentMs: { A: 0, B: 0 }, outputAudioMs: 0, latency: [], tokens: 0,
       byDirection: {}, finals: 0, standbyCount: 0, echoGuardMs: 0, silentOutMs: 0, echoSuppressed: 0, resolvedConflicts: 0,
-      echoSoftMs: 0, skips: 0, modelFallbacks: 0
+      echoPassMs: 0, bargeIns: 0, skips: 0, modelFallbacks: 0
     };
     this.diag = []; this.diagStart = 0; this.lastOverlapAt = -Infinity;
     this.echoGuardUntil = 0;
-    this.echo = { peak: 0, hardUntil: 0, softUntil: 0, active: false };
+    this.echo = { active: false, pass: false, passStart: 0, quietMs: 0, loudMs: 0, ref: 0, learnUntil: 0, hardUntil: 0, lastPlayAt: 0, ring: [], ringBytes: 0 };
     this.output = { mode: 'auto', effective: 'speaker', detected: '', checked: false };
     this.ecMode = '';
     this.deviceListener = null;
@@ -646,6 +660,16 @@
   Interpreter.prototype.unlockAudio = function () { return this.player.unlock(); };
   Interpreter.prototype.setVolume = function (v) { this.player.setVolume(v); };
   Interpreter.prototype.setMuted = function (m) { this.player.setMuted(m); if (m) { this.player.flush(); this._resetEcho(); } };
+  // true = chỉ gửi khi có tiếng nói (tiết kiệm quota, chậm hơn); false = gửi liên tục (mặc định, nhanh và liền mạch).
+  Interpreter.prototype.setSilenceGate = function (on) {
+    on = !!on;
+    if (this.tuning.silenceGate === on) return;
+    this.tuning.silenceGate = on;
+    var v = this.vad;
+    v.gated = on ? !(v.speaking || v.tailLeftMs > 0) : false;
+    this.preroll = []; this.prerollBytes = 0;
+    this._log('-', 'silence-gate', { on: on });
+  };
   // Giữ cho trang cũ: true = tai nghe, false = loa ngoài.
   Interpreter.prototype.setHeadphones = function (on) { this.setOutputMode(on ? 'headphones' : 'speaker'); };
   // Chống vọng: 'auto' (tự nhận tai nghe, mặc định an toàn là loa ngoài), 'speaker' (luôn chặn micro khi máy đang đọc), 'headphones' (micro luôn nghe).
@@ -668,7 +692,10 @@
     this.emit('output', this.outputState());
     if (changed) this._log('-', 'output', { mode: o.mode, eff: eff, dev: String(o.detected || '').slice(0, 40) });
   };
-  Interpreter.prototype._resetEcho = function () { this.echoGuardUntil = 0; this.echo.hardUntil = 0; this.echo.softUntil = 0; this.echo.peak = 0; this.echo.active = false; };
+  Interpreter.prototype._resetEcho = function () {
+    var e = this.echo;
+    this.echoGuardUntil = 0; e.hardUntil = 0; e.active = false; e.pass = false; e.loudMs = 0; e.quietMs = 0; e.ring = []; e.ringBytes = 0;
+  };
   Interpreter.prototype._detectOutput = async function () {
     var nav = this.opts.navigator || global.navigator;
     if (!nav || !nav.mediaDevices || !nav.mediaDevices.enumerateDevices) { this.output.checked = true; this._applyOutput(); return; }
@@ -686,29 +713,76 @@
     this.deviceListener = null;
     if (fn && nav && nav.mediaDevices && nav.mediaDevices.removeEventListener) { try { nav.mediaDevices.removeEventListener('devicechange', fn); } catch (e) {} }
   };
-  // Chặn micro trong lúc máy đang đọc bản dịch (loa ngoài) + đuôi thích ứng:
-  //  - cứng: thời gian còn phát + độ trễ đầu ra (Bluetooth/loa rời) + echoTailMs;
-  //  - mềm: tối đa echoTailMaxMs, còn chặn khi micro vẫn thu âm vang ở mức giống tiếng vọng, mở ngay khi yên
-  //    hoặc khi có tiếng to hơn hẳn mức vọng đã đo (người nói gần micro).
-  Interpreter.prototype._echoGate = function (level, now) {
-    var e = this.echo, t = this.tuning, playing = this.player.msUntilIdle();
+  // Chống vọng khi dùng loa ngoài, KHÔNG cắt ngang người đang nói:
+  //  - Máy bắt đầu đọc mà người dùng vẫn đang nói dở (Live Translate dịch song song) → micro tiếp tục nghe ("pass")
+  //    tới khi người đó ngừng nói (vadHangMs) hoặc quá echoPassMaxMs.
+  //  - Còn lại micro nghỉ trong lúc máy đọc + độ trễ loa + echoTailMs; trong lúc nghỉ đo mức tiếng vọng (ref).
+  //  - Có người nói chen to hơn hẳn tiếng vọng (ref × echoReleaseRatio) đủ bargeInMs → mở micro ngay, gửi luôn phần
+  //    đầu câu đang giữ trong vòng đệm để không mất chữ.
+  //  Trả về '' (gửi bình thường), 'gate' (micro nghỉ) hoặc 'barge' (vừa mở do có người nói chen).
+  Interpreter.prototype._echoGate = function (level, now, ms, thr) {
+    var e = this.echo, t = this.tuning, v = this.vad, playing = this.player.msUntilIdle();
     if (playing > 0) {
-      var lat = this.player.outputLatencyMs();
-      if (!e.active) { e.active = true; e.peak = 0; }
-      e.hardUntil = now + playing + lat + t.echoTailMs;
-      e.softUntil = now + playing + lat + Math.max(t.echoTailMs, t.echoTailMaxMs);
-      e.peak = Math.max(level, e.peak * 0.995);
+      if (!e.active) {
+        e.active = true; e.loudMs = 0; e.quietMs = 0; e.ring = []; e.ringBytes = 0;
+        e.learnUntil = now + (e.ref ? 120 : 250);
+        e.pass = !!v.lastSpeechAt && now - v.lastSpeechAt <= t.vadHangMs + 100;
+        e.passStart = now;
+        this._log('-', e.pass ? 'echo-pass' : 'echo-gate', { ref: Math.round(e.ref * 10000) / 10000 });
+      }
+      e.lastPlayAt = now;
+      e.hardUntil = now + playing + this.player.outputLatencyMs() + t.echoTailMs;
       this.echoGuardUntil = e.hardUntil;
-      return 'play';
+    } else if (!e.active) return '';
+    else if (now >= e.hardUntil) {
+      e.active = false; e.pass = false; e.loudMs = 0; e.ring = []; e.ringBytes = 0;
+      this._log('-', 'echo-open', { ref: Math.round(e.ref * 10000) / 10000 });
+      return '';
     }
-    if (now < e.hardUntil) return 'tail';
-    if (now < e.softUntil) {
-      var quiet = Math.max(t.vadMinRms, this.vad.noise * t.vadNoiseRatio);
-      if (level > quiet && level <= Math.max(quiet, e.peak) * t.echoReleaseRatio) return 'soft';
-      e.softUntil = 0;
+    if (e.pass) {
+      var passThr = Math.max(thr, e.ref * 1.5, v.speechAvg * 0.3);
+      if (level > passThr) e.quietMs = 0; else e.quietMs += ms;
+      if (e.quietMs < t.vadHangMs && now - e.passStart < t.echoPassMaxMs) { this.stats.echoPassMs += ms; return ''; }
+      e.pass = false; e.loudMs = 0; e.learnUntil = now + (e.ref ? 120 : 250);
+      this._log('-', 'echo-gate', { after: Math.round(now - e.passStart) });
     }
-    if (e.active) { e.active = false; this._log('-', 'echo-open', { peak: Math.round(e.peak * 10000) / 10000 }); }
-    return '';
+    var learning = now < e.learnUntil, bar = Math.max(thr, e.ref) * t.echoReleaseRatio;
+    if (!learning && level > bar) {
+      e.loudMs += ms;
+      if (e.loudMs >= t.bargeInMs) {
+        e.pass = true; e.passStart = now; e.quietMs = 0;
+        this.stats.bargeIns++;
+        this._log('-', 'barge-in', { lvl: Math.round(level * 10000) / 10000, ref: Math.round(e.ref * 10000) / 10000 });
+        return 'barge';
+      }
+    } else {
+      e.loudMs = 0;
+      // Bám theo đường bao trên của tiếng vọng (lên nhanh, xuống chậm) để đỉnh âm của loa không bị tưởng là người nói chen.
+      var k = learning ? 0.3 : (level > e.ref ? 0.15 : 0.03);
+      e.ref = e.ref ? e.ref * (1 - k) + level * k : level;
+    }
+    return 'gate';
+  };
+  Interpreter.prototype.echoGated = function () {
+    var e = this.echo;
+    return !!(this.tuning.echoGuard && !this.player.muted && e.active && !e.pass && (this.player.msUntilIdle() > 0 || this.now() < e.hardUntil));
+  };
+  // Giữ ~bargeInMs + 250 ms âm thanh thật của lúc micro nghỉ; nếu hóa ra có người nói chen thì gửi lại phần này.
+  Interpreter.prototype._echoKeep = function (bytes, now) {
+    var e = this.echo, cap = (this.tuning.bargeInMs + 250) * IN_BYTES_PER_MS;
+    e.ring.push({ b: bytes.slice ? bytes.slice(0) : bytes, at: now }); e.ringBytes += bytes.length;
+    while (e.ringBytes > cap && e.ring.length > 1) e.ringBytes -= e.ring.shift().b.length;
+  };
+  Interpreter.prototype._echoBarge = function (now) {
+    var e = this.echo, ring = e.ring, v = this.vad;
+    e.ring = []; e.ringBytes = 0;
+    v.loudMs = Math.max(v.loudMs, e.loudMs);
+    if (this.tuning.silenceGate) {
+      this.preroll = ring; this.prerollBytes = 0;
+      for (var i = 0; i < ring.length; i++) this.prerollBytes += ring[i].b.length;
+      return;
+    }
+    for (var j = 0; j < ring.length; j++) this._forward(ring[j].b, ring[j].at);
   };
   // Bỏ phần âm thanh bản dịch đang đọc/đang chờ (phụ đề vẫn giữ) để nói tiếp ngay.
   Interpreter.prototype.isPlaying = function () { return this.player.msUntilIdle() > 0 || this.held.length > 0; };
@@ -723,9 +797,9 @@
     held.forEach(function (s) { s.holdQueue = []; s.holdMs = 0; s.held = false; self._emitSeg(s); });
     this.floor = null;
     if (this.floorTimer) { this.clock.clearTimeout(this.floorTimer); this.floorTimer = null; }
-    var now = this.now();
-    this.echo.hardUntil = now + this.player.outputLatencyMs() + 250;
-    this.echo.softUntil = this.echo.hardUntil + 400;
+    var now = this.now(), e = this.echo;
+    // Âm thanh đã nằm trong loa/Bluetooth vẫn kêu thêm một chút → micro nghỉ ngắn rồi mở; nói chen vẫn mở được ngay.
+    if (e.active) { e.pass = false; e.loudMs = 0; e.hardUntil = now + this.player.outputLatencyMs() + 150; this.echoGuardUntil = e.hardUntil; }
     this.stats.skips++;
     this._log('-', 'skip', { had: had });
     return had;
@@ -1206,7 +1280,7 @@
     if (seg.echo) return;
     if (this._classify(seg) === 'echo') { this._suppress(seg, 'text-echo'); return; }
     this._emitSeg(seg);
-    if (seg.graceTimer && this._classify(seg) === 'real') { this.clock.clearTimeout(seg.graceTimer); this._endGrace(seg); }
+    if (seg.graceTimer && this._classify(seg, seg.graceKind === 'rival') === 'real') this._endGrace(seg);
   };
   Interpreter.prototype._sourceTexts = function (seg) {
     var out = [seg.source];
@@ -1226,7 +1300,9 @@
     var a = echoNorm(seg.source), b = echoNorm(dst);
     return a.length >= 4 && b.length >= 4 && b.length >= a.length * 0.6 && textSimilarity(a, b) >= 0.85;
   };
-  Interpreter.prototype._classify = function (seg) {
+  // strict: bỏ qua dấu hiệu "ngôn ngữ nghe được khác ngôn ngữ đích" — tiếng vọng từ loa (bản dịch của phiên kia)
+  // cũng là ngôn ngữ khác, nên khi có bản dịch đang phát thì chỉ tin vào so khớp nội dung.
+  Interpreter.prototype._classify = function (seg, strict) {
     if (seg.echo) return 'echo';
     if (this._isTextEcho(seg)) return 'echo';
     var dst = collapse(seg.translation);
@@ -1234,7 +1310,7 @@
       var ov = overlapRatio(dst, this._sourceTexts(seg));
       if (ov.n >= 3 && ov.ratio <= 0.3) return 'real';
     }
-    if (seg.detected && seg.detectedAt && !samePrimary(seg.detected, seg.targetLanguage) && !seg.langEcho) return 'real';
+    if (!strict && seg.detected && seg.detectedAt && !samePrimary(seg.detected, seg.targetLanguage) && !seg.langEcho) return 'real';
     return 'unknown';
   };
   Interpreter.prototype._echoScore = function (seg) {
@@ -1251,6 +1327,19 @@
       if (o === seg || o.role === seg.role || o.echo || o.state === 'removed') continue;
       if (!o.voicedMs && !collapse(o.translation)) continue;
       if (!o.closedAt || this.player.busyFor(o.id) || now - o.closedAt < 800) return o;
+    }
+    return null;
+  };
+  // Câu của phiên kia đang phát (hoặc vừa phát xong) qua loa ngoài → câu mới có thể là tiếng vọng của nó.
+  // Đeo tai nghe hoặc tắt tiếng thì không có đường vọng → không giữ chờ.
+  Interpreter.prototype._echoRival = function (seg) {
+    if (!this.tuning.echoGuard || this.player.muted) return null;
+    var now = this.now(), win = 600 + this.player.outputLatencyMs();
+    for (var i = this.segs.length - 1; i >= 0; i--) {
+      var o = this.segs[i];
+      if (now - o.createdAt > 20000) break;
+      if (o === seg || o.role === seg.role || o.echo || o.state === 'removed') continue;
+      if (this.player.busyFor(o.id) || this.player.msSinceEnd(o.id) < win) return o;
     }
     return null;
   };
@@ -1295,17 +1384,27 @@
   };
   Interpreter.prototype._route = function (seg, floats, rate, ms) {
     if (seg.skipAudio) return;
-    var verdict = this._classify(seg);
+    // Chỉ quyết định giữ chờ (grace) ở đoạn âm thanh đầu của câu, không dừng giữa chừng một câu đang đọc.
+    if (!seg.graceDone && !seg.graceKind && this.tuning.langEchoGraceMs > 0) {
+      if (seg.langEcho) seg.graceKind = 'lang';
+      else if (this._echoRival(seg)) seg.graceKind = 'rival';
+      else seg.graceDone = true;
+    }
+    var verdict = this._classify(seg, seg.graceKind === 'rival' && !seg.graceDone);
     if (verdict === 'echo') { this._suppress(seg, 'text-echo'); return; }
-    if (verdict === 'unknown' && !seg.graceDone && this.tuning.langEchoGraceMs > 0 && (seg.langEcho || this._rival(seg))) {
-      var self = this;
-      if (!seg.graceQueue) seg.graceQueue = [];
-      if (!seg.graceTimer) seg.graceTimer = this.clock.setTimeout(function () { self._endGrace(seg); }, this.tuning.langEchoGraceMs);
-      if (seg.graceMs + ms <= this.tuning.maxHoldMs || !seg.graceMs) { seg.graceQueue.push({ floats: floats, rate: rate, ms: ms }); seg.graceMs = (seg.graceMs || 0) + ms; }
-      return;
+    if (!seg.graceDone) {
+      if (verdict === 'real') this._endGrace(seg);
+      if (!seg.graceDone) {
+        var self = this;
+        if (!seg.graceQueue) seg.graceQueue = [];
+        if (!seg.graceTimer) seg.graceTimer = this.clock.setTimeout(function () { self._endGrace(seg); }, this.tuning.langEchoGraceMs);
+        if (seg.graceMs + ms <= this.tuning.maxHoldMs || !seg.graceMs) { seg.graceQueue.push({ floats: floats, rate: rate, ms: ms }); seg.graceMs = (seg.graceMs || 0) + ms; }
+        return;
+      }
+      if (seg.echo || seg.skipAudio) return;
     }
     var owner = this.floor ? this.byId[this.floor] : null;
-    if (owner && owner.closedAt && !this.player.busyFor(owner.id)) { this.floor = null; owner = null; }
+    if (owner && this._floorFree(owner)) { this.floor = null; owner = null; }
     if (!owner || owner === seg) {
       this.floor = seg.id;
       if (seg.held) this._drainHeld(seg);
@@ -1319,7 +1418,9 @@
     }
     if (!owner.closedAt || this.player.busyFor(owner.id)) {
       var so = this._echoScore(owner), ss = this._echoScore(seg);
-      if (so !== ss) {
+      // Chỉ bỏ câu khi có bằng chứng rõ là tiếng vọng (điểm ≥ 2: trùng nội dung / lặp ngôn ngữ đích).
+      // Câu thật mới đến thường chưa có chữ → "chưa rõ" → cho chờ lượt, không xóa nhầm câu người kia vừa nói.
+      if (so !== ss && Math.max(so, ss) >= 2) {
         this.stats.resolvedConflicts++;
         if (so > ss) {
           this._suppress(owner, 'conflict');
@@ -1347,17 +1448,30 @@
     this._armFloorRelease(owner);
   };
   Interpreter.prototype._endGrace = function (seg) {
-    seg.graceTimer = null; seg.graceDone = true;
+    if (seg.graceTimer) { this.clock.clearTimeout(seg.graceTimer); seg.graceTimer = null; }
+    if (seg.echo || this.closedByUser) { seg.graceDone = true; seg.graceQueue = []; seg.graceMs = 0; return; }
+    var v = this._classify(seg, seg.graceKind === 'rival');
+    if (v === 'echo') { this._suppress(seg, 'text-echo'); return; }
+    if (v === 'unknown' && seg.graceKind === 'lang') { this._suppress(seg, 'lang-echo'); return; }
+    if (v === 'unknown') {
+      var rival = this._rival(seg);
+      if (rival && this._classify(rival) === 'real') {
+        var ov = overlapRatio(collapse(seg.translation), this._sourceTexts(seg));
+        if (ov.n < 3 && !seg.graceExt) {
+          // Chưa đủ chữ để phân biệt tiếng vọng với người nói chen → chờ thêm một nhịp (một lần).
+          var self = this;
+          seg.graceExt = true;
+          seg.graceTimer = this.clock.setTimeout(function () { self._endGrace(seg); }, this.tuning.langEchoGraceMs);
+          return;
+        }
+        if (!(ov.n >= 3 && ov.ratio < 0.45)) { this._suppress(seg, 'rival-real'); return; }
+      }
+    }
+    seg.graceDone = true;
     var q = seg.graceQueue || [];
     seg.graceQueue = []; seg.graceMs = 0;
-    if (seg.echo || this.closedByUser) return;
-    var v = this._classify(seg);
-    if (v === 'echo') { this._suppress(seg, 'text-echo'); return; }
-    if (v === 'unknown' && seg.langEcho) { this._suppress(seg, 'lang-echo'); return; }
-    var rival = this._rival(seg);
-    if (v === 'unknown' && rival && this._classify(rival) === 'real') { this._suppress(seg, 'rival-real'); return; }
-    this._log(seg.role, 'grace-play', { id: seg.id, verdict: v });
-    for (var i = 0; i < q.length && !seg.echo; i++) this._route(seg, q[i].floats, q[i].rate, q[i].ms);
+    this._log(seg.role, 'grace-play', { id: seg.id, verdict: v, kind: seg.graceKind || '' });
+    for (var i = 0; i < q.length && !seg.echo && !seg.skipAudio; i++) this._route(seg, q[i].floats, q[i].rate, q[i].ms);
   };
   Interpreter.prototype._drainHeld = function (seg) {
     var q = seg.holdQueue;
@@ -1366,15 +1480,21 @@
     if (this.player.muted) return;
     for (var k = 0; k < q.length; k++) this.player.enqueue(seg.id, q[k].floats, q[k].rate);
   };
+  // Câu đang giữ lượt phát nhường lượt khi đã đọc xong và không còn âm thanh mới trong floorIdleMs
+  // (không phải chờ Gemini đóng câu — có thể mất segmentIdleMs).
+  Interpreter.prototype._floorFree = function (owner) {
+    if (this.player.busyFor(owner.id)) return false;
+    return !!(owner.closedAt || owner.echo || this.now() - owner.lastOutAt >= this.tuning.floorIdleMs);
+  };
   Interpreter.prototype._armFloorRelease = function (owner) {
     var self = this;
-    if (this.floorTimer || !owner.closedAt) return;
-    var wait = Math.max(30, this.player.msUntilIdle(owner.id) + 40);
+    if (this.floorTimer) return;
+    var wait = Math.max(30, this.player.msUntilIdle(owner.id) + 40, owner.closedAt ? 0 : owner.lastOutAt + this.tuning.floorIdleMs - this.now() + 10);
     this.floorTimer = this.clock.setTimeout(function () { self.floorTimer = null; self._releaseFloor(); }, wait);
   };
   Interpreter.prototype._releaseFloor = function () {
     var owner = this.floor ? this.byId[this.floor] : null;
-    if (owner && (!owner.closedAt || this.player.busyFor(owner.id))) { if (owner.closedAt) this._armFloorRelease(owner); return; }
+    if (owner && !this._floorFree(owner)) { this._armFloorRelease(owner); return; }
     this.floor = null;
     var now = this.now();
     this.held.sort(function (a, b) { return a.seq - b.seq; });
@@ -1392,7 +1512,7 @@
       this.floor = next.id;
       this._drainHeld(next);
       this._emitSeg(next);
-      if (next.closedAt) this._armFloorRelease(next);
+      if (this.held.length) this._armFloorRelease(next);
       break;
     }
   };
@@ -1436,21 +1556,28 @@
     var ms = bytes.length / IN_BYTES_PER_MS, level = pcmRms(bytes), now = this.now(), v = this.vad, t = this.tuning;
     this.stats.inputAudioMs += ms;
     if (now - v.lastLevelAt >= 100) { v.lastLevelAt = now; this.emit('level', Math.min(1, level * 6), v.speaking); }
+    var thr = Math.max(t.vadMinRms, v.noise * t.vadNoiseRatio);
     if (t.echoGuard && !this.player.muted) {
-      var gate = this._echoGate(level, now);
-      if (gate) {
+      var gate = this._echoGate(level, now, ms, thr);
+      if (gate === 'gate') {
         this.stats.echoGuardMs += ms;
-        if (gate === 'soft') this.stats.echoSoftMs += ms;
         v.loudMs = 0; v.speaking = false; v.tailLeftMs = 0;
-        if (!v.gated) { v.gated = true; this._flushSend(); }
-        this.preroll = []; this.prerollBytes = 0;
+        this._echoKeep(bytes, now);
+        if (t.silenceGate) {
+          if (!v.gated) { v.gated = true; this._flushSend(); }
+          this.preroll = []; this.prerollBytes = 0;
+        } else {
+          // Gửi im lặng thay cho tiếng vọng: dòng âm thanh vẫn liên tục nên Gemini chốt câu và đọc phần cuối ngay.
+          this._forward(new Uint8Array(bytes.length), now);
+        }
         return;
       }
+      if (gate === 'barge') this._echoBarge(now);
     }
     if (!t.clientVad) { this._forward(bytes, now); return; }
-    var thr = Math.max(t.vadMinRms, v.noise * t.vadNoiseRatio);
     if (level > thr) {
       v.loudMs += ms; v.silenceMs = 0;
+      if (v.speaking && !this.echo.active) v.speechAvg = v.speechAvg ? v.speechAvg * 0.95 + level * 0.05 : level;
       if (!v.speaking && v.loudMs >= t.vadOnsetMs) { v.speaking = true; v.onsetAt = now - v.loudMs; this._onSpeechStart(); }
     } else {
       v.loudMs = 0; v.silenceMs += ms;
@@ -1511,8 +1638,15 @@
   Interpreter.prototype._forward = function (bytes, at) {
     if (!this._ready()) {
       if (!(this.tuning.backlogMs > 0)) return;
-      var copy = bytes.slice ? bytes.slice(0) : bytes;
-      this.backlog.push({ b: copy, at: at || this.now() }); this.backlogBytes += copy.length;
+      var copy = bytes.slice ? bytes.slice(0) : bytes, v = this.vad, when = at || this.now();
+      // Đang kết nối/thức dậy: giữ trọn phần có tiếng nói, nhưng chỉ ≤ prerollMs im lặng phía trước,
+      // để lúc kết nối xong không phải gửi cả mấy giây im lặng (Gemini dịch chậm theo).
+      var speech = v.speaking || (v.lastSpeechAt > 0 && when - v.lastSpeechAt < this.tuning.tailMs);
+      this.backlog.push({ b: copy, at: when, sp: speech }); this.backlogBytes += copy.length;
+      if (speech) this.backlogSpeech = true;
+      else if (!this.backlogSpeech) this.backlogLead += copy.length;
+      var lead = this.tuning.prerollMs * IN_BYTES_PER_MS;
+      while (!this.backlogSpeech && this.backlogLead > lead && this.backlog.length > 1) { var x = this.backlog.shift(); this.backlogBytes -= x.b.length; this.backlogLead -= x.b.length; }
       var cap = this.tuning.backlogMs * IN_BYTES_PER_MS;
       while (this.backlogBytes > cap && this.backlog.length) this.backlogBytes -= this.backlog.shift().b.length;
       return;
@@ -1547,7 +1681,7 @@
     var now = this.now(), maxAge = this.tuning.backlogMaxAgeMs;
     var list = this.backlog.filter(function (x) { return now - x.at <= maxAge; });
     var dropped = this.backlog.length - list.length;
-    this.backlog = []; this.backlogBytes = 0;
+    this.backlog = []; this.backlogBytes = 0; this.backlogLead = 0; this.backlogSpeech = false;
     var total = 0;
     for (var i = 0; i < list.length; i++) { this.sendBuf.push(list[i].b); this.sendBufBytes += list[i].b.length; total += list[i].b.length; }
     this._flushSend();
@@ -1592,7 +1726,7 @@
       } catch (e) { mic.node = null; }
     }
     if (!usedWorklet) {
-      mic.node = ctx.createScriptProcessor(2048, 1, 1);
+      mic.node = ctx.createScriptProcessor(1024, 1, 1);
       mic.node.onaudioprocess = function (e) { handle(e.inputBuffer.getChannelData(0)); };
     }
     mic.source.connect(mic.node); mic.node.connect(mic.mute); mic.mute.connect(ctx.destination);
@@ -1620,7 +1754,7 @@
     var self = this;
     if (this.paused || this.closedByUser || this.state === 'idle' || this.state === 'ended' || this.state === 'failed') return;
     this.paused = true;
-    this.sendBuf = []; this.sendBufBytes = 0; this.backlog = []; this.backlogBytes = 0; this.preroll = []; this.prerollBytes = 0;
+    this.sendBuf = []; this.sendBufBytes = 0; this.backlog = []; this.backlogBytes = 0; this.backlogLead = 0; this.backlogSpeech = false; this.preroll = []; this.prerollBytes = 0;
     this.vad.speaking = false; this.vad.gated = true; this.vad.tailLeftMs = 0;
     if (this.reconnectTimer) { this.clock.clearTimeout(this.reconnectTimer); this.reconnectTimer = null; this.standby = true; }
     this._setState('paused');
@@ -1670,7 +1804,7 @@
       await self.player.close();
       self.held = []; self.floor = null;
       self.segs.forEach(function (g) { if (g.graceTimer) { self.clock.clearTimeout(g.graceTimer); g.graceTimer = null; } g.graceQueue = []; });
-      self.backlog = []; self.backlogBytes = 0; self.preroll = []; self.prerollBytes = 0;
+      self.backlog = []; self.backlogBytes = 0; self.backlogLead = 0; self.backlogSpeech = false; self.preroll = []; self.prerollBytes = 0;
       if (self._ready()) self._flushSend();
       self.sendBuf = []; self.sendBufBytes = 0;
       var open = function () { return self.allSocks.some(function (s) { return s.seg; }); };
@@ -1713,8 +1847,8 @@
       echoGuardSec: Math.round(st.echoGuardMs / 100) / 10, headphones: !this.tuning.echoGuard,
       silentOutputSec: Math.round(st.silentOutMs / 100) / 10, echoSuppressed: st.echoSuppressed, resolvedConflicts: st.resolvedConflicts,
       model: this.model, modelFallbacks: st.modelFallbacks, outputMode: this.output.mode, outputEffective: this.output.effective, outputDevice: this.output.detected,
-      echoCancellation: this.ecMode, echoSoftSec: Math.round(st.echoSoftMs / 100) / 10, echoPeak: Math.round(this.echo.peak * 10000) / 10000,
-      outputLatencyMs: this.player.outputLatencyMs(), skips: st.skips,
+      echoCancellation: this.ecMode, echoPassSec: Math.round(st.echoPassMs / 100) / 10, bargeIns: st.bargeIns, echoRef: Math.round(this.echo.ref * 10000) / 10000,
+      outputLatencyMs: this.player.outputLatencyMs(), playLeadMs: this.player.leadMs(), silenceGate: !!this.tuning.silenceGate, skips: st.skips,
       durationSec: this.startedAt ? Math.round((now - this.startedAt) / 1000) : 0
     };
   };

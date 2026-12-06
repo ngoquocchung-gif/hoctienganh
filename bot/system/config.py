@@ -134,7 +134,8 @@ if LIVE_INTERPRETER_MODE not in {'auto', 'a2b', 'b2a'}:
 LIVE_INTERPRETER_TUNING = {
     'sendChunkMs': _tr_int('LIVE_INTERPRETER_CHUNK_MS', 100, 40, 200),
     'backlogMs': _tr_int('LIVE_INTERPRETER_BACKLOG_MS', 8000, 0, 20000),
-    'silenceGate': _tr_bool('LIVE_INTERPRETER_SILENCE_GATE', True),
+    # 06/12/2026: mặc định gửi âm thanh liên tục (im lặng cũng gửi) để Gemini Live Translate chốt câu ngay, không trễ/đứt quãng.
+    'silenceGate': _tr_bool('LIVE_INTERPRETER_SILENCE_GATE', False),
     'tailMs': _tr_int('LIVE_INTERPRETER_TAIL_MS', 1200, 300, 4000),
     'keepaliveMs': _tr_int('LIVE_INTERPRETER_KEEPALIVE_MS', 8000, 0, 30000),
     'streamEnd': _tr_bool('LIVE_INTERPRETER_STREAM_END', False),
