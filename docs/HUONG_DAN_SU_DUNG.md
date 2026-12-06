@@ -12,13 +12,14 @@ _English AI Tutor – gia sư tiếng Anh chạy ngay trên điện thoại củ
 6. [🗺️ Lộ trình 6000 từ vựng](#6-v6)
 7. [🎯 Luyện kỹ năng](#7-skills)
 8. [👩‍🏫 Giáo viên AI và Hội thoại Live](#8-ai)
-9. [📊 Tiến độ và hồ sơ học](#9-progress)
-10. [⏰ Nhắc học mỗi ngày](#10-remind)
-11. [🗂️ Kho bài đã học](#11-library)
-12. [💾 Sao lưu và chuyển sang máy mới](#12-backup)
-13. [📣 Quảng cáo](#13-ads)
-14. [🔒 Dữ liệu và quyền riêng tư](#14-privacy)
-15. [🛠️ Khắc phục sự cố](#15-faq)
+9. [👑 Gói PRO](#9-pro)
+10. [📊 Tiến độ và hồ sơ học](#10-progress)
+11. [⏰ Nhắc học mỗi ngày](#11-remind)
+12. [🗂️ Kho bài đã học](#12-library)
+13. [💾 Sao lưu và chuyển sang máy mới](#13-backup)
+14. [📣 Quảng cáo](#14-ads)
+15. [🔒 Dữ liệu và quyền riêng tư](#15-privacy)
+16. [🛠️ Khắc phục sự cố](#16-faq)
 
 <a id="1-key"></a>
 ## 1. 🔑 Lấy API key (miễn phí)
@@ -47,7 +48,9 @@ _Bắt buộc để gia sư hoạt động · khoảng 3 phút_
 
 Bản miễn phí giới hạn số lần dùng mỗi phút và mỗi ngày. Lượt theo ngày được làm mới lúc nửa đêm giờ Thái Bình Dương (Mỹ), tức khoảng **14–15 giờ chiều theo giờ Việt Nam**.
 
-Giới hạn được tính **theo dự án (project), không theo key**: nhiều key trong cùng một dự án vẫn dùng chung lượt. Muốn có thêm lượt, khi bấm **Create API key** hãy chọn **tạo dự án mới**, rồi thêm tất cả key vào app (mỗi dòng một key). Khi một key hết lượt, app tự chuyển sang key khác.
+> 💡 **Nạp càng nhiều key càng tốt, mỗi key tạo từ một tài khoản Gmail khác nhau.** Mỗi Gmail có lượt dùng AI miễn phí riêng; khi một key hết lượt, app tự chuyển sang key tiếp theo. Vì vậy càng nhiều key, bạn học với AI càng lâu, càng mượt và ít phải chờ.
+
+Lưu ý: lượt miễn phí được tính **theo dự án (project), không theo key** – nhiều key trong cùng một dự án vẫn dùng chung lượt. Nên với mỗi Gmail, chỉ cần một key; muốn thêm lượt thì lấy key từ Gmail khác (hoặc khi bấm **Create API key** chọn **tạo dự án mới**). Dán tất cả key vào app, mỗi lần dán một key.
 
 > ⚠️ Giữ key như mật khẩu: không gửi cho người khác, không đăng lên mạng xã hội hay nhóm chat. Key chỉ lưu trên điện thoại của bạn và được gửi thẳng tới Google. Nếu lỡ để lộ: vào `aistudio.google.com/apikey`, xóa key cũ, tạo key mới rồi thay trong app.
 
@@ -58,7 +61,7 @@ Giới hạn được tính **theo dự án (project), không theo key**: nhiề
 - **Kiểm tra key báo "❌ không hợp lệ hoặc bị khóa"**  
   Thường do sao chép thiếu ký tự hoặc thừa dấu cách. Xóa key đó trong app, sao chép lại toàn bộ key rồi dán. Nếu vẫn lỗi, tạo key mới ở một dự án mới.
 - **Báo "⚠️ hết lượt (429)" hoặc thẻ lỗi nói AI quá tải**  
-  Bạn đã dùng hết lượt miễn phí trong phút hoặc trong ngày. Đợi vài phút (lượt theo ngày làm mới khoảng 14–15 giờ chiều), hoặc thêm key ở một dự án khác.
+  Bạn đã dùng hết lượt miễn phí trong phút hoặc trong ngày. Đợi vài phút (lượt theo ngày làm mới khoảng 14–15 giờ chiều), hoặc nạp thêm key từ một Gmail khác – càng nhiều key, càng ít bị báo hết lượt.
 - **Nút Create API key bị mờ hoặc báo "không có quyền"**  
   Tài khoản đang thuộc trường học/công ty. Hãy đăng nhập bằng Gmail cá nhân.
 - **Không mở được trang AI Studio**  
@@ -81,7 +84,7 @@ _Những việc nên làm ngay lần đầu_
 1. **Mở app lần đầu** – Nhập tên bạn muốn giáo viên gọi và dán API key (chưa có thì để trống, thêm sau ở tab **Cá nhân**), bấm **Bắt đầu học**. Lần mở đầu tiên app cần **10–40 giây** để nạp "bộ não" gia sư; những lần sau nhanh hơn.
 2. **Đặt trình độ và mục tiêu** – Tab **Cá nhân** → **Thay đổi hồ sơ học** → **🇬🇧 Trình độ** và **🎯 Mục tiêu**. Gia sư dựa vào đây để chọn độ khó của bài.
 3. **Học bài đầu tiên** – Trang chủ → **BẮT ĐẦU HỌC**: gia sư soạn bài theo trình độ. Muốn bài có ảnh và audio theo chủ đề riêng: tab **Học tập** → **Bài học AI**.
-4. **Bắt đầu lộ trình 6000 từ** – Tab **Học tập** → **Học 6000 từ hôm nay**. Mỗi ngày học một nhóm từ mới và ôn lại từ cũ.
+4. **Bắt đầu lộ trình 6000 từ** – Tab **Học tập** → thẻ **Từ vựng mỗi ngày** → **Bắt đầu từ mới hôm nay**. Khi có từ đến hạn, nút đổi thành **Ôn … từ trước**: ôn xong rồi mới học từ mới để nhớ lâu hơn.
 5. **Hẹn giờ học mỗi ngày** – Tab **Cá nhân** → **Học tập & nhắc học** → **Giờ nhận từ mới mỗi ngày** → chọn giờ và số từ → **▶️ Bật lịch gửi**. Khi điện thoại hỏi quyền thông báo, chọn **Cho phép**.
 
 <a id="3-home"></a>
@@ -92,7 +95,7 @@ _Bản đồ nhanh của app_
 Thanh dưới cùng có 5 khu vực. Màn Bài học, Kho bài đã học và Hướng dẫn mở ra từ các khu vực này; nút ← ở góc trên quay lại đúng chỗ bạn vừa ở.
 
 - 🏠 **Trang chủ** – gọn trong một màn: khối màu trên cùng có lời chào, trình độ, chuỗi ngày học, số từ đã học và nút **BẮT ĐẦU HỌC**. Chỉ khi cần mới hiện **Tiếp tục học** (bài dở), **Ôn tập ngay** (mục đến hạn) và tin gia sư gửi. Bên dưới: 4 ô **Luyện nhanh**, thẻ giáo viên AI và 2 bài học gần đây.
-- 📘 **Học tập** – 4 nhóm đánh số, có thanh chuyển nhanh ở trên: **1 Lộ trình học** (bài theo trình độ + 6000 từ), **2 Luyện kỹ năng** (Từ vựng, Ngữ pháp, Nghe, Nói, Viết, Kiểm tra), **3 Bài học AI** (Học hôm nay · Bài của tôi · Tạo bài mới · Xưởng tạo bài) và **4 Kho bài đã học**. Chấm đỏ trên tab = gia sư vừa gửi nội dung mới.
+- 📘 **Học tập** – 4 nhóm đánh số, có thanh chuyển nhanh ở trên: **1 Lộ trình mỗi ngày** (bài theo trình độ + thẻ **Từ vựng mỗi ngày**, nút **Tất cả** mở bảng Từ vựng: ôn từ đến hạn, học từ mới, dùng từ cùng gia sư, Mindmap, 30 chủ đề…), **2 Luyện kỹ năng** (Ngữ pháp, Nghe, Nói, Viết, Kiểm tra), **3 Bài học AI** (Học hôm nay · Bài của tôi · Tạo bài mới · Xưởng tạo bài) và **4 Kho bài đã học**. Chấm đỏ trên tab = gia sư vừa gửi nội dung mới.
 - 💬 **Gia sư AI** – nói chuyện với AI: **Gặp giáo viên** (cô Lily), nhóm **Trò chuyện với AI** (Hội thoại Live, Chat với gia sư, Đóng vai, Phiên dịch Live) và **Luyện thi IELTS & SAT**. Tạo bài bằng AI nằm ở Học tập → Bài học AI.
 - 📈 **Tiến độ** – tổng quan (chuỗi ngày, từ đã học, mục cần ôn, trình độ → mục tiêu), 7 ngày qua so với tuần trước, điểm từng kỹ năng, **điểm cần cải thiện** (lỗi hay lặp, từ hay quên, ngữ pháp thường sai) và lộ trình 6000 từ. Chỉ hiện số liệu thật đã ghi nhận.
 - 👤 **Cá nhân** – thanh chuyển nhanh tới 5 nhóm: **Hồ sơ**, **Học tập & nhắc học**, **Dịch vụ AI** (API key, ảnh minh họa), **Dữ liệu** (sao lưu – khôi phục, báo cáo, quyền riêng tư) và **Trợ giúp**; mục Quảng cáo khi bật.
@@ -137,7 +140,7 @@ Phần **Cách học bài này** là hướng dẫn tiếng Việt riêng cho t�
 
 _300 ngày · 30 chủ đề · trình độ A1–C1_
 
-Tab **Học tập** → **Lộ trình học** → **Học 6000 từ hôm nay** (hoặc Mindmap, 30 chủ đề, Công cụ luyện). Thanh dưới của trang này có 5 tab: **Hôm nay · Chủ đề · Mindmap · Luyện tập · Tiến độ**.
+Tab **Học tập** → **Lộ trình mỗi ngày** → thẻ **Từ vựng mỗi ngày** → nút học ngay; hoặc bấm **Tất cả** để mở bảng Từ vựng (Ôn từ đến hạn · Học từ mới · Dùng từ cùng gia sư · Mindmap · 30 chủ đề · Công cụ luyện · Từ hôm nay). Ô **Từ vựng** ở Trang chủ mở cùng bảng này. Thanh dưới của trang này có 5 tab: **Hôm nay · Chủ đề · Mindmap · Luyện tập · Tiến độ**.
 
 1. **Hôm nay** – Vòng tròn cho biết số từ mới đã học so với mục tiêu ngày. Bấm **▶ Bắt đầu học** để học lần lượt: từ cần ôn trước, từ mới sau. **🔁 Ôn tập** và **✨ Từ mới** để học riêng từng loại.
 2. **Học một từ mới** – Màn hiện đủ từ, phiên âm, nghe giọng Anh-Anh / Anh-Mỹ, nghĩa và câu ví dụ. Đọc to vài lần rồi chọn **Chưa nhớ**, **Hơi khó**, **Nhớ rồi** hoặc **Quá dễ**.
@@ -153,9 +156,9 @@ Tab **Học tập** → **Lộ trình học** → **Học 6000 từ hôm nay** (
 <a id="7-skills"></a>
 ## 7. 🎯 Luyện kỹ năng
 
-_Từ vựng, ngữ pháp, nghe, nói, viết, kiểm tra_
+_Ngữ pháp, nghe, nói, viết, kiểm tra · từ vựng_
 
-- 🧠 **Từ vựng**: học từ mới theo chủ đề, nghe phát âm, ôn từ đã học, luyện riêng những từ hay quên.
+- 🧠 **Từ vựng** (Học tập → **Từ vựng mỗi ngày** → **Tất cả** → **Dùng từ cùng gia sư**, hoặc ô **Từ vựng** ở Trang chủ): gia sư chọn từ mới theo tình huống, đọc phát âm, cho bạn đặt câu và sửa lỗi; có ôn từ đã học và luyện riêng những từ hay quên.
 - 📖 **Ngữ pháp**: chọn nhóm (cơ bản, các thì, câu hỏi, câu điều kiện, giới từ…). Mỗi chủ điểm có cấu trúc, ví dụ có audio, lỗi thường gặp và câu tự kiểm tra.
 - 🎧 **Luyện nghe**: bấm **▶️ Bài nghe mới**, nghe ít nhất một lần, rồi **📝 Bắt đầu câu hỏi**. Có thể xem transcript sau khi làm.
 - 🎤 **Luyện nói**: nhận đề nói, giữ 🎙️ để trả lời. Gia sư chấm phát âm, độ trôi chảy, ngữ pháp và gợi ý câu tự nhiên hơn.
@@ -179,18 +182,29 @@ _Nói chuyện trực tiếp bằng giọng nói_
 
 > ℹ️ Hội thoại bằng giọng nói tốn lượt AI nhanh hơn học bằng chữ. Nếu hay hết lượt, xem mục "Muốn dùng được nhiều hơn mỗi ngày" ở phần lấy key.
 
-<a id="9-progress"></a>
-## 9. 📊 Tiến độ và hồ sơ học
+<a id="9-pro"></a>
+## 9. 👑 Gói PRO
+
+_Cô Lily và Hội thoại Live không giới hạn_
+
+**Trò chuyện với giáo viên** (cô Lily: theo chủ đề, học ngữ pháp…) và **Hội thoại Live** mỗi tính năng có **10 lượt miễn phí mỗi 2 tuần**. Một lượt là một buổi gọi giọng nói bắt đầu thành công; buổi bị lỗi ngay đầu (chưa nói câu nào, dưới 1 phút) không bị tính. Số lượt còn lại hiện trên thẻ cô Lily, ô Hội thoại Live và đầu tab **Cá nhân**.
+
+Gói **PRO** mở khóa hai tính năng này không giới hạn và tắt quảng cáo. Có 4 lộ trình: **1 tháng**, **3 tháng**, **6 tháng** và **12 tháng** (gói dài hơn rẻ hơn mỗi tháng). Thanh toán, gia hạn và hủy đều qua **Google Play**.
+
+> ℹ️ PRO không thay cho API key: AI vẫn chạy bằng key Google miễn phí của bạn. Hủy gói: Google Play → ảnh đại diện → **Thanh toán và gói thuê bao** → **Gói thuê bao** → English AI Tutor → **Hủy**. Đổi máy: đăng nhập cùng tài khoản Google Play rồi bấm **Khôi phục giao dịch** trong trang PRO.
+
+<a id="10-progress"></a>
+## 10. 📊 Tiến độ và hồ sơ học
 
 _Xem mình tiến bộ đến đâu_
 
 - Tab **Tiến độ**: tổng quan, điểm từng kỹ năng (nói, nghe, ngữ pháp, từ vựng, viết), hoạt động 7 ngày qua, lộ trình 6000 từ và điểm cần cải thiện.
 - **Báo cáo tuần chi tiết** (trong tab Tiến độ): bản tổng kết đầy đủ của gia sư.
 - Tab **Cá nhân** → **Hồ sơ học viên**: trình độ, mục tiêu, chế độ sửa lỗi, giọng đọc, ngôn ngữ giải thích, phong cách giáo viên, mục tiêu mỗi ngày.
-- **Từ hôm nay** (Học tập → Lộ trình 6000 từ): danh sách từ mới của ngày.
+- **Từ hôm nay** (Học tập → Từ vựng mỗi ngày → Tất cả): danh sách từ mới của ngày.
 
-<a id="10-remind"></a>
-## 10. ⏰ Nhắc học mỗi ngày
+<a id="11-remind"></a>
+## 11. ⏰ Nhắc học mỗi ngày
 
 _Thông báo đúng giờ, kể cả khi đóng app_
 
@@ -200,8 +214,8 @@ _Thông báo đúng giờ, kể cả khi đóng app_
 
 > 💡 Không thấy thông báo? Vào **Cài đặt điện thoại → Ứng dụng → English AI Tutor**: bật **Thông báo**, chọn Pin **Không hạn chế**. Một số máy (Xiaomi, OPPO, vivo, Samsung…) cần bật thêm **Tự khởi chạy**. Muốn tắt lịch, gõ `/lichtu tat`.
 
-<a id="11-library"></a>
-## 11. 🗂️ Kho bài đã học
+<a id="12-library"></a>
+## 12. 🗂️ Kho bài đã học
 
 _Mọi màn học đã qua_
 
@@ -209,8 +223,8 @@ Tab **Học tập** → **Kho bài đã học** lưu lại các màn học bạn
 
 > ℹ️ Muốn dọn bớt: tab **Cá nhân** → **Xóa kho bài đã lưu**. Việc này không xóa tiến độ, từ vựng hay lịch ôn.
 
-<a id="12-backup"></a>
-## 12. 💾 Sao lưu và chuyển sang máy mới
+<a id="13-backup"></a>
+## 13. 💾 Sao lưu và chuyển sang máy mới
 
 _Đừng để mất tiến độ_
 
@@ -220,8 +234,8 @@ _Đừng để mất tiến độ_
 2. **Khôi phục trên máy mới** – Cài app → tab **Cá nhân** → **Khôi phục dữ liệu** → chọn tệp .eatbackup (hoặc .db kiểu cũ) đã lưu. App khởi động lại với tiến độ cũ; nhớ dán lại API key.
 3. **Nhập lại key** – API key và Kho bài không nằm trong bản sao lưu: nhập lại key theo mục "Lấy API key".
 
-<a id="13-ads"></a>
-## 13. 📣 Quảng cáo
+<a id="14-ads"></a>
+## 14. 📣 Quảng cáo
 
 _Vì sao có quảng cáo và cách tắt tạm thời_
 
@@ -230,8 +244,8 @@ _Vì sao có quảng cáo và cách tắt tạm thời_
 - Không có quảng cáo khi bạn đang làm bài, đang gõ, đang ghi âm, đang dùng Giáo viên AI, Hội thoại Live hay Phiên dịch.
 - Muốn học liền mạch: tab **Cá nhân** → **Quảng cáo** → **🎁 Xem 1 video → tắt quảng cáo 2 giờ**.
 
-<a id="14-privacy"></a>
-## 14. 🔒 Dữ liệu và quyền riêng tư
+<a id="15-privacy"></a>
+## 15. 🔒 Dữ liệu và quyền riêng tư
 
 _App lưu gì, gửi đi đâu_
 
@@ -240,8 +254,8 @@ _App lưu gì, gửi đi đâu_
 - Quảng cáo do Google AdMob cung cấp. Nếu có nút **Quyền riêng tư quảng cáo** trong tab Cá nhân, bạn có thể đổi lựa chọn bất cứ lúc nào.
 - Quyền app xin: **Micro** (luyện nói, giáo viên AI, phiên dịch) và **Thông báo** (nhắc học). Có thể tắt trong Cài đặt điện thoại.
 
-<a id="15-faq"></a>
-## 15. 🛠️ Khắc phục sự cố
+<a id="16-faq"></a>
+## 16. 🛠️ Khắc phục sự cố
 
 _Câu hỏi thường gặp_
 

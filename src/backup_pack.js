@@ -17,7 +17,8 @@
   // ------------------------------------------------------------ bí mật: không bao giờ vào file sao lưu
   const SECRET_KEYS = new Set(['english_coach_gemini_key', 'english_coach_gemini_keys', 'app_groq_keys', 'app_cloudflare']);
   const SECRET_RE = /key|token|secret|password|passwd|credential/i;
-  function isSecretKey(k) { return SECRET_KEYS.has(String(k)) || SECRET_RE.test(String(k)); }
+  // app_pro_*: lượt miễn phí và trạng thái gói PRO (src/premium.js) – không xuất/nhập để khôi phục bản cũ không làm mới lượt.
+  function isSecretKey(k) { return SECRET_KEYS.has(String(k)) || SECRET_RE.test(String(k)) || /^app_pro_/.test(String(k)); }
   function filterLocalStorage(storage) {
     const out = {};
     for (let i = 0; i < storage.length; i++) {

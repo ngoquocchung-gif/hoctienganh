@@ -30,14 +30,15 @@
         { tip: 'Trên điện thoại, nếu không thấy menu bên trái của AI Studio, bấm biểu tượng ☰ ở góc trên rồi chọn [[Get API key]] hoặc [[API Keys]]. Cũng có thể mở menu ⋮ của Chrome và bật **Trang web cho máy tính**.' },
         { h: 'Muốn dùng được nhiều hơn mỗi ngày' },
         { p: 'Bản miễn phí giới hạn số lần dùng mỗi phút và mỗi ngày. Lượt theo ngày được làm mới lúc nửa đêm giờ Thái Bình Dương (Mỹ), tức khoảng **14–15 giờ chiều theo giờ Việt Nam**.' },
-        { p: 'Giới hạn được tính **theo dự án (project), không theo key**: nhiều key trong cùng một dự án vẫn dùng chung lượt. Muốn có thêm lượt, khi bấm [[Create API key]] hãy chọn **tạo dự án mới**, rồi thêm tất cả key vào app (mỗi dòng một key). Khi một key hết lượt, app tự chuyển sang key khác.' },
+        { tip: '**Nạp càng nhiều key càng tốt, mỗi key tạo từ một tài khoản Gmail khác nhau.** Mỗi Gmail có lượt dùng AI miễn phí riêng; khi một key hết lượt, app tự chuyển sang key tiếp theo. Vì vậy càng nhiều key, bạn học với AI càng lâu, càng mượt và ít phải chờ.' },
+        { p: 'Lưu ý: lượt miễn phí được tính **theo dự án (project), không theo key** – nhiều key trong cùng một dự án vẫn dùng chung lượt. Nên với mỗi Gmail, chỉ cần một key; muốn thêm lượt thì lấy key từ Gmail khác (hoặc khi bấm [[Create API key]] chọn **tạo dự án mới**). Dán tất cả key vào app, mỗi lần dán một key.' },
         { warn: 'Giữ key như mật khẩu: không gửi cho người khác, không đăng lên mạng xã hội hay nhóm chat. Key chỉ lưu trên điện thoại của bạn và được gửi thẳng tới Google. Nếu lỡ để lộ: vào `aistudio.google.com/apikey`, xóa key cũ, tạo key mới rồi thay trong app.' },
         { note: 'Với bản miễn phí, Google có thể dùng nội dung bạn gửi để cải thiện dịch vụ. Đừng gõ thông tin nhạy cảm (mật khẩu, số tài khoản, giấy tờ tùy thân…) vào bài học.' },
         { h: 'Gặp lỗi với key' },
         {
           qa: [
             ['Kiểm tra key báo "❌ không hợp lệ hoặc bị khóa"', 'Thường do sao chép thiếu ký tự hoặc thừa dấu cách. Xóa key đó trong app, sao chép lại toàn bộ key rồi dán. Nếu vẫn lỗi, tạo key mới ở một dự án mới.'],
-            ['Báo "⚠️ hết lượt (429)" hoặc thẻ lỗi nói AI quá tải', 'Bạn đã dùng hết lượt miễn phí trong phút hoặc trong ngày. Đợi vài phút (lượt theo ngày làm mới khoảng 14–15 giờ chiều), hoặc thêm key ở một dự án khác.'],
+            ['Báo "⚠️ hết lượt (429)" hoặc thẻ lỗi nói AI quá tải', 'Bạn đã dùng hết lượt miễn phí trong phút hoặc trong ngày. Đợi vài phút (lượt theo ngày làm mới khoảng 14–15 giờ chiều), hoặc nạp thêm key từ một Gmail khác – càng nhiều key, càng ít bị báo hết lượt.'],
             ['Nút Create API key bị mờ hoặc báo "không có quyền"', 'Tài khoản đang thuộc trường học/công ty. Hãy đăng nhập bằng Gmail cá nhân.'],
             ['Không mở được trang AI Studio', 'Kiểm tra mạng, thử bằng Chrome, tắt VPN nếu đang bật, rồi mở lại `aistudio.google.com/apikey`.'],
           ],
@@ -62,7 +63,7 @@
             { t: 'Mở app lần đầu', d: 'Nhập tên bạn muốn giáo viên gọi và dán API key (chưa có thì để trống, thêm sau ở tab [[Cá nhân]]), bấm [[Bắt đầu học]]. Lần mở đầu tiên app cần **10–40 giây** để nạp "bộ não" gia sư; những lần sau nhanh hơn.' },
             { t: 'Đặt trình độ và mục tiêu', d: 'Tab [[Cá nhân]] → [[Thay đổi hồ sơ học]] → [[🇬🇧 Trình độ]] và [[🎯 Mục tiêu]]. Gia sư dựa vào đây để chọn độ khó của bài.' },
             { t: 'Học bài đầu tiên', d: 'Trang chủ → [[BẮT ĐẦU HỌC]]: gia sư soạn bài theo trình độ. Muốn bài có ảnh và audio theo chủ đề riêng: tab [[Học tập]] → **Bài học AI**.' },
-            { t: 'Bắt đầu lộ trình 6000 từ', d: 'Tab [[Học tập]] → [[Học 6000 từ hôm nay]]. Mỗi ngày học một nhóm từ mới và ôn lại từ cũ.' },
+            { t: 'Bắt đầu lộ trình 6000 từ', d: 'Tab [[Học tập]] → thẻ **Từ vựng mỗi ngày** → [[Bắt đầu từ mới hôm nay]]. Khi có từ đến hạn, nút đổi thành [[Ôn … từ trước]]: ôn xong rồi mới học từ mới để nhớ lâu hơn.' },
             { t: 'Hẹn giờ học mỗi ngày', d: 'Tab [[Cá nhân]] → **Học tập & nhắc học** → [[Giờ nhận từ mới mỗi ngày]] → chọn giờ và số từ → [[▶️ Bật lịch gửi]]. Khi điện thoại hỏi quyền thông báo, chọn **Cho phép**.' },
           ],
         },
@@ -76,7 +77,7 @@
         {
           list: [
             '🏠 **Trang chủ** – gọn trong một màn: khối màu trên cùng có lời chào, trình độ, chuỗi ngày học, số từ đã học và nút [[BẮT ĐẦU HỌC]]. Chỉ khi cần mới hiện [[Tiếp tục học]] (bài dở), [[Ôn tập ngay]] (mục đến hạn) và tin gia sư gửi. Bên dưới: 4 ô **Luyện nhanh**, thẻ giáo viên AI và 2 bài học gần đây.',
-            '📘 **Học tập** – 4 nhóm đánh số, có thanh chuyển nhanh ở trên: **1 Lộ trình học** (bài theo trình độ + 6000 từ), **2 Luyện kỹ năng** (Từ vựng, Ngữ pháp, Nghe, Nói, Viết, Kiểm tra), **3 Bài học AI** (Học hôm nay · Bài của tôi · Tạo bài mới · Xưởng tạo bài) và **4 Kho bài đã học**. Chấm đỏ trên tab = gia sư vừa gửi nội dung mới.',
+            '📘 **Học tập** – 4 nhóm đánh số, có thanh chuyển nhanh ở trên: **1 Lộ trình mỗi ngày** (bài theo trình độ + thẻ **Từ vựng mỗi ngày**, nút [[Tất cả]] mở bảng Từ vựng: ôn từ đến hạn, học từ mới, dùng từ cùng gia sư, Mindmap, 30 chủ đề…), **2 Luyện kỹ năng** (Ngữ pháp, Nghe, Nói, Viết, Kiểm tra), **3 Bài học AI** (Học hôm nay · Bài của tôi · Tạo bài mới · Xưởng tạo bài) và **4 Kho bài đã học**. Chấm đỏ trên tab = gia sư vừa gửi nội dung mới.',
             '💬 **Gia sư AI** – nói chuyện với AI: **Gặp giáo viên** (cô Lily), nhóm **Trò chuyện với AI** (Hội thoại Live, Chat với gia sư, Đóng vai, Phiên dịch Live) và **Luyện thi IELTS & SAT**. Tạo bài bằng AI nằm ở Học tập → Bài học AI.',
             '📈 **Tiến độ** – tổng quan (chuỗi ngày, từ đã học, mục cần ôn, trình độ → mục tiêu), 7 ngày qua so với tuần trước, điểm từng kỹ năng, **điểm cần cải thiện** (lỗi hay lặp, từ hay quên, ngữ pháp thường sai) và lộ trình 6000 từ. Chỉ hiện số liệu thật đã ghi nhận.',
             '👤 **Cá nhân** – thanh chuyển nhanh tới 5 nhóm: **Hồ sơ**, **Học tập & nhắc học**, **Dịch vụ AI** (API key, ảnh minh họa), **Dữ liệu** (sao lưu – khôi phục, báo cáo, quyền riêng tư) và **Trợ giúp**; mục Quảng cáo khi bật.',
@@ -123,7 +124,7 @@
     {
       id: 'v6', ic: '🗺️', c: '#7c3aed', t: 'Lộ trình 6000 từ vựng', s: '300 ngày · 30 chủ đề · trình độ A1–C1',
       blocks: [
-        { p: 'Tab [[Học tập]] → **Lộ trình học** → [[Học 6000 từ hôm nay]] (hoặc Mindmap, 30 chủ đề, Công cụ luyện). Thanh dưới của trang này có 5 tab: **Hôm nay · Chủ đề · Mindmap · Luyện tập · Tiến độ**.' },
+        { p: 'Tab [[Học tập]] → **Lộ trình mỗi ngày** → thẻ **Từ vựng mỗi ngày** → nút học ngay; hoặc bấm [[Tất cả]] để mở bảng Từ vựng (Ôn từ đến hạn · Học từ mới · Dùng từ cùng gia sư · Mindmap · 30 chủ đề · Công cụ luyện · Từ hôm nay). Ô [[Từ vựng]] ở Trang chủ mở cùng bảng này. Thanh dưới của trang này có 5 tab: **Hôm nay · Chủ đề · Mindmap · Luyện tập · Tiến độ**.' },
         {
           steps: [
             { t: 'Hôm nay', d: 'Vòng tròn cho biết số từ mới đã học so với mục tiêu ngày. Bấm [[▶ Bắt đầu học]] để học lần lượt: từ cần ôn trước, từ mới sau. [[🔁 Ôn tập]] và [[✨ Từ mới]] để học riêng từng loại.' },
@@ -145,11 +146,11 @@
       ],
     },
     {
-      id: 'skills', ic: '🎯', c: '#0d9488', t: 'Luyện kỹ năng', s: 'Từ vựng, ngữ pháp, nghe, nói, viết, kiểm tra',
+      id: 'skills', ic: '🎯', c: '#0d9488', t: 'Luyện kỹ năng', s: 'Ngữ pháp, nghe, nói, viết, kiểm tra · từ vựng',
       blocks: [
         {
           list: [
-            '🧠 **Từ vựng**: học từ mới theo chủ đề, nghe phát âm, ôn từ đã học, luyện riêng những từ hay quên.',
+            '🧠 **Từ vựng** (Học tập → **Từ vựng mỗi ngày** → [[Tất cả]] → **Dùng từ cùng gia sư**, hoặc ô [[Từ vựng]] ở Trang chủ): gia sư chọn từ mới theo tình huống, đọc phát âm, cho bạn đặt câu và sửa lỗi; có ôn từ đã học và luyện riêng những từ hay quên.',
             '📖 **Ngữ pháp**: chọn nhóm (cơ bản, các thì, câu hỏi, câu điều kiện, giới từ…). Mỗi chủ điểm có cấu trúc, ví dụ có audio, lỗi thường gặp và câu tự kiểm tra.',
             '🎧 **Luyện nghe**: bấm [[▶️ Bài nghe mới]], nghe ít nhất một lần, rồi [[📝 Bắt đầu câu hỏi]]. Có thể xem transcript sau khi làm.',
             '🎤 **Luyện nói**: nhận đề nói, giữ 🎙️ để trả lời. Gia sư chấm phát âm, độ trôi chảy, ngữ pháp và gợi ý câu tự nhiên hơn.',
@@ -178,6 +179,14 @@
       ],
     },
     {
+      id: 'pro', ic: '👑', c: '#b7791f', t: 'Gói PRO', s: 'Cô Lily và Hội thoại Live không giới hạn',
+      blocks: [
+        { p: '**Trò chuyện với giáo viên** (cô Lily: theo chủ đề, học ngữ pháp…) và **Hội thoại Live** mỗi tính năng có **10 lượt miễn phí mỗi 2 tuần**. Một lượt là một buổi gọi giọng nói bắt đầu thành công; buổi bị lỗi ngay đầu (chưa nói câu nào, dưới 1 phút) không bị tính. Số lượt còn lại hiện trên thẻ cô Lily, ô Hội thoại Live và đầu tab [[Cá nhân]].' },
+        { p: 'Gói **PRO** mở khóa hai tính năng này không giới hạn và tắt quảng cáo. Có 4 lộ trình: **1 tháng**, **3 tháng**, **6 tháng** và **12 tháng** (gói dài hơn rẻ hơn mỗi tháng). Thanh toán, gia hạn và hủy đều qua **Google Play**.' },
+        { note: 'PRO không thay cho API key: AI vẫn chạy bằng key Google miễn phí của bạn. Hủy gói: Google Play → ảnh đại diện → **Thanh toán và gói thuê bao** → **Gói thuê bao** → English AI Tutor → **Hủy**. Đổi máy: đăng nhập cùng tài khoản Google Play rồi bấm [[Khôi phục giao dịch]] trong trang PRO.' },
+      ],
+    },
+    {
       id: 'progress', ic: '📊', c: '#16a34a', t: 'Tiến độ và hồ sơ học', s: 'Xem mình tiến bộ đến đâu',
       blocks: [
         {
@@ -185,7 +194,7 @@
             'Tab [[Tiến độ]]: tổng quan, điểm từng kỹ năng (nói, nghe, ngữ pháp, từ vựng, viết), hoạt động 7 ngày qua, lộ trình 6000 từ và điểm cần cải thiện.',
             '[[Báo cáo tuần chi tiết]] (trong tab Tiến độ): bản tổng kết đầy đủ của gia sư.',
             'Tab [[Cá nhân]] → **Hồ sơ học viên**: trình độ, mục tiêu, chế độ sửa lỗi, giọng đọc, ngôn ngữ giải thích, phong cách giáo viên, mục tiêu mỗi ngày.',
-            '[[Từ hôm nay]] (Học tập → Lộ trình 6000 từ): danh sách từ mới của ngày.',
+            '[[Từ hôm nay]] (Học tập → Từ vựng mỗi ngày → Tất cả): danh sách từ mới của ngày.',
           ],
         },
       ],

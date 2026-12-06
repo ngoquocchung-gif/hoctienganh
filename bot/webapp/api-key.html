@@ -43,6 +43,8 @@ kbd{font-family:inherit;font-weight:700;font-size:13.5px;padding:1px 7px;border-
 .row2 button{margin:0}
 details{margin-top:12px}summary{cursor:pointer;font-weight:700;padding:6px 0}
 details li{margin:6px 0;line-height:1.5}
+.tipbox{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--c-primary-soft,#eef0ff);border:1px solid var(--c-primary-line,#c7d2fe);font-size:14px;line-height:1.55}
+.tipbox b{display:block;font-size:15px;margin-bottom:2px}
 [hidden]{display:none!important}
 </style></head><body><main class="kp">
 
@@ -51,6 +53,7 @@ details li{margin:6px 0;line-height:1.5}
 <section class="card" id="stepsCard">
   <h2 id="stepsTitle">Lấy key miễn phí – 3 bước, khoảng 2 phút</h2>
   <div class="muted">Cần một tài khoản Gmail cá nhân.</div>
+  <div class="tipbox" id="multiTip"><b>💡 Nạp càng nhiều key càng tốt</b>Mỗi key nên tạo từ <b style="display:inline;font-size:inherit">một tài khoản Gmail khác nhau</b>. Mỗi Gmail có lượt dùng AI miễn phí riêng; khi một key hết lượt, app tự chuyển sang key tiếp theo. Vì vậy càng nhiều key, bạn học với AI càng lâu, càng mượt và ít phải chờ.</div>
   <ol class="flow">
     <li id="st1" class="now"><span class="num">1</span><div class="bd"><b>Mở trang lấy key của Google</b>
       <div class="muted">Đăng nhập Gmail. Lần đầu Google hỏi điều khoản: tích đồng ý rồi bấm <kbd>Continue</kbd>.</div>
@@ -77,8 +80,8 @@ details li{margin:6px 0;line-height:1.5}
   <h2>Key đang lưu trên máy</h2>
   <div class="muted">Key chỉ nằm trên điện thoại này và được gửi thẳng tới Google.</div>
   <div id="keyList"></div>
-  <div class="row2"><button class="back" id="check">🩺 Kiểm tra key</button><button class="back" id="more">➕ Thêm key dự phòng</button></div>
-  <div class="muted" style="margin-top:10px">💡 Hết lượt miễn phí? Lượt tính theo <b>dự án</b>: tạo key ở một dự án mới rồi thêm vào đây, app tự chuyển key khi một key hết lượt.</div>
+  <div class="row2"><button class="back" id="check">🩺 Kiểm tra key</button><button class="back" id="more">➕ Thêm key từ Gmail khác</button></div>
+  <div class="tipbox" id="moreTip"></div>
   <button class="danger wide" id="clear">🗑️ Xóa tất cả key</button>
 </section>
 
@@ -103,6 +106,7 @@ function render(){
   $('heroSub').textContent=n?'Gia sư AI đã sẵn sàng. Muốn đổi hoặc thêm key, làm lại 3 bước dưới đây.':'Làm theo 3 bước dưới đây để gia sư AI hoạt động.';
   $('stepsTitle').textContent=n?'Thêm key mới – 3 bước':'Lấy key miễn phí – 3 bước, khoảng 2 phút';
   $('listCard').hidden=!n;
+  $('moreTip').innerHTML='<b>💡 '+(n<3?'Nên có thêm key':'Càng nhiều key càng mượt')+'</b>Bạn đang có '+n+' key. Nạp thêm key, mỗi key từ một Gmail khác: mỗi Gmail có lượt AI miễn phí riêng và app tự chuyển key khi một key hết lượt, nên bạn dùng AI được nhiều hơn, ít bị báo hết lượt hơn.';
   $('keyList').innerHTML=keys.map((k,i)=>{const v=verdicts[k];return '<div class="key"><span class="kt"><code>🔑 '+(i+1)+'. '+mask(k)+'</code>'+(v?'<small>'+esc(v)+'</small>':'')+'</span><button class="back" data-i="'+i+'">Xóa</button></div>'}).join('');
   document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const k=keys[Number(b.dataset.i)];const go=()=>{keys=keys.filter(x=>x!==k);save()};if(tg&&tg.showConfirm)tg.showConfirm('Xóa key '+plain(k)+' khỏi máy?',ok=>{if(ok)go()});else go()});
 }

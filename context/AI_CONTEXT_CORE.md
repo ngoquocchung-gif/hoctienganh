@@ -4,6 +4,7 @@
 > Cập nhật 05/12/2026 (nâng cấp toàn diện GĐ0–GĐ10, nhật ký đầy đủ trong `UPGRADE_LOG.md`): thêm mục 4.8–4.14 (timeout RPC/khởi động lại worker, sao lưu `.eatbackup`, model registry, dữ liệu 6000 từ ngoài bot.zip, AI async, schema mới, bảo mật/CSP, gói Pyodide); sửa 2, 4.2, 4.7, 8.
 > Cập nhật 06/12/2026: rút gọn Trang chủ (mục 4.5).
 > Cập nhật 06/12/2026 (đợt 5): thông báo "Chưa có API key" ở vỏ app và WebApp (mục 4.3, 4.5, 4.9); Gặp giáo viên đổi thứ tự/tên mục (4.6d); bỏ chữ "Gemini" khỏi giao diện (4.15).
+> Cập nhật 06/12/2026 (đợt 7): Học tập gộp từ vựng thành thẻ "Từ vựng mỗi ngày" + bảng Từ vựng (4.5); gói PRO ở vỏ app – `src/premium.js`, chặn Live tại `AppHost.apiFetch` (4.3, 4.16); `app.config.json → pro` (4.1/4.16).
 > Mục tiêu: khi sửa một tính năng, đọc tài liệu này + đúng các file phụ thuộc; không nạp toàn bộ repository vào context.
 
 ## 1. Quy tắc sử dụng tài liệu này
@@ -77,6 +78,7 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 - `src/app.js` nhận request từ iframe, chuyển thành `Server.http(...)`.
 - Worker gọi `app_runtime.handle_http(...)`; route được dựng từ `live_webapp.add_routes(app)` (trong đó có tích hợp route 6000 từ).
 - Cầu nối có thêm `AppHost.keyCount()` → `AppWebView.keys.count()/has()` (chỉ số lượng key, không bao giờ trả key) – dùng cho banner "Chưa có API key" (`keyBanner()` trong `src/inpage.js`, chọn nội dung theo đường dẫn trang).
+- `AppHost.apiFetch` gọi `AppPro.beforeApi(req, ctx)` trước khi chuyển request (06/12/2026): `POST /api/vip/teacher/live/setup` khi hết lượt miễn phí và chưa PRO → trả **402** JSON `{ok:false, pro_required:true, feature, message}` ngay ở vỏ app (không tới Python) và mở trang PRO; sau response 200 có `session_id` → `AppPro.afterApi` trừ một lượt. `POST /api/vip/teacher/live/end` chỉ được đọc (hoàn lượt khi `learner_turns` = 0 và `duration_sec` < 60), vẫn đi tiếp tới Python. Xem 4.16.
 - Khi thêm/sửa API, kiểm tra đủ: JS/HTML gọi API → inpage bridge → AppHost/Server → worker → app_runtime → handler Python → định dạng response.
 
 ### 4.4 Route WebApp và build
@@ -93,6 +95,7 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 - `src/app.js` điều khiển điều hướng 5 khu vực (Trang chủ, Học tập, Gia sư AI, Tiến độ, Cá nhân), màn con, kho bài, WebApp iframe, cài đặt và bridge.
 - `src/tokens.css` là Design System tokens; `src/app.css` định nghĩa component/layout vỏ app. Quy ước từ 05/12/2026: **không đổi giá trị token cũ** (6000 từ và WebApp dùng chung) – muốn đổi giao diện app chính thì thêm biến mới (`--g-hero`, `--g-night`, `--sh-soft`…) và dùng trong `app.css`.
 - Bố cục app chính (05/12/2026): mỗi màn một khối nổi bật (gradient) cho việc chính, nhóm chức năng đánh số/lưới ô; Học tập và Cá nhân có thanh nhảy mục `data-jump`. Trang chủ rút gọn 06/12/2026: chỉ khối chào + Bắt đầu học, thẻ ngữ cảnh khi có, Luyện nhanh, giáo viên, 2 bài gần đây – không còn kế hoạch/việc hôm nay hay lối vào 6000 từ (6000 từ ở Học tập). Chi tiết DOM: `context/APP_CODE_MAP.md` Mục 3.1.
+- Học tập (06/12/2026 đợt 7): mục 1 "Lộ trình mỗi ngày" = Bài theo trình độ + thẻ **Từ vựng mỗi ngày** `#lVocab` (nút chính theo thứ tự khoa học: có từ đến hạn → ôn trước `#/review`, chưa đủ từ mới → `#/learn`, xong → `#/flashcards`); "Tất cả" `[data-vhub]` mở bảng Từ vựng (`Hubs.vocabSheet()`), cũng là đích của ô Từ vựng ở Trang chủ. Luyện kỹ năng còn 5 ô (không còn `menu:vocab`; chat Từ vựng vào từ bảng Từ vựng → "Dùng từ cùng gia sư"). Đã bỏ `.v6card` và `#lv6*`.
 - Chưa có key: phần tử `[data-keyban]` ở Trang chủ/Học tập/Gia sư AI/màn bài học do `renderKeyBanners()` (`src/app.js`) vẽ và tự ẩn khi có key. Đừng đổi các ID `#keyWarn #learnKeyWarn #tutorKeyWarn #lessonKeyWarn` khi chưa rà `app.js`.
 - `src/pretty.js` hiển thị nội dung tin nhắn/học liệu từ bot; `src/guide.js` là nguồn nội dung hướng dẫn; `src/ads.js` là logic AdMob phía frontend.
 - Trước khi đổi DOM ID, `data-view`, `data-tile`, `data-cmd`, `data-webapp`, `data-guide`, `data-jump`, kiểm tra code và tests dùng chúng.
@@ -378,3 +381,12 @@ Dán nguyên chỉ thị sau vào đầu yêu cầu sửa app:
 - **Giữ "Gemini"** ở: chính sách quyền riêng tư (`src/privacy.html`, `docs/privacy-policy.md`, trang Play), mục quyền riêng tư của `src/guide.js`, hình mô phỏng màn Google AI Studio trong `guide.js` (đúng chữ Google hiển thị), tên model/ID, URL, khóa localStorage (`english_coach_gemini_keys`), tên hàm (`friendlyGeminiError`, `checkGeminiKey`…), log, prompt gửi model và chuỗi lỗi kỹ thuật mà logic/test so khớp (`Gemini HTTP <mã>`, `Gemini thất bại`/`Gemini JSON thất bại` trong `ai.py` ↔ `app_runtime.py`).
 - `tools/build.py` `JS_PATCHES['vip_lesson_core.js']` so khớp nguyên văn câu `no_model` trong `bot/webapp/vip_lesson_core.js` – sửa câu đó phải sửa cả hai nơi (STRICT_PATCHES dừng build nếu lệch).
 
+### 4.16 Gói PRO (06/12/2026)
+
+- Chỉ ở vỏ app: `src/premium.js` → `window.AppPro` (nạp trước `app.js`). Python/`billing.py`/SQLite **không đổi** (app_runtime vẫn cấp VIP nội bộ).
+- Khóa theo lượt: kênh Live `teacher_live` (feature `teacher`) và `voice_live` (`voice`); `freeLimit` lượt mỗi feature mỗi `cycleDays` ngày, chu kỳ bắt đầu từ lượt đầu. Thêm kênh Live mới → thêm vào `CHANNEL_FEATURE` (kênh lạ bị tính là `teacher`).
+- Lưu: localStorage `app_pro_quota_v1`, `app_pro_state_v1`; `backup_pack.js` coi `^app_pro_` như khóa bí mật (không xuất/nhập).
+- Cấu hình: `tools/build.py write_app_config()` → `app.config.json.pro = {rcKey, entitlement, freeLimit, cycleDays}` từ biến build `REVENUECAT_ANDROID_KEY`, `PRO_ENTITLEMENT`, `PRO_FREE_LIMIT`, `PRO_CYCLE_DAYS` (workflow Android đã khai báo).
+- Thanh toán: plugin Capacitor `Purchases` (RevenueCat) – chỉ dùng khi `Capacitor.isPluginAvailable('Purchases')` và có `rcKey`; quyền PRO = entitlement đang active; package `$rc_monthly/$rc_three_month/$rc_six_month/$rc_annual` khớp `PLANS[].rcPackage`. Plugin **chưa có trong package.json** – build có plugin CHƯA XÁC MINH.
+- PRO bật → `Ads.setPremium(true)` (tắt quảng cáo). `AppPro.devGrant/devResetQuota` chỉ chạy ngoài app Android (thử trên trình duyệt).
+- Đề xuất kinh doanh, bảng giá, checklist bật thanh toán: `docs/GOI_PRO_DE_XUAT.md`.

@@ -174,7 +174,12 @@ Kiểm thử trình duyệt — Chromium headless, Gemini được giả lập (
 
 ---
 
-## 7. Gắn VIP trả phí sau này (bản B)
+## 7. Gói PRO (06/12/2026) và VIP trả phí (bản B)
+
+**Đã có gói PRO ở vỏ app** (`src/premium.js`): Trò chuyện với giáo viên và Hội thoại Live mỗi tính năng miễn phí 10 lượt/2 tuần; PRO (1 · 3 · 6 · 12 tháng) mở không giới hạn + tắt quảng cáo; thanh toán Google Play qua RevenueCat khi đã cài plugin `@revenuecat/purchases-capacitor` và đặt biến `REVENUECAT_ANDROID_KEY`. Bảng giá, lý do khóa, checklist bật thanh toán: **docs/GOI_PRO_DE_XUAT.md**.
+
+Phần dưới đây là hướng gắn VIP theo quota phía Python (chưa dùng):
+
 
 Toàn bộ chỗ cần đổi nằm trong `pyshims/app_runtime.py`:
 - `_apply_patches()`: hiện vá `billing.reserve_ai/refund_ai/quota_status` thành không giới hạn, và `boot()` cấp VIP trọn đời bằng `billing.grant_vip`. Bỏ hai chỗ này để dùng lại logic quota/VIP trong `system/billing.py`.

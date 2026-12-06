@@ -271,8 +271,19 @@ def write_app_config(build):
     form_id, entry = env('REPORT_FORM_ID'), env('REPORT_FORM_ENTRY')
     if form_id and entry:
         cfg['reportForm'] = {'id': form_id, 'entry': entry if entry.startswith('entry.') else 'entry.' + entry}
+    # Gói PRO (src/premium.js): khóa SDK công khai của RevenueCat cho Android (goog_…, không phải khóa bí mật),
+    # entitlement, số lượt miễn phí và độ dài chu kỳ. Thiếu REVENUECAT_ANDROID_KEY → trang PRO báo "sắp mở thanh toán".
+    def _int(k, d):
+        try:
+            return max(0, int(env(k) or d))
+        except ValueError:
+            return d
+    cfg['pro'] = {'rcKey': env('REVENUECAT_ANDROID_KEY'), 'entitlement': env('PRO_ENTITLEMENT') or 'pro',
+                  'freeLimit': _int('PRO_FREE_LIMIT', 10), 'cycleDays': _int('PRO_CYCLE_DAYS', 14) or 14}
     (WWW / 'app.config.json').write_text(json.dumps(cfg, ensure_ascii=False), encoding='utf-8')
     (WWW / 'privacy.html').write_text(render_privacy(env('DEVELOPER_NAME'), env('CONTACT_EMAIL')), encoding='utf-8')
+    log('gói PRO:', 'thanh toán Google Play qua RevenueCat' if cfg['pro']['rcKey'] else 'CHƯA có REVENUECAT_ANDROID_KEY → chỉ chạy lượt miễn phí',
+        f"| {cfg['pro']['freeLimit']} lượt/{cfg['pro']['cycleDays']} ngày")
     log('báo cáo AI:', 'gửi vào Google Form' if 'reportForm' in cfg else ('lưu trên máy + email' if cfg['reportEmail'] else 'CHỈ lưu trên máy (nên đặt REPORT_FORM_ID/REPORT_FORM_ENTRY)'))
     if not env('CONTACT_EMAIL'):
         log('CẢNH BÁO: chưa đặt CONTACT_EMAIL → chính sách quyền riêng tư trong app thiếu email liên hệ (CH Play yêu cầu).')
@@ -298,7 +309,7 @@ def main():
     build = time.strftime('%Y%m%d.%H%M') + '-' + h
     write_ads_config()
     write_app_config(build)
-    for f in ('index.html', 'tokens.css', 'app.css', 'app.js', 'pretty.js', 'guide.js', 'ads.js', 'worker.js', 'inpage.js', 'backup_pack.js'):
+    for f in ('index.html', 'tokens.css', 'app.css', 'app.js', 'pretty.js', 'guide.js', 'ads.js', 'worker.js', 'inpage.js', 'backup_pack.js', 'premium.js'):
         t = (APP / 'src' / f).read_text(encoding='utf-8').replace('__BUILD__', build)
         (WWW / f).write_text(t, encoding='utf-8')
     admob_js = APP / 'node_modules' / '@capacitor-community' / 'admob' / 'dist' / 'plugin.js'

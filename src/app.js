@@ -80,7 +80,7 @@
       return '⛔ Google từ chối quyền truy cập (HTTP 403). Thử tạo key mới trong Google AI Studio.';
     }
     if (s === 404) return '🔎 Model này không còn được cung cấp (HTTP 404). App sẽ tự chọn model khác — bấm "Kiểm tra model mới ngay" nếu lỗi lặp lại.';
-    if (s === 429) return '⏳ Key đã hết lượt miễn phí tạm thời (HTTP 429). Đợi ít phút hoặc thêm key khác trong Cá nhân → Dịch vụ AI.';
+    if (s === 429) return '⏳ Key đã hết lượt miễn phí tạm thời (HTTP 429). Đợi ít phút hoặc nạp thêm key từ một Gmail khác trong Cá nhân → Dịch vụ AI (càng nhiều key, càng ít bị gián đoạn).';
     if (s >= 500 && s <= 504) return '🛠️ Máy chủ AI của Google đang quá tải hoặc lỗi tạm thời (HTTP ' + s + '). Thử lại sau ít phút.';
     if (s === 400) return '⚠️ Yêu cầu gửi tới AI không hợp lệ (HTTP 400)' + (msg ? ': ' + redactSecrets(msg).slice(0, 160) : '.');
     return '⚠️ Lỗi AI HTTP ' + s + (msg ? ': ' + redactSecrets(msg).slice(0, 160) : '.');
@@ -135,6 +135,7 @@
         <li>Bấm <b>Create API key</b>, rồi sao chép key (chuỗi bắt đầu bằng <b>AIza…</b> hoặc <b>AQ.</b>).</li>
         <li>Quay lại app, bấm <b>Nhập API key</b> và dán key vào. App tự kiểm tra và lưu.</li>
       </ol>
+      <div class="kb-tip">💡 <b>Mẹo:</b> nạp càng nhiều key càng tốt, mỗi key từ một Gmail khác nhau. Mỗi Gmail có lượt miễn phí riêng, app tự chuyển key khi một key hết lượt, nên càng nhiều key thì dùng AI càng nhiều và càng mượt.</div>
       <div class="kb-act"><button class="btn btn-primary btn-sm" type="button" data-kb="enter"><svg class="ic sm"><use href="#i-key"/></svg><span>Nhập API key</span></button><button class="btn btn-soft btn-sm" type="button" data-kb="studio"><svg class="ic sm"><use href="#i-globe"/></svg><span>Mở Google AI Studio</span></button></div>
       <button class="link kb-more" type="button" data-kb="guide">📖 Xem hướng dẫn chi tiết có hình</button>`;
   }
@@ -775,11 +776,54 @@
       $('libCountSub').textContent = n ? `${nf(n)} màn học đã lưu · tìm, lọc theo kỹ năng và ngày` : 'Mọi màn học đã qua sẽ được lưu ở đây để học lại';
       if (!Server.ready) return;
       await Data.load(); const d = Data.dash; if (!d) return;
-      const v6 = d.v6 || {}; const quota = v6.quota || v6.goal || 20; const learned = v6.learned_today || 0;
-      $('lv6Day').textContent = v6.plan_day || 1; $('lv6New').textContent = `${learned}/${quota}`; $('lv6Due').textContent = nf(v6.due || 0);
-      $('lv6Bar').style.width = Math.min(100, Math.round((v6.plan_day || 1) / 300 * 100)) + '%';
-      const lvl = String(d.level || '').slice(0, 2);
-      document.querySelectorAll('#vLearn .levels span').forEach((s) => s.classList.toggle('on', s.textContent === lvl));
+      this.renderVocabCard(d.v6 || {});
+      if (window.AppPro) window.AppPro.paintBadges();
+    },
+    // Thẻ "Từ vựng mỗi ngày" (06/12/2026) – lối vào duy nhất cho từ vựng ở Học tập.
+    // Khoa học ghi nhớ: ôn từ đến hạn TRƯỚC rồi mới học từ mới → nút chính đổi theo trạng thái.
+    vocabStat(v6) {
+      const quota = v6.quota || v6.goal || 20, learned = Math.min(v6.learned_today || 0, quota), due = v6.due || 0, day = v6.plan_day || 1;
+      return { quota, learned, due, day, done: learned >= quota };
+    },
+    renderVocabCard(v6) {
+      const s = this.vocabStat(v6);
+      $('lvSub').textContent = `Ngày ${s.day} · ${s.learned}/${s.quota} từ mới hôm nay`;
+      $('lvBar').style.width = Math.round(s.learned / s.quota * 100) + '%';
+      const due = $('lvDue'); due.hidden = !s.due; due.textContent = s.due ? `${nf(s.due)} cần ôn` : '';
+      const go = $('lvGo');
+      if (s.due) { go.dataset.webapp = '/webapp/tu6000/#/review'; $('lvGoTx').textContent = `Ôn ${nf(s.due)} từ trước`; }
+      else if (s.done) { go.dataset.webapp = '/webapp/tu6000/#/flashcards'; $('lvGoTx').textContent = 'Xong hôm nay · luyện thêm'; }
+      else { go.dataset.webapp = '/webapp/tu6000/#/learn'; $('lvGoTx').textContent = s.learned ? 'Học tiếp từ mới' : 'Bắt đầu từ mới hôm nay'; }
+    },
+    // Bảng "Từ vựng": một chỗ cho mọi thứ về từ vựng (thay thẻ 6000 từ + ô Từ vựng ở Luyện kỹ năng + ô Từ vựng ở Trang chủ).
+    async vocabSheet() {
+      if (Server.ready && !Data.dash) { try { await Data.load(); } catch (_) {} }
+      const s = this.vocabStat((Data.dash && Data.dash.v6) || {});
+      const step = (n, act, icon, k, title, sub, badge) => `<button class="vh-step" ${act}><span class="vh-no">${n}</span><span class="ri" style="--k:${k}">${ico(icon)}</span><span class="rt"><b>${title}</b><small>${sub}</small></span>${badge ? `<span class="vh-badge">${badge}</span>` : `<svg class="ic chev"><use href="#i-chev"/></svg>`}</button>`;
+      const tool = (act, icon, label) => `<button class="chip-btn" ${act}>${ico(icon, 'sm')}${label}</button>`;
+      sheet(`<div class="vh-head"><span class="ri lg" style="--k:var(--k-vocab)">${ico('i-brain')}</span><span class="rt"><h2>Từ vựng</h2><small>Lộ trình 6000 từ giao tiếp · ngày ${s.day}/300</small></span></div>
+        <div class="vh-stats"><div><b>${s.learned}/${s.quota}</b><span>từ mới hôm nay</span></div><div><b>${nf(s.due)}</b><span>từ cần ôn</span></div><div><b>${s.day}</b><span>ngày / 300</span></div></div>
+        <div class="vh-cap">Mỗi ngày đi đủ 3 bước để nhớ lâu</div>
+        <div class="vh-steps">
+          ${step(1, 'data-vh="review"', 'i-review', 'var(--c-warning)', 'Ôn từ đến hạn', s.due ? 'Ôn đúng lúc sắp quên, chỉ vài phút' : 'Chưa có từ đến hạn – tuyệt!', s.due ? nf(s.due) : '')}
+          ${step(2, 'data-vh="learn"', 'i-play', 'var(--k-vocab)', 'Học từ mới', s.done ? 'Đã đủ từ mới hôm nay · có thể học trước' : `Còn ${s.quota - s.learned} từ theo chủ đề, có Mindmap`, '')}
+          ${step(3, 'data-vh="tutor"', 'i-chat', 'var(--k-ai)', 'Dùng từ cùng gia sư', 'Gia sư chọn từ theo tình huống, bạn đặt câu và được sửa', '')}
+        </div>
+        <div class="vh-cap">Công cụ</div>
+        <div class="vh-tools">
+          ${tool('data-vh="mindmap"', 'i-map', 'Mindmap')}${tool('data-vh="topics"', 'i-book-ab', '30 chủ đề')}
+          ${tool('data-vh="more"', 'i-sliders', 'Công cụ luyện')}${tool('data-vh="list"', 'i-calendar', 'Từ hôm nay')}
+        </div>
+        <button class="btn wide" id="vhClose">Đóng</button>`, (c) => {
+        const URL6 = { review: '#/review', learn: '#/learn', mindmap: '#/mindmap', topics: '#/topics', more: '#/more' };
+        c.querySelector('#vhClose').onclick = closeSheet;
+        c.querySelectorAll('[data-vh]').forEach((b) => { b.onclick = async () => {
+          const k = b.dataset.vh; closeSheet();
+          if (k === 'tutor') Chat.tile('menu:vocab');
+          else if (k === 'list') Chat.command('/tumoi');
+          else { if (ads()) await ads().beforeAction('nav'); WebApp.open('/webapp/tu6000/' + URL6[k]); }
+        }; });
+      });
     },
   };
 
@@ -941,6 +985,7 @@
       $('viewTitle').textContent = TITLES[view];
       if (changed) { const el = $(VIEW_IDS[view]); if (view !== 'lesson') el.scrollTop = 0; }
       renderKeyBanners();
+      if (window.AppPro) window.AppPro.paintBadges();
       if (view === 'home') Home.refresh();
       if (view === 'learn') Hubs.refreshLearn();
       if (view === 'progress') Progress.render();
@@ -994,8 +1039,10 @@
     // Một bộ event delegation cho mọi màn (Trang chủ, Học tập, Gia sư AI, Tiến độ, Cá nhân…).
     // Nội dung bài học (#screen) do pretty.js vẽ, có handler riêng nên bỏ qua.
     $('views').addEventListener('click', (e) => {
-      const el = e.target.closest('[data-tile],[data-cmd],[data-webapp],[data-guide],[data-view]'); if (!el || el.closest('#screen')) return;
+      const el = e.target.closest('[data-tile],[data-cmd],[data-webapp],[data-guide],[data-view],[data-vhub],[data-pro]'); if (!el || el.closest('#screen')) return;
       if (el.dataset.guide !== undefined) { openGuide(el.dataset.guide || null); return; }
+      if (el.dataset.vhub) { Hubs.vocabSheet(); return; }
+      if (el.dataset.pro) { if (window.AppPro) window.AppPro.openPaywall({ source: el.dataset.pro }); return; }
       if (el.dataset.tile) Chat.tile(el.dataset.tile);
       else if (el.dataset.cmd) Chat.command(el.dataset.cmd);
       else if (el.dataset.webapp) { (async () => { if (ads()) await ads().beforeAction('nav'); WebApp.open(el.dataset.webapp, ((el.querySelector('.rt b, .t-tx b, b, span') || el).textContent || '').trim()); })(); }
@@ -1169,6 +1216,7 @@
     }
     return changed ? JSON.stringify(data) : text;
   }
+  if (window.AppPro) window.AppPro.onChange(() => { if (UI.view === 'settings' && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#settingsBody input'))) renderSettings(); });
   window.AppHost = {
     build: BUILD,
     userName: () => appKeys().first_name || 'Bạn',
@@ -1177,6 +1225,11 @@
     keyCount: () => appKeys().gemini.length,
     async apiFetch(req) {
       // req: {method,url,headers,bodyText|bodyBytes}
+      // Gói PRO (06/12/2026): buổi Live của giáo viên / Hội thoại Live đi qua đây → AppPro đếm lượt miễn phí,
+      // hết lượt thì trả 402 (WebApp hiện thông báo) và mở trang PRO. Xem src/premium.js.
+      const proCtx = {};
+      const blocked = window.AppPro ? window.AppPro.beforeApi(req, proCtx) : null;
+      if (blocked) return blocked;
       await waitReady();
       let body = null;
       if (req.bodyText != null) {
@@ -1185,7 +1238,9 @@
         body = new TextEncoder().encode(t);
       } else if (req.bodyBytes) body = new Uint8Array(req.bodyBytes);
       const res = await Server.http({ method: req.method || 'GET', url: req.url, headers: req.headers || {} }, body);
-      return { status: res.meta.status, headers: res.meta.headers || {}, body: res.body };
+      const out = { status: res.meta.status, headers: res.meta.headers || {}, body: res.body };
+      if (proCtx.proFeature && window.AppPro) { try { window.AppPro.afterApi(req, out, proCtx); } catch (_) {} }
+      return out;
     },
     openWebApp: (u, label) => WebApp.open(u, label), closeWebApp: () => WebApp.close(), openExternal, toast,
     // Nút "bật ảnh minh họa" trong trang Tạo bài / Học hôm nay
@@ -1437,6 +1492,17 @@
       + '<div style="margin-top:6px;font-size:12px;opacity:.7">Chỉ đếm số lượt trên máy này, không lưu nội dung hay API key.</div>';
   }
 
+  // Gói PRO (06/12/2026): thẻ trạng thái đầu tab Cá nhân; chạm → trang PRO (src/premium.js, data-pro).
+  function proCardHtml() {
+    const P = window.AppPro; if (!P) return '';
+    const st = P.status();
+    if (st.pro) {
+      const exp = st.expires ? new Date(st.expires).toLocaleDateString('vi-VN') : '';
+      return `<button class="pro-card on" id="fPro" data-pro="settings"><span class="pc-ico">${ico('i-crown')}</span><span class="rt"><b>English AI Tutor PRO</b><small>Đang hoạt động${exp ? (st.willRenew ? ' · gia hạn ' : ' · đến ') + esc(exp) : ''} · cô Lily và Hội thoại Live không giới hạn</small></span><span class="pc-go">Quản lý</span></button>`;
+    }
+    const t = st.teacher, v = st.voice;
+    return `<button class="pro-card" id="fPro" data-pro="settings"><span class="pc-ico">${ico('i-crown')}</span><span class="rt"><b>Nâng cấp PRO</b><small>Không giới hạn cô Lily &amp; Hội thoại Live · đang còn ${t.left} + ${v.left} lượt miễn phí</small></span><span class="pc-go">Xem gói</span></button>`;
+  }
   function renderSettings() {
     const k = appKeys();
     const cf = (k.cloudflare && k.cloudflare[0]) || {};
@@ -1454,6 +1520,8 @@
     $('settingsBody').innerHTML = `
       <div class="prof-head"><span class="prof-ava" aria-hidden="true">${esc(firstLetter(k.first_name))}</span><span class="tx"><b>${esc(k.first_name || 'Bạn')}</b><small>Trình độ ${lv} → mục tiêu ${tg}</small>
         <span class="prof-pills">${goalRaw ? `<span>${esc(pfLabel('goal', goalRaw))}</span>` : ''}${nKeys ? '<span>AI sẵn sàng</span>' : '<span>Chưa có API key</span>'}</span></span></div>
+
+      ${proCardHtml()}
 
       <nav class="jump" aria-label="Đi tới nhóm cài đặt">
         <button data-jump="sProfile">${ico('i-user', 'sm')}Hồ sơ</button><button data-jump="sLearn">${ico('i-sliders', 'sm')}Học tập</button>
@@ -1491,6 +1559,7 @@
           <span class="rt"><b>${nKeys ? 'Gia sư AI đã sẵn sàng' : 'Chưa có API key'}</b><small>${nKeys ? `Đang dùng ${nKeys} API key · key 1: ${esc(maskKey(k.gemini[0]))}` : 'Cần 1 API key miễn phí để giáo viên AI hoạt động'}${Server.ready ? '' : ' · gia sư đang khởi động…'}</small></span></div>
         <button class="btn pri wide" id="fKeys">${ico('i-key', 'sm')}${nKeys ? 'Quản lý API key' : 'Thêm API key'}</button>
         <div class="btn2"><button class="btn" id="fKeyCheck">🩺 Kiểm tra key</button><button class="btn" id="fKeyHow">Cách lấy key</button></div>
+        <div class="small muted key-tip">💡 Nạp càng nhiều key càng tốt, mỗi key từ một Gmail khác nhau: mỗi Gmail có lượt miễn phí riêng, app tự chuyển key khi một key hết lượt, nên dùng AI được nhiều hơn và mượt hơn.</div>
         <div id="fKeyRes"></div>
         <details class="subcard cf-box" id="fCfBox"${renderSettings.cfOpen ? ' open' : ''}><summary><span class="ri" style="--k:var(--k-write)">${ico('i-image')}</span><span class="rt"><b>Ảnh minh họa cho bài học</b><small>${cf.token && cf.account ? '✅ Đã bật' : 'Không bắt buộc · miễn phí qua Cloudflare'}</small></span><svg class="ic chev"><use href="#i-chev"/></svg></summary>
           <label class="field"><span>Cloudflare API token</span><input id="fCfTok" type="password" autocomplete="off" spellcheck="false" value="${esc(cf.token || '')}"></label>

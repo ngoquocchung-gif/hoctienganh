@@ -183,6 +183,8 @@ def main():
         def tile(label, wait_text=None, timeout=60000):
             page.click('#tabbar [data-view=home]')
             page.locator('#vHome .tile', has_text=label).first.click()
+            if page.locator('#sheetCard [data-vh=tutor]').count():  # 06/12/2026: ô Từ vựng mở bảng Từ vựng → Dùng từ cùng gia sư
+                page.click('#sheetCard [data-vh=tutor]')
             if wait_text:
                 page.wait_for_selector(f'text={wait_text}', timeout=timeout)
 
@@ -318,7 +320,7 @@ def main():
         page.locator('#g-key [data-act=keys]').first.click()
         page.wait_for_selector('#webapp:not([hidden])', timeout=10000); page.wait_for_timeout(1500)
         kf = next((f for f in page.frames if 'api-key' in f.url), None)
-        check('Hướng dẫn sử dụng: 15 mục, 7 bước lấy key, mở được trang nhập key', n_sec == 15 and n_steps == 7 and kf is not None, f'{n_sec} mục, {n_steps} bước')
+        check('Hướng dẫn sử dụng: 16 mục (thêm Gói PRO 06/12/2026), 7 bước lấy key, mở được trang nhập key', n_sec == 16 and n_steps == 7 and kf is not None, f'{n_sec} mục, {n_steps} bước')
         page.click('#waClose'); page.wait_for_timeout(500)
 
         # ---- Cấu trúc điều hướng mới: 5 khu vực + màn con có nút quay lại đúng chỗ
