@@ -17,4 +17,7 @@ Giải nén vào thư mục gốc dự án (ghi đè), giữ nguyên đường d
   tools/test_pro_worker.mjs, tools/e2e_pro_exploits.py, tools/test_all.sh   Test 16 + 21 tình huống lách
   docs/GOI_PRO_DE_XUAT.md (mục 6), src/guide.js, docs/HUONG_DAN_SU_DUNG.md, context/*.md
 
+THANH TOÁN
+  android/app/src/main/AndroidManifest.xml  launchMode singleTask → singleTop (tránh hủy giao dịch khi xác nhận qua app ngân hàng)
+
 CÁC ĐỢT TRƯỚC: xem docs/GOI_PRO_DE_XUAT.md và context/APP_CODE_MAP.md (đầu file).
