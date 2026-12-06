@@ -1,0 +1,15 @@
+# English AI Tutor – máy chủ đếm lượt miễn phí gói PRO. Hướng dẫn: tools/pro-quota-worker/README.md
+name = "eat-pro-quota"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+FREE_LIMIT = "10"   # lượt miễn phí mỗi tính năng mỗi chu kỳ (phải khớp PRO_FREE_LIMIT khi build app)
+CYCLE_DAYS = "14"   # độ dài chu kỳ (ngày) – khớp PRO_CYCLE_DAYS
+MAX_REFUNDS = "3"   # số lần hoàn lượt buổi hỏng tối đa mỗi chu kỳ
+# APP_KEY: đặt bằng lệnh `npx wrangler secret put APP_KEY` (cùng giá trị biến PRO_QUOTA_KEY khi build app)
+
+[[d1_databases]]
+binding = "DB"
+database_name = "eat-pro-quota"
+database_id = "DIEN_DATABASE_ID_SAU_KHI_TAO"   # lấy từ lệnh: npx wrangler d1 create eat-pro-quota

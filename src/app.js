@@ -1228,7 +1228,7 @@
       // Gói PRO (06/12/2026): buổi Live của giáo viên / Hội thoại Live đi qua đây → AppPro đếm lượt miễn phí,
       // hết lượt thì trả 402 (WebApp hiện thông báo) và mở trang PRO. Xem src/premium.js.
       const proCtx = {};
-      const blocked = window.AppPro ? window.AppPro.beforeApi(req, proCtx) : null;
+      const blocked = window.AppPro ? await window.AppPro.beforeApi(req, proCtx) : null;
       if (blocked) return blocked;
       await waitReady();
       let body = null;

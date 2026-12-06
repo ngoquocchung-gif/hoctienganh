@@ -50,6 +50,7 @@ step "test_ux (GĐ9)";              run node tools/test_ux.mjs
 step "test_packaging (GĐ10)";      run python3 tools/test_packaging.py
 step "test_teacher_grammar (ngữ pháp A1–C2 + trình độ Live)"; run python3 tools/test_teacher_grammar.py
 step "test_live_interpreter (Phiên dịch Live: model, chống vọng)"; run node tools/test_live_interpreter.mjs
+step "test_pro_worker (máy chủ đếm lượt PRO, chống lách)"; run node --no-warnings tools/test_pro_worker.mjs
 if [ "${RUN_PYODIDE_TESTS:-1}" != "0" ]; then
   step "test_pyodide (runtime thật trong Pyodide/Node)"; run node tools/test_pyodide.mjs
 fi

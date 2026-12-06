@@ -58,6 +58,7 @@
   }
 
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  var LIVE_CLIENTS = []; // các buổi Live trên trang (để vỏ app kết thúc khi hết thời lượng miễn phí)
 
   function parseDurationMs(value) {
     var m = /^([\d.]+)s$/.exec(String(value || '').trim());
@@ -198,6 +199,7 @@
 
   LiveTeacherClient.prototype.start = async function () {
     if (this.active) return;
+    if (LIVE_CLIENTS.indexOf(this) < 0) LIVE_CLIENTS.push(this);
     var keys = ((this.opts.getKeys && this.opts.getKeys()) || []).map(function (k) { return String(k || '').trim(); }).filter(Boolean);
     if (!keys.length) throw new Error('Chưa có API key. Hãy thêm key trong phần quản lý API Key.');
     this.keys = shuffle(keys);
@@ -698,6 +700,18 @@
   LiveTeacherClient.Player = Player;
   LiveTeacherClient.version = 'V11_PERSONAL_TEACHER_20261103';
   global.LiveTeacherClient = LiveTeacherClient;
+
+  // Gói PRO (06/12/2026): vỏ app báo hết thời lượng buổi miễn phí (src/premium.js SessionTimer) bằng
+  // postMessage {type:'app-pro-timeup'} → kết thúc mọi buổi đang chạy, có tổng kết nếu đã đủ lượt nói.
+  global.addEventListener('message', function (ev) {
+    var d = ev && ev.data;
+    if (!d || d.type !== 'app-pro-timeup') return;
+    if (ev.source && global.parent && ev.source !== global.parent) return; // chỉ nhận từ vỏ app
+    for (var i = 0; i < LIVE_CLIENTS.length; i++) {
+      var c = LIVE_CLIENTS[i];
+      if (c && c.active && !c.ending) { c.timeUp = true; try { c.end(); } catch (e) { try { c.stop('user'); } catch (_) {} } }
+    }
+  });
 
   /* Trình độ khi nói chuyện với giáo viên Live (A1 → C2) – dùng chung cho "Hội thoại Live" (voice.html)
    * và "Gặp giáo viên" (vip.html?teacher=1). Lưu localStorage trên máy; rỗng = Tự động.

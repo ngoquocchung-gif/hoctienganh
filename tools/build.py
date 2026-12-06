@@ -278,19 +278,49 @@ def write_app_config(build):
             return max(0, int(env(k) or d))
         except ValueError:
             return d
+    # Chống lách lượt miễn phí (06/12/2026): PRO_QUOTA_URL = địa chỉ Worker đếm lượt (tools/pro-quota-worker),
+    # PRO_QUOTA_KEY = khóa app gửi kèm (giống APP_KEY của Worker; nằm trong APK nên chỉ lọc yêu cầu rác, không phải bí mật),
+    # PRO_FREE_SESSION_MIN = số phút tối đa của MỘT buổi Live miễn phí (0 = không giới hạn).
     cfg['pro'] = {'rcKey': env('REVENUECAT_ANDROID_KEY'), 'entitlement': env('PRO_ENTITLEMENT') or 'pro',
-                  'freeLimit': _int('PRO_FREE_LIMIT', 10), 'cycleDays': _int('PRO_CYCLE_DAYS', 14) or 14}
+                  'freeLimit': _int('PRO_FREE_LIMIT', 10), 'cycleDays': _int('PRO_CYCLE_DAYS', 14) or 14,
+                  'freeSessionMin': _int('PRO_FREE_SESSION_MIN', 15),
+                  'quotaUrl': env('PRO_QUOTA_URL').rstrip('/'), 'quotaKey': env('PRO_QUOTA_KEY')}
     (WWW / 'app.config.json').write_text(json.dumps(cfg, ensure_ascii=False), encoding='utf-8')
-    (WWW / 'privacy.html').write_text(render_privacy(env('DEVELOPER_NAME'), env('CONTACT_EMAIL')), encoding='utf-8')
+    (WWW / 'privacy.html').write_text(render_privacy(env('DEVELOPER_NAME'), env('CONTACT_EMAIL'), cfg['pro']), encoding='utf-8')
     log('gói PRO:', 'thanh toán Google Play qua RevenueCat' if cfg['pro']['rcKey'] else 'CHƯA có REVENUECAT_ANDROID_KEY → chỉ chạy lượt miễn phí',
-        f"| {cfg['pro']['freeLimit']} lượt/{cfg['pro']['cycleDays']} ngày")
+        f"| {cfg['pro']['freeLimit']} lượt/{cfg['pro']['cycleDays']} ngày, buổi miễn phí tối đa {cfg['pro']['freeSessionMin'] or '∞'} phút")
+    log('đếm lượt PRO:', ('máy chủ ' + cfg['pro']['quotaUrl']) if cfg['pro']['quotaUrl'] else 'CHỈ trên máy (gỡ/cài lại app sẽ có lượt mới – nên đặt PRO_QUOTA_URL)')
+    return cfg
     log('báo cáo AI:', 'gửi vào Google Form' if 'reportForm' in cfg else ('lưu trên máy + email' if cfg['reportEmail'] else 'CHỈ lưu trên máy (nên đặt REPORT_FORM_ID/REPORT_FORM_ENTRY)'))
     if not env('CONTACT_EMAIL'):
         log('CẢNH BÁO: chưa đặt CONTACT_EMAIL → chính sách quyền riêng tư trong app thiếu email liên hệ (CH Play yêu cầu).')
 
 
-def render_privacy(developer='', email=''):
+def csp_allow_quota(html, url):
+    """Máy chủ đếm lượt ở tên miền riêng (không phải *.workers.dev) → thêm vào connect-src của index.html."""
+    m = re.match(r'(https://[^/]+)', url or '')
+    if not m or m.group(1).endswith('.workers.dev') or m.group(1) in html:
+        return html
+    return html.replace('connect-src \'self\'', f"connect-src 'self' {m.group(1)}", 1)
+
+
+def render_privacy(developer='', email='', pro=None):
     t = (APP / 'src' / 'privacy.html').read_text(encoding='utf-8')
+    pro = pro or {}
+    # Gói PRO (06/12/2026): chỉ ghi các dòng tương ứng khi build thật sự bật thanh toán / máy chủ đếm lượt.
+    rows, en = [], []
+    if pro.get('rcKey'):
+        rows.append('<tr><td>Google Play Billing &amp; RevenueCat (khi mua gói PRO)<br><a href="https://www.revenuecat.com/privacy">Quyền riêng tư RevenueCat</a></td>'
+                    '<td>Mã giao dịch Google Play, gói đã mua, thời hạn, một mã người dùng ẩn danh do RevenueCat tạo. Không gửi tên, email hay dữ liệu học tập.</td>'
+                    '<td>Xác nhận, gia hạn và khôi phục gói PRO. Thanh toán do Google Play xử lý.</td></tr>')
+        en.append('Purchases are processed by Google Play; RevenueCat receives the purchase token, product, expiry and an anonymous user ID to verify and restore PRO.')
+    if pro.get('quotaUrl'):
+        rows.append('<tr><td>Máy chủ đếm lượt miễn phí của nhà phát triển (Cloudflare)</td>'
+                    '<td>Mã máy đã mã hóa một chiều (SHA-256 của Android ID, không gửi mã gốc), tính năng dùng (giáo viên/Hội thoại Live), mã buổi Live và thời điểm. Không gửi tên, email, API key hay nội dung hội thoại.</td>'
+                    '<td>Đếm lượt miễn phí và chống gian lận. Bộ đếm giữ tới hết chu kỳ; mã buổi xóa sau 30 ngày.</td></tr>')
+        en.append('To count free sessions and prevent abuse, a one-way hashed device ID (SHA-256 of the Android ID), the feature used, the Live session ID and a timestamp are sent to the developer\'s Cloudflare server; session IDs are deleted after 30 days.')
+    servers = ' The only developer-operated server is used to count free sessions.' if pro.get('quotaUrl') else ' There are no developer-operated servers.'
+    t = t.replace('__PRO_ROWS__', ''.join(rows)).replace('__EN_SERVERS__', servers + (' ' + ' '.join(en) if en else ''))
     return (t.replace('__DEVELOPER__', developer or '[TÊN NHÀ PHÁT TRIỂN]').replace('__CONTACT_EMAIL__', email or '[EMAIL LIÊN HỆ]')
              .replace('__UPDATED__', time.strftime('%d/%m/%Y')))
 
@@ -308,9 +338,11 @@ def main():
     h = build_bot_zip()
     build = time.strftime('%Y%m%d.%H%M') + '-' + h
     write_ads_config()
-    write_app_config(build)
+    app_cfg = write_app_config(build)
     for f in ('index.html', 'tokens.css', 'app.css', 'app.js', 'pretty.js', 'guide.js', 'ads.js', 'worker.js', 'inpage.js', 'backup_pack.js', 'premium.js'):
         t = (APP / 'src' / f).read_text(encoding='utf-8').replace('__BUILD__', build)
+        if f == 'index.html':
+            t = csp_allow_quota(t, (app_cfg.get('pro') or {}).get('quotaUrl', ''))
         (WWW / f).write_text(t, encoding='utf-8')
     admob_js = APP / 'node_modules' / '@capacitor-community' / 'admob' / 'dist' / 'plugin.js'
     if admob_js.exists():  # NativeAdFeed (quảng cáo gốc) chỉ có trong gói JS của plugin

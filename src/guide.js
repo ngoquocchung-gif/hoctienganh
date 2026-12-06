@@ -181,7 +181,7 @@
     {
       id: 'pro', ic: '👑', c: '#b7791f', t: 'Gói PRO', s: 'Cô Lily và Hội thoại Live không giới hạn',
       blocks: [
-        { p: '**Trò chuyện với giáo viên** (cô Lily: theo chủ đề, học ngữ pháp…) và **Hội thoại Live** mỗi tính năng có **10 lượt miễn phí mỗi 2 tuần**. Một lượt là một buổi gọi giọng nói bắt đầu thành công; buổi bị lỗi ngay đầu (chưa nói câu nào, dưới 1 phút) không bị tính. Số lượt còn lại hiện trên thẻ cô Lily, ô Hội thoại Live và đầu tab [[Cá nhân]].' },
+        { p: '**Trò chuyện với giáo viên** (cô Lily: theo chủ đề, học ngữ pháp…) và **Hội thoại Live** mỗi tính năng có **10 lượt miễn phí mỗi 2 tuần**. Một lượt là một buổi gọi giọng nói bắt đầu thành công, mỗi buổi miễn phí dài tối đa **15 phút** (còn 1 phút app sẽ nhắc, hết giờ giáo viên tổng kết rồi kết thúc). Buổi bị lỗi ngay đầu (chưa nói câu nào, dưới 1 phút) không bị tính, tối đa 3 lần mỗi chu kỳ. Số lượt còn lại hiện trên thẻ cô Lily, ô Hội thoại Live và đầu tab [[Cá nhân]].' },
         { p: 'Gói **PRO** mở khóa hai tính năng này không giới hạn và tắt quảng cáo. Có 4 lộ trình: **1 tháng**, **3 tháng**, **6 tháng** và **12 tháng** (gói dài hơn rẻ hơn mỗi tháng). Thanh toán, gia hạn và hủy đều qua **Google Play**.' },
         { note: 'PRO không thay cho API key: AI vẫn chạy bằng key Google miễn phí của bạn. Hủy gói: Google Play → ảnh đại diện → **Thanh toán và gói thuê bao** → **Gói thuê bao** → English AI Tutor → **Hủy**. Đổi máy: đăng nhập cùng tài khoản Google Play rồi bấm [[Khôi phục giao dịch]] trong trang PRO.' },
       ],

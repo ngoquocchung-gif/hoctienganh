@@ -16,8 +16,12 @@
  * báo "sắp mở", lượt miễn phí vẫn chạy. Quyền PRO = entitlement `pro.entitlement` (mặc định "pro") đang active.
  *
  * Lưu trên máy (localStorage, KHÔNG đưa vào bản sao lưu – backup_pack.js lọc tiền tố app_pro_):
- *   app_pro_quota_v1  {start, used:{teacher, voice}}
- *   app_pro_state_v1  {active, plan, expires, willRenew, manageUrl, source, checkedAt}
+ *   app_pro_quota_v1    {start, used:{teacher, voice}, refunds, lastSeen, syncedAt}
+ *   app_pro_state_v1    {active, plan, expires, willRenew, manageUrl, source, checkedAt}
+ *   app_pro_pending_v1  lượt dùng/hoàn chưa gửi được lên máy chủ (gửi bù khi có mạng)
+ *   app_pro_devid_v1    mã ngẫu nhiên khi không có plugin DeviceIdentity (trình duyệt)
+ * Chống lách lượt miễn phí (gỡ/cài lại, xóa dữ liệu, chỉnh giờ, sửa bộ nhớ, buổi kéo dài, hoàn lượt liên tục):
+ * xem khối "CHỐNG LÁCH" bên dưới, máy chủ tools/pro-quota-worker và docs/GOI_PRO_DE_XUAT.md mục 6.
  * Python (billing.py) KHÔNG tham gia: app_runtime vẫn cấp VIP nội bộ như trước; PRO chỉ ở vỏ app.
  */
 'use strict';
@@ -36,7 +40,7 @@
   const toast = (t, ms) => { try { window.AppHost && window.AppHost.toast ? window.AppHost.toast(t, ms) : null; } catch (_) {} };
 
   // ------------------------------------------------------------------ cấu hình
-  const CFG = { freeLimit: 10, cycleDays: 14, entitlement: 'pro', rcKey: '' };
+  const CFG = { freeLimit: 10, cycleDays: 14, entitlement: 'pro', rcKey: '', freeSessionMin: 15, quotaUrl: '', quotaKey: '' };
   const FEATURES = {
     teacher: { name: 'Trò chuyện với giáo viên', short: 'Gặp cô Lily', icon: 'i-mic' },
     voice: { name: 'Hội thoại Live', short: 'Hội thoại Live', icon: 'i-wave' },
@@ -62,26 +66,55 @@
   ];
 
   // ------------------------------------------------------------------ trạng thái
+  // CHỐNG LÁCH (06/12/2026) – các mẹo đã chặn, xem docs/GOI_PRO_DE_XUAT.md mục 6:
+  //  • Gỡ/cài lại app, "Xóa dữ liệu"  → bộ đếm ở máy chủ theo mã máy (Quota, khi có PRO_QUOTA_URL)
+  //  • Chỉnh đồng hồ lùi/tiến         → đồng hồ một chiều (lastSeen) + giờ máy chủ (skew); lùi giờ không còn reset lượt
+  //  • Sửa localStorage thành PRO     → trên Android chỉ tin trạng thái PRO do Google Play/RevenueCat xác nhận ≤ 3 ngày
+  //  • Mở một buổi rồi nói cả ngày    → buổi miễn phí tối đa freeSessionMin phút (SessionTimer)
+  //  • Bắt đầu/thoát liên tục để được hoàn lượt → tối đa MAX_REFUNDS lần hoàn mỗi chu kỳ
+  //  • Chặn tên miền máy chủ (tường lửa) rồi cài lại → chưa đối chiếu được máy chủ thì chưa cho buổi miễn phí;
+  //    đã đối chiếu rồi mà mất kết nối → dùng số trên máy tối đa OFFLINE_GRACE, gửi bù sau
+  const MAX_REFUNDS = 3;
+  const TRUST_DAYS = 3;
+  const OFFLINE_GRACE = 2 * DAY; // mất kết nối máy chủ: vẫn cho dùng lượt trên máy tối đa 2 ngày kể từ lần đối chiếu cuối
+  const TRUSTED_SRC = ['refresh', 'purchase', 'restore', 'listener'];
   let state = Object.assign({ active: false, plan: '', expires: 0, willRenew: false, manageUrl: '', source: '', checkedAt: 0 }, LS.get('app_pro_state_v1', {}));
-  let quota = Object.assign({ start: 0, used: { teacher: 0, voice: 0 } }, LS.get('app_pro_quota_v1', {}));
+  let quota = Object.assign({ start: 0, used: { teacher: 0, voice: 0 }, refunds: 0, lastSeen: 0 }, LS.get('app_pro_quota_v1', {}));
   if (!quota.used || typeof quota.used !== 'object') quota.used = { teacher: 0, voice: 0 };
+  let skew = 0; // giờ máy chủ − giờ máy (ms), có sau lần gọi máy chủ đầu tiên
   const sessions = new Map(); // session_id → feature (để hoàn lượt khi buổi hỏng)
   const listeners = new Set();
   const saveQuota = () => LS.set('app_pro_quota_v1', quota);
   const saveState = () => LS.set('app_pro_state_v1', state);
   const cycleMs = () => Math.max(1, Number(CFG.cycleDays) || 14) * DAY;
-  function rollCycle() {
-    const now = Date.now();
-    if (quota.start && (now - quota.start >= cycleMs() || now < quota.start - DAY)) { quota = { start: 0, used: { teacher: 0, voice: 0 } }; saveQuota(); }
+  /** Đồng hồ một chiều: không bao giờ lùi so với lần cao nhất app đã thấy (chặn mẹo chỉnh giờ lùi). */
+  function clock() {
+    const n = Date.now() + skew;
+    if (Quota.synced()) { quota.lastSeen = n; return n; } // vừa đối chiếu máy chủ → giờ máy chủ là chuẩn
+    if (n > (quota.lastSeen || 0)) { quota.lastSeen = n; return n; }
+    return quota.lastSeen;
   }
-  function isPro() { return !!state.active && (!state.expires || state.expires > Date.now()); }
+  function rollCycle() {
+    const now = clock();
+    if (quota.start && now - quota.start >= cycleMs()) { quota = { start: 0, used: { teacher: 0, voice: 0 }, refunds: 0, lastSeen: quota.lastSeen, syncedAt: quota.syncedAt || 0 }; saveQuota(); }
+  }
+  function isPro() {
+    if (!state.active) return false;
+    if (state.expires && state.expires <= clock()) return false;
+    if (isNative) {
+      // Trạng thái PRO lưu trên máy có thể bị sửa tay → chỉ tin khi do Google Play/RevenueCat xác nhận gần đây.
+      if (!CFG.rcKey || !TRUSTED_SRC.includes(state.source)) return false;
+      if (Math.abs(Date.now() - (state.checkedAt || 0)) > TRUST_DAYS * DAY) return false;
+    }
+    return true;
+  }
   function quotaOf(feature) {
     rollCycle();
     const limit = Math.max(0, Number(CFG.freeLimit) || 0);
     const used = Math.min(limit, Number(quota.used[feature]) || 0);
     return { feature, used, limit, left: Math.max(0, limit - used), resetAt: quota.start ? quota.start + cycleMs() : 0 };
   }
-  function daysLeft(ts) { return ts ? Math.max(1, Math.ceil((ts - Date.now()) / DAY)) : 0; }
+  function daysLeft(ts) { return ts ? Math.max(1, Math.ceil((ts - clock()) / DAY)) : 0; }
   function resetText(q) { return q.resetAt ? `làm mới sau ${daysLeft(q.resetAt)} ngày` : `làm mới mỗi ${CFG.cycleDays} ngày`; }
   function emit() {
     try { if (window.Ads && window.Ads.setPremium && window.Ads.premium !== isPro()) window.Ads.setPremium(isPro()); } catch (_) {}
@@ -90,23 +123,151 @@
   }
   function consume(feature, sessionId) {
     rollCycle();
-    if (!quota.start) quota.start = Date.now();
+    if (!quota.start) quota.start = clock();
     quota.used[feature] = (Number(quota.used[feature]) || 0) + 1; saveQuota();
     if (sessionId) sessions.set(String(sessionId), feature);
     const q = quotaOf(feature);
     const name = FEATURES[feature].short;
-    if (!q.left) toast(`${name}: đây là lượt miễn phí cuối cùng (${q.used}/${q.limit}). Nâng cấp PRO để dùng không giới hạn.`, 4200);
-    else if (q.left <= 3) toast(`${name}: còn ${q.left}/${q.limit} lượt miễn phí · ${resetText(q)}. PRO = không giới hạn.`, 3600);
-    else toast(`${name}: dùng lượt miễn phí ${q.used}/${q.limit}`, 2200);
+    const mins = Number(CFG.freeSessionMin) || 0;
+    const tail = mins ? ` · buổi miễn phí tối đa ${mins} phút` : '';
+    if (!q.left) toast(`${name}: đây là lượt miễn phí cuối cùng (${q.used}/${q.limit})${tail}. Nâng cấp PRO để dùng không giới hạn.`, 4500);
+    else if (q.left <= 3) toast(`${name}: còn ${q.left}/${q.limit} lượt miễn phí · ${resetText(q)}${tail}. PRO = không giới hạn.`, 4000);
+    else toast(`${name}: dùng lượt miễn phí ${q.used}/${q.limit}${tail}`, 2800);
     emit();
   }
   function refund(sessionId) {
-    const f = sessions.get(String(sessionId)); if (!f) return;
+    const f = sessions.get(String(sessionId)); if (!f) return false;
     sessions.delete(String(sessionId));
-    quota.used[f] = Math.max(0, (Number(quota.used[f]) || 0) - 1); saveQuota();
+    if ((quota.refunds || 0) >= MAX_REFUNDS) return false; // chặn bấm bắt đầu/thoát liên tục để "nuôi" lượt
+    quota.used[f] = Math.max(0, (Number(quota.used[f]) || 0) - 1); quota.refunds = (quota.refunds || 0) + 1; saveQuota();
     toast(`Buổi vừa rồi chưa diễn ra nên không tính lượt (${FEATURES[f].short}).`, 3000);
     emit();
+    return true;
   }
+
+  // ------------------------------------------------------------------ bộ đếm ở máy chủ (tools/pro-quota-worker)
+  // Mã máy = SHA-256(muối + ANDROID_ID) từ plugin gốc DeviceIdentity (giữ nguyên khi gỡ/cài lại app).
+  // Máy chủ là nguồn đúng; mất mạng → dùng số trên máy và gửi bù sau (hàng đợi app_pro_pending_v1).
+  const Quota = {
+    dev: '', weak: false, last: null, lastAt: 0, inflight: null,
+    pending: LS.get('app_pro_pending_v1', []),
+    enabled() { return !!CFG.quotaUrl; },
+    synced() { return !!(this.lastAt && Math.abs(Date.now() - this.lastAt) < 10 * 60000); },
+    /** Đã đối chiếu máy chủ thành công trong OFFLINE_GRACE (lưu qua các lần mở app, mất khi gỡ app/xóa dữ liệu). */
+    recentlySynced() { return !!(quota.syncedAt && Math.abs(Date.now() - quota.syncedAt) < OFFLINE_GRACE); },
+    savePending() { LS.set('app_pro_pending_v1', this.pending.slice(-50)); },
+    async sha256(text) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    },
+    async deviceId() {
+      if (this.dev) return this.dev;
+      let raw = '';
+      try {
+        if (isNative && Cap.isPluginAvailable && Cap.isPluginAvailable('DeviceIdentity')) {
+          const P = (Cap.Plugins && Cap.Plugins.DeviceIdentity) || Cap.registerPlugin('DeviceIdentity');
+          raw = String(((await P.getId()) || {}).id || '');
+        }
+      } catch (_) {}
+      if (!raw) { // trình duyệt / thiếu plugin: mã ngẫu nhiên giữ trên máy (mất khi xóa dữ liệu → yếu hơn)
+        raw = LS.get('app_pro_devid_v1', '');
+        if (!raw) { raw = 'web-' + (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()); LS.set('app_pro_devid_v1', raw); }
+        this.weak = true;
+      }
+      this.dev = await this.sha256('eat-pro-v1|' + APP_ID + '|' + raw);
+      return this.dev;
+    },
+    async post(body, timeoutMs) {
+      const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const t = ctl ? setTimeout(() => ctl.abort(), timeoutMs || 6000) : 0;
+      try {
+        const r = await fetch(CFG.quotaUrl + '/v1/quota', {
+          method: 'POST', headers: { 'content-type': 'application/json', 'x-app-key': CFG.quotaKey || '' },
+          body: JSON.stringify(Object.assign({ device: await this.deviceId() }, body)), signal: ctl ? ctl.signal : undefined,
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) { const e = new Error(d.error || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+        return d;
+      } finally { if (t) clearTimeout(t); }
+    },
+    /** Lấy số liệu máy chủ làm chuẩn (+ các lượt trên máy chưa kịp gửi). */
+    apply(r) {
+      if (!r || !r.used || !Number.isFinite(Number(r.now))) return;
+      skew = Number(r.now) - Date.now();
+      const pend = (f) => this.pending.filter((x) => x.action === 'consume' && x.feature === f).length;
+      quota.start = Number(r.cycleStart) || 0;
+      quota.used = { teacher: (Number(r.used.teacher) || 0) + pend('teacher'), voice: (Number(r.used.voice) || 0) + pend('voice') };
+      if (quota.used.teacher || quota.used.voice) { if (!quota.start) quota.start = Number(r.now); }
+      quota.refunds = Math.max(0, MAX_REFUNDS - (Number(r.refundsLeft) >= 0 ? Number(r.refundsLeft) : MAX_REFUNDS));
+      quota.lastSeen = Number(r.now); // giờ máy chủ thay cho giờ máy (kể cả khi máy đã bị chỉnh giờ tiến)
+      quota.syncedAt = Date.now();
+      this.last = r; this.lastAt = Date.now(); saveQuota();
+      emit();
+    },
+    async flush() {
+      if (!this.pending.length) return;
+      const rest = [];
+      for (const job of this.pending) {
+        try { this.apply(await this.post(job)); } catch (e) { if (!(e.status >= 400 && e.status < 500)) rest.push(job); }
+      }
+      this.pending = rest; this.savePending();
+    },
+    async status(force) {
+      if (!this.enabled()) return null;
+      if (!force && this.last && Date.now() - this.lastAt < 30000) return this.last;
+      if (this.inflight) return this.inflight;
+      this.inflight = (async () => {
+        try { await this.flush(); const r = await this.post({ action: 'status' }, 4000); this.apply(r); return r; }
+        finally { this.inflight = null; }
+      })();
+      return this.inflight;
+    },
+    async send(job) {
+      if (!this.enabled()) return null;
+      try { const r = await this.post(job); this.apply(r); return r; }
+      catch (e) { if (!(e.status >= 400 && e.status < 500)) { this.pending.push(Object.assign({ at: Date.now() }, job)); this.savePending(); } return null; }
+    },
+  };
+
+  // ------------------------------------------------------------------ giới hạn thời lượng buổi miễn phí
+  // Hết giờ → báo trang Live (live_teacher.js nghe postMessage 'app-pro-timeup' và kết thúc buổi có tổng kết),
+  // 20 giây sau vẫn chưa kết thúc → đóng trang. Đếm theo giờ thật nên chạy nền/khóa màn hình không kéo dài được.
+  const SessionTimer = {
+    cur: null,
+    start(session, feature) {
+      const mins = Number(CFG.freeSessionMin) || 0;
+      if (!mins || isPro()) return;
+      this.stop();
+      const endAt = Date.now() + mins * 60000;
+      const cur = { session: String(session), feature, endAt, warned: false, fired: false, timers: [] };
+      this.cur = cur;
+      const warnIn = endAt - 60000 - Date.now();
+      if (warnIn > 0) cur.timers.push(setTimeout(() => this.warn(cur), warnIn));
+      cur.timers.push(setTimeout(() => this.fire(cur), endAt - Date.now()));
+    },
+    warn(cur) {
+      if (this.cur !== cur || cur.warned || isPro()) return;
+      cur.warned = true;
+      toast(`⏳ Còn 1 phút của buổi miễn phí (${CFG.freeSessionMin} phút). PRO: nói chuyện không giới hạn thời gian.`, 4500);
+    },
+    fire(cur) {
+      if (this.cur !== cur || cur.fired) return;
+      if (isPro()) { this.stop(); return; }
+      cur.fired = true;
+      try { const f = document.getElementById('waFrame'); if (f && f.contentWindow) f.contentWindow.postMessage({ type: 'app-pro-timeup', session: cur.session }, '*'); } catch (_) {}
+      toast(`Buổi miễn phí đã đủ ${CFG.freeSessionMin} phút – giáo viên đang tổng kết. Nâng cấp PRO để nói không giới hạn.`, 5000);
+      setTimeout(() => api.openPaywall({ feature: cur.feature, reason: 'time' }), 2500);
+      cur.timers.push(setTimeout(() => {
+        if (this.cur === cur) { this.stop(); try { window.AppHost.closeWebApp(); } catch (_) {} }
+      }, 20000));
+    },
+    check() { const c = this.cur; if (!c) return; if (!c.warned && Date.now() >= c.endAt - 60000 && Date.now() < c.endAt) this.warn(c); if (Date.now() >= c.endAt) this.fire(c); },
+    stop(session) {
+      const c = this.cur; if (!c) return;
+      if (session && String(session) !== c.session) return;
+      c.timers.forEach(clearTimeout); this.cur = null;
+    },
+  };
 
   // ------------------------------------------------------------------ Google Play qua RevenueCat
   const Billing = {
@@ -179,21 +340,37 @@
     const msg = `Bạn đã dùng hết ${q.limit}/${q.limit} lượt miễn phí ${FEATURES[feature].name} (${resetText(q)}). Nâng cấp PRO để dùng không giới hạn.`;
     return { status: 402, headers: { 'content-type': 'application/json; charset=utf-8' }, body: new TextEncoder().encode(JSON.stringify({ ok: false, pro_required: true, feature, message: msg })) };
   }
-  /** Trả về response chặn (402) hoặc null để cho request đi tiếp. ctx giữ thông tin cho afterApi. */
-  function beforeApi(req, ctx) {
+  function jsonUnverified() {
+    const msg = 'Chưa kiểm tra được lượt miễn phí vì không kết nối được máy chủ của app. Kiểm tra mạng (tắt chặn quảng cáo/tường lửa nếu có) rồi thử lại, hoặc nâng cấp PRO để dùng không giới hạn.';
+    toast(msg, 5000);
+    return { status: 503, headers: { 'content-type': 'application/json; charset=utf-8' }, body: new TextEncoder().encode(JSON.stringify({ ok: false, pro_unverified: true, message: msg })) };
+  }
+  /** Trả về (Promise) response chặn 402 hoặc null để request đi tiếp. ctx giữ thông tin cho afterApi. */
+  async function beforeApi(req, ctx) {
     const url = String(req.url || ''), method = String(req.method || 'GET').toUpperCase();
     if (method !== 'POST') return null;
     if (SETUP.test(url)) {
       const feature = CHANNEL_FEATURE[parse(bodyText(req)).channel] || 'teacher';
       if (isPro()) return null;
+      // Có máy chủ: lấy số lượt thật trước khi cho bắt đầu (cài lại app vẫn ra đúng số đã dùng).
+      // Máy chủ không trả lời (mạng/máy chủ lỗi) → dùng số trên máy, không chặn oan người học.
+      if (Quota.enabled()) {
+        try { await Quota.status(true); } catch (_) {}
+        // Chặn mẹo "chặn tên miền máy chủ rồi cài lại app": chưa từng đối chiếu được máy chủ ở lần cài này,
+        // hoặc lần gần nhất đã quá OFFLINE_GRACE → chưa cho bắt đầu buổi miễn phí.
+        if (!Quota.synced() && !Quota.recentlySynced()) return jsonUnverified();
+      }
       if (quotaOf(feature).left > 0) { ctx.proFeature = feature; return null; }
       setTimeout(() => api.openPaywall({ feature, reason: 'limit' }), 50);
       return json402(feature);
     }
     if (END.test(url)) {
       const b = parse(bodyText(req));
-      if (b.session_id && sessions.has(String(b.session_id)) && !(Number(b.learner_turns) > 0) && Number(b.duration_sec) < 60) refund(b.session_id);
-      else if (b.session_id) sessions.delete(String(b.session_id));
+      const sid = b.session_id ? String(b.session_id) : '';
+      if (sid) SessionTimer.stop(sid);
+      if (sid && sessions.has(sid) && !(Number(b.learner_turns) > 0) && Number(b.duration_sec) < 60) {
+        if (refund(sid)) Quota.send({ action: 'refund', session: sid, learner_turns: Number(b.learner_turns) || 0, duration_sec: Number(b.duration_sec) || 0 });
+      } else if (sid) sessions.delete(sid);
     }
     return null;
   }
@@ -201,7 +378,10 @@
     if (!ctx || !ctx.proFeature || !res || res.status !== 200) return;
     let d = {};
     try { d = JSON.parse(new TextDecoder().decode(res.body instanceof Uint8Array ? res.body : new Uint8Array(res.body || []))); } catch (_) {}
-    if (d && d.ok !== false && d.session_id) consume(ctx.proFeature, d.session_id);
+    if (!(d && d.ok !== false && d.session_id)) return;
+    consume(ctx.proFeature, d.session_id);
+    Quota.send({ action: 'consume', feature: ctx.proFeature, session: String(d.session_id) });
+    SessionTimer.start(d.session_id, ctx.proFeature);
   }
 
   // ------------------------------------------------------------------ huy hiệu trên màn hình
@@ -284,14 +464,15 @@
       const pro = isPro();
       const f = this.ctx.feature && FEATURES[this.ctx.feature] ? this.ctx.feature : '';
       const head = this.ctx.reason === 'limit' && f
-        ? `<div class="pw-alert">${ic('i-lock', 'sm')}Bạn đã dùng hết lượt miễn phí ${esc(FEATURES[f].name)} · ${esc(resetText(quotaOf(f)))}</div>` : '';
+        ? `<div class="pw-alert">${ic('i-lock', 'sm')}Bạn đã dùng hết lượt miễn phí ${esc(FEATURES[f].name)} · ${esc(resetText(quotaOf(f)))}</div>`
+        : this.ctx.reason === 'time' ? `<div class="pw-alert">${ic('i-lock', 'sm')}Buổi miễn phí tối đa ${esc(String(CFG.freeSessionMin))} phút đã hết · PRO nói chuyện không giới hạn thời gian</div>` : '';
       const top = `<button class="pw-x" type="button" data-pw="close" aria-label="Đóng">${ic('i-close')}</button>
         <section class="pw-hero">
           <span class="pw-kicker">${ic('i-crown', 'sm')}ENGLISH AI TUTOR PRO</span>
           <h1 id="pwTitle">${pro ? 'Bạn đang dùng PRO' : 'Nói tiếng Anh mỗi ngày với cô Lily – không giới hạn'}</h1>
           <p>${pro ? 'Cảm ơn bạn đã đồng hành! Mọi buổi nói chuyện với giáo viên và Hội thoại Live đều không giới hạn.' : 'Mở khóa trọn vẹn hai tính năng được yêu thích nhất: gọi giọng nói với giáo viên AI và Hội thoại Live.'}</p>
           ${head}
-          ${pro ? '' : `<div class="pw-meters">${this.meter('teacher')}${this.meter('voice')}<small>Bản miễn phí: ${CFG.freeLimit} lượt mỗi tính năng, ${esc(resetText(quotaOf('teacher')))}</small></div>`}
+          ${pro ? '' : `<div class="pw-meters">${this.meter('teacher')}${this.meter('voice')}<small>Bản miễn phí: ${CFG.freeLimit} lượt mỗi tính năng${Number(CFG.freeSessionMin) ? `, mỗi buổi tối đa ${CFG.freeSessionMin} phút` : ''}, ${esc(resetText(quotaOf('teacher')))}</small></div>`}
         </section>
         <ul class="pw-benefits">${BENEFITS.map(([i, t, s]) => `<li><span class="pb-ico">${ic(i)}</span><span><b>${esc(t)}</b><small>${esc(s)}</small></span></li>`).join('')}</ul>`;
       if (pro) {
@@ -319,6 +500,7 @@
         ? `Miễn phí ${ctr} ngày, sau đó ${cpr.text} ${every}, tự động gia hạn cho tới khi bạn hủy. Hủy trong Google Play trước khi hết thời gian dùng thử để không bị trừ tiền.`
         : `${cpr.text} ${every}, tự động gia hạn cho tới khi bạn hủy. Hủy bất cứ lúc nào trong Google Play → Thanh toán và gói thuê bao.`;
       const rows = [['Trò chuyện với giáo viên (cô Lily)', `${CFG.freeLimit} lượt / ${CFG.cycleDays} ngày`, 'Không giới hạn'], ['Hội thoại Live', `${CFG.freeLimit} lượt / ${CFG.cycleDays} ngày`, 'Không giới hạn'],
+        ...(Number(CFG.freeSessionMin) ? [['Thời lượng mỗi buổi', `Tối đa ${CFG.freeSessionMin} phút`, 'Không giới hạn']] : []),
         ['Bài học, 6000 từ, luyện kỹ năng, Bài học AI', '✓', '✓'], ['Quảng cáo', 'Có', 'Không']];
       this.el.innerHTML = `<div class="pw-scroll">${top}
         <h2 class="pw-h">Chọn lộ trình của bạn</h2>
@@ -367,9 +549,10 @@
   // ------------------------------------------------------------------ API công khai
   const api = {
     FEATURES, PLANS,
-    get config() { return Object.assign({}, CFG, { rcKey: CFG.rcKey ? '(set)' : '' }); },
+    get config() { return Object.assign({}, CFG, { rcKey: CFG.rcKey ? '(set)' : '', quotaKey: CFG.quotaKey ? '(set)' : '' }); },
+    syncNow() { return Quota.status(true); },
     isPro, quota: quotaOf, beforeApi, afterApi, paintBadges,
-    status() { return { pro: isPro(), plan: state.plan, expires: state.expires, willRenew: state.willRenew, billing: Billing.ready, teacher: quotaOf('teacher'), voice: quotaOf('voice') }; },
+    status() { return { pro: isPro(), plan: state.plan, expires: state.expires, willRenew: state.willRenew, billing: Billing.ready, server: Quota.enabled(), serverSyncedAt: Quota.lastAt, pending: Quota.pending.length, weakDevice: Quota.weak, sessionMin: Number(CFG.freeSessionMin) || 0, refundsLeft: Math.max(0, MAX_REFUNDS - (quota.refunds || 0)), teacher: quotaOf('teacher'), voice: quotaOf('voice') }; },
     onChange(f) { listeners.add(f); return () => listeners.delete(f); },
     openPaywall(ctx) { Wall.show(ctx || {}); },
     closePaywall() { Wall.close(); },
@@ -386,7 +569,7 @@
       if (days === 0) state.active = false;
       saveState(); emit(); return true;
     },
-    devResetQuota() { if (isNative) return false; quota = { start: 0, used: { teacher: 0, voice: 0 } }; saveQuota(); emit(); return true; },
+    devResetQuota() { if (isNative) return false; quota = { start: 0, used: { teacher: 0, voice: 0 }, refunds: 0, lastSeen: quota.lastSeen, syncedAt: quota.syncedAt || 0 }; saveQuota(); emit(); return true; },
   };
   window.AppPro = api;
 
@@ -399,12 +582,22 @@
       if (p.entitlement) CFG.entitlement = String(p.entitlement);
       if (Number(p.freeLimit) >= 0 && p.freeLimit !== '' && p.freeLimit != null) CFG.freeLimit = Number(p.freeLimit);
       if (Number(p.cycleDays) > 0) CFG.cycleDays = Number(p.cycleDays);
+      if (p.freeSessionMin != null && p.freeSessionMin !== '' && Number(p.freeSessionMin) >= 0) CFG.freeSessionMin = Number(p.freeSessionMin);
+      if (p.quotaUrl && /^https:\/\//.test(String(p.quotaUrl))) CFG.quotaUrl = String(p.quotaUrl).replace(/\/+$/, '');
+      if (p.quotaKey) CFG.quotaKey = String(p.quotaKey);
     } catch (_) {}
     // Gói hết hạn trong bộ nhớ đệm → tắt; Google Play sẽ xác nhận lại khi có mạng.
-    if (state.active && state.expires && state.expires < Date.now()) { state.active = false; saveState(); }
+    if (state.active && state.expires && state.expires < clock()) { state.active = false; saveState(); }
+    if (isNative && state.active && state.source === 'dev') { state.active = false; saveState(); } // trạng thái thử nghiệm không có hiệu lực trong app
     emit();
     Billing.init().catch(() => {});
+    if (Quota.enabled()) Quota.status(true).catch(() => {}); // cài lại app → lấy lại số lượt đã dùng ngay khi mở
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && Billing.ready) Billing.refresh(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { saveQuota(); return; } // ghi lại lastSeen của đồng hồ một chiều
+    if (Billing.ready) Billing.refresh();
+    SessionTimer.check();
+    if (Quota.enabled()) Quota.status(false).catch(() => {});
+  });
 })();

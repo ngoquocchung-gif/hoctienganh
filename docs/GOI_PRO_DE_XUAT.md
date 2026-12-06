@@ -7,6 +7,7 @@
 - **Khóa có hạn mức** hai tính năng cốt lõi: **Trò chuyện với giáo viên** (cô Lily, buổi Live kênh `teacher_live`) và **Hội thoại Live** (kênh `voice_live`).
 - **Miễn phí 10 lượt mỗi tính năng, mỗi 2 tuần** (chu kỳ tính từ lượt đầu tiên). Một lượt = một buổi Live bắt đầu thành công; buổi hỏng ngay đầu (người học chưa nói câu nào, dưới 60 giây) được hoàn lượt.
 - **PRO** = không giới hạn hai tính năng trên + **không quảng cáo**. 4 lộ trình đóng phí theo tháng: 1 · 3 · 6 · 12 tháng.
+- Chống lách lượt miễn phí: xem mục 6 (máy chủ đếm lượt tùy chọn `tools/pro-quota-worker`, buổi miễn phí tối đa 15 phút).
 - Thanh toán bắt buộc qua **Google Play Billing** (hàng số trong app phân phối qua CH Play). Mã nguồn dùng **RevenueCat** làm lớp xác minh giao dịch (không cần máy chủ riêng; miễn phí tới 2.500 USD doanh thu theo dõi/tháng, sau đó 1%).
 - Khi chưa cấu hình thanh toán, app vẫn chạy đầy đủ: lượt miễn phí được đếm, trang PRO hiện bình thường, nút đăng ký báo "sắp mở".
 
@@ -67,13 +68,43 @@ Nguyên tắc: **khóa thứ tạo "khoảnh khắc wow" và tốn nhiều lư�
 5. **Thử**: thêm Gmail thử nghiệm vào *License testing* của Play Console, cài bản từ kênh thử nghiệm nội bộ, mua thử từng gói, thử hủy, thử "Khôi phục giao dịch" trên máy thứ hai.
 6. **Cập nhật pháp lý trước khi phát hành**: chính sách quyền riêng tư (`src/privacy.html`, `docs/play/website/privacy-policy.html`) và mục **An toàn dữ liệu** trên Play Console phải thêm "Lịch sử mua hàng" (RevenueCat nhận mã giao dịch và một mã người dùng ẩn danh). *Chưa sửa trong lần này – cần bạn quyết định nội dung.*
 
-## 6. Giới hạn và rủi ro
+## 6. Chống lách lượt miễn phí và rủi ro (cập nhật 06/12/2026)
 
-- **Lượt miễn phí lưu trên máy** (localStorage, không đưa vào bản sao lưu). Người dùng có thể làm mới bằng cách xóa dữ liệu app – nhưng sẽ mất toàn bộ tiến độ học, nên rủi ro thấp. Muốn chặt hơn cần máy chủ đếm lượt.
-- **Quyền PRO** được RevenueCat xác minh với Google Play; app lưu đệm trạng thái để dùng được khi mất mạng và tắt khi hết hạn.
+### 6.1 Các mẹo người dùng có thể thử và cách đã chặn
+
+| # | Mẹo lách | Trước đây | Cách chặn | Cần máy chủ? |
+|---|---|---|---|---|
+| 1 | **Gỡ app rồi cài lại** | Có lại 10 lượt | Bộ đếm ở máy chủ theo mã máy (SHA-256 của Android ID – không đổi khi cài lại) | Có |
+| 2 | **Cài đặt → Ứng dụng → Xóa dữ liệu** | Có lại 10 lượt | Như mục 1 | Có |
+| 3 | **Chỉnh đồng hồ lùi** hơn 1 ngày | Lượt bị reset (lỗi của bản trước) | Đồng hồ một chiều: thời gian app thấy không bao giờ lùi; đã bỏ đoạn reset khi giờ lùi | Không |
+| 4 | **Chỉnh đồng hồ tiến** 14 ngày để qua chu kỳ | Có lượt mới | Có máy chủ: dùng giờ máy chủ. Không máy chủ: chỉnh tiến được 1 lần nhưng chỉnh lại thì chu kỳ sau bị đẩy ra tương lai, không lặp được | Có (chặn hẳn) |
+| 5 | **Chặn tên miền máy chủ** (tường lửa, DNS) rồi cài lại | – | Lần cài này chưa đối chiếu được máy chủ → chưa cho buổi miễn phí. Đã đối chiếu rồi mới mất mạng → vẫn học bằng số trên máy tối đa 2 ngày, gửi bù sau | Có |
+| 6 | **Sửa bộ nhớ app thành "PRO"** (máy root/chỉnh sửa) | Thành PRO vĩnh viễn | Trên Android chỉ tin trạng thái PRO do Google Play/RevenueCat xác nhận trong 3 ngày gần nhất; app chưa bán gói thì không thể có PRO; trạng thái thử nghiệm "dev" bị bỏ qua | Không |
+| 7 | Gói **hết hạn + chỉnh giờ lùi** | Vẫn còn PRO | Hạn gói so với đồng hồ một chiều + RevenueCat xác nhận lại mỗi lần mở app | Không |
+| 8 | **Một lượt nói cả ngày** (không bấm kết thúc) | 1 lượt = không giới hạn thời gian | Buổi miễn phí tối đa 15 phút (`PRO_FREE_SESSION_MIN`): báo trước 1 phút, hết giờ giáo viên tổng kết rồi kết thúc, 20 giây không dừng thì đóng trang. Tính theo giờ thật nên để chạy nền không kéo dài được | Không |
+| 9 | **Bắt đầu rồi thoát ngay liên tục** để được hoàn lượt | Hoàn không giới hạn | Tối đa 3 lần hoàn mỗi chu kỳ, chỉ buổi < 60 giây chưa nói câu nào, trong 10 phút | Không (máy chủ kiểm tra lại) |
+| 10 | **Khôi phục bản sao lưu cũ** để lấy lại số lượt | – | Bản sao lưu không chứa `app_pro_*` (đã có từ trước) | Không |
+| 11 | **Gửi trùng / bấm nhiều buổi cùng lúc** | – | Máy chủ trừ có điều kiện trong một câu lệnh, cùng mã buổi không trừ 2 lần | Có |
+| 12 | **Dùng thử 7 ngày nhiều lần** | – | Google Play chỉ cho dùng thử một lần mỗi tài khoản Google. Trên Play Console, đặt điều kiện ưu đãi là *chưa từng mua gói thuê bao nào của app* | Cấu hình Play |
+| 13 | **Mua rồi đòi hoàn tiền trên Google Play nhưng vẫn giữ PRO** | – | RevenueCat thu hồi quyền khi nhận thông báo hoàn tiền: phải bật *Real-time developer notifications* (Pub/Sub) theo hướng dẫn RevenueCat; app hỏi lại RevenueCat mỗi lần mở | Cấu hình RevenueCat |
+| 14 | Gọi thẳng API máy chủ với mã máy giả | – | Có `APP_KEY`, kiểm tra định dạng, giới hạn 60 yêu cầu/10 phút/máy. Kẻ làm được việc này cũng phải sửa app (mục 6.2) | Có |
+
+**Muốn chặn mục 1, 2, 4, 5, 11 phải triển khai máy chủ đếm lượt**: `tools/pro-quota-worker/README.md` (Cloudflare Worker + D1, gói miễn phí đủ dùng, khoảng 15 phút). Chưa triển khai thì app vẫn chạy như trước với số đếm trên máy, các mục còn lại vẫn có tác dụng.
+
+### 6.2 Những gì không chặn hoàn toàn được
+
+- **Sửa và đóng gói lại APK** (xóa đoạn kiểm tra trong `premium.js`): mọi kiểm tra nằm trong app đều có thể bị gỡ. Vì buổi Live chạy bằng API key của chính người dùng, nhà phát triển **không mất chi phí AI** khi bị lách, chỉ mất phần doanh thu từ số rất ít người biết sửa APK. Muốn chặn tiếp: dùng **Play Integrity API** (máy chủ chỉ trả lời app cài từ CH Play, chưa bị sửa) – cần thêm thư viện Play Integrity và giải mã token ở Worker; nên làm khi doanh thu đủ lớn.
+- **Khôi phục cài đặt gốc** (đổi Android ID) hoặc **dùng nhiều điện thoại/máy ảo**: mỗi máy có lượt riêng. Cái giá quá cao so với 10 buổi miễn phí nên chấp nhận.
+- Lượt miễn phí lúc **mất kết nối máy chủ** (tối đa 2 ngày) được ghi trên máy rồi gửi bù; gỡ app trong lúc đó thì các lượt chưa gửi bị mất.
+
+### 6.3 Rủi ro khác
+
+- **Quyền PRO** do RevenueCat xác minh với Google Play; app lưu đệm tối đa 3 ngày khi mất mạng.
 - Phần Python (`billing.py`) không tham gia: `app_runtime` vẫn cấp VIP nội bộ như trước; PRO chỉ nằm ở vỏ app. Không đổi schema SQLite.
-- **Lời khuyên nạp nhiều key từ nhiều Gmail**: đã thêm theo yêu cầu. Lưu ý Điều khoản API của Google (mục 2(d) "API Limitations") cấm cố tình lách giới hạn; trên diễn đàn Gemini, nhà phát triển đang hỏi chính câu "dùng key miễn phí từ nhiều tài khoản có tính là lách giới hạn không" và chưa có câu trả lời chính thức. Rủi ro thuộc về tài khoản Google của người dùng (key/project có thể bị khóa), không ảnh hưởng app; nếu muốn an toàn hơn, đổi câu thành "mỗi key ở một dự án khác nhau" hoặc khuyên bật thanh toán cho key.
-- Build Android có plugin RevenueCat **CHƯA XÁC MINH** trong môi trường này (không có Android SDK, không có mạng để cài plugin). Phần không cần plugin (đếm lượt, chặn, trang PRO, huy hiệu) đã chạy thử trên Chromium.
+- **Máy chủ đếm lượt gửi mã máy đã mã hóa** → khai báo An toàn dữ liệu (*Mã thiết bị*, mục đích chống gian lận, không chia sẻ). Chính sách quyền riêng tư trong app tự thêm dòng này khi build có `PRO_QUOTA_URL`; bản trên web phải tự sửa.
+- Máy chủ sập hoặc đặt sai `PRO_QUOTA_KEY`: người đã đối chiếu trong 2 ngày vẫn học được; người mới cài sẽ thấy "chưa kiểm tra được lượt miễn phí". Thử kỹ trên kênh thử nghiệm trước khi phát hành.
+- **Lời khuyên nạp nhiều key từ nhiều Gmail**: Điều khoản API của Google (mục 2(d) "API Limitations") cấm cố tình lách giới hạn; chưa có câu trả lời chính thức cho trường hợp này. Rủi ro thuộc về tài khoản Google của người dùng; nếu muốn an toàn hơn, đổi câu thành "mỗi key ở một dự án khác nhau".
+- **CHƯA XÁC MINH trên điện thoại thật** (môi trường này không có Android SDK): plugin RevenueCat, plugin gốc `DeviceIdentity`. Phần logic (đếm lượt, chặn, đồng hồ, hoàn lượt, giới hạn thời lượng, máy chủ) đã chạy thử trên Chromium + Worker chạy bằng Node: `tools/e2e_pro_exploits.py` (21 tình huống), `tools/test_pro_worker.mjs` (16 tình huống).
 
 ## 7. Nên theo dõi
 
