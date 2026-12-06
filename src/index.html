@@ -92,22 +92,16 @@
 
 <main id="views">
   <!-- ============================== TRANG CHỦ ==============================
-       Thứ tự theo mức ưu tiên: 1 việc chính (Bắt đầu học) → 3 việc hôm nay → số liệu → lối tắt → giáo viên → học gần đây -->
+       Gọn, một màn hình: khối chào + nút Bắt đầu học → (chỉ khi có) key / học dở / ôn tập / tin gia sư → 4 lối tắt → giáo viên → 2 bài gần đây -->
   <section id="vHome" class="view" aria-label="Trang chủ">
     <section class="hero" aria-labelledby="hello">
       <div class="hero-top">
         <div class="greet-tx"><div class="today" id="today"></div><h1 class="hello" id="hello">Chào bạn</h1></div>
         <button class="level-pill" id="levelBadge" data-view="progress" aria-label="Trình độ hiện tại và mục tiêu">A1 → B1</button>
       </div>
-      <div class="hero-plan">
-        <div class="ring" id="planRing" role="img" aria-label="Đã hoàn thành 0 trên 3 việc">
-          <svg viewBox="0 0 44 44" aria-hidden="true"><circle class="rt" cx="22" cy="22" r="19"/><circle class="rv" id="planArc" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="0 100"/></svg>
-          <span><b id="planDone">0</b>/<small id="planTotal">3</small></span>
-        </div>
-        <div class="plan-tx">
-          <div class="eyebrow">Kế hoạch học hôm nay</div>
-          <h2 id="planTitle">Mục tiêu: Giao tiếp tiếng Anh</h2>
-        </div>
+      <div class="hero-stats">
+        <button class="hs" data-view="progress"><svg class="ic sm"><use href="#i-flame"/></svg><b id="stStreak">–</b> ngày liên tiếp</button>
+        <button class="hs" data-view="progress"><svg class="ic sm"><use href="#i-words"/></svg><b id="stWords">–</b> từ đã học</button>
       </div>
       <button class="btn btn-hero btn-lg btn-block" id="ctaToday" data-tile="menu:lesson"><span>BẮT ĐẦU HỌC</span><svg class="ic"><use href="#i-arrow"/></svg></button>
     </section>
@@ -117,21 +111,6 @@
       <span class="n-tx"><b>Thêm Gemini API key để bắt đầu</b><small>Miễn phí, khoảng 3 phút · chạm để xem hướng dẫn</small></span>
       <svg class="ic chev"><use href="#i-chev"/></svg>
     </button>
-
-    <!-- Việc hôm nay: mỗi dòng là một nút mở đúng việc đó -->
-    <section class="card plan-card" aria-labelledby="planListTitle">
-      <div class="card-head"><h3 class="card-title" id="planListTitle">Việc hôm nay</h3><span class="card-note">chạm để làm</span></div>
-      <ul class="plan-list" id="planList">
-        <li id="pLesson"><button class="pl-btn" data-tile="menu:lesson"><span class="pl-dot"></span><span class="pl-tx"><b>Bài học theo trình độ</b><small id="pLessonSub">Chưa học hôm nay</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button></li>
-        <li id="pWords"><button class="pl-btn" data-webapp="/webapp/tu6000/#/learn"><span class="pl-dot"></span><span class="pl-tx"><b>Từ mới 6000 từ</b><small id="pWordsSub">–</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button></li>
-        <li id="pReview"><button class="pl-btn" data-cmd="/ontap"><span class="pl-dot"></span><span class="pl-tx"><b>Ôn tập đến hạn</b><small id="pReviewSub">–</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button></li>
-      </ul>
-      <button class="row-link" id="ctaV6" data-webapp="/webapp/tu6000/">
-        <span class="ri" style="--k:var(--k-v6)"><svg class="ic"><use href="#i-map"/></svg></span>
-        <span class="rt"><b>Lộ trình 6000 từ</b><small id="v6Sub">Hôm nay: 0/20 từ mới</small><i class="prog" aria-hidden="true"><i id="v6Bar"></i></i></span>
-        <svg class="ic chev"><use href="#i-chev"/></svg>
-      </button>
-    </section>
 
     <!-- Tiếp tục học / Ôn tập đến hạn / Tin gia sư gửi: chỉ hiện khi có -->
     <button class="card-row resume" id="ctaResume" data-view="lesson" hidden>
@@ -146,17 +125,8 @@
     </button>
     <div id="inbox"></div>
 
-    <!-- Số liệu nhanh: một dải gọn -->
-    <div class="sec-head"><h3 class="sec">Tiến độ của bạn</h3><button class="link" data-view="progress">Chi tiết</button></div>
-    <div class="statbar">
-      <button class="stat" data-view="progress"><span class="si" style="--k:var(--k-streak)"><svg class="ic"><use href="#i-flame"/></svg></span><b id="stStreak">–</b><span>ngày liên tiếp</span></button>
-      <button class="stat" data-view="progress"><span class="si" style="--k:var(--k-vocab)"><svg class="ic"><use href="#i-words"/></svg></span><b id="stWords">–</b><span>từ đã học</span></button>
-      <button class="stat" data-view="progress"><span class="si" style="--k:var(--c-warning)"><svg class="ic"><use href="#i-review"/></svg></span><b id="stDue">–</b><span>cần ôn</span></button>
-      <button class="stat" data-view="progress"><span class="si" style="--k:var(--k-exam)"><svg class="ic"><use href="#i-target"/></svg></span><b id="stLevel">–</b><span>trình độ</span></button>
-    </div>
-
     <!-- Lối tắt: 4 việc hay dùng nhất -->
-    <h3 class="sec">Lối tắt</h3>
+    <h3 class="sec">Luyện nhanh</h3>
     <div class="quick">
       <button class="tile" data-tile="menu:vocab" style="--k:var(--k-vocab)"><i><svg class="ic"><use href="#i-brain"/></svg></i><span>Từ vựng</span></button>
       <button class="tile" data-tile="menu:speaking" style="--k:var(--k-speak)"><i><svg class="ic"><use href="#i-mic"/></svg></i><span>Luyện nói</span></button>

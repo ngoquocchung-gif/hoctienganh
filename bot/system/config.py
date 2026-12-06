@@ -120,9 +120,10 @@ def _live_lang(name: str, default: str) -> str:
     return _LIVE_TRANSLATE_CODES.get(raw) or _LIVE_TRANSLATE_CODES.get(raw.split('-')[0]) or default
 
 
-GEMINI_LIVE_TRANSLATE_MODEL = os.getenv('GEMINI_LIVE_TRANSLATE_MODEL', 'gemini-3.5-live-translate-preview').strip()
+# 06/12/2026: mặc định Gemini 4 Live Translate (Stable, khử vọng tốt hơn); registry vẫn chọn theo Models API, 3.5 preview chỉ còn dự phòng.
+GEMINI_LIVE_TRANSLATE_MODEL = os.getenv('GEMINI_LIVE_TRANSLATE_MODEL', 'gemini-4-live-translate').strip()
 if 'live-translate' not in GEMINI_LIVE_TRANSLATE_MODEL.lower():
-    GEMINI_LIVE_TRANSLATE_MODEL = 'gemini-3.5-live-translate-preview'
+    GEMINI_LIVE_TRANSLATE_MODEL = 'gemini-4-live-translate'
 LIVE_INTERPRETER_LANG_A = _live_lang('LIVE_INTERPRETER_LANG_A', 'vi')
 LIVE_INTERPRETER_LANG_B = _live_lang('LIVE_INTERPRETER_LANG_B', 'en')
 if LIVE_INTERPRETER_LANG_A == LIVE_INTERPRETER_LANG_B:

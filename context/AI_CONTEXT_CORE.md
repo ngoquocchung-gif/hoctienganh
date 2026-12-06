@@ -2,6 +2,7 @@
 
 > Tài liệu định hướng đọc mã cho AI/Claude Code. Được tổng hợp từ source ZIP `hoctienganh-main(5).zip`, kiểm tra ngày 05/12/2026; cập nhật cùng ngày sau khi bỏ lớp `src/webapp_overrides/`, thiết kế lại giao diện trang Học 6000 từ và (đợt 2) thiết kế lại giao diện app chính.
 > Cập nhật 05/12/2026 (nâng cấp toàn diện GĐ0–GĐ10, nhật ký đầy đủ trong `UPGRADE_LOG.md`): thêm mục 4.8–4.14 (timeout RPC/khởi động lại worker, sao lưu `.eatbackup`, model registry, dữ liệu 6000 từ ngoài bot.zip, AI async, schema mới, bảo mật/CSP, gói Pyodide); sửa 2, 4.2, 4.7, 8.
+> Cập nhật 06/12/2026: rút gọn Trang chủ (mục 4.5).
 > Mục tiêu: khi sửa một tính năng, đọc tài liệu này + đúng các file phụ thuộc; không nạp toàn bộ repository vào context.
 
 ## 1. Quy tắc sử dụng tài liệu này
@@ -89,7 +90,7 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 - `src/index.html` chứa DOM/shell và các ID mà `src/app.js`, CSS và E2E tests phụ thuộc.
 - `src/app.js` điều khiển điều hướng 5 khu vực (Trang chủ, Học tập, Gia sư AI, Tiến độ, Cá nhân), màn con, kho bài, WebApp iframe, cài đặt và bridge.
 - `src/tokens.css` là Design System tokens; `src/app.css` định nghĩa component/layout vỏ app. Quy ước từ 05/12/2026: **không đổi giá trị token cũ** (6000 từ và WebApp dùng chung) – muốn đổi giao diện app chính thì thêm biến mới (`--g-hero`, `--g-night`, `--sh-soft`…) và dùng trong `app.css`.
-- Bố cục app chính (05/12/2026): mỗi màn một khối nổi bật (gradient) cho việc chính, nhóm chức năng đánh số/lưới ô; Học tập và Cá nhân có thanh nhảy mục `data-jump`. Chi tiết DOM: `context/APP_CODE_MAP.md` Mục 3.1.
+- Bố cục app chính (05/12/2026): mỗi màn một khối nổi bật (gradient) cho việc chính, nhóm chức năng đánh số/lưới ô; Học tập và Cá nhân có thanh nhảy mục `data-jump`. Trang chủ rút gọn 06/12/2026: chỉ khối chào + Bắt đầu học, thẻ ngữ cảnh khi có, Luyện nhanh, giáo viên, 2 bài gần đây – không còn kế hoạch/việc hôm nay hay lối vào 6000 từ (6000 từ ở Học tập). Chi tiết DOM: `context/APP_CODE_MAP.md` Mục 3.1.
 - `src/pretty.js` hiển thị nội dung tin nhắn/học liệu từ bot; `src/guide.js` là nguồn nội dung hướng dẫn; `src/ads.js` là logic AdMob phía frontend.
 - Trước khi đổi DOM ID, `data-view`, `data-tile`, `data-cmd`, `data-webapp`, `data-guide`, `data-jump`, kiểm tra code và tests dùng chúng.
 

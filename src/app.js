@@ -686,45 +686,19 @@
         const d = Data.dash; if (!d) return;
         const lvl = d.level || 'A1', tgt = d.target_level || 'B1';
         $('levelBadge').textContent = `${lvl} → ${tgt}`;
-        $('stLevel').textContent = lvl;
         $('stStreak').textContent = d.streak || 0;
         const v6 = d.v6 || {};
         $('stWords').textContent = nf((d.vocab_count || 0) + (v6.started || 0));
-        const due = ((d.due && d.due.total) || 0) + (v6.due || 0);
-        $('stDue').textContent = nf(due);
-        const quota = v6.quota || v6.goal || 20; const learned = v6.learned_today || 0;
-        $('v6Sub').textContent = `Ngày ${v6.plan_day || 1}/300 · hôm nay ${learned}/${quota} từ mới` + (v6.due ? ` · ${v6.due} từ cần ôn` : '');
-        $('v6Bar').style.width = Math.min(100, Math.round(learned / Math.max(1, quota) * 100)) + '%';
         const rv = (d.due && d.due.total) || 0;
         $('ctaReview').hidden = !rv; $('reviewTitle').textContent = `Ôn tập ngay · ${rv} mục đến hạn`;
-        this.renderPlan(d, Data.ins);
+        // Nút chính đổi chữ theo bài học hôm nay (lesson_history): chưa học / đang học dở / đã xong.
+        const tl = Data.ins && Data.ins.today_lesson;
+        $('ctaToday').querySelector('span').textContent = !tl ? 'BẮT ĐẦU HỌC' : tl.status === 'completed' ? 'HỌC THÊM' : 'TIẾP TỤC HỌC';
       } catch (e) { console.warn('dashboard', e); }
-    },
-    // Kế hoạch hôm nay = 3 việc có trạng thái thật: bài học hôm nay (lesson_history), từ mới 6000 từ (quota), ôn tập đến hạn.
-    renderPlan(d, ins) {
-      $('planTitle').textContent = `Mục tiêu: ${d.goal || 'Giao tiếp tiếng Anh'}`;
-      const v6 = d.v6 || {};
-      const quota = v6.quota || v6.goal || 20, learned = v6.learned_today || 0;
-      const dueAll = ((d.due && d.due.total) || 0) + (v6.due || 0);
-      const tl = ins && ins.today_lesson;
-      const items = [
-        ['pLesson', tl && tl.status === 'completed', tl ? (tl.status === 'completed' ? `Đã hoàn thành · ${tl.title || ''}` : `Đang học · ${tl.title || 'bài hôm nay'}`) : 'Chưa học hôm nay', tl && tl.status !== 'completed' ? 50 : 0],
-        ['pWords', learned >= quota, `${learned}/${quota} từ mới hôm nay`, Math.round(learned / Math.max(1, quota) * 100)],
-        ['pReview', dueAll === 0, dueAll ? `${nf(dueAll)} mục đang đến hạn` : 'Không còn mục nào đến hạn', 0],
-      ];
-      let done = 0;
-      for (const [id, ok, sub, part] of items) {
-        const li = $(id); li.classList.toggle('done', !!ok); li.classList.toggle('part', !ok && part > 0); li.style.setProperty('--p', Math.min(99, part) + '%');
-        $(id + 'Sub').textContent = sub; if (ok) done++;
-      }
-      $('planDone').textContent = done; $('planTotal').textContent = items.length;
-      $('planArc').setAttribute('stroke-dasharray', `${Math.round(done / items.length * 100)} 100`);
-      $('planRing').setAttribute('aria-label', `Đã hoàn thành ${done} trên ${items.length} việc hôm nay`);
-      $('ctaToday').querySelector('span').textContent = done === items.length ? 'HỌC THÊM' : (tl && tl.status !== 'completed' ? 'TIẾP TỤC HỌC' : 'BẮT ĐẦU HỌC');
     },
     renderRecent() {
       const list = $('recentList'); list.innerHTML = '';
-      const items = Library.items({ limit: 3 });
+      const items = Library.items({ limit: 2 });
       $('recentHead').hidden = !items.length;
       for (const it of items) list.appendChild(Library.row(it));
     },

@@ -79,7 +79,7 @@ _Những việc nên làm ngay lần đầu_
 1. **Mở app lần đầu** – Nhập tên bạn muốn giáo viên gọi và dán Gemini API key (chưa có thì để trống, thêm sau ở tab **Cá nhân**), bấm **Bắt đầu học**. Lần mở đầu tiên app cần **10–40 giây** để nạp "bộ não" gia sư; những lần sau nhanh hơn.
 2. **Đặt trình độ và mục tiêu** – Tab **Cá nhân** → **Thay đổi hồ sơ học** → **🇬🇧 Trình độ** và **🎯 Mục tiêu**. Gia sư dựa vào đây để chọn độ khó của bài.
 3. **Học bài đầu tiên** – Trang chủ → **BẮT ĐẦU HỌC**: gia sư soạn bài theo trình độ. Muốn bài có ảnh và audio theo chủ đề riêng: tab **Học tập** → **Bài học AI**.
-4. **Bắt đầu lộ trình 6000 từ** – Trang chủ → **Lộ trình 6000 từ** (hoặc tab **Học tập** → **Học 6000 từ hôm nay**). Mỗi ngày học một nhóm từ mới và ôn lại từ cũ.
+4. **Bắt đầu lộ trình 6000 từ** – Tab **Học tập** → **Học 6000 từ hôm nay**. Mỗi ngày học một nhóm từ mới và ôn lại từ cũ.
 5. **Hẹn giờ học mỗi ngày** – Tab **Cá nhân** → **Học tập & nhắc học** → **Giờ nhận từ mới mỗi ngày** → chọn giờ và số từ → **▶️ Bật lịch gửi**. Khi điện thoại hỏi quyền thông báo, chọn **Cho phép**.
 
 <a id="3-home"></a>
@@ -89,7 +89,7 @@ _Bản đồ nhanh của app_
 
 Thanh dưới cùng có 5 khu vực. Màn Bài học, Kho bài đã học và Hướng dẫn mở ra từ các khu vực này; nút ← ở góc trên quay lại đúng chỗ bạn vừa ở.
 
-- 🏠 **Trang chủ** – hôm nay cần làm gì: khối màu trên cùng có vòng tròn **Kế hoạch học hôm nay** và nút **BẮT ĐẦU HỌC**; thẻ **Việc hôm nay** liệt kê 3 việc (bài học, từ mới 6000 từ, ôn tập) – chạm vào việc nào là mở đúng việc đó. Bên dưới: **Tiếp tục học** khi có bài dở, **Ôn tập ngay** khi có mục đến hạn, tin gia sư gửi, dải 4 số liệu, 4 **Lối tắt**, thẻ giáo viên AI và bài học gần đây.
+- 🏠 **Trang chủ** – gọn trong một màn: khối màu trên cùng có lời chào, trình độ, chuỗi ngày học, số từ đã học và nút **BẮT ĐẦU HỌC**. Chỉ khi cần mới hiện **Tiếp tục học** (bài dở), **Ôn tập ngay** (mục đến hạn) và tin gia sư gửi. Bên dưới: 4 ô **Luyện nhanh**, thẻ giáo viên AI và 2 bài học gần đây.
 - 📘 **Học tập** – 4 nhóm đánh số, có thanh chuyển nhanh ở trên: **1 Lộ trình học** (bài theo trình độ + 6000 từ), **2 Luyện kỹ năng** (Từ vựng, Ngữ pháp, Nghe, Nói, Viết, Kiểm tra), **3 Bài học AI** (Học hôm nay · Bài của tôi · Tạo bài mới · Xưởng tạo bài) và **4 Kho bài đã học**. Chấm đỏ trên tab = gia sư vừa gửi nội dung mới.
 - 💬 **Gia sư AI** – nói chuyện với AI: **Gặp giáo viên** (cô Lily), nhóm **Trò chuyện với AI** (Hội thoại Live, Chat với gia sư, Đóng vai, Phiên dịch Live) và **Luyện thi IELTS & SAT**. Tạo bài bằng AI nằm ở Học tập → Bài học AI.
 - 📈 **Tiến độ** – tổng quan (chuỗi ngày, từ đã học, mục cần ôn, trình độ → mục tiêu), 7 ngày qua so với tuần trước, điểm từng kỹ năng, **điểm cần cải thiện** (lỗi hay lặp, từ hay quên, ngữ pháp thường sai) và lộ trình 6000 từ. Chỉ hiện số liệu thật đã ghi nhận.
@@ -135,7 +135,7 @@ Phần **Cách học bài này** là hướng dẫn tiếng Việt riêng cho t�
 
 _300 ngày · 30 chủ đề · trình độ A1–C1_
 
-Trang chủ → **Lộ trình 6000 từ** hoặc tab **Học tập** → **Lộ trình 6000 từ**. Thanh dưới của trang này có 5 tab: **Hôm nay · Chủ đề · Mindmap · Luyện tập · Tiến độ**.
+Tab **Học tập** → **Lộ trình học** → **Học 6000 từ hôm nay** (hoặc Mindmap, 30 chủ đề, Công cụ luyện). Thanh dưới của trang này có 5 tab: **Hôm nay · Chủ đề · Mindmap · Luyện tập · Tiến độ**.
 
 1. **Hôm nay** – Vòng tròn cho biết số từ mới đã học so với mục tiêu ngày. Bấm **▶ Bắt đầu học** để học lần lượt: từ cần ôn trước, từ mới sau. **🔁 Ôn tập** và **✨ Từ mới** để học riêng từng loại.
 2. **Học một từ mới** – Màn hiện đủ từ, phiên âm, nghe giọng Anh-Anh / Anh-Mỹ, nghĩa và câu ví dụ. Đọc to vài lần rồi chọn **Chưa nhớ**, **Hơi khó**, **Nhớ rồi** hoặc **Quá dễ**.
@@ -203,7 +203,7 @@ _Thông báo đúng giờ, kể cả khi đóng app_
 
 _Mọi màn học đã qua_
 
-Tab **Học tập** → **Kho bài đã học** lưu lại các màn học bạn đã làm, xếp theo ngày (Trang chủ cũng hiện 3 bài gần nhất). Gõ vào ô tìm kiếm để tìm theo từ, chủ đề hoặc nội dung; bấm các nhãn (Từ vựng, Ngữ pháp, Nghe…) hoặc mốc thời gian (Hôm nay, 7 ngày, 30 ngày) để lọc. Chạm vào một bài để mở lại. Kho này khác **Bài học AI** (bài có ảnh do AI tạo).
+Tab **Học tập** → **Kho bài đã học** lưu lại các màn học bạn đã làm, xếp theo ngày (Trang chủ cũng hiện 2 bài gần nhất). Gõ vào ô tìm kiếm để tìm theo từ, chủ đề hoặc nội dung; bấm các nhãn (Từ vựng, Ngữ pháp, Nghe…) hoặc mốc thời gian (Hôm nay, 7 ngày, 30 ngày) để lọc. Chạm vào một bài để mở lại. Kho này khác **Bài học AI** (bài có ảnh do AI tạo).
 
 > ℹ️ Muốn dọn bớt: tab **Cá nhân** → **Xóa kho bài đã lưu**. Việc này không xóa tiến độ, từ vựng hay lịch ôn.
 

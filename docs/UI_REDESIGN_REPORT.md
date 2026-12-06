@@ -278,3 +278,23 @@ Kiểm tra hình ảnh (Chromium, sáng/tối): 360×800, 390×844, 412×915, 43
 | Kiểm tra hình | 360×780, 390×844, 800×1200 · sáng/tối: không tràn ngang, không lỗi JS |
 
 Chưa chạy: Gradle/APK và thiết bị Android thật (CHƯA XÁC MINH trên APK).
+
+## 12. Rút gọn Trang chủ (06/12/2026)
+
+Yêu cầu: Trang chủ ngắn gọn, ít thông tin; bỏ "Lộ trình 6000 từ" và "Việc hôm nay".
+
+| | Trước | Sau |
+|---|---|---|
+| Khối chào (gradient) | Lời chào, trình độ, vòng **Kế hoạch học hôm nay** 0/3 + mục tiêu, nút Bắt đầu học | Lời chào, trình độ, 2 chip **chuỗi ngày** · **từ đã học** (`#stStreak #stWords`), nút Bắt đầu học |
+| Việc hôm nay | Thẻ 3 việc + dòng Lộ trình 6000 từ (`#planList`, `#ctaV6`) | **Bỏ**. 6000 từ vào từ Học tập → Lộ trình học |
+| Số liệu | Dải 4 ô (chuỗi ngày, từ đã học, cần ôn, trình độ) | **Bỏ** (2 số đưa lên khối chào; cần ôn đã có thẻ Ôn tập ngay; trình độ đã có ở góc khối chào) |
+| Thẻ ngữ cảnh | Tiếp tục học / Ôn tập ngay / tin gia sư (khi có) | Giữ nguyên |
+| Lối tắt | "Lối tắt" 4 ô | Đổi tên "Luyện nhanh", giữ 4 ô |
+| Giáo viên AI | Thẻ cô Lily | Giữ nguyên |
+| Học gần đây | 3 bài | 2 bài |
+
+Chữ nút chính theo `insights.today_lesson`: chưa học → BẮT ĐẦU HỌC, đang học → TIẾP TỤC HỌC, đã xong → HỌC THÊM. Người dùng mới: trang chủ vừa một màn hình 400×860, không cuộn.
+
+File sửa: `src/index.html`, `src/app.js` (`Home.refresh`, bỏ `renderPlan`, `renderRecent` 2 bài), `src/app.css` (bỏ `.hero-plan/.ring/.plan-*/.pl-*/.row-link/.statbar/.stat`, thêm `.hero-stats/.hs`), `src/guide.js` + `docs/HUONG_DAN_SU_DUNG.md` (sửa tay cùng nội dung vì máy không có Node), `tools/e2e.py`, `context/APP_CODE_MAP.md`, `context/AI_CONTEXT_CORE.md`.
+
+Kiểm thử (Windows, Playwright + Microsoft Edge): `tools/build.py bot` OK; `tools/e2e.py` 28/28; `tools/e2e_contrast.py` 32/32 (Trang chủ tương phản thấp nhất 5,14:1 sáng / 5,64:1 tối, không nút < 40 px). Chưa chạy trên APK/thiết bị Android thật.

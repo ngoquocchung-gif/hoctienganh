@@ -10,6 +10,7 @@
 > **Cập nhật 05/12/2026 (đợt 3):** thêm chọn trình độ khi nói chuyện cho Hội thoại Live / Gặp giáo viên (Mục 5.2, 7.10, 7.11).  
 > **Cập nhật 05/12/2026 (nâng cấp toàn diện GĐ0–GĐ10, chi tiết `UPGRADE_LOG.md`):** bộ test nhanh `npm test`; model registry (`model_registry.py`, `bot/models.json`); timeout RPC + tự khởi động lại worker; sao lưu `.eatbackup` (`src/backup_pack.js`); dữ liệu 6000 từ ra khỏi bot.zip; AI async; quota/đếm lượt; audio bài kho một file + timeline; CSP + allowlist native HTTP; Cá nhân → Dung lượng & dữ liệu, kiểm tra key, hộp thoại sheet; splash core-splashscreen + icon WebP; bỏ ssl khỏi Pyodide (Mục 1, 2, 4.2, 5.5, 6.4, 7.7, 7.13, 7.21, 7.23, 8.1, 9, 10).  
 > **Cập nhật 06/12/2026:** gộp bản "trình độ Live" vào bản nâng cấp; thêm "Học ngữ pháp với giáo viên" A1–C2 trong Gặp giáo viên (`teacher_grammar.js`, kind `grammar` ở `live_teacher.topic_rule`) (Mục 5.1, 5.2, 7.10, 9).  
+> **Cập nhật 06/12/2026 (đợt 2):** rút gọn Trang chủ – bỏ thẻ "Việc hôm nay", dòng "Lộ trình 6000 từ", vòng kế hoạch và dải 4 số liệu; còn khối chào (2 số liệu + Bắt đầu học), Luyện nhanh, giáo viên, 2 bài gần đây (Mục 3.1).  
 > **Ngôn ngữ tài liệu:** Tiếng Việt; tên file, API, symbol giữ nguyên như source.
 
 ---
@@ -214,7 +215,7 @@ src/app.js WebApp.open(url)
 
 | Màn | DOM / route | Bố cục (trên → dưới) | Logic chính |
 |---|---|---|---|
-| Trang chủ | `#vHome`, `data-view="home"` | Khối gradient `.hero` (lời chào `#hello`/`#today`, `#levelBadge`, vòng `#planRing`, `#planTitle`, nút `#ctaToday`) → `#keyWarn` → thẻ **Việc hôm nay** `.plan-card` (`#planList` 3 `li` `#pLesson/#pWords/#pReview`, mỗi `li` chứa `button.pl-btn` có `data-tile`/`data-webapp`/`data-cmd` mở đúng việc; `#ctaV6`) → `#ctaResume`/`#ctaReview`/`#inbox` → dải số liệu `.statbar` (`#stStreak #stWords #stDue #stLevel`) → **Lối tắt** `.quick .tile` (4) → `.teacher-card` (nền đêm) → `#recentHead/#recentList` → `#nativeSlot` | `Home` trong `src/app.js`; dữ liệu qua `Data` và `Server.call('dashboard'/'insights')` |
+| Trang chủ (rút gọn 06/12/2026) | `#vHome`, `data-view="home"` | Khối gradient `.hero` (lời chào `#hello`/`#today`, `#levelBadge`, 2 chip `.hero-stats .hs` → `#stStreak #stWords`, nút `#ctaToday`) → `#keyWarn` → (chỉ khi có) `#ctaResume`/`#ctaReview`/`#inbox` → **Luyện nhanh** `.quick .tile` (4) → `.teacher-card` (nền đêm) → `#recentHead/#recentList` (2 bài) → `#nativeSlot`. **Đã bỏ** thẻ Việc hôm nay (`.plan-card`, `#planList`, `#pLesson/#pWords/#pReview`), dòng Lộ trình 6000 từ (`#ctaV6`, `#v6Sub`, `#v6Bar`), vòng kế hoạch (`#planRing #planArc #planDone #planTotal #planTitle`), dải `.statbar` (`#stDue #stLevel`); 6000 từ vào từ Học tập → Lộ trình học | `Home` trong `src/app.js` (không còn `renderPlan`; chữ `#ctaToday` theo `insights.today_lesson`); dữ liệu qua `Data` và `Server.call('dashboard'/'insights')` |
 | Học tập | `#vLearn`, `data-view="learn"` | Thanh nhảy mục `nav.jump` (`data-jump` → `#lPath #lSkills #lAi #lLib`) → `#learnResume` → **1 Lộ trình học** (`.feature` Bài theo trình độ + `.v6card` 6000 từ với `#lv6Day #lv6New #lv6Due #lv6Bar`) → **2 Luyện kỹ năng** (`.skills` lưới 3 cột, 6 `.skill.tile`) → **3 Bài học AI** (`.ai-grid` 2×2: `?tab=today/mine/create`, Xưởng tạo bài) → **4 Kho bài** (`.feature.soft data-view=library`, `#libCountSub`) | `Hubs.refreshLearn()` trong `src/app.js` |
 | Gia sư AI | `#vTutor`, `data-view="tutor"` | `.teacher-hero` (nền đêm, Gặp giáo viên) → **Trò chuyện với AI** `.bento` (Hội thoại Live ô lớn, Chat, Đóng vai, Phiên dịch Live ô ngang) → **Luyện thi** `.exam-card` (`/webapp/vip?mode=exam`). Lối tắt "Tạo bài học bằng AI" trùng lặp đã bỏ khỏi màn này (vẫn ở Học tập → Bài học AI và Trang chủ → Lối tắt) | HTML tĩnh; delegation chung |
 | Tiến độ | `#vProgress`, `data-view="progress"` | `Progress.render()` vẽ: `.pg-card.pg-hero` **Tổng quan** (3 KPI + trình độ → mục tiêu) → thẻ chỉ số phụ → **7 ngày qua** → **Năng lực theo kỹ năng** → **Điểm cần cải thiện** → **Lộ trình 6000 từ** | `Progress` trong `src/app.js`; `dashboard()` và `insights()` trong `app_runtime.py` |
@@ -882,7 +883,7 @@ Không nạp mặc định:
 
 | Loại test | Lệnh/file | Dùng khi |
 |---|---|---|
-| E2E luồng app chính | `python3 tools/e2e.py` | Điều hướng, onboarding, học, bài học, kho bài, dữ liệu bền vững, 6000 từ, back |
+| E2E luồng app chính | `python3 tools/e2e.py` | Điều hướng, onboarding, học, bài học, kho bài, dữ liệu bền vững, 6000 từ (mở `/webapp/tu6000/` bằng `data-webapp` vì Trang chủ không còn `#ctaV6`), back, Trang chủ rút gọn |
 | E2E bài học AI/tạo bài/ảnh | `python3 tools/e2e_lesson.py`, `python3 tools/e2e_image.py` | Học hôm nay, create lesson, image flow (`e2e_image.py` mở `#fCfBox > summary` trước khi nhập token từ 05/12/2026) |
 | E2E quảng cáo | `python3 tools/e2e_ads.py`, `python3 tools/e2e_ads_open.py` | Banner/interstitial/rewarded/app-open behavior |
 | E2E contrast | `python3 tools/e2e_contrast.py` | Theme sáng/tối, tương phản và button dimensions |

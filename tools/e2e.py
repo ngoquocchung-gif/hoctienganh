@@ -236,8 +236,9 @@ def main():
         check('6000 từ: danh sách từ hôm nay', 'people' in page.inner_text('#screen'))
 
         # WebApp: Mindmap in server mode backed by the on-device bot DB
+        # Trang chủ không còn lối vào 6000 từ (06/12/2026) → mở trang Hôm nay của 6000 từ bằng data-webapp như các test WebApp khác
         page.click('#tabbar [data-view=home]')
-        page.click('#ctaV6')
+        page.evaluate("(u)=>{const b=document.createElement('button');b.dataset.webapp=u;b.innerHTML='<b>x</b>';document.getElementById('vHome').appendChild(b);b.click();b.remove();}", '/webapp/tu6000/')
         page.wait_for_selector('#webapp:not([hidden])', timeout=10000)
         frame = page.frame_locator('#waFrame')
         frame.locator('body').wait_for(timeout=20000)
@@ -352,8 +353,11 @@ def main():
         check('Học tập → Bài học của tôi mở đúng tab trong Bài học AI', hf is not None and hf.evaluate("!document.getElementById('view-mine').classList.contains('hide')"))
         page.click('#waClose'); page.wait_for_timeout(400)
         page.click('#tabbar [data-view=home]'); page.wait_for_timeout(1200)
-        check('Trang chủ: Kế hoạch hôm nay có 3 việc với trạng thái thật, Học gần đây hiện bài từ kho',
-              page.locator('#planList li').count() == 3 and page.inner_text('#planTotal') == '3' and page.locator('#recentList .li').count() >= 1)
+        n_recent = page.locator('#recentList .li').count()
+        check('Trang chủ gọn: không còn Việc hôm nay / Lộ trình 6000 từ, có 2 số liệu + 4 lối tắt, Học gần đây 1–2 bài từ kho',
+              page.locator('#vHome #planList, #vHome #ctaV6, #vHome .statbar').count() == 0
+              and page.locator('#vHome .hero-stats .hs').count() == 2 and page.locator('#vHome .quick .tile').count() == 4
+              and 1 <= n_recent <= 2, f'gần đây={n_recent}')
         page.screenshot(path=str(SHOTS / '08_home_final.png'))
         browser.close()
     srv.shutdown()

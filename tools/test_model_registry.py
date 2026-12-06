@@ -170,6 +170,10 @@ check('gemini-3.1-flash-tts-preview' in tts_before and 'gemini-3.1-flash-tts-pre
 check(reg.pick('tts', 'lite', today='2026-12-18')[0] == 'gemini-3.8-flash-lite-tts', 'TTS câu ngắn (lite) → gemini-3.8-flash-lite-tts')
 check(reg.pick('live', 'newest')[0] in ('gemini-3.8-live', 'gemini-3.8-live-extended-thinking', 'gemini-3.8-flash'), f'live → {reg.pick("live")[:3]}')
 check(reg.pick('transcribe')[0] == 'gemini-3.5-transcribe' and reg.pick('live_translate')[0] == 'gemini-3.5-live-translate-preview', 'transcribe / live_translate có model')
+check(reg.classify(M('gemini-4-live-translate', ('bidiGenerateContent',))) == {'live_translate'}
+      and reg.rank(['gemini-3.5-live-translate-preview', 'gemini-4-live-translate'])[0] == 'gemini-4-live-translate',
+      'live_translate: gemini-4-live-translate (Stable) xếp trước 3.5 preview')
+check(reg.load_config()['seeds']['live_translate'][0] == 'gemini-4-live-translate', 'seeds live_translate: Gemini 4 Live Translate đứng đầu (dự phòng offline)')
 check(reg.output_limit('gemini-3.5-flash-lite') == 8192 and reg.supports_thinking('gemini-4-hydrogen') is True, 'lưu khả năng model: outputTokenLimit, thinking')
 
 # ------------------------------------------------------------ Search ≤ 1 lần / 24 giờ

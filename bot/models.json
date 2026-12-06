@@ -1,11 +1,12 @@
 {
   "schema": 1,
-  "verified_at": "2026-12-05",
+  "verified_at": "2026-12-06",
   "note": "Một nguồn cấu hình model Gemini cho Python (bot/system/model_registry.py) và JS (www/models.json). Danh sách seeds CHỈ là gợi ý khởi đầu + dự phòng khi offline; nguồn quyết định là Models API (ListModels/models.get) với key của người học. Sửa file này không cần sửa code.",
   "sources": [
     "https://ai.google.dev/gemini-api/docs/models",
     "https://ai.google.dev/gemini-api/docs/changelog",
-    "https://blog.google/innovation-and-ai/technology/developers-tools/build-with-gemini-4-hydrogen/"
+    "https://blog.google/innovation-and-ai/technology/developers-tools/build-with-gemini-4-hydrogen/",
+    "https://aistudio.google.com/docs/models/gemini-4-live-translate"
   ],
   "seeds": {
     "text": [
@@ -34,6 +35,7 @@
       "gemini-3.5-transcribe-live"
     ],
     "live_translate": [
+      "gemini-4-live-translate",
       "gemini-3.5-live-translate-preview"
     ],
     "image": [

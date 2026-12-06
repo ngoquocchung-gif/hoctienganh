@@ -74,7 +74,7 @@ _BUILTIN = {
         'text': ['gemini-4-hydrogen', 'gemini-4-argon', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'],
         'tts': ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'],
         'live': ['gemini-3.8-live'], 'transcribe': ['gemini-3.5-transcribe'], 'transcribe_live': ['gemini-3.5-transcribe-live'],
-        'live_translate': ['gemini-3.5-live-translate-preview'], 'image': ['gemini-nano-banana-2.1'], 'embedding': ['gemini-embedding-2'],
+        'live_translate': ['gemini-4-live-translate', 'gemini-3.5-live-translate-preview'], 'image': ['gemini-nano-banana-2.1'], 'embedding': ['gemini-embedding-2'],
     },
     'family_rank': {'4': ['hydrogen', 'argon']},
     'variant_rank': ['', 'flash', 'pro', 'flash-lite', 'lite'],
