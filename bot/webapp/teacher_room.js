@@ -82,21 +82,37 @@
         return '<span><i style="height:' + Math.max(4, x.vi) + '%"></i><small>' + esc(x.label) + '</small></span>'; }).join('') + '</div>';
     return bar + '<div class="tr-lvl-mix">' + esc(txt) + '</div>';
   }
-  // Vẽ hàng nút Tự động · A1…C2 vào mọi phần tử .tr-lvl (trang chính, thẻ chủ đề, chủ đề tự nhập).
+  // "Lựa chọn trình độ khi nói chuyện" (Tự động · A1…C2): bảng đầy đủ .tr-lvl ở HÀNG ĐẦU trang Chọn chủ đề (#trPicker)
+  // và trang Ngữ pháp (#trGrammar); thẻ chủ đề / chủ điểm / chủ đề tự nhập chỉ có dòng nhỏ .tr-lvl-mini + nút "Đổi trình độ".
+  var LVL_TITLE = 'Lựa chọn trình độ khi nói chuyện';
+  var detailFrom = 'topic';
   function renderLevels() {
     var L = window.LiveLevel; if (!L) return;
     var cur = L.get(), busy = liveActive();
-    var info = L.info ? L.info(cur) : L.LEVELS.filter(function (x) { return x.code === cur; })[0];
-    if ($('trLvlCur')) $('trLvlCur').textContent = info && info.vi != null ? info.label + ' · 🇻🇳 ' + info.vi + '%' : 'Tự động';
+    var info = (L.info ? L.info(cur) : L.LEVELS.filter(function (x) { return x.code === cur; })[0]) || {};
+    var named = info.name ? '<b>' + esc(info.label + ' · ' + info.name) + '</b>' : '<b>Tự động</b>';
     document.querySelectorAll('.tr-lvl').forEach(function (box) {
-      box.innerHTML = '<div class="tr-lvl-h">🎯 Trình độ khi nói chuyện</div><div class="tr-lvl-seg" role="radiogroup">'
+      box.innerHTML = '<div class="tr-lvl-h">🎯 ' + LVL_TITLE + '</div><div class="tr-lvl-seg" role="radiogroup" aria-label="' + LVL_TITLE + '">'
         + L.LEVELS.map(function (x) {
-          return '<button type="button" role="radio" aria-checked="' + (x.code === cur) + '" data-live-lv="' + x.code + '" class="' + (x.code === cur ? 'on' : '') + '"' + (busy ? ' disabled' : '') + '>' + esc(x.label) + '</button>';
+          return '<button type="button" role="radio" aria-checked="' + (x.code === cur) + '" data-live-lv="' + x.code + '" class="' + (x.code === cur ? 'on' : '') + '"' + (busy ? ' disabled' : '') + ' title="' + esc(x.hint) + '">' + esc(x.label) + '</button>';
         }).join('') + '</div>' + mixHtml(L, cur)
-        + '<div class="tr-lvl-hint">' + (info && info.name ? '<b>' + esc(info.label + ' · ' + info.name) + '</b> – ' : '') + esc(L.hint(cur)) + (busy ? ' (Áp dụng từ cuộc gọi sau.)' : '') + '</div>';
+        + '<div class="tr-lvl-hint">' + named + ' – ' + esc(info.short || L.hint(cur)) + (busy ? ' (Áp dụng từ cuộc gọi sau.)' : '') + '</div>';
+    });
+    document.querySelectorAll('.tr-lvl-mini').forEach(function (box) {
+      box.innerHTML = '<span>🎯 Trình độ khi nói chuyện: ' + named + (info.vi != null ? ' · 🇻🇳 ' + info.vi + '% tiếng Việt' : ' (theo hồ sơ)') + '</span>'
+        + '<button type="button" data-lvl-change>Đổi trình độ</button>';
     });
   }
+  // "Đổi trình độ" trong thẻ → đóng thẻ, mở lại danh sách (chủ đề hoặc ngữ pháp) ở đầu trang và nháy khung chọn trình độ.
+  function goChangeLevel() {
+    closeSheet('trDetail'); closeSheet('trCustom');
+    var sheet = detailFrom === 'grammar' ? 'trGrammar' : 'trPicker';
+    if (!$(sheet) || $(sheet).hidden) { if (sheet === 'trGrammar') openGrammar(); else openPicker(); }
+    var box = $(sheet) && $(sheet).querySelector('.tr-lvl');
+    if (box) { box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash'); try { box.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+  }
   document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('[data-lvl-change]')) { goChangeLevel(); return; }
     var b = e.target.closest && e.target.closest('[data-live-lv]'); if (!b || b.disabled || !window.LiveLevel) return;
     window.LiveLevel.set(b.dataset.liveLv); renderLevels();
   });
@@ -324,6 +340,7 @@
     wrap.innerHTML =
       '<div class="tr-sheet full" id="trPicker" hidden role="dialog" aria-label="Chọn chủ đề trò chuyện"><div class="tr-sheet-in">'
       + '<header class="tr-ph"><button class="tr-back" data-close aria-label="Đóng">‹</button><div><b>Chọn chủ đề trò chuyện</b><small>' + T.topics.length + ' chủ đề · ' + nRole + ' tình huống đóng vai</small></div></header>'
+      + '<div class="tr-lvl tr-lvl-top"></div>'
       + '<label class="tr-search"><span>🔍</span><input id="trQ" type="search" placeholder="Tìm: nhà hàng, phỏng vấn, IELTS, du lịch…" autocomplete="off"><button id="trQx" class="tr-qx" hidden aria-label="Xóa">✕</button></label>'
       + '<div class="tr-cats" id="trCats"></div>'
       + '<div class="tr-filters"><button class="tr-tog" id="trFit"></button><button class="tr-tog" data-kind="role">🎭 Đóng vai</button><button class="tr-tog" data-kind="talk">💬 Trò chuyện</button></div>'
@@ -335,7 +352,7 @@
       + '<textarea id="trCuText" maxlength="160" placeholder="Ví dụ: chuyến đi Đà Lạt sắp tới, cách nuôi mèo, phỏng vấn vào ngân hàng…"></textarea>'
       + '<label class="tr-check"><input type="checkbox" id="trCuRole"><span>🎭 Muốn ' + TEACHER + ' đóng vai một nhân vật</span></label>'
       + '<div id="trCuRoleBox" class="tr-cu-role" hidden><input id="trCuTeacher" maxlength="120" placeholder="' + TEACHER + ' đóng vai… (vd: nhân viên ngân hàng)"><input id="trCuMe" maxlength="100" placeholder="Bạn là… (vd: khách hàng mở tài khoản)"></div>'
-      + '<div class="tr-lvl"></div>'
+      + '<div class="tr-lvl-mini"></div>'
       + '<button class="tr-start" id="trCuStart">📞 Bắt đầu gọi ' + TEACHER + '</button><div class="tr-d-tip" id="trCuErr"></div>'
       + '</div></div>';
     while (wrap.firstChild) document.body.appendChild(wrap.firstChild);
@@ -429,12 +446,12 @@
   }
   function openPicker() {
     ensurePicker();
-    renderCats(); renderFilters(); renderList();
+    renderCats(); renderFilters(); renderList(); renderLevels();
     openSheet('trPicker');
     $('trList').scrollTop = 0;
   }
   function pick(id) {
-    if (id === '__custom') { ensurePicker(); $('trCuText').value = LS.get('tr_custom_last', ''); $('trCuErr').textContent = ''; openSheet('trCustom'); setTimeout(function () { try { $('trCuText').focus(); } catch (e) {} }, 250); return; }
+    if (id === '__custom') { ensurePicker(); detailFrom = 'topic'; renderLevels(); $('trCuText').value = LS.get('tr_custom_last', ''); $('trCuErr').textContent = ''; openSheet('trCustom'); setTimeout(function () { try { $('trCuText').focus(); } catch (e) {} }, 250); return; }
     if (id === '__random') {
       var pool = T.topics.filter(fits); var t = pool[Math.floor(Math.random() * pool.length)] || T.topics[0];
       openDetail(t.id, true); return;
@@ -445,6 +462,7 @@
   function openDetail(id, surprise) {
     ensurePicker();
     var t = byId[id]; if (!t) return;
+    detailFrom = 'topic';
     var c = catById[t.c] || {};
     var lv = lvOf(t.lv);
     var role = t.t === 'role' && t.r;
@@ -462,7 +480,7 @@
         return '<button class="tr-phrase" data-say="' + i + '"><span><b>' + esc(p[0]) + '</b><small>' + esc(p[1]) + '</small></span><i>🔊</i></button>';
       }).join('') : '')
       + '<div class="tr-d-tip">💡 Cứ nói tự nhiên, sai cũng không sao – ' + TEACHER + ' sẽ gợi ý và sửa nhẹ nhàng. Bạn có thể xin nói chậm hơn hoặc giải thích bằng tiếng Việt bất cứ lúc nào.</div>'
-      + '<div class="tr-lvl"></div>'
+      + '<div class="tr-lvl-mini"></div>'
       + '<button class="tr-start" id="trDetailStart">📞 Bắt đầu gọi ' + TEACHER + '</button>';
     $('trDetailIn').innerHTML = h;
     renderLevels();
@@ -500,6 +518,7 @@
     var wrap = document.createElement('div');
     wrap.innerHTML = '<div class="tr-sheet full" id="trGrammar" hidden role="dialog" aria-label="Học ngữ pháp với giáo viên"><div class="tr-sheet-in">'
       + '<header class="tr-ph"><button class="tr-back" data-close aria-label="Đóng">‹</button><div><b>📘 Ngữ pháp A1 → C2</b><small>' + G.topics.length + ' chủ điểm · ' + TEACHER + ' giảng chi tiết và luyện nói cùng bạn</small></div></header>'
+      + '<div class="tr-lvl tr-lvl-top"></div>'
       + '<label class="tr-search"><span>🔍</span><input id="trGQ" type="search" placeholder="Tìm: hiện tại hoàn thành, bị động, câu điều kiện…" autocomplete="off"><button id="trGQx" class="tr-qx" hidden aria-label="Xóa">✕</button></label>'
       + '<div class="tr-cats" id="trGLv" role="tablist" aria-label="Trình độ ngữ pháp"></div>'
       + '<div class="tr-plist" id="trGList"></div>'
@@ -555,13 +574,14 @@
   function openGrammar(lv) {
     ensureGrammar();
     GF.lv = grLevel[lv] ? lv : (GF.lv || grDefaultLv());
-    renderGrammarTabs(); renderGrammar();
+    renderGrammarTabs(); renderGrammar(); renderLevels();
     openSheet('trGrammar');
     $('trGList').scrollTop = 0;
   }
   function openGrammarDetail(id) {
     ensureGrammar();
     var t = grById[id]; if (!t) return;
+    detailFrom = 'grammar';
     var l = grLevel[t.lv] || {};
     var h = '<div class="tr-grab" data-close></div>'
       + '<div class="tr-d-hero" style="' + colorVars(t) + '"><span class="tr-d-ico">' + esc(t.i) + '</span></div>'
@@ -578,7 +598,7 @@
         return '<li><s>' + esc(m[0]) + '</s><b>✓ ' + esc(m[1]) + '</b></li>';
       }).join('') + '</ul>' : '')
       + '<div class="tr-d-tip">💡 Trong cuộc gọi, ' + TEACHER + ' sẽ: hỏi khởi động → giải thích khi nào dùng → cấu trúc khẳng định / phủ định / câu hỏi → so sánh điểm dễ nhầm → cho bạn luyện từng câu và sửa lỗi → tóm tắt. Bạn có thể hỏi lại hoặc xin giải thích bằng tiếng Việt bất cứ lúc nào.</div>'
-      + '<div class="tr-lvl"></div>'
+      + '<div class="tr-lvl-mini"></div>'
       + '<button class="tr-start" id="trDetailStart">📞 Học chủ điểm này với ' + TEACHER + '</button>';
     $('trDetailIn').innerHTML = h;
     renderLevels();

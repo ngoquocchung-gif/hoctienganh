@@ -76,13 +76,18 @@ def main():
         fr.evaluate("localStorage.removeItem('tr_gram_recent_v1'); localStorage.removeItem('tr_gram_lv_v1')")
         cta = fr.query_selector('#trOpenGrammar')
         check('Trang chính có nút "Học ngữ pháp với giáo viên"', cta and cta.is_visible() and 'ngữ pháp' in cta.inner_text().lower())
-        home_lv = fr.evaluate("[...document.querySelectorAll('#trHome .tr-lvl [data-live-lv]')].map(b => b.textContent)")
-        check('Trang chính có hàng nút trình độ Live (Tự động · A1…C2)', home_lv == ['Tự động', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'], str(home_lv))
+        check('Trang chính không còn bảng trình độ (đã chuyển lên đầu trang Chọn chủ đề / Ngữ pháp)', fr.evaluate("!document.querySelector('#trHome .tr-lvl')"))
 
         cta.scroll_into_view_if_needed(); page.wait_for_timeout(300)
         page.screenshot(path=str(e2e.SHOTS / 'grammar_home.png'))
         cta.click()
         fr.wait_for_selector('#trGrammar:not([hidden])', timeout=5000)
+        top = fr.evaluate("""(() => { const g = document.getElementById('trGrammar'); const box = g.querySelector('.tr-lvl.tr-lvl-top');
+          return { lv: box ? [...box.querySelectorAll('[data-live-lv]')].map(b => b.textContent) : [], title: box ? box.querySelector('.tr-lvl-h').textContent : '',
+                   above: !!box && box.getBoundingClientRect().bottom <= g.querySelector('.tr-search').getBoundingClientRect().top + 1,
+                   afterHeader: !!box && !!box.previousElementSibling && box.previousElementSibling.classList.contains('tr-ph') }; })()""")
+        check('Ngữ pháp A1 → C2: "Lựa chọn trình độ khi nói chuyện" ở hàng đầu (ngay dưới tiêu đề, trên ô tìm kiếm)',
+              top['lv'] == ['Tự động', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'] and 'Lựa chọn trình độ khi nói chuyện' in top['title'] and top['above'] and top['afterHeader'], json.dumps(top, ensure_ascii=False))
         tabs = fr.evaluate("[...document.querySelectorAll('#trGLv [data-glv]')].map(b => b.dataset.glv)")
         check('Danh sách ngữ pháp có 6 tab A1 → C2', tabs == ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], str(tabs))
         counts = {}
@@ -107,17 +112,26 @@ def main():
         d = fr.evaluate("""(() => { const r = document.getElementById('trDetailIn');
           return { title: r.querySelector('h3').textContent, form: (r.querySelector('.tr-g-form') || {}).innerHTML || '',
                    mis: r.querySelectorAll('.tr-g-mis li').length, ex: r.querySelectorAll('.tr-phrase').length,
-                   goals: r.querySelectorAll('.tr-d-goals li').length, lv: r.querySelectorAll('.tr-lvl [data-live-lv]').length,
+                   goals: r.querySelectorAll('.tr-d-goals li').length, lv: r.querySelectorAll('.tr-lvl [data-live-lv]').length, mini: !!r.querySelector('.tr-lvl-mini [data-lvl-change]'),
                    start: document.getElementById('trDetailStart').textContent }; })()""")
-        check('Thẻ chủ điểm: tiêu đề, cấu trúc nhiều dòng, mục tiêu, câu ví dụ, lỗi hay gặp, nút trình độ',
-              'bị động' in d['title'].lower() and d['form'].count('<br>') >= 2 and d['mis'] >= 2 and d['ex'] >= 3 and d['goals'] >= 2 and d['lv'] == 7 and 'Học chủ điểm' in d['start'], json.dumps(d, ensure_ascii=False)[:300])
+        check('Thẻ chủ điểm: tiêu đề, cấu trúc, mục tiêu, câu ví dụ, lỗi hay gặp; cuối thẻ chỉ còn dòng trình độ nhỏ + nút Đổi',
+              'bị động' in d['title'].lower() and d['form'].count('<br>') >= 2 and d['mis'] >= 2 and d['ex'] >= 3 and d['goals'] >= 2 and d['lv'] == 0 and d['mini'] and 'Học chủ điểm' in d['start'], json.dumps(d, ensure_ascii=False)[:300])
         on_top = fr.evaluate("""(() => { const b = document.getElementById('trDetailStart').getBoundingClientRect();
           const el = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!(el && el.closest('#trDetail')); })()""")
         check('Thẻ chủ điểm nổi trên danh sách ngữ pháp (nút Bắt đầu bấm được)', on_top)
         page.screenshot(path=str(e2e.SHOTS / 'grammar_detail_b1.png'))
 
-        fr.click('#trDetailIn [data-live-lv="A1"]')
-        check('Chọn trình độ Live A1 trong thẻ → LiveLevel lưu A1', fr.evaluate("LiveLevel.get()") == 'A1' and fr.evaluate("localStorage.getItem('english_coach_live_level')") == 'A1')
+        fr.click('#trDetailIn [data-lvl-change]')
+        page.wait_for_timeout(300)
+        check('Nút "Đổi trình độ" → đóng thẻ, về đầu danh sách ngữ pháp', fr.evaluate("document.getElementById('trDetail').hidden && !document.getElementById('trGrammar').hidden"))
+        fr.click('#trGrammar .tr-lvl [data-live-lv="A1"]')
+        check('Chọn A1 ở đầu trang → LiveLevel lưu A1', fr.evaluate("LiveLevel.get()") == 'A1' and fr.evaluate("localStorage.getItem('english_coach_live_level')") == 'A1')
+        page.screenshot(path=str(e2e.SHOTS / 'grammar_level_top.png'))
+        fr.click('#trGList [data-gid="g-b1-passive"]')
+        fr.wait_for_selector('#trDetail:not([hidden])', timeout=5000)
+        page.wait_for_timeout(300)
+        mini = fr.evaluate("document.querySelector('#trDetailIn .tr-lvl-mini').textContent")
+        check('Thẻ chủ điểm báo trình độ đang chọn A1 · 85% tiếng Việt', 'A1' in mini and '85%' in mini, mini)
         fr.evaluate("""window.__calls = []; window.teacherToggleLive = async () => {
           window.__calls.push({ topic: TeacherRoom.liveTopic(), live: window.LiveLevel ? LiveLevel.get() : '', }); }; 0;""")  # 0: để Playwright không tự gọi hàm vừa gán
         fr.click('#trDetailStart')

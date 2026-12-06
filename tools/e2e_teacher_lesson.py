@@ -3,7 +3,7 @@
 
     python3 tools/build.py bot && python3 tools/e2e_teacher_lesson.py [port]
 
-- Trang chính: thứ tự ① Chọn cách học (Buổi học 1–1 / Gọi giáo viên / Ngữ pháp) → ② Củng cố → ③ Gợi ý → ④ Tiến độ & cài đặt.
+- Trang chính: thứ tự ① Chọn cách học (Buổi học 1–1 / Gọi giáo viên / Ngữ pháp) → ② Củng cố → ③ Gợi ý → ④ Tiến độ; "Lựa chọn trình độ khi nói chuyện" ở hàng đầu trang Chọn chủ đề.
 - "Chọn mức học" mở bảng trượt (nút A2…C1 + Để giáo viên tự đánh giá), Esc đóng.
 - Buổi học 1–1 (Gemini giả): lời giáo viên, khối Bài học (trọng tâm + ví dụ chạm để nghe), khối Nhiệm vụ + ô trả lời.
 - Gửi câu trả lời → khối "Nhận xét bài vừa làm" ĐỨNG TRƯỚC bài mới, có điểm, sai → đúng; số liệu buổi (đúng x/y, điểm TB).
@@ -114,7 +114,19 @@ def main():
         rows = fr.evaluate("[...document.querySelectorAll('#trHome .tr-list .tr-row')].map(x => x.id)")
         check('② Củng cố: Ôn điểm yếu, Kiểm tra trình độ, Chọn mức học', rows == ['teacherReview', 'teacherReset', 'trOpenLevel'], str(rows))
         check('Không còn khối "Đã có nền tảng" trùng lặp trên trang chính', fr.evaluate("!document.querySelector('#trHome #teacherUpgradeBox')"))
-        check('Trình độ khi gọi nằm trong mục cài đặt, hiện giá trị đang chọn', fr.evaluate("document.querySelectorAll('#trLvlFold [data-live-lv]').length") == 7 and fr.evaluate("document.getElementById('trLvlCur').textContent.length > 0"))
+        check('Trang chính không còn bảng trình độ (đã lên đầu trang Chọn chủ đề)', fr.evaluate("!document.querySelector('#trHome .tr-lvl')"))
+        fr.click('#trOpenTopics')
+        fr.wait_for_selector('#trPicker:not([hidden])', timeout=5000)
+        top = fr.evaluate("""(() => { const p = document.getElementById('trPicker'); const box = p.querySelector('.tr-lvl.tr-lvl-top');
+          return { n: box ? box.querySelectorAll('[data-live-lv]').length : 0, title: box ? box.querySelector('.tr-lvl-h').textContent : '',
+                   first: !!box && !!box.previousElementSibling && box.previousElementSibling.classList.contains('tr-ph'),
+                   auto: (() => { const b = box && box.querySelector('[data-live-lv=""]'); return !!b && b.scrollWidth <= b.clientWidth + 1; })() }; })()""")
+        check('Chọn chủ đề trò chuyện: "Lựa chọn trình độ khi nói chuyện" ở hàng đầu, đủ 7 nút, chữ "Tự động" không bị cắt',
+              top['n'] == 7 and 'Lựa chọn trình độ khi nói chuyện' in top['title'] and top['first'] and top['auto'], json.dumps(top, ensure_ascii=False))
+        page.wait_for_timeout(500)
+        page.screenshot(path=str(e2e.SHOTS / 'teacher_picker_level_top.png'))
+        page.keyboard.press('Escape')
+        page.wait_for_timeout(200)
         shot(page, fr, 'teacher_home.png')
 
         fr.click('#trOpenLevel')

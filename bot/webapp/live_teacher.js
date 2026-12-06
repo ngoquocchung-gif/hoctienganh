@@ -705,13 +705,13 @@
   var LEVEL_KEY = 'english_coach_live_level';
   // vi = tỉ lệ (≈ %) lời giáo viên bằng tiếng Việt – phải khớp LIVE_VI_SHARE trong bot/system/live_teacher.py.
   var LEVELS = [
-    { code: '', label: 'Tự động', vi: null, hint: 'Giáo viên dựa vào trình độ trong hồ sơ và cách bạn nói: càng mới bắt đầu càng nhiều tiếng Việt.' },
-    { code: 'A1', label: 'A1', vi: 85, name: 'Mới bắt đầu', hint: 'Giáo viên nói tiếng Việt là chính; chỉ dạy từng từ / cụm tiếng Anh ngắn (1–5 từ), đọc chậm và giải nghĩa ngay. Bạn trả lời bằng tiếng Việt cũng được.' },
-    { code: 'A2', label: 'A2', vi: 65, name: 'Căn bản', hint: 'Hướng dẫn và giải thích bằng tiếng Việt; luyện bằng câu tiếng Anh ngắn, câu hỏi tiếng Anh luôn có dịch và câu trả lời mẫu.' },
-    { code: 'B1', label: 'B1', vi: 40, name: 'Giao tiếp', hint: 'Trò chuyện bằng tiếng Anh đơn giản; ngữ pháp, từ mới và lỗi sai được giải thích ngắn bằng tiếng Việt.' },
-    { code: 'B2', label: 'B2', vi: 20, name: 'Khá', hint: 'Gần như toàn bộ bằng tiếng Anh tự nhiên; chỉ giải nghĩa nhanh bằng tiếng Việt từ khó, thành ngữ hoặc khi bạn hỏi.' },
-    { code: 'C1', label: 'C1', vi: 5, name: 'Nâng cao', hint: 'Tiếng Anh tự nhiên, nhiều sắc thái; chỉ dùng tiếng Việt khi bạn yêu cầu.' },
-    { code: 'C2', label: 'C2', vi: 0, name: 'Thành thạo', hint: 'Hoàn toàn bằng tiếng Anh như người bản xứ, kể cả phần giải thích và sửa lỗi.' }
+    { code: '', label: 'Tự động', vi: null, short: 'Theo trình độ trong hồ sơ: càng mới bắt đầu càng nhiều tiếng Việt.', hint: 'Giáo viên dựa vào trình độ trong hồ sơ và cách bạn nói: càng mới bắt đầu càng nhiều tiếng Việt.' },
+    { code: 'A1', label: 'A1', vi: 85, name: 'Mới bắt đầu', short: 'Giáo viên nói tiếng Việt là chính, dạy từng từ / cụm tiếng Anh ngắn.', hint: 'Giáo viên nói tiếng Việt là chính; chỉ dạy từng từ / cụm tiếng Anh ngắn (1–5 từ), đọc chậm và giải nghĩa ngay. Bạn trả lời bằng tiếng Việt cũng được.' },
+    { code: 'A2', label: 'A2', vi: 65, name: 'Căn bản', short: 'Hướng dẫn bằng tiếng Việt, luyện câu tiếng Anh ngắn có dịch.', hint: 'Hướng dẫn và giải thích bằng tiếng Việt; luyện bằng câu tiếng Anh ngắn, câu hỏi tiếng Anh luôn có dịch và câu trả lời mẫu.' },
+    { code: 'B1', label: 'B1', vi: 40, name: 'Giao tiếp', short: 'Trò chuyện tiếng Anh, giải thích ngữ pháp và lỗi bằng tiếng Việt.', hint: 'Trò chuyện bằng tiếng Anh đơn giản; ngữ pháp, từ mới và lỗi sai được giải thích ngắn bằng tiếng Việt.' },
+    { code: 'B2', label: 'B2', vi: 20, name: 'Khá', short: 'Gần như toàn tiếng Anh, giải nghĩa nhanh từ khó.', hint: 'Gần như toàn bộ bằng tiếng Anh tự nhiên; chỉ giải nghĩa nhanh bằng tiếng Việt từ khó, thành ngữ hoặc khi bạn hỏi.' },
+    { code: 'C1', label: 'C1', vi: 5, name: 'Nâng cao', short: 'Tiếng Anh tự nhiên, tiếng Việt chỉ khi bạn yêu cầu.', hint: 'Tiếng Anh tự nhiên, nhiều sắc thái; chỉ dùng tiếng Việt khi bạn yêu cầu.' },
+    { code: 'C2', label: 'C2', vi: 0, name: 'Thành thạo', short: 'Hoàn toàn bằng tiếng Anh.', hint: 'Hoàn toàn bằng tiếng Anh như người bản xứ, kể cả phần giải thích và sửa lỗi.' }
   ];
   function levelGet() {
     var v = '';
