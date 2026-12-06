@@ -113,10 +113,11 @@ Loại dữ liệu khai báo:
 | Mã thiết bị hoặc mã khác → Advertising ID | Có | Có (AdMob) | Bắt buộc | Quảng cáo, Phân tích, Chống gian lận |
 | Vị trí → Vị trí gần đúng (AdMob suy ra từ IP) | Có | Có (AdMob) | Bắt buộc | Quảng cáo, Chống gian lận |
 | Thông tin và hiệu suất ứng dụng → Nhật ký sự cố, Chẩn đoán | Có | Có (AdMob) | Bắt buộc | Phân tích, Chống gian lận |
+| Thông tin tài chính → Nhật ký mua hàng (gói PRO qua RevenueCat, từ 06/12/2026) | Có | Không | Bắt buộc · không phải tạm thời | Chức năng ứng dụng, Phân tích |
 
 ¹ Giọng nói và nội dung gửi thẳng tới Google Gemini **theo thao tác của người dùng, bằng key của chính họ**. Google coi đây là "xử lý thay mặt" chứ không phải chia sẻ. Nếu muốn thận trọng hơn, có thể đánh dấu "Chia sẻ" cho 2 dòng này, không bị phạt.
 
-Không khai báo: tên, email, danh bạ, ảnh, tin nhắn, vị trí chính xác, tài chính, sức khỏe. Tên gọi người dùng nhập chỉ nằm trên máy, không gửi đi.
+Không khai báo: tên, email, danh bạ, ảnh, tin nhắn, vị trí chính xác, thông tin thanh toán (số thẻ do Google Play xử lý), sức khỏe. Nếu sau này bật máy chủ đếm lượt (`PRO_QUOTA_URL`), mục *Mã thiết bị hoặc mã khác* đã khai báo sẵn (do AdMob) — chỉ cần chắc chắn có mục đích "Chống gian lận". Tên gọi người dùng nhập chỉ nằm trên máy, không gửi đi.
 
 ## E. Thử nghiệm kín (bắt buộc với tài khoản cá nhân mới)
 
