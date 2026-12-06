@@ -223,7 +223,6 @@
     set(s) {
       if (!s || !s.categories) return;
       this.snap = s; LS.set('app_models_snapshot', s);
-      if (UI.view === 'settings') renderModelsBox();
     },
     pick(cat, profile) {
       const c = this.snap && this.snap.categories && this.snap.categories[cat];
@@ -907,7 +906,7 @@
       if (view !== 'lesson') $('topProg').hidden = true;
       Answer.sync();
       if (view === 'library') Library.render();
-      if (view === 'settings') renderSettings();
+      if (view === 'settings') { renderSettings(); if (changed && Prof.data) Prof.load().then((ch) => { if (ch && UI.view === 'settings') renderSettings(); }); }
       if (view === 'guide') renderGuide();
       if (ads() && ads().onView) ads().onView(view);
     },
@@ -965,8 +964,9 @@
     $('views').addEventListener('click', (e) => {
       const b = e.target.closest('[data-jump]'); if (!b) return;
       const el = document.getElementById(b.dataset.jump); if (!el) return;
-      const v = b.closest('.view'); v._jumpLock = Date.now() + 900;
+      const v = b.closest('.view'); v._jumpLock = Date.now() + 1200; v._jumpCur = b;
       b.parentElement.querySelectorAll('[data-jump]').forEach((x) => x.classList.toggle('on', x === b));
+      const bar = b.parentElement; bar.scrollTo({ left: b.offsetLeft - (bar.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
     for (const id of ['vLearn', 'vSettings']) {
@@ -982,6 +982,7 @@
     for (const b of btns) { const el = document.getElementById(b.dataset.jump); if (el && el.getBoundingClientRect().top <= top) cur = b; }
     if (view.scrollTop + view.clientHeight >= view.scrollHeight - 4) cur = btns[btns.length - 1];
     btns.forEach((b) => b.classList.toggle('on', b === cur));
+    if (cur && cur !== view._jumpCur) { view._jumpCur = cur; const bar = cur.parentElement; bar.scrollTo({ left: cur.offsetLeft - (bar.clientWidth - cur.offsetWidth) / 2, behavior: 'smooth' }); }
   }
   window.AppNav = { show: (v) => UI.show(v), back: () => UI.back(), get view() { return UI.view; } };
 
@@ -1322,24 +1323,60 @@
 
   // ------------------------------------------------------------- cá nhân (hồ sơ + cài đặt)
   const LANG_VI = { vi: 'Tiếng Việt', en: 'Tiếng Anh', both: 'Song ngữ' };
-  const SUPPORT_VI = { support: 'Có hỗ trợ tiếng Việt', english: 'Chỉ tiếng Anh', english_only: 'Chỉ tiếng Anh', bilingual: 'Song ngữ', none: 'Không hỗ trợ' };
+  const SUPPORT_VI = { support: 'Giải thích bằng tiếng Việt', balanced: 'Cân bằng Việt – Anh', immersion: 'Chỉ tiếng Anh', english: 'Chỉ tiếng Anh', english_only: 'Chỉ tiếng Anh', bilingual: 'Cân bằng Việt – Anh', none: 'Chỉ tiếng Anh' };
+  // Lựa chọn hồ sơ học (mã gửi set_profile ↔ giá trị bot lưu trong CSDL ↔ nhãn tiếng Việt hiển thị). Khớp PROFILE_CHOICES (app_runtime.py).
+  const LEVELS = [['A1', 'Mới bắt đầu'], ['A2', 'Sơ cấp'], ['B1', 'Trung cấp'], ['B2', 'Trung cao cấp'], ['C1', 'Cao cấp'], ['C2', 'Thành thạo']];
+  const PF = {
+    level: { title: 'Trình độ hiện tại', opts: LEVELS.map(([v, d]) => [v, v, v, d]) },
+    target_level: { title: 'Trình độ mục tiêu', opts: LEVELS.map(([v, d]) => [v, v, v, d]) },
+    goal: { title: 'Mục tiêu học', opts: [['conversation', 'Giao tiếp', 'Giao tiếp', 'Nói chuyện hằng ngày'], ['business', 'Công việc', 'Công việc', 'Email, họp, thuyết trình'], ['travel', 'Du lịch', 'Du lịch', 'Sân bay, khách sạn, hỏi đường'], ['exam', 'Thi cử', 'Thi cử', 'IELTS, TOEIC, thi ở trường'], ['fluency', 'Tự tin nói chuyện', 'Tự tin nói chuyện', 'Nói trôi chảy, bớt ngại'], ['general', 'Học toàn diện', 'Học toàn diện', 'Đủ 4 kỹ năng']] },
+    teacher: { title: 'Giáo viên AI', opts: [['friendly', 'Friendly Teacher', 'Thân thiện', 'Động viên, giải thích nhẹ nhàng'], ['strict', 'Strict Teacher', 'Nghiêm khắc', 'Yêu cầu cao, sửa từng lỗi'], ['partner', 'Conversation Partner', 'Bạn trò chuyện', 'Nói chuyện tự nhiên như bạn bè'], ['exam', 'IELTS / Exam Coach', 'Luyện thi', 'Theo tiêu chí chấm IELTS'], ['business', 'Business English Coach', 'Tiếng Anh công việc', 'Ngữ cảnh văn phòng']] },
+    correction: { title: 'Cách sửa lỗi', opts: [['gentle', 'Nhẹ nhàng', 'Nhẹ nhàng', 'Chỉ sửa lỗi quan trọng'], ['teacher', 'Giáo viên', 'Như giáo viên', 'Sửa và giải thích ngắn'], ['strict', 'Sửa kỹ', 'Sửa kỹ', 'Sửa mọi lỗi, kể cả lỗi nhỏ'], ['conversation', 'Không sửa khi nói', 'Không ngắt khi nói', 'Để bạn nói hết, tổng kết lỗi sau']] },
+    support: { title: 'Hỗ trợ tiếng Việt', opts: [['support', 'support', 'Giải thích bằng tiếng Việt', 'Hợp với người mới học'], ['balanced', 'balanced', 'Cân bằng Việt – Anh', 'Giải thích ngắn hai thứ tiếng'], ['immersion', 'immersion', 'Chỉ tiếng Anh', 'Đắm mình hoàn toàn trong tiếng Anh']] },
+    daily_goal: { title: 'Mục tiêu mỗi ngày', opts: [1, 2, 3, 5, 10].map((n) => [n, n, n + ' bài/ngày', n === 1 ? 'Nhẹ nhàng, dễ duy trì' : n >= 5 ? 'Cường độ cao' : '']) },
+  };
+  // Giá trị đang lưu → nhãn tiếng Việt (giá trị cũ/lạ thì hiện nguyên văn)
+  const pfLabel = (key, stored) => { if (stored == null || stored === '') return '–'; const o = PF[key].opts.find((x) => String(x[1]) === String(stored) || String(x[0]) === String(stored)); return o ? String(o[2]) : String(key === 'support' ? (SUPPORT_VI[stored] || stored) : stored); };
+  const Prof = {
+    data: null,
+    async load() {
+      if (!Server.ready) return false;
+      try { const { result } = await Server.call('profile_settings'); if (!result || !result.ok) return false; const changed = JSON.stringify(result) !== JSON.stringify(this.data); this.data = result; return changed; }
+      catch (_) { return false; }
+    },
+    async set(arg) {
+      const { result } = await Server.call('set_profile', null, arg);
+      if (result && result.ok) { this.data = { ok: true, profile: result.profile, settings: result.settings }; Data.dash = null; Data.ins = null; }
+      return result;
+    },
+  };
+  // Bảng chọn ngay trong tab Cá nhân (không chuyển sang màn chat)
+  function pickProfile(key, current, ctx) {
+    const def = PF[key];
+    const cur = def.opts.find((x) => String(x[1]) === String(current) || String(x[0]) === String(current));
+    // Trình độ mục tiêu: chỉ các bậc CAO HƠN trình độ hiện tại (A1 → chọn được A2…C2); đang C2 thì giữ C2
+    const li = (v) => LEVELS.findIndex((x) => x[0] === v);
+    const low = (o) => key === 'target_level' && ctx && li(ctx.level) >= 0 && li(ctx.level) < 5 && li(o[0]) <= li(ctx.level);
+    const sub = key === 'target_level' && ctx && ctx.level ? `<div class="small muted" style="margin:-4px 0 10px">Trình độ hiện tại của bạn: <b>${esc(ctx.level)}</b>. Chọn trình độ muốn đạt tới.</div>`
+      : key === 'level' ? '<div class="small muted" style="margin:-4px 0 10px">Nếu trình độ mới cao hơn mục tiêu, app tự nâng mục tiêu lên một bậc.</div>' : '';
+    sheet(`<h2>${esc(def.title)}</h2>${sub}<div class="choices pf-choices">${def.opts.map((o, i) => low(o) ? '' : `<button class="choice${cur === o ? ' on' : ''}" data-i="${i}" style="--tc:var(--c-primary)"><span class="cl"><b>${esc(String(o[2]))}</b>${o[3] ? `<small>${esc(o[3])}</small>` : ''}</span>${cur === o ? '<span class="pf-ck" aria-label="Đang chọn">✓</span>' : ''}</button>`).join('')}</div>
+      <button class="btn" id="pfCancel" style="width:100%">Đóng</button>`, (c) => {
+      c.querySelector('#pfCancel').onclick = closeSheet;
+      c.querySelectorAll('[data-i]').forEach((b) => { b.onclick = async () => {
+        const o = def.opts[Number(b.dataset.i)];
+        if (o === cur) { closeSheet(); return; }
+        if (!Server.ready) { toast('Gia sư đang khởi động, thử lại sau vài giây.'); return; }
+        b.classList.add('busy');
+        try { const r = await Prof.set({ [key]: o[0] }); closeSheet(); const bumped = r && r.ok && key === 'level' && (r.changed || []).includes('target_level');
+          toast(r && r.ok ? `Đã đổi ${def.title.toLowerCase()}: ${o[2]}${bumped ? ` · mục tiêu tự nâng lên ${r.profile.target_level}` : ''}` : 'Không lưu được, thử lại nhé.'); }
+        catch (e) { closeSheet(); toast('Không lưu được: ' + String((e && e.message) || e).slice(0, 100)); }
+        if (UI.view === 'settings') renderSettings();
+      }; });
+    });
+  }
   const maskKey = (k) => (k && k.length > 8 ? '•••• ' + k.slice(-4) : '••••');
   const setRow = (id, icon, k, title, sub, extra = '') => `<button class="set-row${extra}" id="${id}"><span class="ri" style="--k:${k}">${ico(icon)}</span><span class="rt"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span><svg class="ic chev"><use href="#i-chev"/></svg></button>`;
   const helpTile = (id, icon, k, title, sub) => `<button class="help-tile" id="${id}" style="--k:${k}"><span class="ri">${ico(icon)}</span><b>${title}</b><small>${sub}</small></button>`;
-  const MODEL_CATS = [['text', 'Văn bản – tạo bài, giáo viên (mới nhất)', 'newest'], ['text', 'Văn bản – sửa câu, dịch, gợi ý (lite)', 'lite'],
-    ['tts', 'Giọng đọc bài học', 'newest'], ['tts', 'Giọng đọc câu ngắn', 'lite'], ['live', 'Hội thoại Live', 'newest'],
-    ['transcribe', 'Nhận dạng giọng nói (căn audio)', 'newest'], ['transcribe_live', 'Phiên dịch Live', 'newest'], ['live_translate', 'Phiên dịch hai chiều', 'newest']];
-  function renderModelsBox() {
-    const box = $('fModels'); if (!box) return;
-    const s = Models.snap;
-    if (!s || !s.categories) { box.innerHTML = `<div class="small muted">${Server.ready ? 'Chưa có dữ liệu model.' : 'Gia sư đang khởi động…'}</div>`; return; }
-    const when = (t) => t ? new Date(t * 1000).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : 'chưa';
-    const src = { network: 'đã kiểm tra với Google', cache: 'bản đã lưu trên máy', seed: 'danh sách dự phòng (chưa kiểm tra được)' }[s.source] || s.source;
-    const rows = MODEL_CATS.map(([c, label, prof]) => { const l = (s.categories[c] || {})[prof] || []; return `<div><dt>${esc(label)}</dt><dd>${esc(l[0] || '–')}</dd></div>`; }).join('');
-    const sw = (s.switches || []).slice(0, 3).map((x) => `<div class="small">⚠️ ${esc(x.from)} không còn dùng được → đã tự chuyển sang <b>${esc(x.to)}</b> (${esc(when(x.at))})</div>`).join('');
-    box.innerHTML = `<dl class="kvgrid">${rows}</dl>${sw}<div class="small muted">Nguồn: ${esc(src)} · kiểm tra lúc ${esc(when(s.at || s.checked_at))}${s.search_at ? ' · tìm model mới trên Google lúc ' + esc(when(s.search_at)) : ''}</div>`;
-  }
-
   // Thống kê lượt gọi AI 7 ngày: Python (bảng app_ai_usage) + WebApp (localStorage). Chỉ số đếm.
   const USAGE_LABEL = { text: 'Chat/văn bản', json: 'Tạo nội dung (JSON)', speaking_audio: 'Chấm bài nói', tts: 'Đọc (TTS)', tts_fast: 'Đọc nhanh (TTS)', lesson_text: 'Bài học AI', lesson_tts: 'Audio bài học', transcribe: 'Căn thời gian (Transcribe)', webapp_text: 'Trang VIP (văn bản)', webapp_tts: 'Trang VIP (TTS)' };
   async function renderUsageBox() {
@@ -1361,14 +1398,19 @@
     const k = appKeys();
     const cf = (k.cloudflare && k.cloudflare[0]) || {};
     const A = window.Ads;
-    const p = (Data.ins && Data.ins.profile) || {};
+    const pd = Prof.data || {};
+    const p = pd.profile || (Data.ins && Data.ins.profile) || {};
+    const st = pd.settings || {};
     const d = Data.dash || {};
-    const val = (v, map) => esc((map && map[v]) || v || '–');
-    const lv = val(p.level || d.level), tg = val(p.target_level || d.target_level);
+    const lvRaw = p.level || d.level, tgRaw = p.target_level || d.target_level, goalRaw = p.goal || d.goal;
+    const lv = esc(lvRaw || '–'), tg = esc(tgRaw || '–');
+    const nKeys = k.gemini.length;
+    const pfRow = (id, icon, kk, title, value) => `<button class="set-row pf-row" id="${id}"><span class="ri" style="--k:${kk}">${ico(icon)}</span><span class="rt"><small>${title}</small><b>${esc(value)}</b></span><svg class="ic chev"><use href="#i-chev"/></svg></button>`;
+    const swRow = (id, icon, kk, title, sub, on, dis) => `<label class="set-row sw-row" for="${id}"><span class="ri" style="--k:${kk}">${ico(icon)}</span><span class="rt"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span><input type="checkbox" class="switch" id="${id}"${on ? ' checked' : ''}${dis ? ' disabled' : ''}></label>`;
     // Cá nhân: hồ sơ (khối nổi bật) → thanh nhảy mục → 5 nhóm theo mục đích. Giữ nguyên id các nút/ô nhập (test & AppHost dùng).
     $('settingsBody').innerHTML = `
       <div class="prof-head"><span class="prof-ava" aria-hidden="true">${esc(firstLetter(k.first_name))}</span><span class="tx"><b>${esc(k.first_name || 'Bạn')}</b><small>Trình độ ${lv} → mục tiêu ${tg}</small>
-        <span class="prof-pills"><span>${val(p.goal || d.goal)}</span>${k.gemini.length ? '<span>AI sẵn sàng</span>' : '<span>Chưa có API key</span>'}</span></span></div>
+        <span class="prof-pills">${goalRaw ? `<span>${esc(pfLabel('goal', goalRaw))}</span>` : ''}${nKeys ? '<span>AI sẵn sàng</span>' : '<span>Chưa có API key</span>'}</span></span></div>
 
       <nav class="jump" aria-label="Đi tới nhóm cài đặt">
         <button data-jump="sProfile">${ico('i-user', 'sm')}Hồ sơ</button><button data-jump="sLearn">${ico('i-sliders', 'sm')}Học tập</button>
@@ -1378,46 +1420,42 @@
       <h3 id="sProfile">${ico('i-user')}Hồ sơ học viên</h3>
       <div class="group">
         <div class="name-row"><label class="field"><span>Tên để giáo viên AI gọi bạn</span><input id="fName" value="${esc(k.first_name || '')}" maxlength="40" autocomplete="given-name"></label><button class="btn pri" id="fSave">Lưu tên</button></div>
-        <dl class="kvgrid">
-          <div><dt>Trình độ</dt><dd>${lv} → ${tg}</dd></div>
-          <div><dt>Mục tiêu học</dt><dd>${val(p.goal || d.goal)}</dd></div>
-          <div><dt>Phong cách giáo viên</dt><dd>${val(p.teacher_style)}</dd></div>
-          <div><dt>Cách sửa lỗi</dt><dd>${val(p.correction_mode)}</dd></div>
-          <div><dt>Ngôn ngữ giải thích</dt><dd>${val(p.explanation_language, LANG_VI)}</dd></div>
-          <div><dt>Hỗ trợ tiếng Việt</dt><dd>${val(p.language_support, SUPPORT_VI)}</dd></div>
-        </dl>
-        <div class="btnrow"><button class="btn btn-soft" id="fProfile">${ico('i-sliders', 'sm')}Thay đổi hồ sơ học</button></div>
+        <div class="pf-list">
+          ${pfRow('pfLevel', 'i-cap', 'var(--k-v6)', 'Trình độ hiện tại', lvRaw || '–')}
+          ${pfRow('pfTarget', 'i-target', 'var(--c-success)', 'Trình độ mục tiêu', tgRaw || '–')}
+          ${pfRow('pfGoal', 'i-map', 'var(--c-warning)', 'Mục tiêu học', pfLabel('goal', goalRaw))}
+          ${pfRow('pfTeacher', 'i-tutor', 'var(--k-ai)', 'Giáo viên AI', pfLabel('teacher', p.teacher_style))}
+          ${pfRow('pfCorrection', 'i-pen', 'var(--c-danger)', 'Cách sửa lỗi', pfLabel('correction', p.correction_mode))}
+          ${pfRow('pfSupport', 'i-globe', 'var(--c-info)', 'Hỗ trợ tiếng Việt', pfLabel('support', p.language_support || (p.explanation_language === 'en' ? 'immersion' : p.explanation_language ? 'support' : '')))}
+        </div>
+        <div class="small muted pf-hint">Chạm vào một mục để đổi. Giáo viên AI dùng ngay từ bài tiếp theo.</div>
       </div>
 
       <h3 id="sLearn">${ico('i-sliders')}Học tập &amp; nhắc học</h3>
       <div class="group">
         ${setRow('fV6Set', 'i-target', 'var(--k-v6)', 'Lộ trình 6000 từ', 'Số từ/ngày, giọng Anh – Mỹ, tốc độ đọc, thuật toán ôn')}
-        ${setRow('fTeach', 'i-tutor', 'var(--k-ai)', 'Cách gia sư dạy bạn', 'Trình độ, mục tiêu, cách sửa lỗi, ngôn ngữ giải thích')}
+        ${pfRow('pfDaily', 'i-calendar', 'var(--k-ai)', 'Mục tiêu mỗi ngày', st.daily_goal ? st.daily_goal + ' bài/ngày' : '–')}
         ${setRow('fRemind', 'i-clock', 'var(--c-warning)', 'Giờ nhận từ mới mỗi ngày', 'Điện thoại báo đúng giờ bạn chọn')}
-        ${setRow('fReviewRemind', 'i-review', 'var(--k-listen)', 'Nhắc ôn tập', 'Bật/tắt nhắc ôn lỗi và từ đến hạn')}
+        ${swRow('fReviewRemind', 'i-bell', 'var(--k-listen)', 'Nhắc ôn tập buổi tối', 'Nhắc khi có lỗi hoặc từ đến hạn ôn', st.notifications_enabled !== 0, !pd.ok)}
+        ${swRow('fAutoAudio', 'i-play', 'var(--c-success)', 'Tự phát audio', 'Tự đọc to câu mẫu trong bài', !!st.auto_play_audio, !pd.ok)}
+        ${swRow('fShowTrans', 'i-learn', 'var(--c-info)', 'Hiện bản dịch tiếng Việt', 'Kèm nghĩa tiếng Việt dưới câu tiếng Anh', !!st.show_translation, !pd.ok)}
         <div class="status-line"><span class="status-dot" id="fNotifDot"></span><span id="fNotif" class="small muted">${isNative ? 'Đang kiểm tra quyền thông báo…' : 'Thông báo hoạt động trong app Android.'}</span></div>
       </div>
 
       <h3 id="sAi">${ico('i-key')}Dịch vụ AI</h3>
       <div class="group">
-        <div class="status-chips">
-          <span class="status-chip"><span class="status-dot ${k.gemini.length ? 'ok' : 'no'}"></span>Gemini: ${k.gemini.length ? `<b>${k.gemini.length}</b>&nbsp;key (${esc(maskKey(k.gemini[0]))})` : '<b>chưa có key</b>'}</span>
-          <span class="status-chip"><span class="status-dot ${Server.ready ? 'ok' : 'no'}"></span>Gia sư: ${Server.ready ? 'sẵn sàng' : 'đang khởi động…'}</span>
-          <span class="status-chip"><span class="status-dot ${cf.token && cf.account ? 'ok' : ''}"></span>Ảnh minh họa: ${cf.token && cf.account ? 'đã bật' : 'chưa bật'}</span>
-        </div>
-        <div class="btnrow"><button class="btn pri" id="fKeys">${ico('i-key', 'sm')}Quản lý Gemini API key</button><button class="btn" id="fKeyCheck">🩺 Kiểm tra key</button><button class="btn" id="fKeyHow">Cách lấy key miễn phí</button></div>
+        <div class="ai-status ${nKeys ? 'ok' : 'no'}"><span class="ri" style="--k:${nKeys ? 'var(--c-success)' : 'var(--c-warning)'}">${ico('i-key')}</span>
+          <span class="rt"><b>${nKeys ? 'Gia sư AI đã sẵn sàng' : 'Chưa có API key'}</b><small>${nKeys ? `Đang dùng ${nKeys} Gemini key · key 1: ${esc(maskKey(k.gemini[0]))}` : 'Cần 1 Gemini API key miễn phí để giáo viên AI hoạt động'}${Server.ready ? '' : ' · gia sư đang khởi động…'}</small></span></div>
+        <button class="btn pri wide" id="fKeys">${ico('i-key', 'sm')}${nKeys ? 'Quản lý API key' : 'Thêm API key'}</button>
+        <div class="btn2"><button class="btn" id="fKeyCheck">🩺 Kiểm tra key</button><button class="btn" id="fKeyHow">Cách lấy key</button></div>
         <div id="fKeyRes"></div>
-        <details class="subcard cf-box" id="fCfBox"${renderSettings.cfOpen ? ' open' : ''}><summary><span class="ri" style="--k:var(--k-write)">${ico('i-image')}</span><span class="rt"><b>Ảnh minh họa cho bài học AI</b><small>Cloudflare · miễn phí, không bắt buộc · ${cf.token && cf.account ? 'đã bật' : 'chạm để thiết lập'}</small></span><svg class="ic chev"><use href="#i-chev"/></svg></summary>
+        <details class="subcard cf-box" id="fCfBox"${renderSettings.cfOpen ? ' open' : ''}><summary><span class="ri" style="--k:var(--k-write)">${ico('i-image')}</span><span class="rt"><b>Ảnh minh họa cho bài học</b><small>${cf.token && cf.account ? '✅ Đã bật' : 'Không bắt buộc · miễn phí qua Cloudflare'}</small></span><svg class="ic chev"><use href="#i-chev"/></svg></summary>
           <label class="field"><span>Cloudflare API token</span><input id="fCfTok" type="password" autocomplete="off" spellcheck="false" value="${esc(cf.token || '')}"></label>
           <label class="field"><span>Cloudflare Account ID</span><input id="fCfAcc" autocomplete="off" spellcheck="false" value="${esc(cf.account || '')}"></label>
           <div class="btnrow"><button class="btn" id="fCfTest">🩺 Thử tạo ảnh</button><button class="btn pri" id="fCfSave">Lưu Cloudflare</button><button class="btn btn-soft" id="fCfHow">Cách lấy token</button></div>
           <div id="fCfRes"></div>
         </details>
-        <details class="subcard" id="fModelsBox"><summary><span class="ri" style="--k:var(--k-ai)">${ico('i-tutor')}</span><span class="rt"><b>Model AI đang dùng</b><small>Tự chọn model Gemini mới nhất mà key của bạn gọi được</small></span><svg class="ic chev"><use href="#i-chev"/></svg></summary>
-          <div id="fModels"></div>
-          <div class="btnrow"><button class="btn" id="fModelsCheck">🔄 Kiểm tra model mới ngay</button></div>
-        </details>
-        <details class="subcard" id="fUsageBox"><summary><span class="ri" style="--k:var(--k-ai)">${ico('i-tutor')}</span><span class="rt"><b>Thống kê sử dụng AI (7 ngày)</b><small>Số lượt gọi Gemini trên máy này</small></span><svg class="ic chev"><use href="#i-chev"/></svg></summary>
+        <details class="subcard" id="fUsageBox"><summary><span class="ri" style="--k:var(--k-ai)">${ico('i-trend')}</span><span class="rt"><b>Thống kê sử dụng AI</b><small>Số lượt gọi trong 7 ngày trên máy này</small></span><svg class="ic chev"><use href="#i-chev"/></svg></summary>
           <div id="fUsage" class="note">Đang tải…</div>
         </details>
       </div>
@@ -1451,7 +1489,6 @@
     const c = $('settingsBody');
     c.querySelector('#fCfBox').ontoggle = (e) => { renderSettings.cfOpen = e.target.open; };
     const on = (id, fn) => { const el = c.querySelector('#' + id); if (el) el.onclick = fn; };
-    renderModelsBox();
     c.querySelector('#fUsageBox').ontoggle = (e) => { if (e.target.open) renderUsageBox(); };
     c.querySelector('#fStorageBox').ontoggle = (e) => { if (e.target.open) renderStorageBox(); };
     on('fKeyCheck', async () => {
@@ -1464,16 +1501,6 @@
         + '<div class="small muted" style="margin-top:6px">Chỉ hỏi danh sách model (1 yêu cầu/key), không tốn token.</div>';
       b.disabled = false; b.textContent = '🩺 Kiểm tra key';
     });
-    on('fModelsCheck', async () => {
-      const b = c.querySelector('#fModelsCheck'); if (!b) return;
-      if (!Server.ready) { toast('Gia sư đang khởi động, thử lại sau vài giây.'); return; }
-      if (blockOffline('Kiểm tra model mới')) return;
-      if (!appKeys().gemini.length) { toast('Cần Gemini API key trước.'); return; }
-      b.disabled = true; b.textContent = 'Đang kiểm tra…';
-      try { const r = await Models.refresh(); toast(r && r.ok ? 'Đã cập nhật danh sách model.' : 'Không kiểm tra được (mất mạng hoặc key lỗi). Đang dùng danh sách đã lưu.'); }
-      catch (e) { toast('Không kiểm tra được: ' + String((e && e.message) || e).slice(0, 120)); }
-      b.disabled = false; b.textContent = '🔄 Kiểm tra model mới ngay'; renderModelsBox();
-    });
     on('fKeys', () => WebApp.open('/webapp/api-key', '🔑 Gemini API Key'));
     on('fKeyHow', () => openGuide('key'));
     on('fKeyGuide', () => openGuide('key'));
@@ -1481,13 +1508,27 @@
     on('fStart', () => openGuide('start'));
     on('fFaq', () => openGuide('faq'));
     c.querySelector('#fCfHow').onclick = (e) => { e.preventDefault(); e.stopPropagation(); openGuide('key'); setTimeout(() => { const h = [...document.querySelectorAll('#g-key .gh')].pop(); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 450); };
-    on('fProfile', () => Chat.tile('menu:settings'));
-    on('fTeach', () => Chat.tile('menu:settings'));
-    on('fReviewRemind', () => Chat.tile('menu:settings'));
+    // Hồ sơ học: đổi ngay trong tab bằng bảng chọn (set_profile), không mở màn chat "Hồ sơ & cài đặt"
+    on('pfLevel', () => pickProfile('level', lvRaw));
+    on('pfTarget', () => pickProfile('target_level', tgRaw, { level: lvRaw }));
+    on('pfGoal', () => pickProfile('goal', goalRaw));
+    on('pfTeacher', () => pickProfile('teacher', p.teacher_style));
+    on('pfCorrection', () => pickProfile('correction', p.correction_mode));
+    on('pfSupport', () => pickProfile('support', p.language_support));
+    on('pfDaily', () => pickProfile('daily_goal', st.daily_goal));
+    const sw = (id, key, msgOn, msgOff, after) => { const el = c.querySelector('#' + id); if (!el) return; el.onchange = async () => {
+      const v = el.checked; el.disabled = true;
+      try { const r = await Prof.set({ [key]: v }); if (!r || !r.ok) throw new Error('lỗi lưu'); toast(v ? msgOn : msgOff); if (after) after(); }
+      catch (e) { el.checked = !v; toast('Không lưu được, thử lại nhé.'); }
+      el.disabled = false;
+    }; };
+    sw('fReviewRemind', 'notifications', 'Đã bật nhắc ôn tập.', 'Đã tắt nhắc ôn tập.', () => Notify.refresh());
+    sw('fAutoAudio', 'auto_play_audio', 'Đã bật tự phát audio.', 'Đã tắt tự phát audio.');
+    sw('fShowTrans', 'show_translation', 'Sẽ hiện bản dịch tiếng Việt.', 'Đã ẩn bản dịch tiếng Việt.');
     on('fV6Set', () => WebApp.open('/webapp/tu6000/#/settings'));
     on('fRemind', () => Chat.command('/lichtu'));
     const saveCf = () => { const t = c.querySelector('#fCfTok').value.trim(), a = c.querySelector('#fCfAcc').value.trim(); LS.set('app_cloudflare', t && a ? [{ token: t, account: a }] : []); };
-    on('fSave', () => { LS.set('app_name', c.querySelector('#fName').value.trim() || 'Bạn'); saveCf(); pushKeys(true); toast('Đã lưu.'); renderSettings(); });
+    on('fSave', () => { LS.set('app_name', c.querySelector('#fName').value.trim() || 'Bạn'); pushKeys(true); toast('Đã lưu tên.'); renderSettings(); });
     on('fCfSave', () => { saveCf(); pushKeys(true); toast('Đã lưu cấu hình ảnh minh họa.'); });
     c.querySelector('#fCfTest').onclick = async () => {
       const t = c.querySelector('#fCfTok').value.trim(), a = c.querySelector('#fCfAcc').value.trim();
@@ -1524,7 +1565,7 @@
       el.textContent = ok ? 'Thông báo Android: đã bật' : 'Thông báo Android: đang tắt – bật trong Cài đặt điện thoại → Ứng dụng → English AI Tutor → Thông báo';
     }).catch(() => {});
     // Hồ sơ đọc từ CSDL: lần đầu mở màn khi chưa có số liệu thì tải rồi vẽ lại một lần
-    if (!Data.ins && Server.ready && !renderSettings._loading) { renderSettings._loading = true; Data.load().then(() => { renderSettings._loading = false; if (UI.view === 'settings') renderSettings(); }); }
+    if (!Prof.data && Server.ready && !renderSettings._loading) { renderSettings._loading = true; Prof.load().then((ch) => { renderSettings._loading = false; if (ch && UI.view === 'settings') renderSettings(); }); }
   }
   // ----------------------------------------------------- sao lưu / khôi phục (GĐ2: .eatbackup đầy đủ, vẫn nhận .db cũ)
   const BACKUP_IDB = [

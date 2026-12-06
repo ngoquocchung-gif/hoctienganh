@@ -32,6 +32,24 @@ async function bootQuiet(opts) { console.log = quiet; try { return await boot(op
   const si = JSON.parse(rt.storage_info('{}'));
   check(si.db > 1000 && si.vip_lessons >= 12345 && si.total >= si.db + si.vip_lessons && si.other >= 0 && typeof si.backups === 'number' && typeof si.backup_files === 'number',
     `storage_info(): CSDL ${si.db} B, vip_lessons ${si.vip_lessons} B, backups ${si.backups} B (${si.backup_files} tệp), tổng ${si.total} B`);
+  // Cá nhân: đổi hồ sơ học ngay trong tab (set_profile) → lưu giống callback của bot, insights/dashboard đọc lại đúng
+  const ps0 = JSON.parse(rt.profile_settings('{}'));
+  check(ps0.ok && ps0.profile && ps0.settings && typeof ps0.settings.daily_goal === 'number', 'profile_settings() đọc hồ sơ + cài đặt học');
+  const ps1 = JSON.parse(rt.set_profile(JSON.stringify({ level: 'B2', target_level: 'C1', goal: 'travel', teacher: 'partner', correction: 'strict', support: 'immersion', daily_goal: 3, notifications: false, show_translation: true })));
+  check(ps1.ok && ps1.profile.level === 'B2' && ps1.profile.target_level === 'C1' && ps1.profile.goal === 'Du lịch' && ps1.profile.teacher_style === 'Conversation Partner'
+    && ps1.profile.correction_mode === 'Sửa kỹ' && ps1.profile.language_support === 'immersion' && ps1.profile.explanation_language === 'en'
+    && ps1.settings.daily_goal === 3 && ps1.settings.notifications_enabled === 0 && ps1.settings.show_translation === 1, 'set_profile() lưu đủ 9 mục, giá trị giống callback setlevel/setgoal/setteacher…');
+  const ps2 = JSON.parse(rt.set_profile(JSON.stringify({ level: 'Z9', goal: 'hack', daily_goal: 99, notifications: 'yes' })));
+  check(ps2.ok && ps2.changed.length === 0 && ps2.profile.level === 'B2' && ps2.settings.daily_goal === 3, 'set_profile() bỏ qua giá trị lạ, không ghi gì');
+  const ps3 = JSON.parse(rt.set_profile(JSON.stringify({ level: 'C1' })));
+  check(ps3.profile.level === 'C1' && ps3.profile.target_level === 'C2' && ps3.changed.includes('target_level'), 'trình độ mới ≥ mục tiêu → mục tiêu tự nâng một bậc (C1 → C2)');
+  const ps4 = JSON.parse(rt.set_profile(JSON.stringify({ level: 'A1', target_level: 'C2' })));
+  check(ps4.profile.level === 'A1' && ps4.profile.target_level === 'C2', 'A1 chọn mục tiêu C2 được');
+  JSON.parse(rt.set_profile(JSON.stringify({ level: 'B2' })));
+  const ins = JSON.parse(rt.insights());
+  check(ins.profile.level === 'B2' && ins.profile.target_level === 'C2' && ins.profile.goal === 'Du lịch', 'insights() đọc lại hồ sơ vừa đổi');
+  const np = JSON.parse(rt.notification_plan());
+  check(np.review === null, 'tắt nhắc ôn tập → notification_plan không còn lịch nhắc ôn');
 }
 
 // ---------------------------------------------------------------- GĐ2: import_db an toàn

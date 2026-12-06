@@ -52,6 +52,9 @@ async def cb_settings_action(c: CallbackQuery):
             f'⚠️ Lỗi đã ghi nhớ: **{p["mistakes"]}**', menu.profile_menu())
     elif action == 'level':
         await _safe_edit_message(c.message, '🇬🇧 **CHỌN TRÌNH ĐỘ**\n\nChọn mức gần với bạn nhất. Bạn có thể thay đổi sau.', menu.level_menu())
+    elif action == 'target':
+        s = learner.get_student(c.message.chat.id)
+        await _safe_edit_message(c.message, f'🏁 **TRÌNH ĐỘ MỤC TIÊU**\n\nTrình độ hiện tại: **{s["level"]}**. Bạn muốn đạt tới trình độ nào?', menu.target_level_menu())
     elif action == 'goal':
         await _safe_edit_message(c.message, '🎯 **MỤC TIÊU HỌC**\n\nBạn muốn dùng tiếng Anh chủ yếu cho việc gì?', menu.goal_menu())
     elif action == 'correction':
@@ -80,6 +83,18 @@ async def cb_setlevel(c: CallbackQuery):
     learner.update_user_settings(c.message.chat.id, current_level=level)
     await c.answer(f'Đã chọn {level}')
     await _safe_edit_message(c.message, f'✅ Đã đặt trình độ hiện tại: **{level}**', menu.settings_menu())
+
+
+@router.callback_query(F.data.startswith('settarget:'))
+async def cb_settarget(c: CallbackQuery):
+    level = c.data.split(':', 1)[1]
+    if level not in ('A1', 'A2', 'B1', 'B2', 'C1', 'C2'):
+        await c.answer()
+        return
+    learner.update_student(c.message.chat.id, target_level=level)
+    learner.update_user_profile(c.message.chat.id, target_level=level)
+    await c.answer(f'Mục tiêu {level}')
+    await _safe_edit_message(c.message, f'✅ Trình độ mục tiêu: **{level}**', menu.settings_menu())
 
 
 @router.callback_query(F.data.startswith('setgoal:'))

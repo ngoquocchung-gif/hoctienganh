@@ -81,11 +81,7 @@ THEMED = {'vip.html': 'dark', 'voice.html': 'dark', 'translator.html': 'dark', '
 
 
 # Trang quản lý key: thêm lối tắt tới hướng dẫn lấy key trong app, ẩn nút "Quay lại VIP" (app đã có nút ✕)
-KEY_PAGE_HELP = ('<div class="card app-keyhelp"><b>📖 Chưa có key?</b>'
-                 '<div class="muted">Lấy miễn phí trong khoảng 3 phút tại aistudio.google.com/apikey.</div>'
-                 '<button class="primary" style="margin-top:10px" onclick="try{parent.AppGuide(\'key\')}catch(e){location.href=\'https://aistudio.google.com/apikey\'}">'
-                 'Xem hướng dẫn từng bước</button></div><style>.card:has(#back){display:none}'
-                 '.card.app-keyhelp{border:1.5px dashed color-mix(in srgb,var(--c-warning-fill) 60%,transparent)!important;background:var(--c-warning-soft)!important}</style>')
+# (06/12/2026) Trang api-key.html tự có hướng dẫn 3 bước nên không còn chèn khối KEY_PAGE_HELP.
 
 
 # Giọng đọc trong vip.html: trang dùng bộ chọn model của app (AppWebView.models.pick('tts')), đã lọc model cũ theo ngày.
@@ -148,8 +144,6 @@ def apply_patches(text, patches, rel_name):
 
 def add_theme(text, rel):
     text = apply_patches(text, HTML_PATCHES.get(rel.as_posix(), []), rel.as_posix())
-    if rel.as_posix() == 'api-key.html' and '<main>' in text:
-        text = text.replace('<main>', '<main>' + KEY_PAGE_HELP, 1)
     kind = THEMED.get(rel.as_posix())
     if not kind:
         return text

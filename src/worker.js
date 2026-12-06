@@ -237,6 +237,8 @@ async function handle(msg) {
       else if (msg.fn === 'models_report') result = JSON.parse(rt.models_report(JSON.stringify(msg.arg || {})));
       else if (msg.fn === 'ai_usage') result = JSON.parse(rt.ai_usage(JSON.stringify(msg.arg || {})));   // GĐ6: thống kê lượt gọi AI
       else if (msg.fn === 'storage_info') result = JSON.parse(rt.storage_info(JSON.stringify(msg.arg || {})));   // GĐ9: dung lượng dữ liệu
+      else if (msg.fn === 'profile_settings') result = JSON.parse(rt.profile_settings('{}'));   // Cá nhân: đọc hồ sơ học
+      else if (msg.fn === 'set_profile') { result = JSON.parse(rt.set_profile(JSON.stringify(msg.arg || {}))); markDirty(); }   // Cá nhân: đổi hồ sơ học ngay trong tab
       post({ type: 'call_res', id: msg.id, result, bytes }, bytes ? [bytes.buffer] : []);
     }
   } catch (e) {

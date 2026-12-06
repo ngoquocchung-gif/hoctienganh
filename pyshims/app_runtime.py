@@ -783,6 +783,93 @@ def ai_usage(arg_json='{}'):
         return _json({'rows': [], 'ok': 0, 'fail': 0, 'error': str(exc)[:200]})
 
 
+# ------------------------------------------------ Cá nhân: đọc / đổi hồ sơ học ngay trong tab (không qua chat)
+# Giá trị lưu GIỐNG HỆT các callback trong bot/commands/settings.py (setlevel/setgoal/...) để prompt và
+# màn chat "Hồ sơ & cài đặt" vẫn đọc đúng. Chỉ nhận khóa trong danh sách, giá trị lạ bị bỏ qua.
+PROFILE_CHOICES = {
+    'level': ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'],
+    'target_level': ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'],
+    'goal': {'conversation': 'Giao tiếp', 'business': 'Công việc', 'travel': 'Du lịch', 'exam': 'Thi cử',
+             'fluency': 'Tự tin nói chuyện', 'general': 'Học toàn diện'},
+    'correction': {'gentle': 'Nhẹ nhàng', 'teacher': 'Giáo viên', 'strict': 'Sửa kỹ', 'conversation': 'Không sửa khi nói'},
+    'teacher': {'friendly': 'Friendly Teacher', 'strict': 'Strict Teacher', 'partner': 'Conversation Partner',
+                'exam': 'IELTS / Exam Coach', 'business': 'Business English Coach'},
+    'support': ['support', 'balanced', 'immersion'],
+    'daily_goal': [1, 2, 3, 5, 10],
+}
+
+
+def profile_settings(arg_json='{}'):
+    """Hồ sơ + cài đặt học cho tab Cá nhân (chỉ đọc)."""
+    from system import learner
+    try:
+        s = learner.get_student(LOCAL_USER_ID) or {}
+        a = learner.get_user_account(LOCAL_USER_ID) or {}
+    except Exception as exc:
+        return _json({'ok': False, 'error': str(exc)[:200]})
+    prof = {k: s.get(k) for k in ('level', 'target_level', 'goal', 'teacher_style', 'correction_mode',
+                                  'explanation_language', 'language_support')}
+    st = {'daily_goal': int(a.get('daily_goal') or 1),
+          'notifications_enabled': int(a.get('notifications_enabled') if a.get('notifications_enabled') is not None else 1),
+          'auto_play_audio': int(a.get('auto_play_audio') or 0),
+          'show_translation': int(a.get('show_translation') or 0)}
+    return _json({'ok': True, 'profile': prof, 'settings': st})
+
+
+def set_profile(arg_json='{}'):
+    """Đổi một hoặc vài mục hồ sơ học. arg: {level|target_level|goal|correction|teacher|support|daily_goal|
+    notifications|auto_play_audio|show_translation}. goal/correction/teacher nhận mã (vd. 'gentle')."""
+    from system import learner
+    d = json.loads(arg_json or '{}')
+    uid = LOCAL_USER_ID
+    changed = []
+    lv = PROFILE_CHOICES['level']
+    if d.get('level') in lv:
+        learner.update_student(uid, level=d['level'])
+        learner.update_user_settings(uid, current_level=d['level'])
+        changed.append('level')
+        # Trình độ mới ≥ mục tiêu cũ → tự nâng mục tiêu lên một bậc (C2 giữ C2), trừ khi lần này cũng gửi mục tiêu
+        cur_t = (learner.get_student(uid) or {}).get('target_level')
+        if d.get('target_level') not in lv and cur_t in lv and lv.index(cur_t) <= lv.index(d['level']):
+            d['target_level'] = lv[min(lv.index(d['level']) + 1, len(lv) - 1)]
+    if d.get('target_level') in lv:
+        learner.update_student(uid, target_level=d['target_level'])
+        learner.update_user_profile(uid, target_level=d['target_level'])
+        changed.append('target_level')
+    if d.get('goal') in PROFILE_CHOICES['goal']:
+        v = PROFILE_CHOICES['goal'][d['goal']]
+        learner.update_student(uid, goal=v)
+        learner.update_user_profile(uid, learning_goal=v)
+        changed.append('goal')
+    if d.get('correction') in PROFILE_CHOICES['correction']:
+        learner.update_student(uid, correction_mode=PROFILE_CHOICES['correction'][d['correction']])
+        changed.append('correction')
+    if d.get('teacher') in PROFILE_CHOICES['teacher']:
+        learner.update_student(uid, teacher_style=PROFILE_CHOICES['teacher'][d['teacher']])
+        changed.append('teacher')
+    if d.get('support') in PROFILE_CHOICES['support']:
+        v = d['support']
+        lang = 'en' if v == 'immersion' else 'vi'
+        learner.update_student(uid, language_support=v, explanation_language=lang)
+        learner.update_user_settings(uid, language=lang)
+        changed.append('support')
+    try:
+        dg = int(d['daily_goal']) if 'daily_goal' in d else None
+    except (TypeError, ValueError):
+        dg = None
+    if dg in PROFILE_CHOICES['daily_goal']:
+        learner.update_user_settings(uid, daily_goal=dg)
+        changed.append('daily_goal')
+    for key, col in (('notifications', 'notifications_enabled'), ('auto_play_audio', 'auto_play_audio'),
+                     ('show_translation', 'show_translation')):
+        if key in d and isinstance(d[key], (bool, int)):
+            learner.update_user_settings(uid, **{col: 1 if d[key] else 0})
+            changed.append(key)
+    out = json.loads(profile_settings())
+    out['changed'] = changed
+    return _json(out)
+
+
 def models_report(arg_json='{}'):
     """WebApp báo kết quả gọi model (AppWebView.models.report) → đánh dấu không khả dụng / thử việc. Không gọi mạng."""
     reg = _registry()

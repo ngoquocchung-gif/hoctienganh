@@ -175,11 +175,6 @@ def main():
         off = page.inner_text('#sheetCard')
         check('Offline + Kiểm tra key → báo ngay, không gọi mạng', 'offline' in off and not net['google'], off[:120])
         page.click('#okBtn')
-        page.click('#fModelsBox > summary')
-        page.click('#fModelsCheck')
-        page.wait_for_selector('#sheet:not([hidden])', timeout=5000)
-        check('Offline + Kiểm tra model mới → báo ngay', 'offline' in page.inner_text('#sheetCard') and not net['google'])
-        page.click('#okBtn')
         ctx.set_offline(False)
 
         # ------------------------------------------------------------ WebApp: hộp thoại + friendlyError

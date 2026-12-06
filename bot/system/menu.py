@@ -206,7 +206,8 @@ def quiz_menu():
 
 def settings_menu():
     return InlineKeyboardMarkup(inline_keyboard=[
-        [_btn('🇬🇧 Trình độ', 'settings:level'), _btn('🎯 Mục tiêu', 'settings:goal')],
+        [_btn('🇬🇧 Trình độ', 'settings:level'), _btn('🏁 Trình độ mục tiêu', 'settings:target')],
+        [_btn('🎯 Mục tiêu học', 'settings:goal')],
         [_btn('🗣️ Chế độ sửa lỗi', 'settings:correction'), _btn('🔊 Giọng đọc', 'settings:voice')],
         [_btn('🇻🇳 Ngôn ngữ giải thích', 'settings:language'), _btn('🎭 Phong cách giáo viên', 'settings:teacher')],
         [_btn('📅 Mục tiêu mỗi ngày', 'settings:daily'), _btn('🔔 Thông báo', 'settings:notifications')],
@@ -257,6 +258,14 @@ def level_menu():
         [_btn('A1 – Beginner', 'setlevel:A1'), _btn('A2 – Elementary', 'setlevel:A2')],
         [_btn('B1 – Intermediate', 'setlevel:B1'), _btn('B2 – Upper Intermediate', 'setlevel:B2')],
         [_btn('C1 – Advanced', 'setlevel:C1'), _btn('C2 – Proficient', 'setlevel:C2')],
+        [_btn('◀️ Cài đặt', 'menu:settings')],
+    ])
+
+
+def target_level_menu():
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [_btn('A2', 'settarget:A2'), _btn('B1', 'settarget:B1'), _btn('B2', 'settarget:B2')],
+        [_btn('C1', 'settarget:C1'), _btn('C2', 'settarget:C2')],
         [_btn('◀️ Cài đặt', 'menu:settings')],
     ])
 

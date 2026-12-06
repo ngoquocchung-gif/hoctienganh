@@ -141,6 +141,7 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 - Nhập: `.db` → đường cũ; ZIP → `import_db` trước (lỗi thì dừng, chưa đụng IndexedDB) → IndexedDB `put` gộp (không xóa bản ghi không có trong file; DB trên máy mới hơn → bỏ qua phần đó) → localStorage gộp → khởi động lại.
 - `app_runtime.import_db`: `PRAGMA integrity_check`, bắt buộc bảng `students`/`vocab`, `backup.backup_now('preimport')`, ghi đè, reset cờ schema của mọi `system.*`, chạy lại các `init_db`; lỗi → khôi phục bản `preimport`.
 - Cá nhân → "Dung lượng & dữ liệu": chỉ đọc kích thước (`storage_info`, `navigator.storage.estimate`, `EatBackup.idbUsage`); "Dọn audio bài cũ" chỉ xóa store `audio` của `english_coach_vip_audio` sau xác nhận 2 bước, nội dung bài giữ nguyên, mở lại bài hiện "Tạo lại audio".
+- Cá nhân → Hồ sơ/Học tập: đổi trình độ, mục tiêu, giáo viên, cách sửa lỗi, hỗ trợ tiếng Việt, mục tiêu mỗi ngày, nhắc ôn, tự phát audio, bản dịch qua RPC worker `set_profile` (đọc: `profile_settings`). Chỉ nhận mã trong `PROFILE_CHOICES` (`pyshims/app_runtime.py`) và ghi CÙNG giá trị/bảng như callback `setlevel/setgoal/setcorrection/setsupport/setteacher/setdaily/setnotify/setaudio/settranslation` của `bot/commands/settings.py`; đổi một bên phải đổi cả bên kia. Trình độ mới ≥ mục tiêu → `set_profile` tự nâng mục tiêu một bậc. Trang `api-key.html` chỉ ghi localStorage `english_coach_gemini_keys` (tự kiểm tra key bằng ListModels, không tốn token).
 
 ### 4.10 Model registry
 

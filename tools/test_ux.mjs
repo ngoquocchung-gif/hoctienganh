@@ -100,12 +100,23 @@ console.log('vỏ app');
 check(/dialog: \{\s*alert:[^\n]*\n\s*confirm:[^\n]*\n\s*popup:/.test(APP) && /\n\s*friendlyGeminiError,\n\s*\};/.test(APP), 'AppHost có dialog.{alert,confirm,popup} + friendlyGeminiError');
 const settings = block(APP, 'function renderSettings');
 check(/id="fKeyCheck"/.test(APP) && /on\('fKeyCheck'/.test(settings) && /checkGeminiKey\(k\)/.test(settings), 'Cài đặt có nút "Kiểm tra key" gọi checkGeminiKey cho từng key');
+check(/pickProfile\('level'/.test(settings) && /Prof\.set\(/.test(APP) && !/Chat\.tile\('menu:settings'\)/.test(settings), 'Cá nhân: đổi hồ sơ ngay trong tab (set_profile), không mở màn chat "Hồ sơ & cài đặt"');
+check(!/fModelsBox|Model AI đang dùng/.test(APP), 'Cá nhân không còn hiện tên model Gemini cho người dùng');
+check(/target_level', tgRaw, \{ level: lvRaw \}/.test(settings), 'Trình độ mục tiêu: bảng chọn biết trình độ hiện tại (chỉ hiện bậc cao hơn)');
+{
+  const ak = fs.readFileSync(path.join(ROOT, 'bot', 'webapp', 'api-key.html'), 'utf8');
+  check(/id="openStudio"/.test(ak) && /id="paste"/.test(ak) && /clipboard\.readText/.test(ak) && /addEventListener\('paste'/.test(ak) && /visibilitychange/.test(ak), 'Trang API key: 3 bước, nút Dán (đọc bộ nhớ tạm, dán tay tự lưu), quay lại từ trình duyệt → tới bước dán');
+  const ext = ak.match(/const KEY_RE=[^;]+;/)[0] + ak.match(/function extract\(text\)\{.*\}\n/)[0];
+  const cx = vm.createContext({}); vm.runInContext(ext + 'this.extract = extract;', cx);
+  check(cx.extract('key: AIzaSyA1234567890abcdefghijklmnopqrstu  ').join() === 'AIzaSyA1234567890abcdefghijklmnopqrstu' && cx.extract('AQ.Ab8RN6abcdefghijklmnopqrstuvwxyz012').length === 1 && cx.extract('xin chào').length === 0, 'Trang API key: nhận đúng key AIza…/AQ. trong đoạn dán, bỏ chữ thừa');
+}
+check(/msg\.fn === 'set_profile'/.test(fs.readFileSync(path.join(ROOT, 'src', 'worker.js'), 'utf8')), 'worker.js có RPC set_profile');
 check(/id="fStorageBox"/.test(APP) && /renderStorageBox\(\)/.test(settings), 'Cài đặt có mục "Dung lượng & dữ liệu"');
 const storage = block(APP, 'async function renderStorageBox');
 check(/navigator\.storage\.estimate/.test(storage) && /storage_info/.test(storage) && /idbUsage\(VIP_IDB\)/.test(storage), 'đo estimate() + CSDL/vip_lessons/backups (worker) + audio IndexedDB');
 check(/previewPruneAudio/.test(storage) && /type: 'destructive'/.test(storage) && storage.indexOf('previewPruneAudio') < storage.indexOf('pruneAudio(VIP_IDB'), 'dọn audio: xem trước → xác nhận (nút Xóa) → mới xóa (2 bước)');
 check(/exportFull\(true\)/.test(storage), 'nút xuất sao lưu đầy đủ (kèm audio)');
-for (const [id, label, marker] of [['fModelsCheck', 'Kiểm tra model mới', "on('fModelsCheck'"], ['fCfTest', 'Thử tạo ảnh', "c.querySelector('#fCfTest').onclick"], ['fKeyCheck', 'Kiểm tra key', "on('fKeyCheck'"]]) {
+for (const [id, label, marker] of [['fCfTest', 'Thử tạo ảnh', "c.querySelector('#fCfTest').onclick"], ['fKeyCheck', 'Kiểm tra key', "on('fKeyCheck'"]]) {
   const h = block(settings, marker);
   check(h.includes(`blockOffline('${label}')`), `${id}: offline → báo ngay, không gọi`);
 }

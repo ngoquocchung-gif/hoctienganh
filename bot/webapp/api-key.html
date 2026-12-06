@@ -1,1 +1,164 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com; object-src 'none'; base-uri 'self'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>English Coach AI · Gemini API Key</title><style>body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#f4f7fb;color:#172033;margin:0}main{max-width:720px;margin:auto;padding:18px}.card{background:#fff;border-radius:18px;padding:20px;margin:12px 0;box-shadow:0 4px 18px #0001}h1{margin:0 0 8px;font-size:23px}.muted{color:#64748b;font-size:14px;line-height:1.5}label{display:block;font-weight:700;margin:18px 0 8px}textarea{width:100%;box-sizing:border-box;min-height:130px;border:1px solid #d6dce6;border-radius:12px;padding:12px;font-size:15px}button{border:0;border-radius:12px;padding:12px 16px;font-weight:700;cursor:pointer;margin:8px 8px 0 0}.primary{background:#1677ff;color:#fff}.danger{background:#ffe8e8;color:#b42318}.key{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid #e2e8f0;border-radius:12px;margin-top:8px}.key button{margin:0;padding:7px 10px}.status{margin-top:12px}.back{background:#edf2f7}</style></head><body><main><div class="card"><h1>🔑 Gemini API Key</h1><div class="muted">Trang này chỉ dùng để quản lý Gemini API key VIP của bạn. Không có Chat, tạo bài, TTS, Live hoặc bất kỳ chức năng AI nào. Key chỉ được lưu trên thiết bị này; nút <b>Kiểm tra key</b> chỉ hỏi Google xem key còn dùng được không.</div><label>Nhập Gemini API key</label><textarea id="keys" placeholder="Mỗi dòng một Gemini API key"></textarea><div><button class="primary" id="add">➕ Thêm key</button><button class="back" id="check">🩺 Kiểm tra key</button><button class="danger" id="clear">🗑️ Xóa tất cả</button></div><div id="status" class="status muted"></div></div><div class="card"><h2>🔐 Key đang lưu trên thiết bị</h2><div id="keyList"></div></div><div class="card"><button class="back" id="back">◀️ Quay lại VIP</button></div></main><script>const tg=window.AppWebView;if(tg){tg.ready();tg.expand()}const $=id=>document.getElementById(id);let keys=[];try{const x=JSON.parse(localStorage.getItem('english_coach_gemini_keys')||'[]');if(Array.isArray(x))keys=[...new Set(x.map(v=>String(v).trim()).filter(Boolean))]}catch(e){}function mask(k){k=String(k);return (k.length>10?k.slice(0,4)+'…'+k.slice(-4):'••••').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}function save(){localStorage.setItem('english_coach_gemini_keys',JSON.stringify(keys));render()}function render(){$('keyList').innerHTML=keys.length?keys.map((k,i)=>'<div class="key"><span>🔑 '+(i+1)+'. '+mask(k)+'</span><button data-i="'+i+'">Xóa</button></div>').join(''):'<div class="muted">Chưa có API key nào.</div>';document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{keys.splice(Number(b.dataset.i),1);save();$('status').textContent='Đã xóa key.'})}function add(){const a=$('keys').value.split(/[\n,;\s]+/).map(x=>x.trim().replace(/^["'`]+|["'`]+$/g,'')).filter(x=>x.length>=20);if(!a.length){$('status').textContent='Chưa nhập API key hợp lệ (key Gemini dài ít nhất 20 ký tự).';return}const before=keys.length;keys=[...new Set(keys.concat(a))];save();$('keys').value='';$('status').textContent='Đã thêm '+(keys.length-before)+' key.'}$('add').onclick=add;$('clear').onclick=()=>{keys=[];save();$('status').textContent='Đã xóa toàn bộ API key.'};const backTo=new URLSearchParams(location.search).get('back')==='taobai'?'/webapp/taobai':'/webapp/vip';if(backTo==='/webapp/taobai')$('back').textContent='◀️ Quay lại Tạo bài học';$('back').onclick=()=>location.href=backTo;async function checkKeys(){if(!keys.length){$('status').textContent='Chưa có API key để kiểm tra.';return}if(navigator.onLine===false){$('status').textContent='📴 Bạn đang offline. Bật Wi-Fi hoặc 4G rồi kiểm tra lại.';return}$('check').disabled=true;const out=[];for(let i=0;i<keys.length;i++){$('status').textContent='Đang kiểm tra key '+(i+1)+'/'+keys.length+'...';let verdict;const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1',{headers:{'x-goog-api-key':keys[i]},signal:c.signal});verdict=r.ok?'✅ dùng được':(tg&&tg.friendlyError)?(r.status===429||r.status>=500?'⚠️ ':'❌ ')+tg.friendlyError(r.status,await r.text().catch(()=>'')):r.status===429?'⚠️ đang hết lượt (429), thử lại sau':(r.status===400||r.status===401||r.status===403)?'❌ không hợp lệ hoặc bị khóa (HTTP '+r.status+')':'⚠️ Google trả HTTP '+r.status}catch(e){verdict=(tg&&tg.friendlyError)?'⚠️ '+tg.friendlyError(0,''):'⚠️ không kết nối được tới Google'}finally{clearTimeout(t)}out.push('🔑 '+(i+1)+'. '+mask(keys[i])+': '+verdict)}$('status').style.whiteSpace='pre-wrap';$('status').textContent=out.join('\n');$('check').disabled=false}$('check').onclick=checkKeys;render();</script></body></html>
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com; object-src 'none'; base-uri 'self'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>English Coach AI · Gemini API Key</title>
+<!-- Quản lý Gemini API key (06/12/2026): 3 bước Mở Google → Sao chép → Quay lại dán. Tự nhận key khi dán, tự kiểm tra với
+     Google (chỉ ListModels, không tốn token), quay lại từ trình duyệt thì tự nhảy tới bước dán. Key chỉ lưu localStorage
+     'english_coach_gemini_keys' trên máy (app chính nghe sự kiện storage để gửi xuống worker). -->
+<style>
+body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#f4f7fb;color:#172033;margin:0}
+main.kp{max-width:720px;margin:auto;padding:14px 14px 28px}
+.card{background:#fff;border-radius:18px;padding:18px;margin:12px 0;box-shadow:0 4px 18px #0001}
+h1{margin:0;font-size:21px}h2{margin:0 0 4px;font-size:18px}
+.muted{color:#64748b;font-size:14px;line-height:1.5}
+button{border:0;border-radius:12px;padding:12px 16px;font-weight:700;cursor:pointer;font-size:15.5px}
+.primary{background:#4f46e5;color:#fff}.danger{background:#ffe8e8;color:#b42318}.back{background:#edf2f7}
+.wide{display:block;width:100%;margin-top:10px}
+.hero{display:flex;gap:14px;align-items:center}
+.hero .ico{flex:none;width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:26px;background:var(--c-warning-soft,#fff5e1)}
+.hero.ok .ico{background:var(--c-success-soft,#e8f6ed)}
+.hero .tx{flex:1;min-width:0}.hero small{display:block;margin-top:2px}
+.flow{list-style:none;margin:12px 0 0;padding:0}
+.flow li{display:flex;gap:12px;padding:14px 0;border-top:1px solid var(--c-border,#e2e8f0)}
+.flow li:first-child{border-top:0;padding-top:4px}
+.num{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--c-primary-soft,#eef0ff);color:var(--c-primary,#4f46e5)}
+.flow li.done .num{background:var(--c-success-fill,#16a34a);color:#fff}
+.flow li.now .num{background:var(--c-primary-fill,#4f46e5);color:#fff;box-shadow:0 0 0 5px var(--c-primary-soft,#eef0ff)}
+.flow .bd{flex:1;min-width:0}.flow b{font-size:16px;display:block}
+.flow .muted{margin-top:3px}
+kbd{font-family:inherit;font-weight:700;font-size:13.5px;padding:1px 7px;border-radius:7px;background:var(--c-surface-2,#eef1f6);border:1px solid var(--c-border,#d6dce6);white-space:nowrap}
+.mock{margin-top:10px;border:1px solid var(--c-border,#e2e8f0);border-radius:12px;overflow:hidden;font-size:13px}
+.mock .mbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:var(--c-surface-2,#f1f4f7)}
+.mock .cta{background:#1a73e8;color:#fff;border-radius:999px;padding:4px 10px;font-weight:700;white-space:nowrap}
+.mock .row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px}
+.mock code{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mock .cp{flex:none;font-size:16px;border:2px solid #f59e0b;border-radius:8px;padding:0 6px}
+#keys{display:block;width:100%;box-sizing:border-box;margin-top:10px;border:1.5px solid #d6dce6;border-radius:12px;padding:12px;font-size:16px}
+.pulse{animation:pulse 1.2s ease-in-out 3}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(79,70,229,.25)}}
+.res{margin-top:10px;padding:12px;border-radius:12px;font-size:15px;line-height:1.5;white-space:pre-wrap}
+.res.ok{background:var(--c-success-soft,#e8f6ed)}.res.no{background:var(--c-danger-soft,#fdeceb)}.res.wait{background:var(--c-surface-2,#f1f4f7)}
+.res.hint{background:var(--c-warning-soft,#fff5e1)}
+.key{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #e2e8f0;border-radius:12px;margin-top:8px}
+.key .kt{flex:1;min-width:0}.key code{font-size:14px}.key small{display:block;font-size:13px;line-height:1.4}
+.key button{padding:7px 12px;min-height:38px;font-size:14px}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:10px}
+.row2 button{margin:0}
+details{margin-top:12px}summary{cursor:pointer;font-weight:700;padding:6px 0}
+details li{margin:6px 0;line-height:1.5}
+[hidden]{display:none!important}
+</style></head><body><main class="kp">
+
+<section class="card hero" id="hero"><span class="ico" id="heroIco">🔑</span><div class="tx"><h1 id="heroTitle">Gemini API key</h1><small class="muted" id="heroSub"></small></div></section>
+
+<section class="card" id="stepsCard">
+  <h2 id="stepsTitle">Lấy key miễn phí – 3 bước, khoảng 2 phút</h2>
+  <div class="muted">Cần một tài khoản Gmail cá nhân. Không cần thẻ ngân hàng.</div>
+  <ol class="flow">
+    <li id="st1" class="now"><span class="num">1</span><div class="bd"><b>Mở trang lấy key của Google</b>
+      <div class="muted">Đăng nhập Gmail. Lần đầu Google hỏi điều khoản: tích đồng ý rồi bấm <kbd>Continue</kbd>.</div>
+      <button class="primary wide" id="openStudio">🌐 Mở Google AI Studio</button></div></li>
+    <li id="st2"><span class="num">2</span><div class="bd"><b>Tạo key và sao chép</b>
+      <div class="muted">Bấm <kbd>Create API key</kbd> (nếu đã có sẵn key thì dùng luôn), rồi bấm nút sao chép ⧉ cạnh key.</div>
+      <div class="mock" aria-hidden="true"><div class="mbar"><b>API Keys</b><span class="cta">Create API key</span></div><div class="row"><code>AIzaSyB•••••••••••••••••••</code><span class="cp">⧉</span></div></div></div></li>
+    <li id="st3"><span class="num">3</span><div class="bd"><b>Quay lại đây và dán</b>
+      <div class="muted">Bấm nút ◀ Quay lại của điện thoại để về app. Trang này vẫn mở sẵn, bạn chỉ cần bấm:</div>
+      <button class="primary wide" id="paste">📋 Dán key vừa sao chép</button>
+      <input id="keys" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Hoặc chạm giữ ô này → Dán">
+      <button class="back wide" id="add">Lưu key</button>
+      <div id="status" class="res" hidden></div></div></li>
+  </ol>
+  <details><summary>Gặp khó khăn?</summary><ul class="muted">
+    <li><b>Không thấy nút Create API key:</b> trên điện thoại bấm ☰ ở góc trên, chọn <kbd>Get API key</kbd>.</li>
+    <li><b>Báo không có quyền:</b> bạn đang dùng Gmail của trường/công ty. Đăng nhập Gmail cá nhân.</li>
+    <li><b>Google yêu cầu từ 18 tuổi trở lên</b> mới tạo được key.</li>
+    <li><b>Key bắt đầu bằng AIza… hoặc AQ.</b> đều dùng được. Dán cả chuỗi, không thiếu ký tự.</li>
+  </ul><button class="back wide" id="fullGuide">📖 Xem hướng dẫn chi tiết có hình</button></details>
+</section>
+
+<section class="card" id="listCard">
+  <h2>Key đang lưu trên máy</h2>
+  <div class="muted">Key chỉ nằm trên điện thoại này và được gửi thẳng tới Google.</div>
+  <div id="keyList"></div>
+  <div class="row2"><button class="back" id="check">🩺 Kiểm tra key</button><button class="back" id="more">➕ Thêm key dự phòng</button></div>
+  <div class="muted" style="margin-top:10px">💡 Hết lượt miễn phí? Lượt tính theo <b>dự án</b>: tạo key ở một dự án mới rồi thêm vào đây, app tự chuyển key khi một key hết lượt.</div>
+  <button class="danger wide" id="clear">🗑️ Xóa tất cả key</button>
+</section>
+
+<button class="primary wide" id="back">Xong</button>
+</main><script>
+const tg=window.AppWebView;if(tg){tg.ready();tg.expand()}
+const $=id=>document.getElementById(id);
+const AISTUDIO='https://aistudio.google.com/apikey';
+const KEY_RE=/(AIza[0-9A-Za-z_\-]{30,}|AQ\.[0-9A-Za-z_\-.]{20,})/g;
+let keys=[];try{const x=JSON.parse(localStorage.getItem('english_coach_gemini_keys')||'[]');if(Array.isArray(x))keys=[...new Set(x.map(v=>String(v).trim()).filter(Boolean))]}catch(e){}
+const verdicts={};
+function mask(k){k=String(k);return (k.length>10?k.slice(0,4)+'…'+k.slice(-4):'••••').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}
+function plain(k){k=String(k);return k.length>10?k.slice(0,4)+'…'+k.slice(-4):'••••'}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}
+function save(){localStorage.setItem('english_coach_gemini_keys',JSON.stringify(keys));render()}
+function status(cls,text){const s=$('status');s.hidden=!text;s.className='res '+cls;s.textContent=text||''}
+function step(n){[1,2,3].forEach(i=>{const li=$('st'+i);li.classList.toggle('now',i===n);li.classList.toggle('done',i<n)})}
+function render(){
+  const n=keys.length;
+  $('hero').classList.toggle('ok',n>0);$('heroIco').textContent=n?'✅':'🔑';
+  $('heroTitle').textContent=n?'Đã có '+n+' API key':'Chưa có API key';
+  $('heroSub').textContent=n?'Gia sư AI đã sẵn sàng. Muốn đổi hoặc thêm key, làm lại 3 bước dưới đây.':'Làm theo 3 bước dưới đây để gia sư AI hoạt động.';
+  $('stepsTitle').textContent=n?'Thêm key mới – 3 bước':'Lấy key miễn phí – 3 bước, khoảng 2 phút';
+  $('listCard').hidden=!n;
+  $('keyList').innerHTML=keys.map((k,i)=>{const v=verdicts[k];return '<div class="key"><span class="kt"><code>🔑 '+(i+1)+'. '+mask(k)+'</code>'+(v?'<small>'+esc(v)+'</small>':'')+'</span><button class="back" data-i="'+i+'">Xóa</button></div>'}).join('');
+  document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const k=keys[Number(b.dataset.i)];const go=()=>{keys=keys.filter(x=>x!==k);save()};if(tg&&tg.showConfirm)tg.showConfirm('Xóa key '+plain(k)+' khỏi máy?',ok=>{if(ok)go()});else go()});
+}
+function extract(text){const t=String(text||'').replace(/\s+/g,' ');const m=t.match(KEY_RE);if(m)return [...new Set(m)];return t.split(/[ ,;]+/).map(x=>x.trim().replace(/^["'`]+|["'`]+$/g,'')).filter(x=>x.length>=30&&/^[0-9A-Za-z_\-.]+$/.test(x))}
+async function check(k){
+  if(navigator.onLine===false)return {ok:null,msg:'📴 Đang offline, chưa kiểm tra được'};
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);
+  try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1',{headers:{'x-goog-api-key':k},signal:c.signal});
+    if(r.ok)return {ok:true,msg:'✅ dùng được'};
+    const body=await r.text().catch(()=>'');const fe=(tg&&tg.friendlyError)?tg.friendlyError(r.status,body):'';
+    if(r.status===429||r.status>=500)return {ok:null,msg:'⚠️ '+(fe||'Google đang báo hết lượt/quá tải (HTTP '+r.status+')')};
+    return {ok:false,msg:'❌ '+(fe||'không hợp lệ hoặc bị khóa (HTTP '+r.status+')')};
+  }catch(e){return {ok:null,msg:'⚠️ '+((tg&&tg.friendlyError)?tg.friendlyError(0,''):'không kết nối được tới Google')}}finally{clearTimeout(t)}
+}
+let busy=false;
+async function addFrom(text){
+  if(busy)return;const found=extract(text);
+  if(!found.length){status('no','Chưa thấy API key. Key là chuỗi dài bắt đầu bằng AIza… hoặc AQ. – hãy sao chép lại ở bước 2 rồi dán.');return}
+  const fresh=found.filter(k=>!keys.includes(k));$('keys').value='';
+  if(!fresh.length){status('ok','Key này đã có trong app rồi.');return}
+  busy=true;status('wait','⏳ Đang kiểm tra key với Google…');
+  const res=await Promise.all(fresh.map(check));const added=[],bad=[];
+  fresh.forEach((k,i)=>{verdicts[k]=res[i].msg;if(res[i].ok===false)bad.push(plain(k)+': '+res[i].msg);else added.push(k)});
+  if(added.length){keys=[...added,...keys.filter(k=>!added.includes(k))];save();step(4)}
+  busy=false;
+  if(added.length&&!bad.length){const r0=res[fresh.indexOf(added[0])];status(r0.ok?'ok':'hint',r0.ok?'🎉 Xong! Key dùng được và đã lưu. Gia sư AI sẵn sàng.':'Đã lưu key. '+r0.msg+'\nBạn vẫn có thể bắt đầu học, app sẽ tự thử lại.');$('back').textContent=backTo?backTo[1]:'✅ Xong, bắt đầu học';$('back').classList.add('pulse');if(tg&&tg.HapticFeedback)tg.HapticFeedback.notificationOccurred('success')}
+  else if(added.length)status('hint','Đã lưu '+added.length+' key. Có key không dùng được:\n'+bad.join('\n'));
+  else status('no',bad.join('\n')+'\n\nKey chưa được lưu. Sao chép lại toàn bộ key ở bước 2 rồi dán.');
+}
+$('add').onclick=()=>addFrom($('keys').value);
+$('keys').addEventListener('paste',e=>{const t=(e.clipboardData||window.clipboardData).getData('text');if(t){e.preventDefault();addFrom(t)}});
+$('keys').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addFrom($('keys').value)}});
+$('paste').onclick=async()=>{
+  try{if(!navigator.clipboard||!navigator.clipboard.readText)throw 0;const t=await navigator.clipboard.readText();if(!t||!t.trim())throw 0;addFrom(t)}
+  catch(_){status('hint','Điện thoại chưa cho đọc bộ nhớ tạm. Chạm và giữ vào ô bên dưới, chọn “Dán” – app tự lưu ngay.');const i=$('keys');i.focus();i.classList.add('pulse');setTimeout(()=>i.classList.remove('pulse'),3600)}
+};
+$('openStudio').onclick=()=>{try{sessionStorage.setItem('kp_away','1')}catch(_){}step(2);if(tg&&tg.openLink)tg.openLink(AISTUDIO);else window.open(AISTUDIO,'_blank')};
+// Quay lại từ trình duyệt → nhảy thẳng tới bước 3, nút Dán nhấp nháy
+function cameBack(){let away=false;try{away=sessionStorage.getItem('kp_away')==='1'}catch(_){}if(!away||document.visibilityState==='hidden')return;try{sessionStorage.removeItem('kp_away')}catch(_){}
+  step(3);$('st3').scrollIntoView({behavior:'smooth',block:'center'});const p=$('paste');p.classList.add('pulse');setTimeout(()=>p.classList.remove('pulse'),3600);status('hint','Đã sao chép key? Bấm “📋 Dán key vừa sao chép”.')}
+document.addEventListener('visibilitychange',cameBack);window.addEventListener('focus',()=>setTimeout(cameBack,150));
+$('more').onclick=()=>{step(1);$('stepsCard').scrollIntoView({behavior:'smooth',block:'start'})};
+$('fullGuide').onclick=()=>{try{parent.AppGuide('key')}catch(e){if(tg&&tg.openLink)tg.openLink(AISTUDIO)}};
+async function checkKeys(){
+  if(!keys.length)return;
+  if(navigator.onLine===false){status('no','📴 Bạn đang offline. Bật Wi-Fi hoặc 4G rồi kiểm tra lại.');return}
+  $('check').disabled=true;$('check').textContent='⏳ Đang kiểm tra…';
+  const r=await Promise.all(keys.map(check));keys.forEach((k,i)=>verdicts[k]=r[i].msg);render();
+  status(r.every(x=>x.ok)?'ok':'hint',keys.map((k,i)=>'🔑 '+(i+1)+'. '+plain(k)+': '+r[i].msg).join('\n'));
+  $('check').disabled=false;$('check').textContent='🩺 Kiểm tra key';
+}
+$('check').onclick=checkKeys;
+$('clear').onclick=()=>{const go=()=>{keys=[];save();step(1);status('','')};if(tg&&tg.showConfirm)tg.showConfirm('Xóa toàn bộ API key khỏi máy? Gia sư AI sẽ ngừng hoạt động cho tới khi bạn thêm key mới.',ok=>{if(ok)go()});else go()};
+const BACKS={taobai:['/webapp/taobai','◀️ Quay lại Tạo bài học'],'hoc-homnay':['/webapp/hoc-homnay','◀️ Quay lại Bài học AI'],vip:['/webapp/vip','◀️ Quay lại VIP']};
+const backTo=BACKS[new URLSearchParams(location.search).get('back')];
+if(backTo)$('back').textContent=backTo[1];
+$('back').onclick=()=>{if(backTo)location.href=backTo[0];else if(tg&&tg.close&&window.parent!==window)tg.close();else history.back()};
+render();
+</script></body></html>
