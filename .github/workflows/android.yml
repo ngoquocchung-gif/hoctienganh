@@ -31,6 +31,12 @@ jobs:
       DEVELOPER_NAME: ${{ vars.DEVELOPER_NAME }}
       REPORT_FORM_ID: ${{ vars.REPORT_FORM_ID }}
       REPORT_FORM_ENTRY: ${{ vars.REPORT_FORM_ENTRY }}
+      # Gói PRO (src/premium.js, docs/GOI_PRO_DE_XUAT.md): khóa SDK công khai RevenueCat Android (goog_…),
+      # tên entitlement, số lượt miễn phí / chu kỳ (ngày). Trống = không bán gói, chỉ chạy lượt miễn phí.
+      REVENUECAT_ANDROID_KEY: ${{ vars.REVENUECAT_ANDROID_KEY }}
+      PRO_ENTITLEMENT: ${{ vars.PRO_ENTITLEMENT || 'pro' }}
+      PRO_FREE_LIMIT: ${{ vars.PRO_FREE_LIMIT || '10' }}
+      PRO_CYCLE_DAYS: ${{ vars.PRO_CYCLE_DAYS || '14' }}
       APP_VERSION_NAME: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('1.0.{0}', github.run_number) }}
     steps:
       - uses: actions/checkout@v5
