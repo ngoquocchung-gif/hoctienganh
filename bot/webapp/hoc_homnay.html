@@ -83,7 +83,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
   <section id="shell">
     <div class="page-head"><div><h1>📚 Bài học AI</h1><p class="muted">Chọn một bài, học theo từng bước và đánh dấu tiến độ.</p></div></div>
       <div class="tabs" role="tablist">
-        <button class="tab active" data-view="today" role="tab">📚 Kho bài</button>
+        <button class="tab active" data-view="today" role="tab">📚 Thư viện bài</button>
         <button class="tab" data-view="mine" role="tab">📦 Bài của tôi</button>
         <button class="tab" data-view="create" role="tab">✨ Tạo bài</button>
       </div>
@@ -106,7 +106,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
     <section id="view-create" class="view hide">
       <div class="card">
         <h2>✨ Tạo bài mới bằng AI</h2>
-        <p class="muted" style="margin:0">AI viết bài theo trình độ và tiến độ của bạn, kèm ảnh minh họa và audio. Bài mới được lưu trên máy, nằm đầu “Kho bài” và trong “Bài của tôi”.</p>
+        <p class="muted" style="margin:0">AI viết bài theo trình độ và tiến độ của bạn, kèm ảnh minh họa và audio. Bài mới được lưu trên máy, nằm đầu “Thư viện bài” và trong “Bài của tôi”.</p>
         <label class="f" for="topic">Chủ đề (không bắt buộc)</label>
         <input id="topic" maxlength="160" placeholder="Ví dụ: check-in khách sạn, phỏng vấn xin việc...">
         <button class="primary" id="start" style="margin-top:12px">🚀 Tạo bài mới</button>
@@ -277,7 +277,7 @@ function renderWarehouse() {
   Object.keys(urls).filter(k => k.startsWith('kthumb-')).forEach(k => setUrl(k, null));
   if (!slice.length) {
     box.innerHTML = total ? '<div class="empty"><span class="big">🔍</span>Không tìm thấy bài phù hợp. Thử từ khóa khác hoặc chọn “Tất cả”.</div>'
-      : '<div class="empty"><span class="big">📭</span>Kho bài trên máy chưa có bài nào.<br>Hãy tạo bài đầu tiên, bài sẽ được lưu mãi trên máy này.<div class="actions" style="justify-content:center;margin-top:10px"><button class="primary" style="width:auto" onclick="setView(\'create\')">✨ Tạo bài mới</button></div></div>';
+      : '<div class="empty"><span class="big">📭</span>Thư viện bài trên máy chưa có bài nào.<br>Hãy tạo bài đầu tiên, bài sẽ được lưu mãi trên máy này.<div class="actions" style="justify-content:center;margin-top:10px"><button class="primary" style="width:auto" onclick="setView(\'create\')">✨ Tạo bài mới</button></div></div>';
     return;
   }
   box.innerHTML = slice.map(x => x.own ? ownTile(x.r) : libTile(x)).join('');
@@ -498,7 +498,7 @@ async function run(request) {
     forgetActive(result.jobId);
     await loadOwn();
     if (!$('lessonCard').classList.contains('hide')) currentView = 'today'; // "‹ Danh sách bài" → Kho bài, bài mới đứng đầu
-    action('📚 Xem trong Kho bài', () => { libPage = 1; setView('today'); }, 'primary');
+    action('📚 Xem trong Thư viện bài', () => { libPage = 1; setView('today'); }, 'primary');
     const extras = [];
     if (result.image !== 'ok') extras.push('ảnh minh họa');
     const au = audioSummary(result.audio);

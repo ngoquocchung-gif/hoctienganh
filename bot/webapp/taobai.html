@@ -410,7 +410,7 @@ function showResume(job, hasDraft) {
   if (!readKeys().length) action('🔑 Mở Quản lý API Key', () => { location.href = '/webapp/api-key?back=taobai'; });
   let data;
   try { data = await api.get('/api/vip/lesson/jobs'); } catch (e) {
-    if (e.httpStatus === 403) { setStatus('👑 Tính năng tạo bài học chỉ dành cho thành viên VIP đang còn hạn. Các bài đã lưu trên thiết bị vẫn mở được.', 'warn'); actionsEl.innerHTML = ''; action('👑 Xem gói VIP', () => { location.href = '/webapp/vip'; }); }
+    if (e.httpStatus === 403) { setStatus('⚠️ Chưa mở được phiên tạo bài. Đóng trang rồi mở lại; các bài đã lưu trên thiết bị vẫn mở được.', 'warn'); actionsEl.innerHTML = ''; }
     return;
   }
   serverJobs = data.jobs || [];

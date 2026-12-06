@@ -1,5 +1,6 @@
 """Đối tượng tin nhắn, nút bấm của lớp hội thoại nội bộ. Tin gửi đi đi qua TRANSPORT (do app gắn vào)."""
 import io
+import os
 import json
 import re
 import time
@@ -67,7 +68,8 @@ class BufferedInputFile(_Obj):
 
 class FSInputFile(_Obj):
     def __init__(self, path, filename=None, **kw):
-        super().__init__(path=path, filename=filename, **kw)
+        # 06/12/2026: nhận cả pathlib.Path (chat:tts, đóng vai…) – trước đây Path làm _fname() lỗi 'rsplit'.
+        super().__init__(path=os.fspath(path) if path is not None else path, filename=filename, **kw)
 
     def read_bytes(self):
         with open(self.path, 'rb') as f:
@@ -151,7 +153,7 @@ def _file_bytes(f):
 
 
 def _file_name(f, default):
-    return getattr(f, 'filename', None) or (getattr(f, 'path', '') or '').rsplit('/', 1)[-1] or default
+    return getattr(f, 'filename', None) or str(getattr(f, 'path', '') or '').replace('\\', '/').rsplit('/', 1)[-1] or default
 
 
 class Message(_Obj):

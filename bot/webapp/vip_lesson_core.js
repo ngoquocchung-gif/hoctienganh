@@ -678,7 +678,7 @@
   }
 
   var STEPS = [
-    { id: 'vip', label: 'Xác thực VIP' },
+    { id: 'vip', label: 'Kiểm tra phiên học' },
     { id: 'prepare', label: 'Chuẩn bị nội dung' },
     { id: 'generate', label: 'AI đang tạo bài học' },
     { id: 'validate', label: 'Đang kiểm tra chất lượng' },
@@ -707,7 +707,7 @@
       ctx = await api.post('/api/vip/lesson/context', { topic: request.topic || '', client_request_id: request.requestId || uid(), resume_job_id: request.resumeJobId || '' });
     } catch (e) {
       if (e.httpStatus === 403 && e.data && e.data.vip === false) return fail('vip', 'Tính năng này chỉ dành cho thành viên VIP đang còn hạn.', { code: 'vip_required' });
-      return fail('vip', apiErrorVi(e, 'Xác thực VIP'), { code: e.kind || 'api', retry: 'restart' });
+      return fail('vip', apiErrorVi(e, 'Kiểm tra phiên học'), { code: e.kind || 'api', retry: 'restart' });
     }
     result.jobId = ctx.job_id;
     if (deps.onJob) deps.onJob(ctx.job_id, ctx);
@@ -766,7 +766,7 @@
           }
           return fail('validate', redact(d.message || 'Bài học chưa đạt kiểm tra chất lượng.') + ' Hãy bấm tạo bài mới.', { code: 'validation_failed', retry: 'new' });
         }
-        if (e.httpStatus === 403 && d.vip === false) return fail('validate', 'VIP của bạn không còn hoạt động.', { code: 'vip_required' });
+        if (e.httpStatus === 403 && d.vip === false) return fail('validate', 'Phiên học không còn hoạt động. Đóng trang rồi mở lại.', { code: 'vip_required' });
         if (e.httpStatus === 404 || e.httpStatus === 409) {
           try { if (deps.drafts) await deps.drafts.del(ctx.job_id); } catch (x) {}
           return fail('validate', redact(d.message || 'Job không còn hợp lệ.') + ' Hãy bấm tạo bài mới.', { code: d.error_code || 'job', retry: 'new' });

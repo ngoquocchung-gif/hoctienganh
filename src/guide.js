@@ -63,7 +63,7 @@
             { t: 'Mở app lần đầu', d: 'Nhập tên bạn muốn giáo viên gọi và dán API key (chưa có thì để trống, thêm sau ở tab [[Cá nhân]]), bấm [[Bắt đầu học]]. Lần mở đầu tiên app cần **10–40 giây** để nạp "bộ não" gia sư; những lần sau nhanh hơn.' },
             { t: 'Đặt trình độ và mục tiêu', d: 'Tab [[Cá nhân]] → [[Thay đổi hồ sơ học]] → [[🇬🇧 Trình độ]] và [[🎯 Mục tiêu]]. Gia sư dựa vào đây để chọn độ khó của bài.' },
             { t: 'Học bài đầu tiên', d: 'Trang chủ → [[BẮT ĐẦU HỌC]]: gia sư soạn bài theo trình độ. Muốn bài có ảnh và audio theo chủ đề riêng: tab [[Học tập]] → **Bài học AI**.' },
-            { t: 'Bắt đầu lộ trình 6000 từ', d: 'Tab [[Học tập]] → thẻ **Từ vựng mỗi ngày** → [[Bắt đầu từ mới hôm nay]]. Khi có từ đến hạn, nút đổi thành [[Ôn … từ trước]]: ôn xong rồi mới học từ mới để nhớ lâu hơn.' },
+            { t: 'Bắt đầu lộ trình 6000 từ', d: 'Tab [[Học tập]] → thẻ **Từ vựng mỗi ngày** → [[Học 20 từ mới]]. Khi có từ đến hạn, nút đổi thành [[Ôn … từ trước]]: ôn xong rồi mới học từ mới để nhớ lâu hơn.' },
             { t: 'Hẹn giờ học mỗi ngày', d: 'Tab [[Cá nhân]] → **Học tập & nhắc học** → [[Giờ nhận từ mới mỗi ngày]] → chọn giờ và số từ → [[▶️ Bật lịch gửi]]. Khi điện thoại hỏi quyền thông báo, chọn **Cho phép**.' },
           ],
         },
@@ -77,7 +77,7 @@
         {
           list: [
             '🏠 **Trang chủ** – gọn trong một màn: khối màu trên cùng có lời chào, trình độ, chuỗi ngày học, số từ đã học và nút [[BẮT ĐẦU HỌC]]. Chỉ khi cần mới hiện [[Tiếp tục học]] (bài dở), [[Ôn tập ngay]] (mục đến hạn) và tin gia sư gửi. Bên dưới: 4 ô **Luyện nhanh**, thẻ giáo viên AI và 2 bài học gần đây.',
-            '📘 **Học tập** – 4 nhóm đánh số, có thanh chuyển nhanh ở trên: **1 Lộ trình mỗi ngày** (bài theo trình độ + thẻ **Từ vựng mỗi ngày**, nút [[Tất cả]] mở bảng Từ vựng: ôn từ đến hạn, học từ mới, dùng từ cùng gia sư, Mindmap, 30 chủ đề…), **2 Luyện kỹ năng** (Ngữ pháp, Nghe, Nói, Viết, Kiểm tra), **3 Bài học AI** (Học hôm nay · Bài của tôi · Tạo bài mới · Xưởng tạo bài) và **4 Kho bài đã học**. Chấm đỏ trên tab = gia sư vừa gửi nội dung mới.',
+            '📘 **Học tập** – 4 nhóm đánh số, có thanh chuyển nhanh ở trên: **1 Lộ trình mỗi ngày** (bài theo trình độ + thẻ **Từ vựng mỗi ngày**, nút [[Tất cả]] mở bảng Từ vựng: ôn từ đến hạn, học từ mới, dùng từ cùng gia sư, Mindmap, 30 chủ đề…), **2 Luyện kỹ năng** (Ngữ pháp, Nghe, Nói, Viết, Kiểm tra), **3 Bài học AI** (Thư viện bài · Bài của tôi · Tạo bài mới · Xưởng tạo bài) và **4 Kho bài đã học**. Chấm đỏ trên tab = gia sư vừa gửi nội dung mới.',
             '💬 **Gia sư AI** – nói chuyện với AI: **Gặp giáo viên** (cô Lily), nhóm **Trò chuyện với AI** (Hội thoại Live, Chat với gia sư, Đóng vai, Phiên dịch Live) và **Luyện thi IELTS & SAT**. Tạo bài bằng AI nằm ở Học tập → Bài học AI.',
             '📈 **Tiến độ** – tổng quan (chuỗi ngày, từ đã học, mục cần ôn, trình độ → mục tiêu), 7 ngày qua so với tuần trước, điểm từng kỹ năng, **điểm cần cải thiện** (lỗi hay lặp, từ hay quên, ngữ pháp thường sai) và lộ trình 6000 từ. Chỉ hiện số liệu thật đã ghi nhận.',
             '👤 **Cá nhân** – thanh chuyển nhanh tới 5 nhóm: **Hồ sơ**, **Học tập & nhắc học**, **Dịch vụ AI** (API key, ảnh minh họa), **Dữ liệu** (sao lưu – khôi phục, báo cáo, quyền riêng tư) và **Trợ giúp**; mục Quảng cáo khi bật.',
@@ -110,7 +110,7 @@
         { p: 'Tab [[Học tập]] → **Bài học AI**. Trang này có 3 tab (bấm thẳng mục tương ứng ở Học tập để mở đúng tab):' },
         {
           list: [
-            '[[📚 Kho bài]]: chọn bài có sẵn, lọc theo trình độ; nút [[▶️ Học tiếp]] mở lại bài bạn đang học dở.',
+            '[[📚 Thư viện bài]] (ô **Thư viện bài** ở Học tập → Bài học AI): bài dựng sẵn theo tình huống và bài bạn tự tạo, lọc theo trình độ; nút [[▶️ Học tiếp]] mở lại bài bạn đang học dở.',
             '[[📦 Bài của tôi]]: các bài bạn đã tạo (cả trong Xưởng tạo bài), lưu vĩnh viễn trên điện thoại cho đến khi bạn tự xóa hoặc gỡ app.',
             '[[✨ Tạo bài]]: gõ chủ đề muốn học (ví dụ "gọi món ở quán cà phê"), hoặc để trống để gia sư tự chọn, rồi bấm [[🚀 Tạo bài mới]]. Mất khoảng 30–90 giây.',
           ],

@@ -218,8 +218,8 @@
     document.querySelectorAll('[data-pro-strip]').forEach((el) => {
       if (isPro()) { el.hidden = true; return; }
       const t = quotaOf('teacher'), v = quotaOf('voice');
-      el.hidden = false;
-      el.innerHTML = `<span class="ps-ico">${ic('i-crown')}</span><span class="ps-tx"><b>Nâng cấp PRO</b><small>Cô Lily &amp; Hội thoại Live không giới hạn · đang còn ${t.left} + ${v.left} lượt miễn phí</small></span><span class="ps-go">Xem gói</span>`;
+      el.hidden = false; el.classList.toggle('out', !t.left && !v.left);
+      el.innerHTML = `<span class="ps-ico">${ic('i-crown')}</span><span class="ps-tx"><b>Nâng cấp PRO</b><small>${t.left || v.left ? 'Cô Lily &amp; Hội thoại Live không giới hạn, không quảng cáo' : 'Bạn đã dùng hết lượt miễn phí · mở khóa không giới hạn'}</small></span><span class="ps-go">Xem gói</span>`;
     });
   }
 

@@ -792,8 +792,8 @@
       const due = $('lvDue'); due.hidden = !s.due; due.textContent = s.due ? `${nf(s.due)} cần ôn` : '';
       const go = $('lvGo');
       if (s.due) { go.dataset.webapp = '/webapp/tu6000/#/review'; $('lvGoTx').textContent = `Ôn ${nf(s.due)} từ trước`; }
-      else if (s.done) { go.dataset.webapp = '/webapp/tu6000/#/flashcards'; $('lvGoTx').textContent = 'Xong hôm nay · luyện thêm'; }
-      else { go.dataset.webapp = '/webapp/tu6000/#/learn'; $('lvGoTx').textContent = s.learned ? 'Học tiếp từ mới' : 'Bắt đầu từ mới hôm nay'; }
+      else if (s.done) { go.dataset.webapp = '/webapp/tu6000/#/flashcards'; $('lvGoTx').textContent = 'Đủ rồi · luyện thêm'; }
+      else { go.dataset.webapp = '/webapp/tu6000/#/learn'; $('lvGoTx').textContent = s.learned ? `Học tiếp ${s.quota - s.learned} từ` : `Học ${s.quota} từ mới`; } // nhãn ngắn: vừa 1 dòng ở màn 360px
     },
     // Bảng "Từ vựng": một chỗ cho mọi thứ về từ vựng (thay thẻ 6000 từ + ô Từ vựng ở Luyện kỹ năng + ô Từ vựng ở Trang chủ).
     async vocabSheet() {
@@ -873,7 +873,7 @@
         const up = rows.filter(([k]) => k !== 'mistakes' && acts[k].this > acts[k].last).map(([k]) => ACT_LABEL[k].toLowerCase());
         const low = SKILLS.filter(([k]) => Number(d[k]) > 0).sort((a, b) => d[a[0]] - d[b[0]])[0];
         html += `<p class="pg-note">${up.length ? `Tăng so với tuần trước: ${esc(up.join(', '))}. ` : ''}${low ? `Kỹ năng điểm thấp nhất: <b>${low[1]}</b> – nên ưu tiên tuần tới.` : ''}</p>`;
-      } else html += `<div class="pg-empty">${ico('i-info')}<span>Chưa có hoạt động được ghi nhận trong 14 ngày qua (bài học hôm nay, ôn từ vựng/ngữ pháp, bài nghe, lượt nói, bài viết).</span></div>`;
+      } else html += `<div class="pg-empty">${ico('i-info')}<span>Chưa có hoạt động nào được ghi nhận trong 7 ngày qua. Học một bài, ôn từ, nghe, nói hoặc viết để bắt đầu thống kê.</span></div>`;
       html += `<div class="pg-acts"><button class="btn" data-cmd="/tuan">${ico('i-calendar', 'sm')}Báo cáo tuần chi tiết</button><button class="btn" data-tile="menu:progress">${ico('i-progress', 'sm')}Tiến độ của gia sư</button></div></section>`;
       html += skHtml;
       // D. Tiến độ 6000 từ
@@ -1476,7 +1476,7 @@
   const setRow = (id, icon, k, title, sub, extra = '') => `<button class="set-row${extra}" id="${id}"><span class="ri" style="--k:${k}">${ico(icon)}</span><span class="rt"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span><svg class="ic chev"><use href="#i-chev"/></svg></button>`;
   const helpTile = (id, icon, k, title, sub) => `<button class="help-tile" id="${id}" style="--k:${k}"><span class="ri">${ico(icon)}</span><b>${title}</b><small>${sub}</small></button>`;
   // Thống kê lượt gọi AI 7 ngày: Python (bảng app_ai_usage) + WebApp (localStorage). Chỉ số đếm.
-  const USAGE_LABEL = { text: 'Chat/văn bản', json: 'Tạo nội dung (JSON)', speaking_audio: 'Chấm bài nói', tts: 'Đọc (TTS)', tts_fast: 'Đọc nhanh (TTS)', lesson_text: 'Bài học AI', lesson_tts: 'Audio bài học', transcribe: 'Căn thời gian (Transcribe)', webapp_text: 'Trang VIP (văn bản)', webapp_tts: 'Trang VIP (TTS)' };
+  const USAGE_LABEL = { text: 'Chat/văn bản', json: 'Tạo nội dung (JSON)', speaking_audio: 'Chấm bài nói', tts: 'Đọc (TTS)', tts_fast: 'Đọc nhanh (TTS)', lesson_text: 'Bài học AI', lesson_tts: 'Audio bài học', transcribe: 'Căn thời gian (Transcribe)', webapp_text: 'Trang học (văn bản)', webapp_tts: 'Trang học (giọng đọc)' };
   async function renderUsageBox() {
     const el = $('fUsage'); if (!el) return;
     let py = { rows: [] };
@@ -1501,7 +1501,7 @@
       return `<button class="pro-card on" id="fPro" data-pro="settings"><span class="pc-ico">${ico('i-crown')}</span><span class="rt"><b>English AI Tutor PRO</b><small>Đang hoạt động${exp ? (st.willRenew ? ' · gia hạn ' : ' · đến ') + esc(exp) : ''} · cô Lily và Hội thoại Live không giới hạn</small></span><span class="pc-go">Quản lý</span></button>`;
     }
     const t = st.teacher, v = st.voice;
-    return `<button class="pro-card" id="fPro" data-pro="settings"><span class="pc-ico">${ico('i-crown')}</span><span class="rt"><b>Nâng cấp PRO</b><small>Không giới hạn cô Lily &amp; Hội thoại Live · đang còn ${t.left} + ${v.left} lượt miễn phí</small></span><span class="pc-go">Xem gói</span></button>`;
+    return `<button class="pro-card" id="fPro" data-pro="settings"><span class="pc-ico">${ico('i-crown')}</span><span class="rt"><b>Nâng cấp PRO</b><small>Cô Lily còn ${t.left}/${t.limit}, Live còn ${v.left}/${v.limit} lượt miễn phí</small></span><span class="pc-go">Xem gói</span></button>`;
   }
   function renderSettings() {
     const k = appKeys();
@@ -1572,10 +1572,12 @@
         </details>
       </div>
 
-      ${A && A.cfg && A.cfg.enabled ? `<h3>${ico('i-megaphone')}Quảng cáo</h3>
+      ${A && A.cfg && A.cfg.enabled ? (window.AppPro && window.AppPro.isPro() ? `<h3>${ico('i-megaphone')}Quảng cáo</h3>
+      <div class="group"><div class="note">👑 Bạn đang dùng PRO – app không hiện quảng cáo.</div>${A.privacyRequired ? '<div class="btnrow"><button class="btn" id="fPrivacy">Quyền riêng tư quảng cáo</button></div>' : ''}</div>` : `<h3>${ico('i-megaphone')}Quảng cáo</h3>
       <div class="group"><div class="note">Ứng dụng miễn phí nhờ quảng cáo. Không chen vào giữa bài học, khi ghi âm, phiên Live hay phiên dịch. ${esc(A.adFreeLabel())}</div>
       <div class="btnrow"><button class="btn pri" id="fAdFree">🎁 Xem 1 video → tắt quảng cáo ${esc(String(A.cfg.rewardAdFreeHours || 2))} giờ</button>
-      ${A.privacyRequired ? '<button class="btn" id="fPrivacy">Quyền riêng tư quảng cáo</button>' : ''}</div></div>` : ''}
+      <button class="btn" data-pro="settings-ads">👑 Tắt hẳn với PRO</button>
+      ${A.privacyRequired ? '<button class="btn" id="fPrivacy">Quyền riêng tư quảng cáo</button>' : ''}</div></div>`) : ''}
 
       <h3 id="sData">${ico('i-shield')}Dữ liệu &amp; quyền riêng tư</h3>
       <div class="group">
@@ -1854,6 +1856,7 @@
     const App = plugin('App');
     if (App && App.addListener) {
       App.addListener('backButton', () => {
+        if (window.AppPro && window.AppPro.paywallOpen) { window.AppPro.closePaywall(); return; } // trang PRO nằm trên cùng
         if (!$('sheet').hidden) { closeSheet(); return; }
         if (!$('recBar').hidden) { Recorder.stop(true); return; }
         if (!$('composer').hidden && UI.view === 'lesson' && !WebApp.isOpen()) { Answer.hide(); return; }

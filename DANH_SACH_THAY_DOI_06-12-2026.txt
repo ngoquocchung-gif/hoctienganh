@@ -1,19 +1,23 @@
-English AI Tutor – các file thay đổi ngày 06/12/2026
+English AI Tutor – các file thay đổi ngày 06/12/2026 (gộp đợt 1 + đợt rà soát)
+Gói này THAY gói trước: chứa bản mới nhất của mọi file đã sửa so với mã gốc bạn gửi.
 Giải nén vào thư mục gốc dự án (ghi đè), giữ nguyên đường dẫn.
 
 TẠO MỚI
   src/premium.js              Gói PRO: đếm lượt miễn phí, trang PRO, thanh toán Google Play (RevenueCat)
   docs/GOI_PRO_DE_XUAT.md     Đề xuất giá, nên khóa gì, checklist bật thanh toán
 
-SỬA
-  src/index.html              Học tập: thẻ "Từ vựng mỗi ngày" thay thẻ 6000 từ; 5 kỹ năng; huy hiệu/dải PRO; nạp premium.js
-  src/app.js                  Bảng Từ vựng, thẻ PRO ở Cá nhân, chặn Live tại AppHost.apiFetch, mẹo nạp nhiều key
-  src/app.css                 Giao diện thẻ Từ vựng, bảng Từ vựng, PRO (mục 11)
-  src/guide.js                Hướng dẫn: bố cục Học tập mới, mẹo nhiều key, mục Gói PRO
-  src/backup_pack.js          Không sao lưu app_pro_* (lượt miễn phí, trạng thái PRO)
-  bot/webapp/api-key.html     Mẹo "nạp càng nhiều key càng tốt, mỗi key một Gmail"
-  tools/build.py              Chép premium.js; app.config.json -> pro (REVENUECAT_ANDROID_KEY, PRO_*)
-  tools/e2e.py                Cập nhật test theo bố cục mới (28/28 đạt)
-  .github/workflows/android.yml  Biến REVENUECAT_ANDROID_KEY, PRO_ENTITLEMENT, PRO_FREE_LIMIT, PRO_CYCLE_DAYS
-  docs/HUONG_DAN_SU_DUNG.md   Sinh lại từ guide.js
-  context/APP_CODE_MAP.md, context/AI_CONTEXT_CORE.md, README.md   Cập nhật bản đồ/tài liệu
+SỬA – ĐỢT 1 (từ vựng, mẹo nhiều key, gói PRO)
+  src/index.html, src/app.js, src/app.css, src/guide.js, src/backup_pack.js
+  bot/webapp/api-key.html, tools/build.py, tools/e2e.py, .github/workflows/android.yml
+  docs/HUONG_DAN_SU_DUNG.md, context/APP_CODE_MAP.md, context/AI_CONTEXT_CORE.md, README.md
+
+SỬA – ĐỢT RÀ SOÁT
+  pyshims/appchat/types.py    LỖI: nút "🔊 Nghe câu cuối" và audio tiếng Việt của Đóng vai bị hỏng
+                              (FSInputFile không nhận pathlib.Path)
+  src/app.js                  Nút Back Android đóng trang PRO; mục Quảng cáo biết PRO; nhãn nút từ vựng ngắn;
+                              chữ "7 ngày qua"; nhãn thống kê "Trang học"
+  src/index.html, src/guide.js  "Học hôm nay" → "Thư viện bài"; bỏ "khoảng 20 phút" (lệch với trang 6000 từ)
+  src/app.css                 Thanh chuyển nhanh mờ mép phải (gợi ý vuốt), khoảng cách thẻ PRO, dải PRO khi hết lượt
+  src/premium.js              Dải PRO ngắn gọn, đổi màu khi hết lượt
+  bot/webapp/hoc_homnay.html  Tab "Kho bài" → "Thư viện bài"
+  bot/webapp/vip.html, vip_lesson_core.js, taobai.html   Bỏ chữ "VIP" người dùng nhìn thấy
