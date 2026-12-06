@@ -71,17 +71,29 @@
   function fits(t) { return lvOf(t.lv).n <= lvOf(learnerLevel()).n + 1; }
 
   /* ---------- trình độ khi gọi Live (LiveLevel trong live_teacher.js) ---------- */
-  // Vẽ hàng nút Tự động · A1…C1 vào mọi phần tử .tr-lvl (trang chính, thẻ chủ đề, chủ đề tự nhập).
+  // Thanh tỉ lệ tiếng Việt / tiếng Anh của mức đang chọn (A1 85 % → C2 0 %, số liệu trong LiveLevel).
+  function mixHtml(L, cur) {
+    var info = L.info ? L.info(cur) : null;
+    var txt = L.mix ? L.mix(cur) : '';
+    if (!txt) return '';
+    var bar = info && info.vi != null
+      ? '<div class="tr-lvl-bar" aria-hidden="true"><span class="vi" style="width:' + info.vi + '%"></span><span class="en" style="width:' + (100 - info.vi) + '%"></span></div>'
+      : '<div class="tr-lvl-steps" aria-hidden="true">' + L.LEVELS.filter(function (x) { return x.vi != null; }).map(function (x) {
+        return '<span><i style="height:' + Math.max(4, x.vi) + '%"></i><small>' + esc(x.label) + '</small></span>'; }).join('') + '</div>';
+    return bar + '<div class="tr-lvl-mix">' + esc(txt) + '</div>';
+  }
+  // Vẽ hàng nút Tự động · A1…C2 vào mọi phần tử .tr-lvl (trang chính, thẻ chủ đề, chủ đề tự nhập).
   function renderLevels() {
     var L = window.LiveLevel; if (!L) return;
     var cur = L.get(), busy = liveActive();
-    var curLv = L.LEVELS.filter(function (x) { return x.code === cur; })[0];
-    if ($('trLvlCur')) $('trLvlCur').textContent = curLv ? curLv.label : 'Tự động';
+    var info = L.info ? L.info(cur) : L.LEVELS.filter(function (x) { return x.code === cur; })[0];
+    if ($('trLvlCur')) $('trLvlCur').textContent = info && info.vi != null ? info.label + ' · 🇻🇳 ' + info.vi + '%' : 'Tự động';
     document.querySelectorAll('.tr-lvl').forEach(function (box) {
       box.innerHTML = '<div class="tr-lvl-h">🎯 Trình độ khi nói chuyện</div><div class="tr-lvl-seg" role="radiogroup">'
         + L.LEVELS.map(function (x) {
           return '<button type="button" role="radio" aria-checked="' + (x.code === cur) + '" data-live-lv="' + x.code + '" class="' + (x.code === cur ? 'on' : '') + '"' + (busy ? ' disabled' : '') + '>' + esc(x.label) + '</button>';
-        }).join('') + '</div><div class="tr-lvl-hint">' + esc(L.hint(cur)) + (busy ? ' (Áp dụng từ cuộc gọi sau.)' : '') + '</div>';
+        }).join('') + '</div>' + mixHtml(L, cur)
+        + '<div class="tr-lvl-hint">' + (info && info.name ? '<b>' + esc(info.label + ' · ' + info.name) + '</b> – ' : '') + esc(L.hint(cur)) + (busy ? ' (Áp dụng từ cuộc gọi sau.)' : '') + '</div>';
     });
   }
   document.addEventListener('click', function (e) {

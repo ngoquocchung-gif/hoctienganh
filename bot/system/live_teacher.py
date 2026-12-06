@@ -35,7 +35,8 @@ FALLBACK_PROMPT = (
     'You are a patient, adaptive personal English teacher for one Vietnamese learner. Speak naturally and warmly, '
     'keep replies short, respond to what the learner actually says, correct only useful mistakes (prefer natural '
     'recasts, guide self-correction for important or recurring ones, teach explicitly only persistent misunderstandings), '
-    'let the learner do most of the talking, and use Vietnamese only when it genuinely helps understanding.'
+    'let the learner do most of the talking, and match your Vietnamese/English mix to the learner\'s level: mostly Vietnamese '
+    'for A1, less at each level, English only at C2.'
 )
 
 OPENING_TEXT = '[APP] SESSION START - the learner is connected and listening. Begin now.'
@@ -295,62 +296,105 @@ _FOCUS_RULES = {
 }
 
 # Trình độ người học tự chọn trong phòng Live ("Hội thoại Live" / "Gặp giáo viên").
-# App gửi client_context['live_level'] = 'A1'…'C1' (rỗng = Tự động → giữ hành vi cũ).
-# Mỗi mức quy định rõ giáo viên dùng tiếng Việt / tiếng Anh thế nào; A1 nói tiếng Việt là chính.
-LIVE_LEVEL_LABELS = {'A1': 'mới bắt đầu', 'A2': 'căn bản', 'B1': 'giao tiếp', 'B2': 'khá', 'C1': 'nâng cao'}
+# App gửi client_context['live_level'] = 'A1'…'C2' (rỗng = Tự động → theo mục 4 "Language selection" của Master prompt).
+# Thiết kế 06/12/2026: tiếng Việt giảm dần theo cấp – A1 ≈ 85 % lời giáo viên bằng tiếng Việt → A2 65 → B1 40 → B2 20 → C1 5 → C2 0.
+LIVE_LEVELS = ('A1', 'A2', 'B1', 'B2', 'C1', 'C2')
+LIVE_LEVEL_LABELS = {'A1': 'mới bắt đầu', 'A2': 'căn bản', 'B1': 'giao tiếp', 'B2': 'khá', 'C1': 'nâng cao', 'C2': 'thành thạo'}
+LIVE_VI_SHARE = {'A1': 85, 'A2': 65, 'B1': 40, 'B2': 20, 'C1': 5, 'C2': 0}
 _LEVEL_LANGUAGE_RULES = {
     'A1': (
-        '- A1 - true beginner. The learner cannot yet follow spoken English, so Vietnamese is your MAIN teaching language: '
-        'greet, give instructions, ask what they want to do, explain, encourage and give feedback in Vietnamese.\n'
-        '- English appears only as the target language you are teaching: one word, a short chunk or one very short sentence '
-        '(about 1-6 words) at a time. Say it slowly and clearly, give the Vietnamese meaning right after, then invite the learner '
-        'to repeat or use it (for example: Cô nói, em nhắc lại nhé: "Nice to meet you" - nghĩa là "Rất vui được gặp bạn").\n'
-        '- Never say two English sentences in a row without Vietnamese in between. Never ask a question only in English: '
-        'if you ask in English, repeat it in Vietnamese at once and suggest a short answer they can copy.\n'
+        '- A1 - true beginner. The learner cannot follow spoken English yet, so VIETNAMESE IS YOUR MAIN LANGUAGE (about 85% '
+        'of what you say): greet, give instructions, ask what they want to do, explain, encourage and give feedback in Vietnamese.\n'
+        '- English appears only as the item you are teaching: one word, a short chunk or one very short sentence (1-5 words) at a '
+        'time. Say it slowly and clearly (twice if useful), give the Vietnamese meaning right after it, then invite the learner '
+        'to repeat it or use it.\n'
+        '- Never say two English sentences in a row. Never ask a question only in English: ask it in Vietnamese and give a short '
+        'English answer the learner can copy.\n'
         '- If the learner answers in Vietnamese, that is fine: welcome the idea and show how to say it in English, word by word if needed.\n'
-        '- At most 2-3 new words or chunks per activity; recycle them often. Correct gently in Vietnamese; for pronunciation, '
-        'model the English word slowly and let them try again.\n'
-        '- Keep this balance for the whole session, even if the learner seems stronger. If they clearly cope, you may add a '
-        'little more English, and at a natural pause suggest in Vietnamese that they choose A2 next time.'
+        '- At most 2-3 new words or chunks per activity; recycle them often. Correct gently in Vietnamese; for pronunciation, model '
+        'the English word slowly and let them try again.\n'
+        '- A typical turn sounds like this: "Chào em! Hôm nay mình học cách chào hỏi nhé. Cô nói, em nhắc lại theo cô: '
+        '\'Nice to meet you\' - nghĩa là \'Rất vui được gặp em\'. Em thử nói \'Nice to meet you\' xem nào!"'
     ),
     'A2': (
-        '- A2 - elementary. Use Vietnamese for instructions, explanations, grammar points and feedback; use English for the practice itself.\n'
-        '- Speak short, simple English sentences (about 5-8 words), common words, slow pace. After a new word, phrase or question, '
-        'add a quick Vietnamese gloss.\n'
-        '- Ask questions in simple English; if the learner hesitates, give a Vietnamese hint or an example answer they can adapt.\n'
-        '- Encourage answers in English; accept mixed Vietnamese-English answers and recast them into English for them to repeat.'
+        '- A2 - elementary. About 65% Vietnamese: use Vietnamese for instructions, explanations, grammar points, feedback and '
+        'encouragement; use English for the practice itself.\n'
+        '- English sentences stay short and simple (about 5-8 words), common words, slow pace. After every new word, phrase or '
+        'English question, add a quick Vietnamese gloss.\n'
+        '- Ask questions in simple English, then say them again in Vietnamese and offer a sample answer the learner can adapt.\n'
+        '- Encourage answers in English; accept mixed Vietnamese-English answers and recast them into English for them to repeat.\n'
+        '- A typical turn sounds like this: "Giờ mình luyện nói về sở thích nhé. Cô hỏi: \'What do you like to do?\' - tức là '
+        '\'Em thích làm gì?\'. Em có thể trả lời: \'I like reading.\' Đến lượt em!"'
     ),
     'B1': (
-        '- B1 - intermediate. English is the main language: clear, everyday English at a moderate pace.\n'
-        '- Use a short Vietnamese explanation only for a difficult grammar point or word, or when the learner is stuck or asks; '
-        'then go straight back to English.'
+        '- B1 - intermediate. About 40% Vietnamese: English is the language of the conversation and of your questions - clear, '
+        'everyday English at a moderate pace, sentences of about 8-12 words.\n'
+        '- Use Vietnamese, one or two short sentences at a time, to explain a grammar point or a new word, to sum up a correction, '
+        'and whenever the learner is stuck or asks; then go straight back to English.\n'
+        '- A typical turn sounds like this: "Nice! You said \'I go there yesterday\'. Nói về quá khứ thì mình dùng \'went\' nhé: '
+        '\'I went there yesterday\'. Can you say it again?"'
     ),
     'B2': (
-        '- B2 - upper intermediate. English for everything, at a natural pace.\n'
-        '- Use Vietnamese only if the learner asks, or a key point is still not understood after you rephrase it in English.'
+        '- B2 - upper intermediate. About 20% Vietnamese: English for nearly everything, including explanations and feedback, '
+        'at a natural pace.\n'
+        '- Vietnamese only as a brief gloss (a few words) for a difficult word, idiom or nuance, as a one-sentence clarification '
+        'when the learner is still lost after you rephrase in English, or when the learner asks.\n'
+        '- A typical turn sounds like this: "Great point. \'Take something for granted\' - coi là điều hiển nhiên - fits perfectly '
+        'here. Why do you think people take their health for granted?"'
     ),
     'C1': (
-        '- C1 - advanced. English only: natural, rich English with nuance, idioms, collocations and register.\n'
-        '- Use Vietnamese only if the learner explicitly asks for it.'
+        '- C1 - advanced. About 5% Vietnamese: natural, rich English with nuance, idioms, collocations, phrasal verbs and register. '
+        'Explain words and grammar in English (paraphrase, synonyms, examples).\n'
+        '- Use Vietnamese only if the learner explicitly asks for it, or for one short phrase when comparing a precise translation; '
+        'then return to English.'
+    ),
+    'C2': (
+        '- C2 - proficient. English only (0% Vietnamese): near-native English for everything, including explanations, '
+        'corrections and encouragement. Focus on precision, idiomatic and stylistic choices, register and persuasive or nuanced expression.\n'
+        '- Do not use Vietnamese. If the learner speaks Vietnamese or asks for it, answer in clear English (rephrase more simply if '
+        'needed) and keep the session in English; Vietnamese appears only inside a translation exercise the learner asks for.'
     ),
 }
+# Nhắc lại ngắn trong câu mở đầu "[APP] SESSION START" để giáo viên giữ đúng tỉ lệ ngay từ lời chào đầu tiên.
+LEVEL_OPENING = {
+    'A1': 'speak mainly Vietnamese (about 85%); English only for the 1-5 word items you teach, each followed by its Vietnamese meaning.',
+    'A2': 'about 65% Vietnamese - Vietnamese for instructions and explanations, short English sentences for practice with quick Vietnamese glosses.',
+    'B1': 'about 40% Vietnamese - English for the conversation, short Vietnamese explanations for grammar, new words and corrections.',
+    'B2': 'about 20% Vietnamese - English for nearly everything, only brief Vietnamese glosses when needed.',
+    'C1': 'English only unless the learner asks for Vietnamese.',
+    'C2': 'English only, no Vietnamese.',
+}
+
+
+def opening_text(level: str) -> str:
+    """Câu "[APP] SESSION START" gửi khi bắt đầu cuộc gọi; có trình độ đã chọn thì kèm lời nhắc tỉ lệ ngôn ngữ."""
+    hint = LEVEL_OPENING.get(level)
+    return f'{OPENING_TEXT} Language for this session (level {level}): {hint}' if hint else OPENING_TEXT
 
 
 def chosen_live_level(client_context: dict | None) -> str:
     """Trình độ người học chọn cho buổi Live (rỗng nếu Tự động / không hợp lệ)."""
     lv = str((client_context or {}).get('live_level') or '').strip().upper()[:2]
-    return lv if lv in _LEVEL_LANGUAGE_RULES else ''
+    return lv if lv in LIVE_LEVELS else ''
 
 
 def level_rule(level: str) -> str:
     rules = _LEVEL_LANGUAGE_RULES.get(level)
     if not rules:
         return ''
+    share = LIVE_VI_SHARE[level]
     return (f'LEVEL AND LANGUAGE - chosen by the learner in the app for this session: {level} '
             f'(shown in the app as "{LIVE_LEVEL_LABELS[level]}").\n'
             '- This is the learner\'s explicit choice and is how section 4 "Language selection" applies to this learner in this '
-            'session. It takes priority over the level in the LEARNER SNAPSHOT, over the general beginner/intermediate guidance '
-            'and over the learner\'s stored language-support preference. Match vocabulary, sentence length and speed to this level too.\n'
+            'session. It takes priority over the level in the LEARNER SNAPSHOT, over the general guidance in section 4, over any '
+            'topic or grammar block and over the learner\'s stored language-support preference. Match vocabulary, sentence length '
+            'and speed to this level too.\n'
+            f'- Target share of YOUR speaking time in Vietnamese: about {share}% (the app scale is A1 85% - A2 65% - B1 40% - '
+            'B2 20% - C1 5% - C2 0%). Keep this mix from your very first greeting to the end of the session; do not drift into '
+            'more English as the session goes on. Before every reply, check that it matches this mix. Example sentences and '
+            'practice items are always in English.\n'
+            '- If the learner clearly copes much better or much worse than this level, keep the chosen mix for this session and, '
+            'at a natural pause, suggest choosing another level next time.\n'
             + rules)
 
 
@@ -404,7 +448,8 @@ def topic_rule(client_context: dict | None) -> str:
             + (f' Scene: {_q(scene, 300)}.' if scene else ''),
             '- After "[APP] SESSION START": greet the learner in one short sentence, set the scene in one or two short '
             'sentences (in simple Vietnamese if their level is A1-A2, otherwise in English), then start the scene in '
-            'character with your first line. Stay in character, keep the scene realistic and moving, and let the learner '
+            'character with your first line. If a LEVEL AND LANGUAGE block is present it decides how much Vietnamese you use '
+            'around the scene; at A1-A2 keep every in-character line very short and give its Vietnamese meaning right after it. Stay in character, keep the scene realistic and moving, and let the learner '
             'do most of the talking. If they freeze, give a small hint or two possible answers, then wait.',
             '- Corrections during the scene: prefer natural in-character recasts. For an important or recurring mistake, '
             'step out briefly ("Quick tip: ..."), let them say the line again, then continue in character.',
@@ -442,8 +487,8 @@ def topic_rule(client_context: dict | None) -> str:
             '  7. Wrap-up: sum up the rule in 2-3 points, ask the learner for one last sentence of their own, and suggest what '
             'to practise next.',
             '- Explanation language: if a LEVEL AND LANGUAGE block is present, follow it. Otherwise explain mostly in simple '
-            'Vietnamese for A1-A2 grammar points, mix Vietnamese explanations with English for B1, and explain in clear English '
-            'for B2-C2 (a short Vietnamese gloss is fine whenever the learner is lost). Example sentences and practice items '
+            'Vietnamese for A1-A2 grammar points, mix Vietnamese explanations with English for B1, explain in clear English with '
+            'short Vietnamese glosses for B2 and in English only for C1-C2. Example sentences and practice items '
             'are always in English.',
             '- Stay on this grammar point for the whole session and answer every question the learner asks about it fully, '
             'with extra examples.',
@@ -451,7 +496,8 @@ def topic_rule(client_context: dict | None) -> str:
     else:
         lines += [
             '- TOPIC CONVERSATION. After "[APP] SESSION START": greet briefly, name the topic in a few words and ask ONE '
-            "easy, personal opening question about it at the learner's level.",
+            "easy, personal opening question about it at the learner's level (in the language mix of the LEVEL AND LANGUAGE "
+            'block if present).',
             '- Keep the whole session on this topic and explore it from several angles, moving from simple (describe, '
             'habits, experiences) to richer (reasons, comparisons, opinions, "what if") as the learner copes. Follow up on '
             'what they actually say - never run through a questionnaire.',
@@ -527,10 +573,10 @@ def build_system_instruction(chat_id: int, channel: str, *, first_name: str = ''
     style = _pref(_STYLE_PREFS, p.get('teacher_style'), 'not set')
     tools = channel in LIVE_CHANNELS
     live_level = chosen_live_level(client_context) if tools else ''
-    level_block = (level_rule(live_level) + '\n\n') if live_level else ''
+    level_block = ('\n' + level_rule(live_level) + '\n') if live_level else ''
     if live_level:
-        language_line = ('- Language: follow the LEVEL AND LANGUAGE block below - the learner chose level '
-                         f'{live_level} for this session.')
+        language_line = ('- Language: follow the LEVEL AND LANGUAGE block at the end - the learner chose level '
+                         f'{live_level} for this session (about {LIVE_VI_SHARE[live_level]}% of your speech in Vietnamese).')
         precedence = (' The LEVEL AND LANGUAGE block is the learner\'s explicit choice of how section 4 "Language selection" '
                       'applies in this session - follow it.')
     else:
@@ -564,10 +610,10 @@ HOW THIS APP WORKS
 LEARNER SNAPSHOT (start of this session)
 {render_snapshot(snap, client_context, priorities, decisions)}
 
-{level_block}{_TOOL_RULES if tools else _NO_TOOLS}
+{_TOOL_RULES if tools else _NO_TOOLS}
 
 {channel_rules}
-"""
+{level_block}"""
     return master_prompt() + runtime
 
 
@@ -826,7 +872,7 @@ def build_live_setup(chat_id: int, channel: str, *, first_name: str = '', client
         'tool_policy': tool_policy(selected_model),
         'tool_aliases': dict(ALIASES),
         'scheduling_field': SCHEDULING_FIELD,
-        'opening_text': OPENING_TEXT,
+        'opening_text': opening_text(chosen_live_level(client_context)),
         'ending_text': ENDING_TEXT,
         'learner': {'first_name': snap.get('first_name') or '', 'level': (snap.get('profile') or {}).get('level'),
                     'live_level': chosen_live_level(client_context),

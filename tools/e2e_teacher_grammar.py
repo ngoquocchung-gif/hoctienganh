@@ -77,7 +77,7 @@ def main():
         cta = fr.query_selector('#trOpenGrammar')
         check('Trang chính có nút "Học ngữ pháp với giáo viên"', cta and cta.is_visible() and 'ngữ pháp' in cta.inner_text().lower())
         home_lv = fr.evaluate("[...document.querySelectorAll('#trHome .tr-lvl [data-live-lv]')].map(b => b.textContent)")
-        check('Trang chính có hàng nút trình độ Live (Tự động · A1…C1)', len(home_lv) == 6 and 'A1' in home_lv and 'C1' in home_lv, str(home_lv))
+        check('Trang chính có hàng nút trình độ Live (Tự động · A1…C2)', home_lv == ['Tự động', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'], str(home_lv))
 
         cta.scroll_into_view_if_needed(); page.wait_for_timeout(300)
         page.screenshot(path=str(e2e.SHOTS / 'grammar_home.png'))
@@ -110,7 +110,7 @@ def main():
                    goals: r.querySelectorAll('.tr-d-goals li').length, lv: r.querySelectorAll('.tr-lvl [data-live-lv]').length,
                    start: document.getElementById('trDetailStart').textContent }; })()""")
         check('Thẻ chủ điểm: tiêu đề, cấu trúc nhiều dòng, mục tiêu, câu ví dụ, lỗi hay gặp, nút trình độ',
-              'bị động' in d['title'].lower() and d['form'].count('<br>') >= 2 and d['mis'] >= 2 and d['ex'] >= 3 and d['goals'] >= 2 and d['lv'] == 6 and 'Học chủ điểm' in d['start'], json.dumps(d, ensure_ascii=False)[:300])
+              'bị động' in d['title'].lower() and d['form'].count('<br>') >= 2 and d['mis'] >= 2 and d['ex'] >= 3 and d['goals'] >= 2 and d['lv'] == 7 and 'Học chủ điểm' in d['start'], json.dumps(d, ensure_ascii=False)[:300])
         on_top = fr.evaluate("""(() => { const b = document.getElementById('trDetailStart').getBoundingClientRect();
           const el = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!(el && el.closest('#trDetail')); })()""")
         check('Thẻ chủ điểm nổi trên danh sách ngữ pháp (nút Bắt đầu bấm được)', on_top)
@@ -162,14 +162,16 @@ def main():
         # ------------------------------------------------------------ voice.html: trình độ Live
         fr = open_webapp('/webapp/voice', '/webapp/voice')
         try:
-            wait_js(fr, "document.querySelectorAll('#lvlSeg button, #lvlBox button').length >= 6", 15000)
+            wait_js(fr, "document.querySelectorAll('#lvlSeg button, #lvlBox button').length >= 7", 15000)
             vb = fr.evaluate("[...document.querySelectorAll('#lvlSeg button, #lvlBox button')].map(b => b.textContent.trim())")
         except TimeoutError:
             vb = []
-        check('Hội thoại Live (voice.html) có hàng nút trình độ Tự động · A1…C1', len(vb) >= 6 and any('A1' in x for x in vb), str(vb))
+        check('Hội thoại Live (voice.html) có hàng nút trình độ Tự động · A1…C2', vb == ['Tự động', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'], str(vb))
         if vb:
             fr.click('#lvlBox button:has-text("B1"), #lvlSeg button:has-text("B1")')
             check('Chọn B1 ở Hội thoại Live → dùng chung lựa chọn với Gặp giáo viên', fr.evaluate("localStorage.getItem('english_coach_live_level')") == 'B1')
+            mix = fr.evaluate("document.getElementById('lvlMix').textContent")
+            check('Hội thoại Live hiện tỉ lệ ngôn ngữ của B1 (40% tiếng Việt)', '40% tiếng Việt' in mix and not fr.evaluate("document.getElementById('lvlBar').classList.contains('hide')"), mix)
         page.screenshot(path=str(e2e.SHOTS / 'voice_live_level.png'))
         page.click('#waClose'); page.wait_for_timeout(500)
 

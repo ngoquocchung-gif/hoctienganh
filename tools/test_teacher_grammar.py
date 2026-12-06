@@ -116,10 +116,27 @@ check(lt.APP_LEVELS == ('A1', 'A2', 'B1', 'B2', 'C1') and lt.GRAMMAR_LEVELS[-1] 
 check(lt.topic_rule({'conversation_topic': dict(g, kind='GRAMMAR')}).count('GRAMMAR LESSON') == 1, 'kind không phân biệt hoa thường')
 
 # ---------------------------------------------------------------- trình độ Live (bản live level đã gộp)
-check(lt.chosen_live_level(None) == '' and lt.chosen_live_level({'live_level': ''}) == '' and lt.chosen_live_level({'live_level': 'C2'}) == '',
-      'chosen_live_level: không chọn / C2 (chưa hỗ trợ cho Live) → rỗng = Tự động')
+check(lt.chosen_live_level(None) == '' and lt.chosen_live_level({'live_level': ''}) == '' and lt.chosen_live_level({'live_level': 'D1'}) == '',
+      'chosen_live_level: không chọn / giá trị lạ → rỗng = Tự động')
+check(lt.chosen_live_level({'live_level': 'c2'}) == 'C2' and lt.LIVE_LEVELS == ('A1', 'A2', 'B1', 'B2', 'C1', 'C2'), 'trình độ Live có đủ A1 → C2')
 check(lt.chosen_live_level({'live_level': 'a1'}) == 'A1' and lt.chosen_live_level({'live_level': 'B2 '}) == 'B2', 'chosen_live_level chuẩn hóa a1 → A1')
 check(lt.level_rule('') == '' and lt.level_rule('A1').startswith('LEVEL AND LANGUAGE') and 'A1' in lt.level_rule('A1'), 'level_rule: rỗng khi Tự động, A1 → khối LEVEL AND LANGUAGE')
+# Thiết kế 06/12/2026: tiếng Việt giảm dần A1 → C2
+shares = [lt.LIVE_VI_SHARE[x] for x in lt.LIVE_LEVELS]
+check(shares == sorted(shares, reverse=True) and shares[0] >= 80 and shares[-1] == 0 and len(set(shares)) == 6,
+      'tỉ lệ tiếng Việt giảm dần từng cấp: ' + ' → '.join(f'{x} {lt.LIVE_VI_SHARE[x]}%' for x in lt.LIVE_LEVELS))
+r_a1, r_c2 = lt.level_rule('A1'), lt.level_rule('C2')
+check('VIETNAMESE IS YOUR MAIN LANGUAGE' in r_a1 and 'about 85%' in r_a1 and 'Never say two English sentences in a row' in r_a1 and 'Chào em' in r_a1,
+      'A1: tiếng Việt là ngôn ngữ chính (~85 %), không nói 2 câu tiếng Anh liền nhau, có lượt mẫu bằng tiếng Việt')
+check('English only' in r_c2 and 'about 0%' in r_c2 and 'Do not use Vietnamese' in r_c2, 'C2: hoàn toàn tiếng Anh')
+check(all(lt.level_rule(x).startswith('LEVEL AND LANGUAGE') and f'about {lt.LIVE_VI_SHARE[x]}%' in lt.level_rule(x) for x in lt.LIVE_LEVELS),
+      'mọi mức A1–C2 đều có khối LEVEL AND LANGUAGE ghi rõ tỉ lệ tiếng Việt')
+check(lt.opening_text('') == lt.OPENING_TEXT and 'mainly Vietnamese' in lt.opening_text('A1') and 'English only' in lt.opening_text('C2'),
+      'câu mở đầu cuộc gọi nhắc lại tỉ lệ ngôn ngữ khi đã chọn trình độ (Tự động giữ nguyên)')
+master = lt.master_prompt()
+sec = master[master.index('#### Language selection'):master.index('#### Conversation flow')]
+check(all(k in sec for k in ('A1 (beginner) - about 85% Vietnamese', 'C2 (proficient) - English only', 'Never speak a stream of English to a beginner'))
+      and 'Use simple, clear English.' not in sec, 'Master prompt mục 4: thang A1 85 % → C2 0 %, bỏ câu "dùng tiếng Anh đơn giản" cho người mới')
 sil = lambda cc: lt.vad_config(lt.chosen_live_level(cc) or 'C1')['automaticActivityDetection']['silenceDurationMs']
 check(sil({'live_level': 'A1'}) == 1200 and sil({}) == 800, 'vad_config: chọn A1 → chờ 1200 ms; Tự động → theo trình độ đã lưu')
 

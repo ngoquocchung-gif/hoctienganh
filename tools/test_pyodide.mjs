@@ -273,13 +273,17 @@ lt.build_system_instruction(1, ${JSON.stringify(channel)}, first_name='Chung', c
     structure: 'Little did + S + know… | So + adj + aux + S + that…', goals: ['Kể chuyện có kịch tính'], phrases: ['Little did she know.'],
     mistakes: ['Little she knew. → Little did she know.'], level: 'C2', category: 'Grammar', custom: false };
   const plain = build({});
-  check(plain.length > 1000 && !plain.includes('LEVEL AND LANGUAGE') && !plain.includes('GRAMMAR LESSON'), 'runtime thật: không chọn trình độ, không chủ điểm → không có khối LEVEL / GRAMMAR');
+  check(plain.length > 1000 && !plain.includes('LEVEL AND LANGUAGE - chosen') && !plain.includes('GRAMMAR LESSON'), 'runtime thật: không chọn trình độ, không chủ điểm → không có khối LEVEL / GRAMMAR');
   const gi = build({ conversation_topic: g });
   check(gi.includes('GRAMMAR LESSON') && gi.includes('7. Wrap-up') && gi.includes('grammar point C2') && gi.includes('"Literary inversion"'),
     'runtime thật: build_system_instruction(teacher_live) có khối GRAMMAR LESSON cho chủ điểm C2');
   const ga1 = build({ conversation_topic: g, live_level: 'A1' });
   check(ga1.includes('LEVEL AND LANGUAGE') && ga1.includes('GRAMMAR LESSON') && ga1.includes('if a LEVEL AND LANGUAGE block is present, follow it'),
     'runtime thật: chọn A1 + chủ điểm ngữ pháp → có cả khối LEVEL AND LANGUAGE và GRAMMAR LESSON');
+  check(ga1.trimEnd().endsWith(py.runPython('from system import live_teacher as lt; lt.level_rule("A1")').trimEnd()),
+    'runtime thật: khối LEVEL AND LANGUAGE nằm cuối chỉ dẫn (giáo viên nhớ tỉ lệ tiếng Việt lâu hơn)');
+  const c2 = build({ live_level: 'C2' }, 'voice_live');
+  check(c2.includes('C2 - proficient. English only') && c2.includes('about 0%'), 'runtime thật: Hội thoại Live nhận trình độ C2 (chỉ tiếng Anh)');
   const tk = build({ conversation_topic: { id: 'x', title: 'Travel', title_vi: 'Du lịch', kind: 'talk', goals: [], phrases: [], level: 'A2' } });
   check(tk.includes('TOPIC CONVERSATION') && !tk.includes('GRAMMAR LESSON'), 'runtime thật: chủ đề trò chuyện vẫn dùng khối TOPIC CONVERSATION');
 }

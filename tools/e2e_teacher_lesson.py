@@ -114,7 +114,7 @@ def main():
         rows = fr.evaluate("[...document.querySelectorAll('#trHome .tr-list .tr-row')].map(x => x.id)")
         check('② Củng cố: Ôn điểm yếu, Kiểm tra trình độ, Chọn mức học', rows == ['teacherReview', 'teacherReset', 'trOpenLevel'], str(rows))
         check('Không còn khối "Đã có nền tảng" trùng lặp trên trang chính', fr.evaluate("!document.querySelector('#trHome #teacherUpgradeBox')"))
-        check('Trình độ khi gọi nằm trong mục cài đặt, hiện giá trị đang chọn', fr.evaluate("document.querySelectorAll('#trLvlFold [data-live-lv]').length") == 6 and fr.evaluate("document.getElementById('trLvlCur').textContent.length > 0"))
+        check('Trình độ khi gọi nằm trong mục cài đặt, hiện giá trị đang chọn', fr.evaluate("document.querySelectorAll('#trLvlFold [data-live-lv]').length") == 7 and fr.evaluate("document.getElementById('trLvlCur').textContent.length > 0"))
         shot(page, fr, 'teacher_home.png')
 
         fr.click('#trOpenLevel')

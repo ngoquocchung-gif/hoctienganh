@@ -699,16 +699,19 @@
   LiveTeacherClient.version = 'V11_PERSONAL_TEACHER_20261103';
   global.LiveTeacherClient = LiveTeacherClient;
 
-  /* Trình độ khi nói chuyện với giáo viên Live – dùng chung cho "Hội thoại Live" (voice.html)
-   * và "Gặp giáo viên" (vip.html?teacher=1). Lưu localStorage trên máy; rỗng = Tự động. */
+  /* Trình độ khi nói chuyện với giáo viên Live (A1 → C2) – dùng chung cho "Hội thoại Live" (voice.html)
+   * và "Gặp giáo viên" (vip.html?teacher=1). Lưu localStorage trên máy; rỗng = Tự động.
+   * Tiếng Việt giảm dần: A1 ≈ 85 % → A2 65 → B1 40 → B2 20 → C1 5 → C2 0 (xem LIVE_VI_SHARE ở máy chủ). */
   var LEVEL_KEY = 'english_coach_live_level';
+  // vi = tỉ lệ (≈ %) lời giáo viên bằng tiếng Việt – phải khớp LIVE_VI_SHARE trong bot/system/live_teacher.py.
   var LEVELS = [
-    { code: '', label: 'Tự động', hint: 'Giáo viên tự điều chỉnh theo hồ sơ và cách bạn nói.' },
-    { code: 'A1', label: 'A1', hint: 'Mới bắt đầu – giáo viên nói tiếng Việt là chính, chỉ dạy từng từ / cụm tiếng Anh ngắn và giải nghĩa ngay.' },
-    { code: 'A2', label: 'A2', hint: 'Căn bản – hướng dẫn bằng tiếng Việt, luyện bằng câu tiếng Anh ngắn, từ mới có giải nghĩa.' },
-    { code: 'B1', label: 'B1', hint: 'Giao tiếp – chủ yếu tiếng Anh đơn giản, giải thích bằng tiếng Việt khi cần.' },
-    { code: 'B2', label: 'B2', hint: 'Khá – tiếng Anh tự nhiên, chỉ dùng tiếng Việt khi bạn hỏi.' },
-    { code: 'C1', label: 'C1', hint: 'Nâng cao – hoàn toàn bằng tiếng Anh.' }
+    { code: '', label: 'Tự động', vi: null, hint: 'Giáo viên dựa vào trình độ trong hồ sơ và cách bạn nói: càng mới bắt đầu càng nhiều tiếng Việt.' },
+    { code: 'A1', label: 'A1', vi: 85, name: 'Mới bắt đầu', hint: 'Giáo viên nói tiếng Việt là chính; chỉ dạy từng từ / cụm tiếng Anh ngắn (1–5 từ), đọc chậm và giải nghĩa ngay. Bạn trả lời bằng tiếng Việt cũng được.' },
+    { code: 'A2', label: 'A2', vi: 65, name: 'Căn bản', hint: 'Hướng dẫn và giải thích bằng tiếng Việt; luyện bằng câu tiếng Anh ngắn, câu hỏi tiếng Anh luôn có dịch và câu trả lời mẫu.' },
+    { code: 'B1', label: 'B1', vi: 40, name: 'Giao tiếp', hint: 'Trò chuyện bằng tiếng Anh đơn giản; ngữ pháp, từ mới và lỗi sai được giải thích ngắn bằng tiếng Việt.' },
+    { code: 'B2', label: 'B2', vi: 20, name: 'Khá', hint: 'Gần như toàn bộ bằng tiếng Anh tự nhiên; chỉ giải nghĩa nhanh bằng tiếng Việt từ khó, thành ngữ hoặc khi bạn hỏi.' },
+    { code: 'C1', label: 'C1', vi: 5, name: 'Nâng cao', hint: 'Tiếng Anh tự nhiên, nhiều sắc thái; chỉ dùng tiếng Việt khi bạn yêu cầu.' },
+    { code: 'C2', label: 'C2', vi: 0, name: 'Thành thạo', hint: 'Hoàn toàn bằng tiếng Anh như người bản xứ, kể cả phần giải thích và sửa lỗi.' }
   ];
   function levelGet() {
     var v = '';
@@ -726,5 +729,15 @@
     for (var i = 0; i < LEVELS.length; i++) if (LEVELS[i].code === (v || '')) return LEVELS[i].hint;
     return LEVELS[0].hint;
   }
-  global.LiveLevel = { KEY: LEVEL_KEY, LEVELS: LEVELS, get: levelGet, set: levelSet, hint: levelHint };
+  function levelInfo(v) {
+    for (var i = 0; i < LEVELS.length; i++) if (LEVELS[i].code === (v || '')) return LEVELS[i];
+    return LEVELS[0];
+  }
+  // Dòng tỉ lệ ngôn ngữ cho giao diện, vd. "🇻🇳 85% tiếng Việt · 🇬🇧 15% tiếng Anh"
+  function levelMix(v) {
+    var x = levelInfo(v);
+    if (x.vi == null) return 'Tiếng Việt giảm dần theo trình độ: A1 85% → A2 65% → B1 40% → B2 20% → C1 5% → C2 0%';
+    return '🇻🇳 ' + x.vi + '% tiếng Việt · 🇬🇧 ' + (100 - x.vi) + '% tiếng Anh';
+  }
+  global.LiveLevel = { KEY: LEVEL_KEY, LEVELS: LEVELS, get: levelGet, set: levelSet, hint: levelHint, info: levelInfo, mix: levelMix };
 })(window);

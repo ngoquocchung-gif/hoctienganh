@@ -101,11 +101,14 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 - Trước khi đổi schema: đọc `bot/system/learner.py`, `bot/system/backup.py`, các nơi query/insert/update liên quan và thiết kế migration có thể chạy trên database đã tồn tại.
 - IDBFS, IndexedDB, localStorage là ba vùng lưu độc lập; xác định đúng vùng trước khi sửa backup/restore/xóa dữ liệu.
 
-### 4.6b Trình độ khi nói chuyện với giáo viên Live (05/12/2026)
+### 4.6b Trình độ khi nói chuyện với giáo viên Live (05/12/2026, A1 → C2 từ 06/12/2026)
 
-- Hợp đồng: `POST /api/vip/teacher/live/setup` nhận thêm `client_context.live_level` ∈ `A1|A2|B1|B2|C1` (tùy chọn). Giá trị khác/rỗng = Tự động → system instruction giống hệt trước đây (đã kiểm chứng bằng so sánh).
+- Hợp đồng: `POST /api/vip/teacher/live/setup` nhận thêm `client_context.live_level` ∈ `A1|A2|B1|B2|C1|C2` (tùy chọn). Giá trị khác/rỗng = Tự động → không có khối LEVEL AND LANGUAGE.
+- Thang ngôn ngữ: tiếng Việt chiếm ≈ A1 85 % → A2 65 → B1 40 → B2 20 → C1 5 → C2 0 % lời giáo viên. Số liệu nằm ở `LIVE_VI_SHARE` (máy chủ) và `LiveLevel.LEVELS[].vi` (WebApp) – sửa một nơi phải sửa nơi kia.
 - Nguồn giá trị: localStorage `english_coach_live_level` qua `window.LiveLevel` trong `bot/webapp/live_teacher.js`; không ghi vào SQLite, không đổi `students.level`, không ảnh hưởng backup/restore.
-- `live_teacher.level_rule()` chèn khối "LEVEL AND LANGUAGE" (A1: tiếng Việt là ngôn ngữ dạy chính) và ghi rõ khối này là lựa chọn của người học cho mục 4 "Language selection" của Master prompt. Chỉ áp dụng kênh Live.
+- `live_teacher.level_rule()` tạo khối "LEVEL AND LANGUAGE" (tỉ lệ, phân công tiếng Việt/tiếng Anh, độ dài câu, lượt nói mẫu; A1: tiếng Việt là ngôn ngữ dạy chính) đặt ở **cuối** system instruction, ưu tiên hơn mục 4 Master prompt, khối chủ đề/ngữ pháp và tùy chọn hỗ trợ ngôn ngữ đã lưu. `opening_text(level)` thêm lời nhắc tỉ lệ vào câu "[APP] SESSION START". Chỉ áp dụng kênh Live.
+- Master prompt (`bot/system/prompts/live_teacher_master.txt`) mục 4 "Language selection" dùng cùng thang A1 → C2 cho mọi kênh khi không chọn trình độ (Tự động theo trình độ ước lượng). Đây là thay đổi hành vi so với bản 05/12 (trước đó người mới được khuyên dùng "tiếng Anh đơn giản").
+- `APP_LEVELS` (A1–C1, tool `set_learning_level`, đánh giá) không đổi; C2 chỉ có trong `LIVE_LEVELS` và `GRAMMAR_LEVELS`.
 
 ### 4.6c Học ngữ pháp với giáo viên A1–C2 (06/12/2026)
 
