@@ -1497,8 +1497,7 @@
     const P = window.AppPro; if (!P) return '';
     const st = P.status();
     if (st.pro) {
-      const exp = st.expires ? new Date(st.expires).toLocaleDateString('vi-VN') : '';
-      return `<button class="pro-card on" id="fPro" data-pro="settings"><span class="pc-ico">${ico('i-crown')}</span><span class="rt"><b>English AI Tutor PRO</b><small>Đang hoạt động${exp ? (st.willRenew ? ' · gia hạn ' : ' · đến ') + esc(exp) : ''} · cô Lily và Hội thoại Live không giới hạn</small></span><span class="pc-go">Quản lý</span></button>`;
+      return `<button class="pro-card on" id="fPro" data-pro="settings"><span class="pc-ico">${ico('i-crown')}</span><span class="rt"><b>${esc(st.planName || 'English AI Tutor PRO')}${st.trial ? ' · dùng thử' : ''}</b><small>${esc(st.statusText || 'Đang hoạt động')} · cô Lily và Hội thoại Live không giới hạn</small></span><span class="pc-go">Quản lý</span></button>`;
     }
     const t = st.teacher, v = st.voice;
     return `<button class="pro-card" id="fPro" data-pro="settings"><span class="pc-ico">${ico('i-crown')}</span><span class="rt"><b>Nâng cấp PRO</b><small>Cô Lily còn ${t.left}/${t.limit}, Live còn ${v.left}/${v.limit} lượt miễn phí</small></span><span class="pc-go">Xem gói</span></button>`;

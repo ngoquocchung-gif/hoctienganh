@@ -58,6 +58,24 @@
     { id: 'm1', months: 1, name: '1 tháng', tag: 'Khởi động', price: 79000, rcPackage: '$rc_monthly',
       goal: 'Trải nghiệm trọn vẹn, hủy bất cứ lúc nào' },
   ];
+  // Tên gói thân thiện từ mã sản phẩm Play ("yearly:base", "three_month"…) + dòng trạng thái gia hạn.
+  const PRODUCT_NAMES = { monthly: '1 tháng', three_month: '3 tháng', six_month: '6 tháng', yearly: '12 tháng', annual: '12 tháng', dev: 'thử nghiệm' };
+  function planLabel(id) {
+    const k = String(id || '').split(':')[0].toLowerCase();
+    return PRODUCT_NAMES[k] ? 'PRO ' + PRODUCT_NAMES[k] : (k ? 'PRO' : '');
+  }
+  function fmtWhen(ms) {
+    const d = new Date(ms);
+    const date = d.toLocaleDateString('vi-VN');
+    // Còn dưới 2 ngày (vd. tài khoản thử nghiệm gia hạn sau vài phút) → hiện cả giờ cho rõ.
+    return ms - Date.now() < 2 * 86400000 ? d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' ' + date : date;
+  }
+  function statusLine(st) {
+    if (!st.expires) return 'Không giới hạn thời gian';
+    const w = fmtWhen(st.expires);
+    if (st.trial) return (st.willRenew ? 'Dùng thử miễn phí đến ' + w + ', sau đó tự gia hạn' : 'Dùng thử miễn phí đến ' + w + ' (đã tắt gia hạn)');
+    return (st.willRenew ? 'Tự gia hạn lúc ' : 'Hết hạn lúc ') + w;
+  }
   const BENEFITS = [
     ['i-mic', 'Gọi giọng nói với cô Lily không giới hạn', '116 chủ đề, 64 chủ điểm ngữ pháp A1–C2, sửa lỗi ngay khi bạn nói'],
     ['i-wave', 'Hội thoại Live không giới hạn', 'Nói trực tiếp, AI trả lời bằng giọng, có phụ đề và tổng kết buổi học'],
@@ -78,7 +96,7 @@
   const TRUST_DAYS = 3;
   const OFFLINE_GRACE = 2 * DAY; // mất kết nối máy chủ: vẫn cho dùng lượt trên máy tối đa 2 ngày kể từ lần đối chiếu cuối
   const TRUSTED_SRC = ['refresh', 'purchase', 'restore', 'listener'];
-  let state = Object.assign({ active: false, plan: '', expires: 0, willRenew: false, manageUrl: '', source: '', checkedAt: 0 }, LS.get('app_pro_state_v1', {}));
+  let state = Object.assign({ active: false, plan: '', expires: 0, willRenew: false, trial: false, manageUrl: '', source: '', checkedAt: 0 }, LS.get('app_pro_state_v1', {}));
   let quota = Object.assign({ start: 0, used: { teacher: 0, voice: 0 }, refunds: 0, lastSeen: 0 }, LS.get('app_pro_quota_v1', {}));
   if (!quota.used || typeof quota.used !== 'object') quota.used = { teacher: 0, voice: 0 };
   let skew = 0; // giờ máy chủ − giờ máy (ms), có sau lần gọi máy chủ đầu tiên
@@ -322,6 +340,7 @@
     state = {
       active: !!(e && e.isActive !== false), plan: (e && e.productIdentifier) || '',
       expires: e && e.expirationDate ? (Date.parse(e.expirationDate) || 0) : 0, willRenew: !!(e && e.willRenew),
+      trial: /trial/i.test(String((e && e.periodType) || '')),
       manageUrl: ci.managementURL || '', source: source || 'play', checkedAt: Date.now(),
     };
     saveState();
@@ -476,10 +495,9 @@
         </section>
         <ul class="pw-benefits">${BENEFITS.map(([i, t, s]) => `<li><span class="pb-ico">${ic(i)}</span><span><b>${esc(t)}</b><small>${esc(s)}</small></span></li>`).join('')}</ul>`;
       if (pro) {
-        const exp = state.expires ? new Date(state.expires).toLocaleDateString('vi-VN') : '';
         this.el.innerHTML = `<div class="pw-scroll">${top}
           <section class="pw-card pw-status"><b>${ic('i-check', 'sm')}PRO đang hoạt động</b>
-            <small>${state.plan ? 'Gói: ' + esc(state.plan) + ' · ' : ''}${exp ? (state.willRenew ? 'Tự gia hạn ngày ' : 'Hết hạn ngày ') + esc(exp) : 'Không giới hạn thời gian'}</small></section>
+            <small>${state.plan ? 'Gói: ' + esc(planLabel(state.plan)) + ' · ' : ''}${esc(statusLine(state))}</small></section>
           <div class="pw-links"><button type="button" data-pw="manage">Quản lý gói trên Google Play</button><button type="button" data-pw="restore">Khôi phục giao dịch</button></div>
           </div><footer class="pw-foot"><button class="pw-cta" type="button" data-pw="close">Tiếp tục học</button></footer>`;
         return;
@@ -552,7 +570,7 @@
     get config() { return Object.assign({}, CFG, { rcKey: CFG.rcKey ? '(set)' : '', quotaKey: CFG.quotaKey ? '(set)' : '' }); },
     syncNow() { return Quota.status(true); },
     isPro, quota: quotaOf, beforeApi, afterApi, paintBadges,
-    status() { return { pro: isPro(), plan: state.plan, expires: state.expires, willRenew: state.willRenew, billing: Billing.ready, server: Quota.enabled(), serverSyncedAt: Quota.lastAt, pending: Quota.pending.length, weakDevice: Quota.weak, sessionMin: Number(CFG.freeSessionMin) || 0, refundsLeft: Math.max(0, MAX_REFUNDS - (quota.refunds || 0)), teacher: quotaOf('teacher'), voice: quotaOf('voice') }; },
+    status() { return { pro: isPro(), plan: state.plan, planName: planLabel(state.plan), trial: !!state.trial, statusText: isPro() ? statusLine(state) : '', expires: state.expires, willRenew: state.willRenew, billing: Billing.ready, server: Quota.enabled(), serverSyncedAt: Quota.lastAt, pending: Quota.pending.length, weakDevice: Quota.weak, sessionMin: Number(CFG.freeSessionMin) || 0, refundsLeft: Math.max(0, MAX_REFUNDS - (quota.refunds || 0)), teacher: quotaOf('teacher'), voice: quotaOf('voice') }; },
     onChange(f) { listeners.add(f); return () => listeners.delete(f); },
     openPaywall(ctx) { Wall.show(ctx || {}); },
     closePaywall() { Wall.close(); },
