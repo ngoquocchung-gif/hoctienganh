@@ -39,6 +39,8 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .tile .t{font-weight:800;font-size:15.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .tile .m{font-size:12.5px;color:var(--c-muted,#5b6378);margin-top:2px}
 .tile .d{font-size:13.5px;color:var(--c-text-2,#363d55);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tile .mine-tag{display:inline-block;margin-right:6px;padding:1px 7px;border-radius:999px;font-size:11.5px;font-weight:800;background:var(--c-primary-soft,#eef0ff);color:var(--c-primary,#4f46e5)}
+.tile.own{border-color:color-mix(in srgb,var(--c-primary,#4f46e5) 35%,var(--c-border,#e3e6ef))}
 .tile .pbar{height:5px;border-radius:9px;background:var(--c-surface-3,#e7eaf3);overflow:hidden}
 .tile .pbar i{display:block;height:100%;background:var(--c-success-fill,#16a34a)}
 .tile .acts{display:flex;gap:6px;margin-top:2px}
@@ -104,7 +106,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
     <section id="view-create" class="view hide">
       <div class="card">
         <h2>✨ Tạo bài mới bằng AI</h2>
-        <p class="muted" style="margin:0">AI viết bài theo trình độ và tiến độ của bạn, kèm ảnh minh họa và audio. Bài mới nằm trong “Bài của tôi”.</p>
+        <p class="muted" style="margin:0">AI viết bài theo trình độ và tiến độ của bạn, kèm ảnh minh họa và audio. Bài mới được lưu trên máy, nằm đầu “Kho bài” và trong “Bài của tôi”.</p>
         <label class="f" for="topic">Chủ đề (không bắt buộc)</label>
         <input id="topic" maxlength="160" placeholder="Ví dụ: check-in khách sạn, phỏng vấn xin việc...">
         <button class="primary" id="start" style="margin-top:12px">🚀 Tạo bài mới</button>
@@ -225,7 +227,7 @@ function setView(v) {
   $('view-' + v)?.classList.remove('hide');
   document.querySelectorAll('.tab').forEach(b => { b.classList.toggle('active', b.dataset.view === v); b.setAttribute('aria-selected', b.dataset.view === v); });
   if (v === 'mine') renderMine();
-  if (v === 'today') { renderWarehouse(); renderResume(); }
+  if (v === 'today') { renderWarehouse(); renderResume(); refreshWarehouse(); }
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => setView(b.dataset.view));
@@ -249,7 +251,12 @@ function match(r, q, level) { const blob = [r.title, r.level, r.category, r.them
 function progressHtml(key) { const p = View.progress(key); if (!p || !p.n || !p.d) return ''; return `<div class="pbar" title="${p.d}/${p.n} phần"><i style="width:${Math.round(p.d * 100 / p.n)}%"></i></div><div class="m">${p.d >= p.n ? '✅ Đã học xong' : '📈 Đã học ' + p.d + '/' + p.n + ' phần'}</div>`; }
 
 // ------------------------------------------------------------------ Kho bài
-let warehouseRows = [], libPage = 1;
+// (06/12/2026) Kho bài = bài bạn tự tạo (IndexedDB 'lessons', cùng nguồn với "Bài của tôi", mới nhất đứng đầu)
+// + bài dựng sẵn trong app (/api/vip/lesson/library). Trước đây chỉ có phần dựng sẵn nên bài vừa tạo không hiện ở Kho bài.
+let warehouseRows = [], ownRows = [], libPage = 1;
+async function loadOwn() { ownRows = await store.allLessons().catch(() => []); return ownRows; }
+async function refreshWarehouse() { await loadOwn(); if (currentView === 'today') renderWarehouse(); }
+function ownMatch(r, q, level) { return match({ ...(r.lesson || {}), title: r.title, level: r.level }, q, level); }
 async function loadWarehouse() {
   try {
     const all = []; let page = 1, pages = 1;
@@ -260,19 +267,30 @@ async function loadWarehouse() {
 }
 function renderWarehouse() {
   const box = $('warehouseLibrary'), q = $('librarySearch').value.trim().toLowerCase(), lv = libLevel();
-  const rows = warehouseRows.filter(r => match(r, q, lv)), pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const own = ownRows.filter(r => ownMatch(r, q, lv)).map(r => ({ own: true, r }));
+  const rows = own.concat(warehouseRows.filter(r => match(r, q, lv))), total = ownRows.length + warehouseRows.length, pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   libPage = Math.min(Math.max(1, libPage), pages);
   const slice = rows.slice((libPage - 1) * PAGE_SIZE, libPage * PAGE_SIZE);
-  if (warehouseRows.length || !/⚠️/.test($('libraryMeta').textContent)) $('libraryMeta').textContent = rows.length + ' bài' + (q || lv ? ' phù hợp' : ' trong kho');
+  if (total || !/⚠️/.test($('libraryMeta').textContent)) $('libraryMeta').textContent = rows.length + ' bài' + (q || lv ? ' phù hợp' : ' trong kho') + (ownRows.length && !(q || lv) ? ' · ' + ownRows.length + ' bài bạn tạo' : '');
   $('pageInfo').textContent = libPage + ' / ' + pages; $('prevPage').disabled = libPage <= 1; $('nextPage').disabled = libPage >= pages;
   $('prevPage').parentElement.classList.toggle('hide', pages <= 1);
+  Object.keys(urls).filter(k => k.startsWith('kthumb-')).forEach(k => setUrl(k, null));
   if (!slice.length) {
-    box.innerHTML = warehouseRows.length ? '<div class="empty"><span class="big">🔍</span>Không tìm thấy bài phù hợp. Thử từ khóa khác hoặc chọn “Tất cả”.</div>'
+    box.innerHTML = total ? '<div class="empty"><span class="big">🔍</span>Không tìm thấy bài phù hợp. Thử từ khóa khác hoặc chọn “Tất cả”.</div>'
       : '<div class="empty"><span class="big">📭</span>Kho bài trên máy chưa có bài nào.<br>Hãy tạo bài đầu tiên, bài sẽ được lưu mãi trên máy này.<div class="actions" style="justify-content:center;margin-top:10px"><button class="primary" style="width:auto" onclick="setView(\'create\')">✨ Tạo bài mới</button></div></div>';
     return;
   }
-  box.innerHTML = slice.map(r => `<button type="button" class="tile" data-lib="${esc(r.id)}"><div class="top"><div class="ico">${iconFor(r)}</div><div style="min-width:0"><div class="t">${esc(r.title || 'English Lesson')}</div><div class="m"><span class="lvl">${esc(r.level || '')}</span>${esc(r.place || r.category || r.theme || '')}</div></div></div>${r.introduction_vi || r.introduction_en ? `<div class="d">${esc(r.introduction_vi || r.introduction_en)}</div>` : ''}${progressHtml('lib:' + r.id)}</button>`).join('');
+  box.innerHTML = slice.map(x => x.own ? ownTile(x.r) : libTile(x)).join('');
+  box.querySelectorAll('[data-own]').forEach(b => b.onclick = () => openMine(b.dataset.own));
   box.querySelectorAll('[data-lib]').forEach(b => b.onclick = () => openWarehouseLesson(b.dataset.lib));
+}
+function libTile(r) {
+  return `<button type="button" class="tile" data-lib="${esc(r.id)}"><div class="top"><div class="ico">${iconFor(r)}</div><div style="min-width:0"><div class="t">${esc(r.title || 'English Lesson')}</div><div class="m"><span class="lvl">${esc(r.level || '')}</span>${esc(r.place || r.category || r.theme || '')}</div></div></div>${r.introduction_vi || r.introduction_en ? `<div class="d">${esc(r.introduction_vi || r.introduction_en)}</div>` : ''}${progressHtml('lib:' + r.id)}</button>`;
+}
+// Bài bạn tự tạo trong Kho bài: ảnh thu nhỏ (nếu có), nhãn "✨ Bài bạn tạo", mở như trong "Bài của tôi".
+function ownTile(r) {
+  const L = r.lesson || {}, thumb = r.imageBlob ? setUrl('kthumb-' + r.jobId, r.imageBlob) : '', intro = L.introduction_vi || L.introduction_en || '';
+  return `<button type="button" class="tile own" data-own="${esc(r.jobId)}"><div class="top"><div class="ico">${thumb ? `<img src="${thumb}" alt="">` : iconFor(L)}</div><div style="min-width:0"><div class="t">${esc(r.title || 'English Lesson')}</div><div class="m"><span class="mine-tag">✨ Bài bạn tạo</span><span class="lvl">${esc(r.level || '')}</span>${esc(fmtDate(r.createdAt))}${L.place ? ' · ' + esc(L.place) : ''}</div></div></div>${intro ? `<div class="d">${esc(intro)}</div>` : ''}${progressHtml('job:' + r.jobId)}</button>`;
 }
 $('librarySearch').oninput = () => { libPage = 1; renderWarehouse(); };
 $('prevPage').onclick = () => { libPage--; renderWarehouse(); window.scrollTo(0, 0); };
@@ -318,7 +336,7 @@ async function syncWarehouseAudio(id, d, manual) {
   const url = urls['audio-main'] || '', show = (tl, o) => { if (still()) View.setLessonAudio(url, tl, Object.assign({ canRetrySync: true, durationMs: d.audio_duration_ms || 0 }, o || {})); };
   try {
     let gemini; try { gemini = await geminiForRetry(); } catch (e) { show(null, { note: '⚠️ ' + Core.apiErrorVi(e, 'Căn thời gian') }); return; }
-    if (!gemini.keys().length) { show(null, { note: manual ? '⚠️ ' + Core.KIND_VI.no_key : 'Audio đã sẵn sàng. Thêm Gemini API key để căn thời gian từng câu.' }); return; }
+    if (!gemini.keys().length) { show(null, { note: manual ? '⚠️ ' + Core.KIND_VI.no_key : 'Audio đã sẵn sàng. Thêm API key để căn thời gian từng câu.' }); return; }
     show(null, { syncing: true });
     const tl0 = d.audio_timeline || {};
     const script = Array.isArray(tl0.script_segments) && tl0.script_segments.length ? { segments: tl0.script_segments } : Core.buildLessonAudioScript(d.lesson || {});
@@ -359,6 +377,7 @@ async function renderMine() {
     if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = '❗ Bấm lần nữa để xóa'; setTimeout(() => { if (b.isConnected) { b.dataset.armed = ''; b.textContent = '🗑 Xóa'; } }, 4000); return; }
     const id = b.dataset.del; await store.remove(id); drafts.del(id); api.post('/api/vip/lesson/delete', { job_id: id }).catch(() => {});
     ls(() => { if (localStorage.getItem(LS_LAST) === id) localStorage.removeItem(LS_LAST); const o = JSON.parse(localStorage.getItem(LS_OPEN) || 'null'); if (o && o.id === id) localStorage.removeItem(LS_OPEN); });
+    ownRows = ownRows.filter(x => x.jobId !== id);
     renderMine();
   });
 }
@@ -468,7 +487,7 @@ function action(label, fn, cls = 'secondary') { const b = document.createElement
 function forgetActive(jobId) { ls(() => { if (!jobId || localStorage.getItem(LS_ACTIVE) === jobId) localStorage.removeItem(LS_ACTIVE); }); }
 async function run(request) {
   if (busy) return;
-  if (!readKeys().length) { setStatus('🔑 Bạn chưa thêm Gemini API key. Thêm key ở Cá nhân → Dịch vụ AI rồi thử lại.', 'danger'); actionsEl.innerHTML = ''; action('🔑 Mở Quản lý API Key', () => { location.href = '/webapp/api-key?back=hoc-homnay'; }); return; }
+  if (!readKeys().length) { setStatus('🔑 Bạn chưa thêm API key. Thêm key ở Cá nhân → Dịch vụ AI rồi thử lại.', 'danger'); actionsEl.innerHTML = ''; action('🔑 Mở Quản lý API Key', () => { location.href = '/webapp/api-key?back=hoc-homnay'; }); return; }
   busy = true; startBtn.disabled = true; resetSteps();
   let result;
   try { result = await Core.createLesson(deps, request); }
@@ -477,6 +496,9 @@ async function run(request) {
   actionsEl.innerHTML = '';
   if (result.ok) {
     forgetActive(result.jobId);
+    await loadOwn();
+    if (!$('lessonCard').classList.contains('hide')) currentView = 'today'; // "‹ Danh sách bài" → Kho bài, bài mới đứng đầu
+    action('📚 Xem trong Kho bài', () => { libPage = 1; setView('today'); }, 'primary');
     const extras = [];
     if (result.image !== 'ok') extras.push('ảnh minh họa');
     const au = audioSummary(result.audio);
@@ -516,8 +538,8 @@ document.querySelectorAll('[data-app-open]').forEach(b => b.onclick = () => { co
   if (!Core || !View) { $('libraryMeta').textContent = '❌ Không tải được mã nguồn trang. Hãy đóng và mở lại.'; return; }
   const t0 = urlParams.get('tab');
   setView(['today', 'mine', 'create'].includes(t0) ? t0 : 'today');
-  if (!readKeys().length) setStatus('🔑 Bạn chưa thêm Gemini API key. Hãy thêm key trước khi tạo bài.', 'warn');
-  await loadWarehouse();
+  if (!readKeys().length) setStatus('🔑 Bạn chưa thêm API key. Hãy thêm key trước khi tạo bài.', 'warn');
+  await Promise.all([loadWarehouse(), loadOwn()]);
   if (currentView === 'today') { renderWarehouse(); renderResume(); }
 })();
 </script>

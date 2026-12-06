@@ -294,11 +294,11 @@ def _tts_reason(exc):
     msg = str(exc or '')
     low = msg.lower()
     if 'http 429' in low or 'quota' in low or 'rate limit' in low or 'too_many_requests' in low or 'resource_exhausted' in low:
-        return 'Key Gemini đã hết lượt tạo giọng đọc (TTS) trong hôm nay. Hãy thử lại sau ít phút, ngày mai, hoặc thêm một API key khác trong Cài đặt.'
+        return 'API key đã hết lượt tạo giọng đọc (TTS) trong hôm nay. Hãy thử lại sau ít phút, ngày mai, hoặc thêm một API key khác trong Cài đặt.'
     if 'http 403' in low or 'permission' in low or 'api key not valid' in low or 'http 401' in low:
-        return 'API key không có quyền dùng giọng đọc Gemini (TTS). Hãy kiểm tra key trong Cài đặt.'
+        return 'API key không có quyền dùng giọng đọc AI (TTS). Hãy kiểm tra key trong Cài đặt.'
     if 'timeout' in low or 'timed out' in low or 'network' in low or 'connection' in low or 'fetch' in low:
-        return 'Không kết nối được tới máy chủ giọng đọc Gemini (' + msg.split(':')[-1].strip()[:120] + '). Kiểm tra Internet rồi thử lại.'
+        return 'Không kết nối được tới máy chủ giọng đọc AI (' + msg.split(':')[-1].strip()[:120] + '). Kiểm tra Internet rồi thử lại.'
     return 'Chưa tạo được giọng đọc cho bài nghe (' + (msg[:220] or 'không rõ lý do') + ').'
 
 

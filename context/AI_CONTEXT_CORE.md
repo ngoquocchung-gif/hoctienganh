@@ -3,6 +3,7 @@
 > Tài liệu định hướng đọc mã cho AI/Claude Code. Được tổng hợp từ source ZIP `hoctienganh-main(5).zip`, kiểm tra ngày 05/12/2026; cập nhật cùng ngày sau khi bỏ lớp `src/webapp_overrides/`, thiết kế lại giao diện trang Học 6000 từ và (đợt 2) thiết kế lại giao diện app chính.
 > Cập nhật 05/12/2026 (nâng cấp toàn diện GĐ0–GĐ10, nhật ký đầy đủ trong `UPGRADE_LOG.md`): thêm mục 4.8–4.14 (timeout RPC/khởi động lại worker, sao lưu `.eatbackup`, model registry, dữ liệu 6000 từ ngoài bot.zip, AI async, schema mới, bảo mật/CSP, gói Pyodide); sửa 2, 4.2, 4.7, 8.
 > Cập nhật 06/12/2026: rút gọn Trang chủ (mục 4.5).
+> Cập nhật 06/12/2026 (đợt 5): thông báo "Chưa có API key" ở vỏ app và WebApp (mục 4.3, 4.5, 4.9); Gặp giáo viên đổi thứ tự/tên mục (4.6d); bỏ chữ "Gemini" khỏi giao diện (4.15).
 > Mục tiêu: khi sửa một tính năng, đọc tài liệu này + đúng các file phụ thuộc; không nạp toàn bộ repository vào context.
 
 ## 1. Quy tắc sử dụng tài liệu này
@@ -75,6 +76,7 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 - `src/inpage.js` cung cấp `window.AppWebView` và chuyển `fetch('/api/...')` từ iframe thành request nội bộ qua host app.
 - `src/app.js` nhận request từ iframe, chuyển thành `Server.http(...)`.
 - Worker gọi `app_runtime.handle_http(...)`; route được dựng từ `live_webapp.add_routes(app)` (trong đó có tích hợp route 6000 từ).
+- Cầu nối có thêm `AppHost.keyCount()` → `AppWebView.keys.count()/has()` (chỉ số lượng key, không bao giờ trả key) – dùng cho banner "Chưa có API key" (`keyBanner()` trong `src/inpage.js`, chọn nội dung theo đường dẫn trang).
 - Khi thêm/sửa API, kiểm tra đủ: JS/HTML gọi API → inpage bridge → AppHost/Server → worker → app_runtime → handler Python → định dạng response.
 
 ### 4.4 Route WebApp và build
@@ -91,6 +93,7 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 - `src/app.js` điều khiển điều hướng 5 khu vực (Trang chủ, Học tập, Gia sư AI, Tiến độ, Cá nhân), màn con, kho bài, WebApp iframe, cài đặt và bridge.
 - `src/tokens.css` là Design System tokens; `src/app.css` định nghĩa component/layout vỏ app. Quy ước từ 05/12/2026: **không đổi giá trị token cũ** (6000 từ và WebApp dùng chung) – muốn đổi giao diện app chính thì thêm biến mới (`--g-hero`, `--g-night`, `--sh-soft`…) và dùng trong `app.css`.
 - Bố cục app chính (05/12/2026): mỗi màn một khối nổi bật (gradient) cho việc chính, nhóm chức năng đánh số/lưới ô; Học tập và Cá nhân có thanh nhảy mục `data-jump`. Trang chủ rút gọn 06/12/2026: chỉ khối chào + Bắt đầu học, thẻ ngữ cảnh khi có, Luyện nhanh, giáo viên, 2 bài gần đây – không còn kế hoạch/việc hôm nay hay lối vào 6000 từ (6000 từ ở Học tập). Chi tiết DOM: `context/APP_CODE_MAP.md` Mục 3.1.
+- Chưa có key: phần tử `[data-keyban]` ở Trang chủ/Học tập/Gia sư AI/màn bài học do `renderKeyBanners()` (`src/app.js`) vẽ và tự ẩn khi có key. Đừng đổi các ID `#keyWarn #learnKeyWarn #tutorKeyWarn #lessonKeyWarn` khi chưa rà `app.js`.
 - `src/pretty.js` hiển thị nội dung tin nhắn/học liệu từ bot; `src/guide.js` là nguồn nội dung hướng dẫn; `src/ads.js` là logic AdMob phía frontend.
 - Trước khi đổi DOM ID, `data-view`, `data-tile`, `data-cmd`, `data-webapp`, `data-guide`, `data-jump`, kiểm tra code và tests dùng chúng.
 
@@ -118,6 +121,7 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 
 ### 4.6d Giao diện phòng giáo viên / Buổi học 1–1 (06/12/2026)
 
+- 06/12/2026 (đợt 5): mục ① Chọn cách học = hàng ["Trò chuyện với giáo viên theo chủ đề" `#trOpenTopics` · "Học ngữ pháp với giáo viên" `#trOpenGrammar`] rồi Buổi học 1–1 `#teacherStart` bên dưới (ID không đổi).
 - Chỉ đổi trình bày phía WebApp (`vip.html` markup + `teacher_room.js/css`); logic học `teacherRun()`/`teacherStart()`/`teacherUpgrade()` trong `vip.html`, API `/api/vip/teacher/*`, `teacherState` (localStorage `english_vip_teacher_v3`) và SQLite **không đổi**.
 - Ranh giới: `vip.html` tạo dữ liệu bước học rồi gọi `TeacherRoom.onLessonData(d, kind, input)` / `TeacherRoom.onLessonError(kind, e)`; `teacher_room.js` chịu trách nhiệm bố cục (nhận xét → bài học → nhiệm vụ). Ô trả lời `#trTaskBox` do `teacher_room.js` mở, nên `teacher_room.js` (và `teacher_topics.js` nó cần) phải nạp được. Chi tiết DOM: `context/APP_CODE_MAP.md` Mục 5.2.
 
@@ -141,7 +145,7 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 - Nhập: `.db` → đường cũ; ZIP → `import_db` trước (lỗi thì dừng, chưa đụng IndexedDB) → IndexedDB `put` gộp (không xóa bản ghi không có trong file; DB trên máy mới hơn → bỏ qua phần đó) → localStorage gộp → khởi động lại.
 - `app_runtime.import_db`: `PRAGMA integrity_check`, bắt buộc bảng `students`/`vocab`, `backup.backup_now('preimport')`, ghi đè, reset cờ schema của mọi `system.*`, chạy lại các `init_db`; lỗi → khôi phục bản `preimport`.
 - Cá nhân → "Dung lượng & dữ liệu": chỉ đọc kích thước (`storage_info`, `navigator.storage.estimate`, `EatBackup.idbUsage`); "Dọn audio bài cũ" chỉ xóa store `audio` của `english_coach_vip_audio` sau xác nhận 2 bước, nội dung bài giữ nguyên, mở lại bài hiện "Tạo lại audio".
-- Cá nhân → Hồ sơ/Học tập: đổi trình độ, mục tiêu, giáo viên, cách sửa lỗi, hỗ trợ tiếng Việt, mục tiêu mỗi ngày, nhắc ôn, tự phát audio, bản dịch qua RPC worker `set_profile` (đọc: `profile_settings`). Chỉ nhận mã trong `PROFILE_CHOICES` (`pyshims/app_runtime.py`) và ghi CÙNG giá trị/bảng như callback `setlevel/setgoal/setcorrection/setsupport/setteacher/setdaily/setnotify/setaudio/settranslation` của `bot/commands/settings.py`; đổi một bên phải đổi cả bên kia. Trình độ mới ≥ mục tiêu → `set_profile` tự nâng mục tiêu một bậc. Trang `api-key.html` chỉ ghi localStorage `english_coach_gemini_keys` (tự kiểm tra key bằng ListModels, không tốn token).
+- Cá nhân → Hồ sơ/Học tập: đổi trình độ, mục tiêu, giáo viên, cách sửa lỗi, hỗ trợ tiếng Việt, mục tiêu mỗi ngày, nhắc ôn, tự phát audio, bản dịch qua RPC worker `set_profile` (đọc: `profile_settings`). Chỉ nhận mã trong `PROFILE_CHOICES` (`pyshims/app_runtime.py`) và ghi CÙNG giá trị/bảng như callback `setlevel/setgoal/setcorrection/setsupport/setteacher/setdaily/setnotify/setaudio/settranslation` của `bot/commands/settings.py`; đổi một bên phải đổi cả bên kia. Trình độ mới ≥ mục tiêu → `set_profile` tự nâng mục tiêu một bậc. Trang `api-key.html` chỉ ghi localStorage `english_coach_gemini_keys` (tự kiểm tra key bằng ListModels, không tốn token); `?back=` nhận khóa cũ hoặc đường dẫn `/webapp/…` cùng gốc + `from=` để quay lại đúng trang sau khi nạp key.
 
 ### 4.10 Model registry
 
@@ -367,3 +371,10 @@ Dán nguyên chỉ thị sau vào đầu yêu cầu sửa app:
 - `docs/UI_REDESIGN_AUDIT.md` là audit trước redesign, trong khi `docs/UI_REDESIGN_REPORT.md` mô tả kết quả sau redesign; không trộn hai trạng thái giao diện.
 - Cập nhật 05/12/2026: đã xác minh trực tiếp trong source rằng `tools/build.py` không còn bước chép `src/webapp_overrides/`, output `www/webapp/` trước/sau khi bỏ override giống nhau (trừ thay đổi giao diện có chủ đích), và 34 màn của trang 6000 từ chạy không lỗi JS/không tràn ngang ở 375px (sáng/tối) trên trình duyệt desktop. Chưa chạy trên thiết bị Android thật — CHƯA XÁC MINH trên APK.
 - Những phần không thể xác nhận chỉ từ source ZIP (ví dụ runtime thật trên mọi thiết bị Android, Gemini key thật, quảng cáo production và build release trên CI) phải được kiểm tra riêng trên thiết bị/môi trường phát hành.
+
+### 4.15 Chữ "Gemini" trên giao diện (06/12/2026)
+
+- Văn bản người dùng nhìn thấy (tiêu đề, thông báo, lỗi tiếng Việt, Hướng dẫn) dùng "API key", "AI", "AI của Google", "giọng đọc AI" thay cho "Gemini".
+- **Giữ "Gemini"** ở: chính sách quyền riêng tư (`src/privacy.html`, `docs/privacy-policy.md`, trang Play), mục quyền riêng tư của `src/guide.js`, hình mô phỏng màn Google AI Studio trong `guide.js` (đúng chữ Google hiển thị), tên model/ID, URL, khóa localStorage (`english_coach_gemini_keys`), tên hàm (`friendlyGeminiError`, `checkGeminiKey`…), log, prompt gửi model và chuỗi lỗi kỹ thuật mà logic/test so khớp (`Gemini HTTP <mã>`, `Gemini thất bại`/`Gemini JSON thất bại` trong `ai.py` ↔ `app_runtime.py`).
+- `tools/build.py` `JS_PATCHES['vip_lesson_core.js']` so khớp nguyên văn câu `no_model` trong `bot/webapp/vip_lesson_core.js` – sửa câu đó phải sửa cả hai nơi (STRICT_PATCHES dừng build nếu lệch).
+

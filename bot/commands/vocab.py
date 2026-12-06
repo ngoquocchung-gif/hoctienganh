@@ -70,7 +70,7 @@ Do not return Markdown.'''
     if isinstance(candidates, dict):
         candidates = [candidates]
     if not isinstance(candidates, list):
-        raise ValueError('Gemini không trả danh sách ứng viên từ vựng')
+        raise ValueError('AI không trả danh sách ứng viên từ vựng')
     known_set = {_norm(x) for x in known}
     for item in candidates:
         if not isinstance(item, dict):
@@ -84,7 +84,7 @@ Do not return Markdown.'''
         item['word'] = word
         item['meaning_vi'] = meaning
         return item
-    raise ValueError('Gemini không tìm được từ mới chưa có trong kho')
+    raise ValueError('AI không tìm được từ mới chưa có trong kho')
 
 
 async def _show_new(message, topic):

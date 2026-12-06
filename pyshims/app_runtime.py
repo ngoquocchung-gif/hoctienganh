@@ -724,7 +724,7 @@ async def models_refresh(arg_json='{}'):
         return _json({'ok': False, 'error': 'model_registry không khả dụng'})
     from system import config
     if not config.GEMINI_KEYS:
-        return _json({**reg.summary(), 'ok': False, 'error': 'Chưa có Gemini API key.'})
+        return _json({**reg.summary(), 'ok': False, 'error': 'Chưa có API key.'})
     await asyncio.sleep(0)
     reg.refresh(list(config.GEMINI_KEYS), force=True)
     _registry_apply()
@@ -996,12 +996,12 @@ def _app_router():
         return ('👑 <b>BẢN ỨNG DỤNG · MỞ KHÓA ĐẦY ĐỦ</b>\n\n'
                 'Ứng dụng chạy hoàn toàn trên điện thoại của bạn, không cần máy chủ.\n'
                 'Mọi tính năng VIP (giáo viên AI Live, phiên dịch Live, IELTS & SAT, hội thoại AI, tạo bài & hình ảnh, '
-                '6000 từ Mindmap) đều mở bằng <b>Gemini API key của chính bạn</b>.\n\n'
+                '6000 từ Mindmap) đều mở bằng <b>API key của chính bạn</b>.\n\n'
                 '🔑 Key chỉ lưu trên máy này. Lấy key miễn phí tại aistudio.google.com/apikey.')
 
     def markup():
         return InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text='🔑 Quản lý Gemini API key', web_app=WebAppInfo(url=f'{base}/webapp/api-key'))],
+            [InlineKeyboardButton(text='🔑 Quản lý API key', web_app=WebAppInfo(url=f'{base}/webapp/api-key'))],
             [InlineKeyboardButton(text='🏠 Menu chính', callback_data='menu:home')],
         ])
 

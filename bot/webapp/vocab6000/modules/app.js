@@ -273,7 +273,7 @@ async function renderWord(id) {
   const drawExtra = () => {
     clear(extraBox);
     const ex = { example_en: w.example_en || extra?.example_en, example_vi: w.example_vi || extra?.example_vi, example_context: w.example_context || extra?.example_context };
-    const aiTag = !w.example_en && extra ? h('span', { class: 'chip tiny', title: 'Nội dung do Gemini tạo, đã kiểm tra tự động (chứa đúng từ, đủ câu). Có thể chưa hoàn hảo.' }, 'AI') : null;
+    const aiTag = !w.example_en && extra ? h('span', { class: 'chip tiny', title: 'Nội dung do AI tạo, đã kiểm tra tự động (chứa đúng từ, đủ câu). Có thể chưa hoàn hảo.' }, 'AI') : null;
     extraBox.append(
       h('div', { class: 'card' }, h('h3', {}, '💬 Ví dụ & cách dùng ', aiTag),
         ex.example_en ? h('div', {}, h('div', { style: { fontSize: '17px' } }, '💬 ', ex.example_en, ' ', h('button', { class: 'btn sm', onclick: () => Pron.speak(ex.example_en) }, '🔊')), h('div', { class: 'muted' }, ex.example_vi), h('div', { class: 'tiny muted' }, ex.example_context ? `Tình huống: ${ex.example_context}` : ''))

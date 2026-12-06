@@ -395,7 +395,7 @@ async function restoreFromServer(jobId) {
 }
 function showResume(job, hasDraft) {
   const el = $('resumeBanner');
-  el.innerHTML = `⏸️ Bài học${job.topic ? ' về <b>' + esc(job.topic) + '</b>' : ''} đang tạo dở${job.error && job.error !== 'abandoned' ? ' (lần trước: ' + esc(Core.redact(job.error).slice(0, 120)) + ')' : ''}. ${hasDraft ? 'Nội dung Gemini đã tạo vẫn còn, chỉ cần lưu lại.' : 'Bạn có thể tiếp tục hoặc bỏ qua.'}<div><button type="button" class="secondary small" id="resumeGo">▶️ Tiếp tục bài này</button><button type="button" class="secondary small" id="resumeSkip">Bỏ qua</button></div>`;
+  el.innerHTML = `⏸️ Bài học${job.topic ? ' về <b>' + esc(job.topic) + '</b>' : ''} đang tạo dở${job.error && job.error !== 'abandoned' ? ' (lần trước: ' + esc(Core.redact(job.error).slice(0, 120)) + ')' : ''}. ${hasDraft ? 'Nội dung AI đã tạo vẫn còn, chỉ cần lưu lại.' : 'Bạn có thể tiếp tục hoặc bỏ qua.'}<div><button type="button" class="secondary small" id="resumeGo">▶️ Tiếp tục bài này</button><button type="button" class="secondary small" id="resumeSkip">Bỏ qua</button></div>`;
   el.classList.add('show');
   $('resumeGo').onclick = () => { topicEl.value = job.topic || topicEl.value; run({ topic: job.topic || '', resumeJobId: job.job_id, requestId: Core.uid() }); };
   $('resumeSkip').onclick = () => { forgetActive(job.job_id); drafts.del(job.job_id); el.classList.remove('show'); };
@@ -406,7 +406,7 @@ function showResume(job, hasDraft) {
   await renderLibrary();
   const lastJob = ls(() => localStorage.getItem(LS_LAST), '') || '';
   if (lastJob && await store.getLesson(lastJob)) await openLesson(lastJob);
-  setStatus(readKeys().length ? 'Sẵn sàng. Nhập chủ đề (nếu muốn) rồi bấm tạo bài.' : '🔑 Bạn chưa thêm Gemini API key. Hãy thêm key trước khi tạo bài.', readKeys().length ? 'muted' : 'warn');
+  setStatus(readKeys().length ? 'Sẵn sàng. Nhập chủ đề (nếu muốn) rồi bấm tạo bài.' : '🔑 Bạn chưa thêm API key. Hãy thêm key trước khi tạo bài.', readKeys().length ? 'muted' : 'warn');
   if (!readKeys().length) action('🔑 Mở Quản lý API Key', () => { location.href = '/webapp/api-key?back=taobai'; });
   let data;
   try { data = await api.get('/api/vip/lesson/jobs'); } catch (e) {

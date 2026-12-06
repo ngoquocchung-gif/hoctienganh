@@ -3,7 +3,7 @@
 
     python3 tools/build.py bot && python3 tools/e2e_teacher_lesson.py [port]
 
-- Trang chính: thứ tự ① Chọn cách học (Buổi học 1–1 / Gọi giáo viên / Ngữ pháp) → ② Củng cố → ③ Gợi ý → ④ Tiến độ; "Lựa chọn trình độ khi nói chuyện" ở hàng đầu trang Chọn chủ đề.
+- Trang chính: thứ tự ① Chọn cách học (Trò chuyện với giáo viên theo chủ đề / Ngữ pháp → Buổi học 1–1) → ② Củng cố → ③ Gợi ý → ④ Tiến độ; "Lựa chọn trình độ khi nói chuyện" ở hàng đầu trang Chọn chủ đề.
 - "Chọn mức học" mở bảng trượt (nút A2…C1 + Để giáo viên tự đánh giá), Esc đóng.
 - Buổi học 1–1 (Gemini giả): lời giáo viên, khối Bài học (trọng tâm + ví dụ chạm để nghe), khối Nhiệm vụ + ô trả lời.
 - Gửi câu trả lời → khối "Nhận xét bài vừa làm" ĐỨNG TRƯỚC bài mới, có điểm, sai → đúng; số liệu buổi (đúng x/y, điểm TB).
@@ -110,7 +110,7 @@ def main():
         secs = fr.evaluate("[...document.querySelectorAll('#trHome .tr-sec b')].map(x => x.textContent.trim())")
         check('Trang chính có 4 mục đánh số theo thứ tự học', len(secs) == 4 and secs[0].startswith('1') and 'cách học' in secs[0] and secs[3].startswith('4'), str(secs))
         modes = fr.evaluate("[...document.querySelectorAll('#trHome .tr-modes > .tr-mode, #trHome .tr-mode-row > .tr-mode')].map(x => x.id)")
-        check('① Chọn cách học: Buổi học 1–1 (chính) + Gọi giáo viên + Ngữ pháp', modes == ['teacherStart', 'trOpenTopics', 'trOpenGrammar'], str(modes))
+        check('① Chọn cách học: Trò chuyện theo chủ đề + Ngữ pháp, rồi Buổi học 1–1 bên dưới', modes == ['trOpenTopics', 'trOpenGrammar', 'teacherStart'], str(modes))
         rows = fr.evaluate("[...document.querySelectorAll('#trHome .tr-list .tr-row')].map(x => x.id)")
         check('② Củng cố: Ôn điểm yếu, Kiểm tra trình độ, Chọn mức học', rows == ['teacherReview', 'teacherReset', 'trOpenLevel'], str(rows))
         check('Không còn khối "Đã có nền tảng" trùng lặp trên trang chính', fr.evaluate("!document.querySelector('#trHome #teacherUpgradeBox')"))

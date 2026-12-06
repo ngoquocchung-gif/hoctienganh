@@ -75,9 +75,9 @@
 
   function closeReason(ev) {
     var reason = (ev && ev.reason) ? String(ev.reason) : '';
-    if (/api key|API_KEY|permission|PERMISSION_DENIED|unauthori/i.test(reason)) return 'Gemini API key không hợp lệ hoặc chưa được cấp quyền Live.';
-    if (/quota|RESOURCE_EXHAUSTED|rate/i.test(reason)) return 'Gemini API key đã hết hạn mức (quota). Hãy thử key khác hoặc chờ một lúc.';
-    return 'Kết nối Gemini Live bị đóng' + (ev && ev.code ? ' (mã ' + ev.code + ')' : '') + (reason ? ': ' + reason.slice(0, 160) : '.');
+    if (/api key|API_KEY|permission|PERMISSION_DENIED|unauthori/i.test(reason)) return 'API key không hợp lệ hoặc chưa được cấp quyền Live.';
+    if (/quota|RESOURCE_EXHAUSTED|rate/i.test(reason)) return 'API key đã hết hạn mức (quota). Hãy thử key khác hoặc chờ một lúc.';
+    return 'Kết nối AI Live bị đóng' + (ev && ev.code ? ' (mã ' + ev.code + ')' : '') + (reason ? ': ' + reason.slice(0, 160) : '.');
   }
 
 
@@ -199,7 +199,7 @@
   LiveTeacherClient.prototype.start = async function () {
     if (this.active) return;
     var keys = ((this.opts.getKeys && this.opts.getKeys()) || []).map(function (k) { return String(k || '').trim(); }).filter(Boolean);
-    if (!keys.length) throw new Error('Chưa có Gemini API key. Hãy thêm key trong phần quản lý API Key.');
+    if (!keys.length) throw new Error('Chưa có API key. Hãy thêm key trong phần quản lý API Key.');
     this.keys = shuffle(keys);
     this.keyIndex = 0;
     this.learnerTurns = 0;
@@ -255,7 +255,7 @@
       if (this.userStopped) return;
       await this.openAudio();
       if (this.userStopped) return;
-      this.setState('connecting', 'Đang kết nối Gemini Live…');
+      this.setState('connecting', 'Đang kết nối giáo viên AI…');
       await this.connect(false);
     } catch (e) {
       if (this.userStopped) return;
@@ -429,7 +429,7 @@
     }
     if (msg.error) {
       var liveError = String(msg.error.message || JSON.stringify(msg.error)).slice(0, 200);
-      this.emit('notice', 'Gemini Live: ' + liveError);
+      this.emit('notice', 'AI Live: ' + liveError);
       // A model can be listed but still reject Live setup for a particular
       // project. Closing during setup lets connect() rotate keys/models.
       if (!this.setupDone && ws && ws.readyState === 1) {

@@ -175,7 +175,7 @@ def _find_audio(obj):
 
 def _to_wav(audio_bytes, mime=''):
     if not audio_bytes:
-        raise RuntimeError('Gemini TTS trả audio rỗng')
+        raise RuntimeError('Giọng đọc AI trả audio rỗng')
     if audio_bytes[:4] == b'RIFF':
         return audio_bytes
     import re
@@ -185,12 +185,12 @@ def _to_wav(audio_bytes, mime=''):
 
 def _decode(found):
     if not found:
-        raise RuntimeError('Gemini TTS không trả audio')
+        raise RuntimeError('Giọng đọc AI không trả audio')
     b64, mime = found
     try:
         raw = base64.b64decode(b64)
     except Exception as e:
-        raise RuntimeError(f'Gemini TTS audio base64 không hợp lệ: {e}') from e
+        raise RuntimeError(f'Audio giọng đọc AI không hợp lệ (base64): {e}') from e
     return _to_wav(raw, mime)
 
 
@@ -291,7 +291,7 @@ def _rotate_plan(text, language, style, tag, prefer_fast=False, max_keys=None):
                     if reg:
                         reg.report(model, True)
                     return data, voice
-                value = RuntimeError('Gemini TTS trả audio rỗng')
+                value = RuntimeError('Giọng đọc AI trả audio rỗng')
             e = value
             last = e; msg = str(e)
             _usage(tag, model, False)
@@ -312,9 +312,9 @@ def _rotate_plan(text, language, style, tag, prefer_fast=False, max_keys=None):
             reasons.append(f'{model}: {msg[:80]}')
     if not attempted and _KEY_MODEL_QUOTA:
         _KEY_MODEL_QUOTA.clear()              # mọi cặp đều đang tạm nghỉ → lần sau thử lại từ đầu
-        raise TTSExhaustedError('Gemini TTS: mọi model đều vừa báo hết lượt (HTTP 429 quota). Thử lại sau ít phút.')
+        raise TTSExhaustedError('Giọng đọc AI: mọi model đều vừa báo hết lượt (HTTP 429 quota). Thử lại sau ít phút.')
     raise TTSExhaustedError(
-        f'Gemini TTS không tạo được audio sau {attempted} lần thử ({len(models)} model × {len(keys)} key)'
+        f'Giọng đọc AI không tạo được audio sau {attempted} lần thử ({len(models)} model × {len(keys)} key)'
         + (f': {last}' if last else '') + (' | ' + '; '.join(reasons[-6:]) if reasons else ''))
 
 
@@ -353,7 +353,7 @@ def _once_target(style=None):
     now = _now()
     key = next((k for k in dict.fromkeys(config.GEMINI_KEYS) if now - _KEY_MODEL_QUOTA.get((k, model), 0) >= 600), None)
     if key is None:
-        raise TTSOnceError('Gemini TTS: mọi key vừa báo hết lượt (HTTP 429). Thử lại sau ít phút.')
+        raise TTSOnceError('Giọng đọc AI: mọi key vừa báo hết lượt (HTTP 429). Thử lại sau ít phút.')
     voice = random.SystemRandom().choice(list(config.GEMINI_TTS_VOICES) or ['Kore'])
     way = 'interactions' if _is_style_model(model) else 'generate'
     return model, key, voice, way
@@ -365,12 +365,12 @@ def synthesize_once(text, language='vi-VN', style=None):
     Trả (wav, giọng)."""
     text = str(text or '').strip()
     if not text:
-        raise TTSOnceError('Gemini TTS: không có nội dung để đọc')
+        raise TTSOnceError('Giọng đọc AI: không có nội dung để đọc')
     model, key, voice, way = _once_target(style)
     try:
         wav = _post_tts(way, text, key, model, voice, style)
         if not wav or len(wav) <= 44:
-            raise RuntimeError('Gemini TTS trả audio rỗng')
+            raise RuntimeError('Giọng đọc AI trả audio rỗng')
     except Exception as e:
         msg = str(e)
         _usage('TTS-Once', model, False)
@@ -383,7 +383,7 @@ def synthesize_once(text, language='vi-VN', style=None):
                 reg.report(model, False, 0, msg)
         config.logger.warning('[TTS-Once] fail model=%s key=...%s chars=%d language=%s (1 request, no retry): %s',
                               model, key[-4:], len(text), language, msg[:300])
-        raise TTSOnceError(f'Gemini TTS lỗi (đã gửi 1 lần, không tự thử lại) model={model}: {msg[:300]}') from e
+        raise TTSOnceError(f'Giọng đọc AI lỗi (đã gửi 1 lần, không tự thử lại) model={model}: {msg[:300]}') from e
     _usage('TTS-Once', model, True)
     reg = _registry()
     if reg:

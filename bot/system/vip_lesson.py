@@ -255,7 +255,7 @@ _SKILL_DEFAULT = {'A1': 1, 'A2': 2, 'B1': 3, 'B2': 3, 'C1': 4, 'C2': 5}
 MAX_REPAIRED_SECTIONS = 4
 
 REASONS_VI = {
-    'not_object': 'Gemini không trả về một bài học dạng JSON.',
+    'not_object': 'AI không trả về một bài học dạng JSON.',
     'missing_title': 'Bài học thiếu tiêu đề.',
     'missing_introduction': 'Bài học thiếu phần giới thiệu.',
     'missing_context': 'Bài học thiếu địa điểm hoặc tình huống cụ thể.',

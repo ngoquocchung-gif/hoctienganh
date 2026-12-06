@@ -119,10 +119,10 @@ def _parse_call_response(status, text, data=None):
                 texts.append(part['text'])
     out = '\n'.join(texts).strip()
     if not out:
-        raise RuntimeError('Gemini không trả text')
+        raise RuntimeError('AI không trả nội dung')
     finish_reasons = [c.get('finishReason') for c in data.get('candidates', []) if c.get('finishReason')]
     if 'MAX_TOKENS' in finish_reasons:
-        raise RuntimeError('Gemini output bị cắt do MAX_TOKENS; yêu cầu lesson JSON dài hơn giới hạn hiện tại')
+        raise RuntimeError('Nội dung AI bị cắt do MAX_TOKENS; yêu cầu lesson JSON dài hơn giới hạn hiện tại')
     return out
 
 

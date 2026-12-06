@@ -146,7 +146,7 @@ svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;strok
     <div><button id="mic" type="button" aria-label="Bắt đầu phiên dịch"></button><div class="miclbl" id="micLbl">Bắt đầu</div></div>
     <button class="side skip" id="skip" type="button" disabled aria-label="Bỏ qua bản dịch đang đọc"><span id="skipIc"></span>Bỏ qua</button>
   </div>
-  <div class="stat" id="stat"><span id="sMic">🎙 Micro: tắt</span><span id="sGem">✨ Gemini: —</span><span id="sCount">0 câu</span><span id="sLat">⏱ —</span></div>
+  <div class="stat" id="stat"><span id="sMic">🎙 Micro: tắt</span><span id="sGem">✨ AI: —</span><span id="sCount">0 câu</span><span id="sLat">⏱ —</span></div>
 </div></footer>
 
 <div class="sheet" id="langSheet"><div class="panel">
@@ -223,7 +223,7 @@ function applyPrefs(){
   $('mAuto').textContent=a+' ⇄ '+b;$('mA2B').textContent=a+' → '+b;$('mB2A').textContent=b+' → '+a;
   document.querySelectorAll('#modeRow button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.mode===prefs.mode)));
   document.querySelectorAll('#outRow button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.out===prefs.audioOut)));
-  $('modeNote').textContent=prefs.mode==='auto'?'tự nhận ai đang nói · 2 phiên Gemini':'1 phiên Gemini, tiết kiệm quota';
+  $('modeNote').textContent=prefs.mode==='auto'?'tự nhận ai đang nói · 2 phiên AI':'1 phiên AI, tiết kiệm lượt dùng';
   $('subtitle').textContent=prefs.mode==='auto'?vname(prefs.langA)+' ⇄ '+vname(prefs.langB):prefs.mode==='a2b'?vname(prefs.langA)+' → '+vname(prefs.langB):vname(prefs.langB)+' → '+vname(prefs.langA);
   const cb=$('cbar');cb.innerHTML='';cb.append(el('span','fl',flag(prefs.langA)),el('span',null,a+(prefs.mode==='auto'?' ⇄ ':prefs.mode==='a2b'?' → ':' ← ')+b),el('span','fl',flag(prefs.langB)),el('span','muted',prefs.mode==='auto'?'· hai chiều':'· một chiều'));
   document.body.classList.toggle('hideSrc',!prefs.showSrc||prefs.dstOnly);document.body.classList.toggle('dstOnly',!!prefs.dstOnly);
@@ -322,7 +322,7 @@ function renderPill(){
 }
 function renderKv(){
   const kv=$('kv');kv.innerHTML='';
-  const rows=[['Model',info.model||(cfg&&cfg.interpreter&&cfg.interpreter.model)||(LVI&&LVI.MODEL)||'—'],['Micro',info.mic],['Gemini',gemState?(GEM_LABEL[gemState]||[gemState])[0]:'—'],
+  const rows=[['Model',info.model||(cfg&&cfg.interpreter&&cfg.interpreter.model)||(LVI&&LVI.MODEL)||'—'],['Micro',info.mic],['AI',gemState?(GEM_LABEL[gemState]||[gemState])[0]:'—'],
     ['Phiên → '+tag(prefs.langA),info.sessA],['Phiên → '+tag(prefs.langB),info.sessB],['Nhận diện',info.det],
     ['Nghe qua',outState?(outState.effective==='headphones'?'Tai nghe':'Loa ngoài')+(outState.mode==='auto'?' (tự động'+(outState.device?': '+outState.device:'')+')':''):'—'],
     ['Khử vọng hệ thống',outState&&outState.echoCancellation?String(outState.echoCancellation):'—']];
@@ -400,15 +400,15 @@ async function finish(cur,reason){
   try{await cur.stop();const d=await cur.save(APP_SESSION,'standalone');if(!reason)say(d.disabled?'Đã kết thúc (lưu lịch sử đang tắt).':'Đã kết thúc và lưu '+(d.total??d.saved??0)+' câu song ngữ.','ok')}
   catch(e){say((reason?reason+' ':'')+'Chưa lưu được lịch sử: '+e.message,'error')}
   if(it===cur)it=null;gemState='';$('mic').disabled=false;$('live').style.display='none';
-  statSpan('sMic','🎙 Micro: tắt');statSpan('sGem','✨ Gemini: —');
+  statSpan('sMic','🎙 Micro: tắt');statSpan('sGem','✨ AI: —');
   setRunning(false);renderPill();applyPrefs();
 }
 async function start(){
   if(busy||it)return;
   keys=loadKeys();
-  if(!keys.length){say('Chưa có Gemini API key. Hãy thêm key trong mục Quản lý API Key.','error');return}
+  if(!keys.length){say('Chưa có API key. Hãy thêm key trong mục Quản lý API Key.','error');return}
   if(!LVI){say('Không tải được bộ phiên dịch giọng nói.','error');return}
-  busy=true;renderMic();renderPill();say('Đang mở micro và kết nối Gemini…');
+  busy=true;renderMic();renderPill();say('Đang mở micro và kết nối AI…');
   let cur=null;
   try{
     const c=cfg||await loadConfig();
@@ -416,10 +416,10 @@ async function start(){
     cur=new LVI({config:c.interpreter||{},langA:prefs.langA,langB:prefs.langB,mode:prefs.mode,outputMode:prefs.audioOut,tuning:{silenceGate:!!prefs.saveQuota},getKeys:()=>keys,on:{
       segment:renderSeg,
       interim:x=>{const e=$('live');if(x.text){e.style.display='block';e.textContent='🎙 '+x.text;afterContent()}else e.style.display='none'},
-      status:(s,x)=>{gemState=s;const l=GEM_LABEL[s];if(l)statSpan('sGem','✨ Gemini: '+l[0]+(s==='live'&&x&&x.sessions?' '+x.sessions+'/'+cur.sessionsPlanned():''),l[1]);
+      status:(s,x)=>{gemState=s;const l=GEM_LABEL[s];if(l)statSpan('sGem','✨ AI: '+l[0]+(s==='live'&&x&&x.sessions?' '+x.sessions+'/'+cur.sessionsPlanned():''),l[1]);
         if(s==='live')say(prefs.mode==='auto'?'Đang phiên dịch hai chiều. Cứ nói tự nhiên, không cần bấm đổi chiều.':'Đang phiên dịch một chiều.','ok');
         else if(s==='reconnecting')say('Mạng chập chờn, đang khôi phục kết nối… (âm thanh vẫn được giữ tạm)','warn');
-        else if(s==='standby')say('Không có ai nói một lúc nên đã tạm ngắt Gemini để tiết kiệm. Cứ nói, hệ thống sẽ tự kết nối lại.','warn');
+        else if(s==='standby')say('Không có ai nói một lúc nên đã tạm ngắt kết nối AI để tiết kiệm. Cứ nói, hệ thống sẽ tự kết nối lại.','warn');
         renderPill();renderMic()},
       session:x=>{const t=SESSION_LABEL[x.state]||x.state;if(x.role==='A')info.sessA=t;else info.sessB=t},
       mic:m=>{info.mic=m==='on'?'đang nghe':m==='denied'?'bị từ chối':m==='lost'?'bị ngắt':'tắt';statSpan('sMic','🎙 Micro: '+info.mic,m==='on'?'ok':m==='denied'||m==='lost'?'bad':'')},
@@ -432,7 +432,7 @@ async function start(){
       notice:x=>{if(x.kind==='held_dropped')say('Một bản dịch chờ đọc quá lâu nên đã bỏ phần âm thanh; phụ đề vẫn giữ.','warn')},
       audio:x=>{if(x.blocked)say('Thiết bị đang chặn phát âm thanh. Chạm vào màn hình một lần để bật tiếng bản dịch.','warn')},
       stats:renderStats,
-      quota:q=>{statSpan('sGem','✨ Gemini: '+(q.kind==='day'?'hết quota ngày':'giới hạn 429'),q.kind==='day'?'bad':'warn');say(q.message,q.kind==='day'?'error':'warn')},
+      quota:q=>{statSpan('sGem','✨ AI: '+(q.kind==='day'?'hết quota ngày':'giới hạn 429'),q.kind==='day'?'bad':'warn');say(q.message,q.kind==='day'?'error':'warn')},
       error:e=>{say(e.message,'error')},
       fatal:e=>{finish(cur,'⛔ '+e.message)},
       autosaveError:e=>console.warn('[autosave]',e&&e.message)
@@ -446,7 +446,7 @@ async function start(){
     busy=false;started=Date.now();clearInterval(timer);clearInterval(fast);
     timer=setInterval(()=>{tick();if(it)renderStats(it.publicStats())},1000);fast=setInterval(fastTick,250);
     setRunning(true);keepAwake(true);
-  }catch(e){if(it===cur)it=null;busy=false;gemState='';say(e.message,'error');statSpan('sGem','✨ Gemini: —');setRunning(false);applyPrefs()}
+  }catch(e){if(it===cur)it=null;busy=false;gemState='';say(e.message,'error');statSpan('sGem','✨ AI: —');setRunning(false);applyPrefs()}
   finally{busy=false;renderMic();renderPill()}
 }
 $('mic').onclick=async()=>{
@@ -470,5 +470,5 @@ $('history').onclick=openHistory;
 window.addEventListener('pagehide',()=>{if(it){const cur=it;cur.stop().then(()=>cur.save(APP_SESSION,'standalone')).catch(()=>{})}});
 $('skipIc').innerHTML=svg('skip');applyPrefs();setRunning(false);renderPill();
 if(!LVI){$('mic').disabled=true;say('Không tải được bộ phiên dịch giọng nói.','error')}
-else{if(!keys.length)say('Chưa có Gemini API key. Hãy thêm key trong mục Quản lý API Key.','warn');loadConfig().catch(e=>say(e.message,'error'))}
+else{if(!keys.length)say('Chưa có API key. Hãy thêm key trong mục Quản lý API Key.','warn');loadConfig().catch(e=>say(e.message,'error'))}
 </script></body></html>

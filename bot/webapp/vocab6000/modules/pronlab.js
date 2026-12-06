@@ -221,5 +221,5 @@ async function recordingTab(body, tab, params, pron, L) {
     h('button', { class: 'btn', onclick: async () => { await Pron.speakAsync(target, { accent }); if (blob) playBlob(blob); } }, '🔁 Mẫu rồi tới tôi'), Store.mode === 'server' && Store.ai ? aiBtn : null);
   body.append(h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => Pron.speak(target, { accent }) }, '🔊 Mẫu'), h('button', { class: 'btn', onclick: () => Pron.speak(target, { accent, rate: 0.75 }) }, '🐢 0.75x')),
     recordingSupported() ? h('div', { class: 'row', style: { marginTop: '8px' } }, recBtn, srBtn) : h('p', { class: 'small', style: { color: 'var(--bad)' } }, 'Thiết bị/trình duyệt không cho phép ghi âm.'), status, tools, result,
-    Store.mode === 'server' && Store.ai ? null : h('p', { class: 'tiny muted' }, 'Đánh giá phát âm bằng AI cần bật đồng bộ và có Gemini API key. Bạn vẫn có thể ghi âm, nghe lại và so với mẫu.'));
+    Store.mode === 'server' && Store.ai ? null : h('p', { class: 'tiny muted' }, 'Đánh giá phát âm bằng AI cần bật đồng bộ và có API key. Bạn vẫn có thể ghi âm, nghe lại và so với mẫu.'));
 }

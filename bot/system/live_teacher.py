@@ -834,9 +834,9 @@ def build_live_setup(chat_id: int, channel: str, *, first_name: str = '', client
     )
     if not model_candidates:
         raise RuntimeError(
-            'Không tìm thấy model Gemini Live nào đã được Google xác minh '
-            'có hỗ trợ BidiGenerateContent. Hãy kiểm tra API key/quyền truy cập '
-            'Gemini Live và thử lại.'
+            'Không tìm thấy model AI Live nào đã được Google xác minh '
+            'có hỗ trợ hội thoại trực tiếp. Hãy kiểm tra API key/quyền truy cập '
+            'Live API và thử lại.'
         )
     session_id = tm.start_session(chat_id, channel, focus)
     snap = tm.learner_snapshot(chat_id, first_name, exclude_session_id=session_id)

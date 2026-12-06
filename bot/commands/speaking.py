@@ -339,7 +339,7 @@ async def voice(m: Message):
                         if value:
                             ogg, text_reply, model = value
                             if ogg:
-                                await m.answer_voice(BufferedInputFile(ogg, filename='gemini_live_response.ogg'), caption='🎙️ Gemini Live')
+                                await m.answer_voice(BufferedInputFile(ogg, filename='gemini_live_response.ogg'), caption='🎙️ AI Live')
                             elif text_reply:
                                 await m.answer(text_reply, reply_markup=menu.speaking_menu(vip=billing.is_vip(m.chat.id)))
                 else:
@@ -399,7 +399,7 @@ async def voice(m: Message):
             if fallback_text:
                 try:
                     wav, voice_name = await asyncio.wait_for(asyncio.to_thread(tts.synthesize_fast, fallback_text, 'en-US'), timeout=20)
-                    await m.answer_voice(BufferedInputFile(wav, filename='speaking_tts_fallback.wav'), caption=f'🔊 Gemini TTS · {voice_name}')
+                    await m.answer_voice(BufferedInputFile(wav, filename='speaking_tts_fallback.wav'), caption=f'🔊 TTS · {voice_name}')
                 except Exception as exc:
                     config.logger.warning('[Speaking-TTS-Fallback] unavailable type=%s detail=%r', type(exc).__name__, str(exc)[:300])
 

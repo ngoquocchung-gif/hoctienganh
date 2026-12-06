@@ -184,15 +184,15 @@
     var raw = String(message || '');
     if (isQuotaText(raw)) {
       var k = quotaKind(raw), head;
-      if (k === 'day') head = 'Gemini báo đã hết quota theo NGÀY của project (429). Quota ngày được Google đặt lại lúc 0h giờ Thái Bình Dương (khoảng 14–15h giờ Việt Nam); thử lại trước giờ đó vẫn sẽ lỗi. Cách xử lý: dùng API key thuộc project khác hoặc bật billing (Tier 1) cho project.';
-      else if (k === 'sessions') head = 'Project Gemini đang mở quá nhiều phiên Live cùng lúc (429). Phiên giáo viên Live, phiên phiên dịch và các tab/WebApp cũ chưa đóng hẳn đều được tính. Hãy đóng các phiên khác, chờ khoảng 1 phút rồi thử lại.';
-      else if (k === 'tpm') head = 'Gemini báo vượt giới hạn token/phút của project (429 – TPM). Hãy chờ khoảng 60 giây rồi thử lại; nếu lặp lại thường xuyên cần nâng tier.';
-      else head = 'Gemini đang giới hạn số yêu cầu/phút (429 – quota/RPM). Hãy chờ 60–90 giây rồi thử lại một lần; không cần tạo thêm API key trong cùng project vì quota được tính theo project. Nếu vẫn lặp lại, cần nâng tier hoặc kiểm tra giới hạn model/region trong AI Studio.';
+      if (k === 'day') head = 'AI báo đã hết lượt dùng theo NGÀY của project (429). Quota ngày được Google đặt lại lúc 0h giờ Thái Bình Dương (khoảng 14–15h giờ Việt Nam); thử lại trước giờ đó vẫn sẽ lỗi. Cách xử lý: dùng API key thuộc project khác hoặc bật billing (Tier 1) cho project.';
+      else if (k === 'sessions') head = 'Project của key đang mở quá nhiều phiên Live cùng lúc (429). Phiên giáo viên Live, phiên phiên dịch và các tab/WebApp cũ chưa đóng hẳn đều được tính. Hãy đóng các phiên khác, chờ khoảng 1 phút rồi thử lại.';
+      else if (k === 'tpm') head = 'AI báo vượt giới hạn token/phút của project (429 – TPM). Hãy chờ khoảng 60 giây rồi thử lại; nếu lặp lại thường xuyên cần nâng tier.';
+      else head = 'AI đang giới hạn số yêu cầu/phút (429 – quota/RPM). Hãy chờ 60–90 giây rồi thử lại một lần; không cần tạo thêm API key trong cùng project vì quota được tính theo project. Nếu vẫn lặp lại, cần nâng tier hoặc kiểm tra giới hạn model/region trong AI Studio.';
       var detail = raw.replace(/\s+/g, ' ').trim();
-      return (where ? '[' + where + '] ' : '') + head + (detail && detail.indexOf('Gemini đang') !== 0 ? ' Chi tiết từ Google: ' + detail.slice(0, 240) : '');
+      return (where ? '[' + where + '] ' : '') + head + (detail && detail.indexOf('AI đang') !== 0 ? ' Chi tiết từ Google: ' + detail.slice(0, 240) : '');
     }
-    if (/403|PERMISSION_DENIED|not authorized/i.test(raw)) return (where ? '[' + where + '] ' : '') + 'Gemini từ chối quyền truy cập model/API. Kiểm tra API key, project và quyền dùng Live API. Chi tiết: ' + raw.slice(0, 200);
-    return raw || 'Gemini không thể hoàn tất yêu cầu.';
+    if (/403|PERMISSION_DENIED|not authorized/i.test(raw)) return (where ? '[' + where + '] ' : '') + 'AI từ chối quyền truy cập model/API. Kiểm tra API key, project và quyền dùng Live API. Chi tiết: ' + raw.slice(0, 200);
+    return raw || 'AI không thể hoàn tất yêu cầu.';
   }
   function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
   function pacedFetch(fetcher) {
@@ -572,7 +572,7 @@
       var lw = this.limiter.wait(isDraft ? 1 : 0);
       if (isDraft) lw = Math.max(lw, this.lastDraftStartAt + this.t.draftMinGapMs - now);
       var kp = this.keys.pick();
-      if (!kp) { this._setFatal('Không còn Gemini API key hợp lệ để dịch.'); break; }
+      if (!kp) { this._setFatal('Không còn API key hợp lệ để dịch.'); break; }
       lw = Math.max(lw, kp.waitMs);
       if (lw > 0) { wait = Math.min(wait, lw); break; }
       if (isDraft) this.draftJob = null; else this.finalQueue.splice(idx, 1);
@@ -710,7 +710,7 @@
       var model = String(this.models.translation || TRANSLATION_MODEL);
       this._setFatal(c.kind === 'model'
         ? 'Model dịch "' + model + '" không khả dụng với API key này (' + String(message).slice(0, 160) + '). Kiểm tra GEMINI_TRANSLATION_MODEL.'
-        : 'Gemini API key không hợp lệ hoặc không có quyền dùng model dịch (' + String(message).slice(0, 160) + ').');
+        : 'API key không hợp lệ hoặc không có quyền dùng model dịch (' + String(message).slice(0, 160) + ').');
     }
     if (job.kind === 'draft') {
       if (job.promote) { s.state = 'translating'; this._enqueueFinal(s); }
@@ -722,13 +722,13 @@
       var otherKeyFree = (c.kind === 'quota' || c.kind === 'auth') && other && other.index !== job.keyIndex && other.waitMs === 0;
       job.notBefore = now + (otherKeyFree ? 150 : (retryMs || backoffMs(job.attempts - 1, c.kind === 'quota' ? 2000 : 800)));
       this.stats.retries++;
-      s.error = c.kind === 'quota' ? 'Gemini đang giới hạn tốc độ, sẽ tự thử lại…' : 'Đang thử lại…';
+      s.error = c.kind === 'quota' ? 'AI đang giới hạn tốc độ, sẽ tự thử lại…' : 'Đang thử lại…';
       this._emitSeg(s);
       this._insertFinal(job);
       return;
     }
-    var friendly = c.kind === 'quota' ? 'Gemini giới hạn quota (429).' : c.kind === 'timeout' ? 'Hết thời gian chờ dịch.' :
-      c.kind === 'network' ? 'Lỗi mạng khi dịch.' : c.kind === 'empty' ? 'Gemini không trả về bản dịch.' : (this.fatal || String(message).slice(0, 160));
+    var friendly = c.kind === 'quota' ? 'AI đang giới hạn lượt dùng (429).' : c.kind === 'timeout' ? 'Hết thời gian chờ dịch.' :
+      c.kind === 'network' ? 'Lỗi mạng khi dịch.' : c.kind === 'empty' ? 'AI không trả về bản dịch.' : (this.fatal || String(message).slice(0, 160));
     if (s.draft) { this._applyFinal(s, s.draft, 'draft-fallback'); return; }
     self._fail(s, friendly);
   };
@@ -912,8 +912,8 @@
   };
   Transcriber.prototype._preflight = function () {
     this._ensureKeys();
-    if (!this.keys.length) throw new Error('Chưa có Gemini API key.');
-    if (this.clock.now() < this.quotaBlockedUntil) throw new Error('Gemini đang tạm nghỉ sau lỗi quota. Vui lòng chờ khoảng ' + Math.ceil((this.quotaBlockedUntil - this.clock.now()) / 1000) + ' giây rồi thử lại.');
+    if (!this.keys.length) throw new Error('Chưa có API key.');
+    if (this.clock.now() < this.quotaBlockedUntil) throw new Error('AI đang tạm nghỉ sau lỗi hết lượt. Vui lòng chờ khoảng ' + Math.ceil((this.quotaBlockedUntil - this.clock.now()) / 1000) + ' giây rồi thử lại.');
     if (this.connecting) throw new Error('Phiên Transcribe đang kết nối.');
     if (global.__V12_TRANSLATOR_ACTIVE__ && global.__V12_TRANSLATOR_ACTIVE__ !== this) throw new Error('Đã có một phiên phiên dịch đang chạy trong WebApp này. Hãy tắt phiên đó trước để tránh dùng quota đồng thời.');
   };
@@ -946,7 +946,7 @@
           if (this.keys.length < 2) break;
         }
       }
-      throw lastErr || new Error('Không kết nối được Gemini Transcribe Live.');
+      throw lastErr || new Error('Không kết nối được dịch vụ nhận dạng giọng nói Live.');
     } catch (e) {
       this.connecting = false;
       if (e && e.kind === 'quota') this.quotaBlockedUntil = this.clock.now() + 60000;
@@ -989,16 +989,16 @@
         sock.ws = ws;
         self.socks.push(sock);
       } catch (e) {
-        finishError(new Error('Không thể tạo WebSocket Gemini: ' + (e.message || e)));
+        finishError(new Error('Không thể tạo kết nối WebSocket tới AI: ' + (e.message || e)));
         return;
       }
       timer = clock.setTimeout(function () {
         var elapsed = sock.openedAt ? clock.now() - sock.openedAt : 0;
-        var reason = 'Gemini Transcribe Live không gửi setupComplete trong 30 giây.';
+        var reason = 'Dịch vụ nhận dạng giọng nói Live không phản hồi trong 30 giây.';
         if (!sock.openedAt) reason += ' Trình duyệt chưa hoàn tất WebSocket handshake; kiểm tra mạng, proxy/firewall hoặc endpoint.';
         else if (!setupSent) reason += ' WebSocket đã mở nhưng chưa gửi được setup; kiểm tra Console trình duyệt.';
         else if (self.lastServerError) reason += ' Server đã trả lỗi: ' + self.lastServerError;
-        else reason += ' Server không trả frame setup; kiểm tra API key, quyền Gemini API/Live API, model và giới hạn project/region.';
+        else reason += ' Server không trả frame setup; kiểm tra API key, quyền Live API, model và giới hạn project/region.';
         finishError(new Error(reason + ' Thời gian=' + elapsed + 'ms.' + diag()), 'timeout');
       }, 30000);
       ws.onopen = function () {
@@ -1016,7 +1016,7 @@
           setupSent = true;
           self.emit('diagnostic', { stage: 'setup_sent', model: model, endpoint: WS_URL });
         } catch (e) {
-          finishError(new Error('Không gửi được setup Gemini Transcribe Live: ' + (e.message || e) + diag()));
+          finishError(new Error('Không gửi được cấu hình nhận dạng giọng nói Live: ' + (e.message || e) + diag()));
         }
       };
       async function decodeFrame(raw) {
@@ -1034,7 +1034,7 @@
           var detail = msg.error.message || msg.error.status || JSON.stringify(msg.error);
           self.lastServerError = String(detail);
           if (!settled) {
-            finishError(new Error('Gemini từ chối setup: ' + detail + diag()), classifyError(msg.error.code || 0, detail, msg.error.status).kind);
+            finishError(new Error('AI từ chối cấu hình: ' + detail + diag()), classifyError(msg.error.code || 0, detail, msg.error.status).kind);
             try { ws.close(1008, 'setup rejected'); } catch (e) {}
           }
           return;
@@ -1070,7 +1070,7 @@
         var i = self.socks.indexOf(sock); if (i >= 0) self.socks.splice(i, 1);
         if (!settled) {
           var closeInfo = 'WebSocket đóng trước setupComplete: code=' + (ev.code || 'unknown') + ', reason=' + (ev.reason || 'none') + ', wasClean=' + (ev.wasClean === true ? 'yes' : 'no') + diag();
-          finishError(new Error((self.lastServerError ? 'Gemini trả lỗi: ' + self.lastServerError + '. ' : '') + closeInfo));
+          finishError(new Error((self.lastServerError ? 'AI trả lỗi: ' + self.lastServerError + '. ' : '') + closeInfo));
           return;
         }
         if (sock === self.sock && !self.closedByUser && !sock.retiring) self._onSocketLost(sock, ev);
@@ -1120,7 +1120,7 @@
   };
   Transcriber.prototype.translate = function (text) {
     this._ensureKeys();
-    if (!this.keys.length) return Promise.reject(new Error('Không có Gemini API key để dịch.'));
+    if (!this.keys.length) return Promise.reject(new Error('Không có API key để dịch.'));
     return this.interp.translateText(text);
   };
   Transcriber.prototype.retrySegment = function (id) { return this.interp.retry(id); };
@@ -1238,7 +1238,7 @@
   Transcriber.prototype._reconnectOnce = async function () {
     if (this.closedByUser) return;
     var pick = this.keyPool.pick();
-    if (!pick) throw Object.assign(new Error('Không còn Gemini API key hợp lệ.'), { kind: 'auth' });
+    if (!pick) throw Object.assign(new Error('Không còn API key hợp lệ.'), { kind: 'auth' });
     if (pick.waitMs > 0) { var self = this; await new Promise(function (r) { self.clock.setTimeout(r, pick.waitMs); }); }
     this.keyIndex = pick.index;
     var sock = await this._openSocket(pick.index);

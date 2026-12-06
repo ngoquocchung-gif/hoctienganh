@@ -578,7 +578,7 @@ async def cb(c: CallbackQuery):
                 await c.message.answer('⚠️ Chưa tạo được âm thanh lúc này. Bạn có thể nghe giọng đọc của trình duyệt trong Mindmap.')
                 return
             await c.message.answer_audio(BufferedInputFile(wav, filename=f"{w['id']}.wav"),
-                                         caption=f"🔊 {w['word']} · {w['meaning_vi']} · Gemini TTS {lang} · giọng {voice}\n#tu6000 #ngay{v6.word_day(w['id']) or 0:03d}")
+                                         caption=f"🔊 {w['word']} · {w['meaning_vi']} · TTS {lang} · giọng {voice}\n#tu6000 #ngay{v6.word_day(w['id']) or 0:03d}")
         elif action == 'push':
             await c.answer()
             await _edit(c.message, await asyncio.to_thread(_push_text, uid), await asyncio.to_thread(_push_kb, uid))
@@ -615,7 +615,7 @@ async def cb(c: CallbackQuery):
                 await c.message.answer('⚠️ Chưa tạo được âm thanh lúc này, hãy thử lại sau hoặc nghe trong Mindmap.')
                 return
             await c.message.answer_audio(BufferedInputFile(wav, filename=f'tu-hom-nay-{v6.today()}.wav'),
-                                         caption=f'🔊 {len(words)} từ · {_date_vn()} · Gemini TTS {lang} · giọng {voice}\n' + ', '.join(w['word'] for w in words)[:700] + '\n' + _tags(v6.word_day(words[0]['id']), words, ['#nghe']))
+                                         caption=f'🔊 {len(words)} từ · {_date_vn()} · TTS {lang} · giọng {voice}\n' + ', '.join(w['word'] for w in words)[:700] + '\n' + _tags(v6.word_day(words[0]['id']), words, ['#nghe']))
         elif action == 'stats':
             await c.answer()
             await _edit(c.message, await asyncio.to_thread(_stats_text, uid), _home_markup())

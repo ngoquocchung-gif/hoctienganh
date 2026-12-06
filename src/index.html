@@ -106,11 +106,8 @@
       <button class="btn btn-hero btn-lg btn-block" id="ctaToday" data-tile="menu:lesson"><span>BẮT ĐẦU HỌC</span><svg class="ic"><use href="#i-arrow"/></svg></button>
     </section>
 
-    <button class="notice warn" id="keyWarn" hidden>
-      <span class="n-ico"><svg class="ic"><use href="#i-key"/></svg></span>
-      <span class="n-tx"><b>Thêm Gemini API key để bắt đầu</b><small>Miễn phí, khoảng 3 phút · chạm để xem hướng dẫn</small></span>
-      <svg class="ic chev"><use href="#i-chev"/></svg>
-    </button>
+    <!-- Chưa có API key: thông báo + 3 bước lấy/nạp key (app.js KeyBanner vẽ, tự ẩn khi đã có key) -->
+    <div class="keyban" id="keyWarn" data-keyban="home" role="region" aria-label="Chưa có API key" hidden></div>
 
     <!-- Tiếp tục học / Ôn tập đến hạn / Tin gia sư gửi: chỉ hiện khi có -->
     <button class="card-row resume" id="ctaResume" data-view="lesson" hidden>
@@ -158,6 +155,8 @@
       <button data-jump="lAi"><svg class="ic sm"><use href="#i-sparkle"/></svg>Bài học AI</button>
       <button data-jump="lLib"><svg class="ic sm"><use href="#i-archive"/></svg>Kho bài</button>
     </nav>
+
+    <div class="keyban" id="learnKeyWarn" data-keyban="learn" role="region" aria-label="Chưa có API key" hidden></div>
 
     <button class="card-row resume" id="learnResume" data-view="lesson" hidden>
       <span class="ri" style="--k:var(--k-ai)"><svg class="ic"><use href="#i-play"/></svg></span>
@@ -232,6 +231,7 @@
 
   <!-- ============================== GIA SƯ AI ============================== -->
   <section id="vTutor" class="view" hidden aria-label="Gia sư AI">
+    <div class="keyban" id="tutorKeyWarn" data-keyban="tutor" role="region" aria-label="Chưa có API key" hidden></div>
     <section class="teacher-hero">
       <div class="th-top">
         <img class="t-ava lg" src="webapp/teacher_avatar.svg" alt="" width="64" height="64">
@@ -262,6 +262,7 @@
 
   <!-- ============================== MÀN CON ============================== -->
   <section id="vLesson" class="view" hidden>
+    <div class="keyban" id="lessonKeyWarn" data-keyban="lesson" role="region" aria-label="Chưa có API key" hidden></div>
     <div id="screen"></div>
     <div id="empty" class="empty" hidden>
       <div class="empty-ico"><svg class="ic"><use href="#i-learn"/></svg></div>

@@ -17,11 +17,11 @@ async def live_conversation(m: Message):
         await m.answer('⚠️ WebApp hội thoại Live chưa được cấu hình WEBAPP_BASE_URL.')
         return
     if not billing.is_vip(m.chat.id):
-        await m.answer('👑 **Hội thoại AI Live**\n\nTính năng nói chuyện realtime bằng Gemini 3.8 Live dành cho thành viên VIP.\n\nHãy mở **/vip** để nâng cấp.', parse_mode='Markdown')
+        await m.answer('👑 **Hội thoại AI Live**\n\nTính năng nói chuyện realtime bằng AI Live dành cho thành viên VIP.\n\nHãy mở **/vip** để nâng cấp.', parse_mode='Markdown')
         return
     url=f'{config.WEBAPP_BASE_URL}/webapp/voice'
     markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text='🎙️ MỞ PHÒNG HỘI THOẠI LIVE', web_app=WebAppInfo(url=url))]])
-    await m.answer('🎙️ **HỘI THOẠI AI LIVE**\n\nBạn sẽ nói chuyện trực tiếp với Gemini 3.8 Live bằng microphone.\n\n• Không cần gửi voice message\n• AI nghe và trả lời realtime\n• Có phụ đề hội thoại\n• Phù hợp luyện speaking tự nhiên\n\nNhấn nút bên dưới để mở phòng.', reply_markup=markup, parse_mode='Markdown')
+    await m.answer('🎙️ **HỘI THOẠI AI LIVE**\n\nBạn sẽ nói chuyện trực tiếp với giáo viên AI bằng microphone.\n\n• Không cần gửi voice message\n• AI nghe và trả lời realtime\n• Có phụ đề hội thoại\n• Phù hợp luyện speaking tự nhiên\n\nNhấn nút bên dưới để mở phòng.', reply_markup=markup, parse_mode='Markdown')
 
 @router.message(Command('phiendich'))
 async def live_translator(m: Message):
@@ -33,7 +33,7 @@ async def live_translator(m: Message):
         return
     url = f'{config.WEBAPP_BASE_URL}/webapp/translator'
     markup = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text='🌐 MỞ PHIÊN DỊCH LIVE', web_app=WebAppInfo(url=url))]])
-    await m.answer('🌐 **PHIÊN DỊCH GIỌNG NÓI LIVE**\n\n• Dịch trực tiếp giọng nói sang giọng nói bằng Gemini 3.5 Live Translate\n• Tự động hai chiều: mỗi người nói ngôn ngữ của mình, không cần bấm đổi chiều\n• Chọn cặp ngôn ngữ bất kỳ trong hơn 70 ngôn ngữ (mặc định Việt ⇄ Anh)\n• Phụ đề song ngữ, thống kê và lịch sử văn bản (không lưu âm thanh)\n• 🎧 Nên dùng tai nghe\n\nNhấn nút bên dưới để bắt đầu.', reply_markup=markup, parse_mode='Markdown')
+    await m.answer('🌐 **PHIÊN DỊCH GIỌNG NÓI LIVE**\n\n• Dịch trực tiếp giọng nói sang giọng nói bằng AI phiên dịch Live\n• Tự động hai chiều: mỗi người nói ngôn ngữ của mình, không cần bấm đổi chiều\n• Chọn cặp ngôn ngữ bất kỳ trong hơn 70 ngôn ngữ (mặc định Việt ⇄ Anh)\n• Phụ đề song ngữ, thống kê và lịch sử văn bản (không lưu âm thanh)\n• 🎧 Nên dùng tai nghe\n\nNhấn nút bên dưới để bắt đầu.', reply_markup=markup, parse_mode='Markdown')
 
 
 @router.message(Command('help'))

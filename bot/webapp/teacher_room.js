@@ -2,7 +2,7 @@
  *
  * Giao diện mới cho panel "Buổi học" của vip.html?teacher=1:
  *   • Trang chính (thiết kế lại 06/12/2026): thẻ Cô Lily + số liệu → "Tiếp tục" (nếu đang dở) → ① Chọn cách học
- *     (Buổi học 1–1 / Gọi giáo viên / Ngữ pháp) → ② Củng cố & đánh giá → ③ Chủ đề gợi ý → ④ Tiến độ & cài đặt
+ *     (Trò chuyện với giáo viên theo chủ đề / Ngữ pháp → Buổi học 1–1) → ② Củng cố & đánh giá → ③ Chủ đề gợi ý → ④ Tiến độ & cài đặt
  *   • Buổi học 1–1 (chữ): thanh bước + số liệu buổi, ① nhận xét bài vừa làm → ② bài học → ③ nhiệm vụ + ô trả lời
  *     theo loại bài (chọn / viết / nói). Dữ liệu vẫn do teacherRun() trong vip.html tạo; vip.html gọi onLessonData().
  *   • Bộ chọn chủ đề (teacher_topics.js): tìm kiếm, lọc theo nhóm / trình độ / đóng vai, Yêu thích, Gần đây
@@ -176,7 +176,7 @@
     if ($('trStLevel')) $('trStLevel').textContent = learnerLevel();
     renderLevels();
     var nRole = T.topics.filter(function (t) { return t.t === 'role'; }).length;
-    if ($('trCtaSub')) $('trCtaSub').textContent = T.topics.length + ' chủ đề · ' + nRole + ' tình huống đóng vai';
+    if ($('trCtaSub')) $('trCtaSub').textContent = 'Gọi bằng giọng nói · ' + T.topics.length + ' chủ đề · ' + nRole + ' tình huống đóng vai';
     var box = $('trSuggest');
     if (box) {
       box.innerHTML = suggestions().map(function (x) {

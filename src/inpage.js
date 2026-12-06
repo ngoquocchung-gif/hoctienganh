@@ -36,7 +36,7 @@
     showConfirm(msg, cb) { if (host && host.dialog) { host.dialog.confirm(String(msg == null ? '' : msg)).then((r) => cb && cb(r)); return; } const r = confirm(msg); cb && cb(r); },
     showPopup(p, cb) { p = p || {}; if (host && host.dialog) { host.dialog.popup(p).then((id) => cb && cb(id)); return; } const r = confirm((p.title ? p.title + '\n\n' : '') + (p.message || '')); cb && cb(r ? ((p.buttons && p.buttons[0] && p.buttons[0].id) || 'ok') : 'cancel'); },
     // GĐ9: lỗi Gemini (status, body) → câu tiếng Việt có hướng dẫn (bảng lỗi chung của app)
-    friendlyError(status, body) { return host && host.friendlyGeminiError ? host.friendlyGeminiError(status, body) : ('Lỗi Gemini HTTP ' + (status || 'mạng')); },
+    friendlyError(status, body) { return host && host.friendlyGeminiError ? host.friendlyGeminiError(status, body) : ('Lỗi AI HTTP ' + (status || 'mạng')); },
     openLink(url) { host ? host.openExternal(url) : window.open(url, '_blank'); },
     isVersionAtLeast: () => true,
   };
@@ -49,6 +49,17 @@
     info(model) { try { return host && host.models ? host.models.info(model) : null; } catch (_) { return null; } },
     report(model, ok, status, category, message) { try { host && host.models && host.models.report(model, ok, status, category, message); } catch (_) {} },
     ready() { try { return !!(host && host.models && host.models.ready()); } catch (_) { return false; } },
+  };
+  // Số API key trên máy (chỉ đếm, không lộ key). Trong app hỏi vỏ app; chạy ngoài app thì đọc localStorage như các trang.
+  window.AppWebView.keys = {
+    count() {
+      try { if (host && host.keyCount) return Number(host.keyCount()) || 0; } catch (_) {}
+      const set = new Set();
+      try { const a = JSON.parse(localStorage.getItem('english_coach_gemini_keys') || '[]'); if (Array.isArray(a)) a.forEach((k) => { k = String(k || '').trim(); if (k) set.add(k); }); } catch (_) {}
+      try { const one = (localStorage.getItem('english_coach_gemini_key') || '').trim(); if (one) set.add(one); } catch (_) {}
+      return set.size;
+    },
+    has() { return this.count() > 0; },
   };
   // Đếm lượt gọi Gemini trực tiếp từ WebApp (chỉ số đếm theo ngày/tính năng/model; không có nội dung, không có key) — GĐ6
   window.AppWebView.usage = {
@@ -176,6 +187,117 @@
     const href = a.getAttribute('href') || '';
     if (/^https?:/i.test(href) && !href.startsWith(location.origin)) { e.preventDefault(); host ? host.openExternal(href) : window.open(href, '_blank'); }
   }, true);
+
+  // ---------------------------------------------------- chưa có API key
+  // (06/12/2026) Trang dùng AI mà máy chưa có key: hiện thông báo ngay đầu trang + 3 bước lấy key miễn phí và nạp vào app.
+  // Nút "Nhập API key" mở trang api-key ngay trong khung này (?back=<trang hiện tại>) để nạp xong quay lại đúng chỗ.
+  // Có key rồi (trang api-key/Cài đặt ghi localStorage) → banner đổi thành "Đã có key · Tải lại trang".
+  (function keyBanner() {
+    const AISTUDIO = 'https://aistudio.google.com/apikey';
+    const path = String(location.pathname || '');
+    let cfg = null;
+    if (/\/vip\.html$/.test(path)) {
+      const q = new URLSearchParams(location.search);
+      cfg = (q.get('teacher') === '1' || q.get('mode') === 'teacher')
+        ? { name: 'Gặp giáo viên', desc: 'Trò chuyện với giáo viên theo chủ đề, Học ngữ pháp với giáo viên và Buổi học 1–1 đều cần key để cô Lily nghe, trả lời và chấm bài của bạn.' }
+        : { name: 'Luyện thi IELTS & SAT', desc: 'Tạo đề, chấm bài và chữa bài IELTS/SAT đều do AI làm nên cần key.' };
+    } else if (/\/voice\.html$/.test(path)) cfg = { name: 'Hội thoại Live', desc: 'Hội thoại Live cần key để giáo viên AI nghe, trả lời bằng giọng nói và tổng kết buổi học.' };
+    else if (/\/translator\.html$/.test(path)) cfg = { name: 'Phiên dịch Live', desc: 'Phiên dịch Live cần key để nghe và dịch giọng nói hai chiều.', compact: true };
+    else if (/\/hoc_homnay\.html$/.test(path)) cfg = { name: 'Bài học AI', desc: 'Tạo bài mới bằng AI cần key. Bài trong Kho bài và Bài của tôi vẫn mở được.', compact: true };
+    else if (/\/taobai\.html$/.test(path)) cfg = { name: 'Xưởng tạo bài', desc: 'Xưởng tạo bài dùng AI để viết bài và đọc audio nên cần key.' };
+    else if (/\/vocab6000\/(index\.html)?$/.test(path)) cfg = { name: 'Học 6000 từ', desc: 'Học từ, ôn tập và Mindmap vẫn dùng bình thường. Các phần dùng AI (hội thoại luyện từ, đặt câu được chấm, chấm phát âm, giải thích thêm) cần key.', compact: true, closable: true };
+    if (!cfg || typeof document === 'undefined') return;
+    const keys = window.AppWebView.keys;
+    const DISMISS = 'app_keyban_hide';
+    try { if (cfg.closable && sessionStorage.getItem(DISMISS) === '1') return; } catch (_) {}
+
+    const dark = /\/(vip|voice|translator)\.html$/.test(path); // các trang luôn nền tối; còn lại theo giao diện máy
+    const css = document.createElement('style');
+    css.textContent = [
+      '.app-keyban{all:initial;display:block;box-sizing:border-box;width:auto;max-height:70vh;overflow:auto;flex:none;margin:10px 12px 12px;padding:14px;border-radius:18px;font:14.5px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#3b2a05;background:#fff6e0;border:1px solid #f3c66a;box-shadow:0 6px 18px rgba(0,0,0,.08);position:relative;z-index:5}',
+      'main>.app-keyban{margin:0 0 14px}',
+      '.app-keyban :is(div,span,b,details,summary,ol,li){all:revert;box-sizing:border-box}',
+      '.app-keyban .kb-h{display:flex;gap:12px;align-items:flex-start}',
+      '.app-keyban .kb-i{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:rgba(245,158,11,.22)}',
+      '.app-keyban .kb-t{flex:1;min-width:0}',
+      '.app-keyban .kb-t b{display:block;font-size:15.5px;line-height:1.3;font-weight:800}',
+      '.app-keyban .kb-t span{display:block;margin-top:3px;font-size:13.5px;line-height:1.45;color:#6b5317}',
+      '.app-keyban .kb-x{all:unset;flex:none;cursor:pointer;width:32px;height:32px;display:grid;place-items:center;border-radius:10px;font-size:18px;color:inherit;opacity:.7}',
+      '.app-keyban details{margin-top:10px}',
+      '.app-keyban summary{cursor:pointer;font-weight:800;font-size:13.5px;color:#a15c00;list-style:revert;padding:2px 0}',
+      '.app-keyban ol{margin:6px 0 0;padding:0 0 0 22px}',
+      '.app-keyban li{margin:3px 0;font-size:14px;line-height:1.5}',
+      '.app-keyban li b{font-weight:800}',
+      '.app-keyban .kb-a{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}',
+      '.app-keyban .kb-a button{all:unset;box-sizing:border-box;flex:1 1 150px;min-height:42px;padding:9px 12px;border-radius:12px;text-align:center;font:700 14.5px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer;white-space:normal}',
+      '.app-keyban .kb-a .p{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff}',
+      '.app-keyban .kb-a .s{background:#fff;color:#3730a3;border:1px solid #d9dcf5}',
+      '.app-keyban .kb-g{all:unset;display:block;margin-top:8px;padding:6px 0;cursor:pointer;font-weight:700;font-size:13.5px;color:#4338ca}',
+      '.app-keyban.ok{background:#e8f7ee;border-color:#8fd3a8;color:#0f3d22}.app-keyban.ok .kb-t span{color:#2d5c40}.app-keyban.ok .kb-i{background:rgba(22,163,74,.18)}',
+      '.app-keyban.dk{color:#fde9b8;background:linear-gradient(160deg,rgba(245,158,11,.20),rgba(23,27,47,.96) 75%);border-color:rgba(251,191,36,.45);box-shadow:0 8px 22px rgba(0,0,0,.35)}',
+      '.app-keyban.dk .kb-t span{color:#e9d6a6}.app-keyban.dk summary{color:#fbbf24}.app-keyban.dk .kb-a .s{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.18)}.app-keyban.dk .kb-g{color:#a5b4fc}',
+      '.app-keyban.dk.ok{background:linear-gradient(160deg,rgba(34,197,94,.22),rgba(23,27,47,.96) 75%);border-color:rgba(74,222,128,.45);color:#dcfce7}.app-keyban.dk.ok .kb-t span{color:#bbf7d0}',
+      '@media (prefers-color-scheme:dark){.app-keyban.auto{color:#fde9b8;background:#2b2210;border-color:rgba(251,191,36,.45)}.app-keyban.auto .kb-t span{color:#e9d6a6}.app-keyban.auto summary{color:#fbbf24}.app-keyban.auto .kb-a .s{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.18)}.app-keyban.auto .kb-g{color:#a5b4fc}.app-keyban.auto.ok{background:#12301e;border-color:rgba(74,222,128,.45);color:#dcfce7}.app-keyban.auto.ok .kb-t span{color:#bbf7d0}}',
+    ].join('\n');
+    const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+    let box = null; let mode = '';
+    const here = () => location.pathname + location.search + location.hash;
+    function html() {
+      return '<div class="kb-h"><span class="kb-i" aria-hidden="true">🔑</span><div class="kb-t"><b>Chưa có API key (miễn phí)</b><span>' + esc(cfg.desc) + '</span></div>'
+        + (cfg.closable ? '<button type="button" class="kb-x" data-k="x" aria-label="Ẩn thông báo">✕</button>' : '') + '</div>'
+        + '<details' + (cfg.compact ? '' : ' open') + '><summary>Cách lấy key miễn phí và nạp vào app (khoảng 3 phút)</summary><ol>'
+        + '<li>Bấm <b>Mở Google AI Studio</b>, đăng nhập bằng Gmail cá nhân (lần đầu tích đồng ý điều khoản rồi bấm <b>Continue</b>).</li>'
+        + '<li>Bấm <b>Create API key</b>, rồi bấm nút sao chép ⧉ cạnh key (chuỗi bắt đầu bằng <b>AIza…</b> hoặc <b>AQ.</b>).</li>'
+        + '<li>Quay lại app, bấm <b>Nhập API key</b> và dán key vào. App tự kiểm tra, lưu rồi đưa bạn về lại ' + esc(cfg.name) + '.</li>'
+        + '</ol></details>'
+        + '<div class="kb-a"><button type="button" class="p" data-k="enter">🔑 Nhập API key</button><button type="button" class="s" data-k="studio">🌐 Mở Google AI Studio</button></div>'
+        + '<button type="button" class="kb-g" data-k="guide">📖 Xem hướng dẫn chi tiết có hình</button>';
+    }
+    function okHtml() {
+      return '<div class="kb-h"><span class="kb-i" aria-hidden="true">✅</span><div class="kb-t"><b>Đã có API key</b><span>Tải lại trang để ' + esc(cfg.name) + ' dùng key mới.</span></div></div>'
+        + '<div class="kb-a"><button type="button" class="p" data-k="reload">↻ Tải lại trang</button></div>';
+    }
+    function onClick(e) {
+      const b = e.target && e.target.closest && e.target.closest('[data-k]'); if (!b) return;
+      e.preventDefault(); e.stopPropagation();
+      const k = b.dataset.k;
+      if (k === 'enter') location.href = '/webapp/api-key.html?back=' + encodeURIComponent(here()) + '&from=' + encodeURIComponent(cfg.name);
+      else if (k === 'studio') { if (host) host.openExternal(AISTUDIO); else window.open(AISTUDIO, '_blank'); }
+      else if (k === 'guide') { try { window.parent.AppGuide('key'); } catch (_) { location.href = '/webapp/api-key.html?back=' + encodeURIComponent(here()) + '&from=' + encodeURIComponent(cfg.name); } }
+      else if (k === 'reload') location.reload();
+      else if (k === 'x') { try { sessionStorage.setItem(DISMISS, '1'); } catch (_) {} if (box) box.remove(); box = null; mode = 'off'; }
+    }
+    function mount() {
+      if (!box || mode === 'off' || !document.body) return;
+      if (box.isConnected) return;
+      const target = document.querySelector('body > main') || document.body;
+      target.insertBefore(box, target.firstChild);
+    }
+    function render() {
+      if (mode === 'off') return;
+      const has = keys.has();
+      if (has && !box) return; // có key ngay từ đầu: không hiện gì
+      const want = has ? 'ok' : 'need';
+      if (!box) {
+        if (!css.isConnected) (document.head || document.documentElement).appendChild(css);
+        box = document.createElement('section');
+        box.className = 'app-keyban ' + (dark ? 'dk' : 'auto');
+        box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Chưa có API key');
+        box.addEventListener('click', onClick);
+      }
+      if (want !== mode) { mode = want; box.classList.toggle('ok', has); box.innerHTML = has ? okHtml() : html(); }
+      mount();
+    }
+    const start = () => {
+      render();
+      // Trang tự vẽ lại toàn bộ body (vd. 6000 từ dùng replaceChildren): gắn lại banner nếu bị gỡ.
+      new MutationObserver(() => { if (box && mode !== 'off' && !box.isConnected) mount(); }).observe(document.body, { childList: true });
+      window.addEventListener('storage', render);
+      window.addEventListener('focus', () => setTimeout(render, 150));
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') render(); });
+    };
+    if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+  })();
 
   // Lỗi "chưa bật ảnh minh họa (Cloudflare)" trong Tạo bài / Học hôm nay: thêm 2 nút dẫn tới Hướng dẫn và Cài đặt.
   (function cloudflareHelpButtons() {

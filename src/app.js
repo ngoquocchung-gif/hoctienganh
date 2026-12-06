@@ -66,13 +66,13 @@
       reasons = (Array.isArray(e.details) ? e.details : []).map((x) => (x && x.reason) || '').join(' ');
     } catch (_) { msg = String(body || ''); }
     const all = msg + ' ' + st + ' ' + reasons, s = Number(status) || 0;
-    if (!s) return navigator.onLine === false ? '📴 Bạn đang offline. Bật Wi-Fi hoặc 4G rồi thử lại.' : '🌐 Không kết nối được Google Gemini (mạng chập chờn hoặc bị chặn). Kiểm tra mạng rồi thử lại.';
+    if (!s) return navigator.onLine === false ? '📴 Bạn đang offline. Bật Wi-Fi hoặc 4G rồi thử lại.' : '🌐 Không kết nối được máy chủ AI của Google (mạng chập chờn hoặc bị chặn). Kiểm tra mạng rồi thử lại.';
     if (/API_KEY_INVALID|API key not valid|API key expired|invalid api key/i.test(all)) {
       return /expired/i.test(all) ? '🔑 API key đã hết hạn. Tạo key mới trong Google AI Studio rồi nhập lại (Cá nhân → Dịch vụ AI).'
         : '🔑 API key không đúng. Kiểm tra lại key (bắt đầu bằng AIza…) trong Cá nhân → Dịch vụ AI, chú ý không thừa dấu cách.';
     }
-    if (/location is not supported|User location|unsupported_location/i.test(all)) return '🌍 Gemini chưa hỗ trợ khu vực mạng hiện tại cho key này (bị chặn vùng). Thử mạng khác hoặc tắt VPN.';
-    if (s === 401) return '🔑 Key không có quyền dùng Gemini (HTTP 401). Kiểm tra lại key trong Cá nhân → Dịch vụ AI.';
+    if (/location is not supported|User location|unsupported_location/i.test(all)) return '🌍 AI của Google chưa hỗ trợ khu vực mạng hiện tại cho key này (bị chặn vùng). Thử mạng khác hoặc tắt VPN.';
+    if (s === 401) return '🔑 Key không có quyền dùng AI của Google (HTTP 401). Kiểm tra lại key trong Cá nhân → Dịch vụ AI.';
     if (s === 403) {
       if (/SERVICE_DISABLED|has not been used|is disabled|not been enabled/i.test(all)) return '⛔ Project của key chưa bật Generative Language API. Tạo key mới trong Google AI Studio (tự bật sẵn).';
       if (/suspend|CONSUMER_SUSPENDED/i.test(all)) return '⛔ Key hoặc project đã bị Google tạm khóa. Hãy dùng key khác.';
@@ -81,9 +81,9 @@
     }
     if (s === 404) return '🔎 Model này không còn được cung cấp (HTTP 404). App sẽ tự chọn model khác — bấm "Kiểm tra model mới ngay" nếu lỗi lặp lại.';
     if (s === 429) return '⏳ Key đã hết lượt miễn phí tạm thời (HTTP 429). Đợi ít phút hoặc thêm key khác trong Cá nhân → Dịch vụ AI.';
-    if (s >= 500 && s <= 504) return '🛠️ Máy chủ Gemini đang quá tải hoặc lỗi tạm thời (HTTP ' + s + '). Thử lại sau ít phút.';
-    if (s === 400) return '⚠️ Yêu cầu gửi tới Gemini không hợp lệ (HTTP 400)' + (msg ? ': ' + redactSecrets(msg).slice(0, 160) : '.');
-    return '⚠️ Lỗi Gemini HTTP ' + s + (msg ? ': ' + redactSecrets(msg).slice(0, 160) : '.');
+    if (s >= 500 && s <= 504) return '🛠️ Máy chủ AI của Google đang quá tải hoặc lỗi tạm thời (HTTP ' + s + '). Thử lại sau ít phút.';
+    if (s === 400) return '⚠️ Yêu cầu gửi tới AI không hợp lệ (HTTP 400)' + (msg ? ': ' + redactSecrets(msg).slice(0, 160) : '.');
+    return '⚠️ Lỗi AI HTTP ' + s + (msg ? ': ' + redactSecrets(msg).slice(0, 160) : '.');
   }
   // GĐ9: thao tác AI ở vỏ app khi mất mạng → báo ngay, không gọi.
   function blockOffline(what) {
@@ -117,10 +117,51 @@
     if (single && !gemini.includes(single)) gemini.push(single);
     return { gemini, groq: LS.get('app_groq_keys', []), cloudflare: LS.get('app_cloudflare', []), first_name: LS.get('app_name', 'Bạn') };
   }
+  // Chưa có API key → thông báo đầu màn + 3 bước lấy/nạp key (06/12/2026). Vẽ vào mọi [data-keyban] của vỏ app
+  // (Trang chủ, Học tập, Gia sư AI, màn bài học); tự ẩn khi đã có key. Các trang WebApp có banner riêng trong inpage.js.
+  const AISTUDIO_URL = 'https://aistudio.google.com/apikey';
+  const KEY_BANNER_TEXT = {
+    home: 'Bài học, chat, luyện nói, giáo viên AI… đều cần key để hoạt động.',
+    learn: 'Bài học theo trình độ, luyện kỹ năng và Bài học AI cần key để soạn và chấm bài. Học 6000 từ và Kho bài đã học vẫn dùng được.',
+    tutor: 'Gặp giáo viên, Hội thoại Live, Chat, Đóng vai, Phiên dịch và Luyện thi đều cần key để hoạt động.',
+    lesson: 'Phần này dùng AI để soạn bài, trả lời và chấm bài nên sẽ chưa chạy được cho tới khi bạn nạp key.',
+  };
+  function keyBannerHtml(scope) {
+    return `<div class="kb-head"><span class="kb-ico"><svg class="ic"><use href="#i-key"/></svg></span>
+      <span class="kb-tx"><b>Chưa có API key (miễn phí)</b><small>${esc(KEY_BANNER_TEXT[scope] || KEY_BANNER_TEXT.home)}</small></span></div>
+      <div class="kb-how">Cách lấy và nạp key · khoảng 3 phút</div>
+      <ol class="kb-steps">
+        <li>Bấm <b>Mở Google AI Studio</b>, đăng nhập bằng Gmail cá nhân.</li>
+        <li>Bấm <b>Create API key</b>, rồi sao chép key (chuỗi bắt đầu bằng <b>AIza…</b> hoặc <b>AQ.</b>).</li>
+        <li>Quay lại app, bấm <b>Nhập API key</b> và dán key vào. App tự kiểm tra và lưu.</li>
+      </ol>
+      <div class="kb-act"><button class="btn btn-primary btn-sm" type="button" data-kb="enter"><svg class="ic sm"><use href="#i-key"/></svg><span>Nhập API key</span></button><button class="btn btn-soft btn-sm" type="button" data-kb="studio"><svg class="ic sm"><use href="#i-globe"/></svg><span>Mở Google AI Studio</span></button></div>
+      <button class="link kb-more" type="button" data-kb="guide">📖 Xem hướng dẫn chi tiết có hình</button>`;
+  }
+  function renderKeyBanners() {
+    const none = !appKeys().gemini.length;
+    document.querySelectorAll('[data-keyban]').forEach((el) => {
+      el.hidden = !none;
+      if (!none || el.dataset.kbDone) return;
+      el.innerHTML = keyBannerHtml(el.dataset.keyban); el.dataset.kbDone = '1';
+      el.querySelectorAll('[data-kb]').forEach((b) => {
+        b.onclick = (e) => {
+          e.stopPropagation();
+          const k = b.dataset.kb;
+          if (k === 'enter') WebApp.open('/webapp/api-key', '🔑 API Key');
+          else if (k === 'studio') openExternal(AISTUDIO_URL);
+          else openGuide('key');
+        };
+      });
+    });
+  }
+  window.addEventListener('storage', () => renderKeyBanners());
+
   let lastKeysJson = '';
   // Gửi key xuống worker khi đổi: lưu Cài đặt, onboarding, sự kiện storage (trang api-key trong iframe sửa localStorage),
   // resume, đóng WebApp. Interval 30 s chỉ là lưới an toàn (trước đây thăm dò mỗi 3 s).
   function pushKeys(force) {
+    try { renderKeyBanners(); } catch (_) {}
     if (!Server.worker) return;
     const k = appKeys(); const j = JSON.stringify(k);
     if (!force && j === lastKeysJson) return;
@@ -624,15 +665,15 @@
       let why = 'Gia sư gặp lỗi khi xử lý. Bấm Thử lại; nếu vẫn lỗi, hãy chụp màn hình này gửi người phát triển.';
       let key = false;
       if (/429|quota|RESOURCE_EXHAUSTED|rate.?limit|hết lượt/i.test(t)) why = 'API key đã hết lượt miễn phí. Nếu vừa dùng liên tục: đợi khoảng 1 phút rồi thử lại. Nếu đã dùng nhiều trong ngày: lượt được làm mới vào khoảng 14–15 giờ (giờ Việt Nam). Thêm key chỉ có tác dụng khi key đó được tạo ở một dự án (project) khác.';
-      else if (/quá tải|overloaded|503|UNAVAILABLE|high demand/i.test(t)) why = 'Máy chủ Gemini đang quá tải (lỗi phía Google, không phải do key). App đã tự chuyển sang model khác nhưng vẫn chưa được, đợi 1–2 phút rồi bấm Thử lại.';
-      else if (/api.?key|API_KEY|401|403|PERMISSION|not valid|invalid.*key|chưa có key|thiếu key/i.test(t)) { why = 'Gemini API key chưa đúng hoặc chưa được nhập.'; key = true; }
+      else if (/quá tải|overloaded|503|UNAVAILABLE|high demand/i.test(t)) why = 'Máy chủ AI của Google đang quá tải (lỗi phía Google, không phải do key). App đã tự chuyển sang model khác nhưng vẫn chưa được, đợi 1–2 phút rồi bấm Thử lại.';
+      else if (/api.?key|API_KEY|401|403|PERMISSION|not valid|invalid.*key|chưa có key|thiếu key/i.test(t)) { why = 'API key chưa đúng hoặc chưa được nhập.'; key = true; }
       else if (/fetch|network|mạng|timed? ?out|timeout|ECONN|offline|connection/i.test(t)) why = 'Không kết nối được tới Google. Kiểm tra Internet rồi thử lại.';
-      else if (/không tìm được|no unique|unique|empty|rỗng|json|parse|trùng/i.test(t)) why = 'Gemini trả về nội dung chưa dùng được (có thể trùng bài cũ). Bấm Thử lại để tạo bài khác.';
+      else if (/không tìm được|no unique|unique|empty|rỗng|json|parse|trùng/i.test(t)) why = 'AI trả về nội dung chưa dùng được (có thể trùng bài cũ). Bấm Thử lại để tạo bài khác.';
       const d = document.createElement('div'); d.className = 'perr';
       d.innerHTML = `<div class="pe-ico">😕</div><b>Chưa làm được việc này</b><p>${esc(why)}</p><details><summary>Chi tiết lỗi</summary><code>${esc(t.slice(0, 400))}</code></details>
         <div class="pe-act"><button class="pbtn primary pe-retry"><span class="bi">↻</span><span>Thử lại</span></button>${key ? '<button class="pbtn pe-key"><span class="bi">🔑</span><span class="bl">Nhập API key</span></button><button class="pbtn pe-how"><span class="bi">📖</span><span class="bl">Cách lấy key</span></button>' : ''}</div>`;
       d.querySelector('.pe-retry').onclick = () => { this.error = null; Chat.retry(err.last); };
-      const k = d.querySelector('.pe-key'); if (k) k.onclick = () => WebApp.open('/webapp/api-key', '🔑 Gemini API Key');
+      const k = d.querySelector('.pe-key'); if (k) k.onclick = () => WebApp.open('/webapp/api-key', '🔑 API Key');
       const h = d.querySelector('.pe-how'); if (h) h.onclick = () => openGuide('key');
       return d;
     },
@@ -678,7 +719,7 @@
       $('avatarInitial').textContent = firstLetter(name);
       $('today').textContent = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' });
       this.renderInbox(); this.renderResume(); this.renderRecent();
-      $('keyWarn').hidden = appKeys().gemini.length > 0;
+      renderKeyBanners();
       if (!Server.ready) return;
       try {
         await Data.load();
@@ -899,6 +940,7 @@
       $('btnProfile').hidden = view !== 'home';
       $('viewTitle').textContent = TITLES[view];
       if (changed) { const el = $(VIEW_IDS[view]); if (view !== 'lesson') el.scrollTop = 0; }
+      renderKeyBanners();
       if (view === 'home') Home.refresh();
       if (view === 'learn') Hubs.refreshLearn();
       if (view === 'progress') Progress.render();
@@ -932,7 +974,7 @@
     const [kind, ...rest] = act.split(':'); const arg = rest.join(':');
     if (kind === 'url') openExternal(arg);
     else if (kind === 'copy') copyText(arg);
-    else if (kind === 'keys') WebApp.open('/webapp/api-key', '🔑 Gemini API Key');
+    else if (kind === 'keys') WebApp.open('/webapp/api-key', '🔑 API Key');
     else if (kind === 'tile') Chat.tile(arg);
     else if (kind === 'cmd') Chat.command(arg);
     else if (kind === 'webapp') WebApp.open(arg);
@@ -959,7 +1001,6 @@
       else if (el.dataset.webapp) { (async () => { if (ads()) await ads().beforeAction('nav'); WebApp.open(el.dataset.webapp, ((el.querySelector('.rt b, .t-tx b, b, span') || el).textContent || '').trim()); })(); }
       else if (el.dataset.view) UI.show(el.dataset.view);
     });
-    $('keyWarn').onclick = () => openGuide('key');
     // Thanh nhảy mục (Học tập, Cá nhân): chạm → cuộn tới nhóm; khi cuộn → sáng nút của nhóm đang xem
     $('views').addEventListener('click', (e) => {
       const b = e.target.closest('[data-jump]'); if (!b) return;
@@ -1065,7 +1106,7 @@
 
   // ----------------------------------------------------------------- webapp
   const ROUTES = [
-    [/^\/webapp\/api-key\/?$/, '/webapp/api-key.html', '🔑 Gemini API Key'],
+    [/^\/webapp\/api-key\/?$/, '/webapp/api-key.html', '🔑 API Key'],
     [/^\/webapp\/voice\/?$/, '/webapp/voice.html', '🎙️ Hội thoại AI Live'],
     [/^\/webapp\/translator\/?$/, '/webapp/translator.html', '🌐 Phiên dịch giọng nói Live'],
     [/^\/webapp\/taobai\/?$/, '/webapp/taobai.html', '🖼️ Xưởng tạo bài từng bước'],
@@ -1132,6 +1173,8 @@
     build: BUILD,
     userName: () => appKeys().first_name || 'Bạn',
     userId: 1000001,
+    // Số API key trên máy (không trả key) – inpage.js dùng để hiện banner "Chưa có API key" trong WebApp
+    keyCount: () => appKeys().gemini.length,
     async apiFetch(req) {
       // req: {method,url,headers,bodyText|bodyBytes}
       await waitReady();
@@ -1247,7 +1290,7 @@
     open(where) {
       const cap = this.capture(where);
       sheet(`<div class="rep"><h2>🚩 Báo cáo nội dung AI</h2>
-        <p class="note">Nội dung trong app do AI (Google Gemini) tạo ra và có thể sai hoặc không phù hợp. Hãy cho chúng tôi biết để cải thiện bộ lọc.</p>
+        <p class="note">Nội dung trong app do AI tạo ra và có thể sai hoặc không phù hợp. Hãy cho chúng tôi biết để cải thiện bộ lọc.</p>
         <div class="rep-reasons">${this.REASONS.map(([k, t], i) => `<label><input type="radio" name="rr" value="${k}"${i ? '' : ' checked'}><span>${esc(t)}</span></label>`).join('')}</div>
         <label class="field"><span>Mô tả thêm (không bắt buộc)</span><textarea id="repNote" rows="3" maxlength="600" placeholder="Ví dụ: câu trả lời có từ ngữ thô tục…"></textarea></label>
         <details class="rep-prev"><summary>Nội dung sẽ được gửi kèm (${esc(cap.title || 'màn hiện tại')})</summary><pre>${esc(cap.excerpt || '(không đọc được nội dung màn hình)')}</pre></details>
@@ -1445,7 +1488,7 @@
       <h3 id="sAi">${ico('i-key')}Dịch vụ AI</h3>
       <div class="group">
         <div class="ai-status ${nKeys ? 'ok' : 'no'}"><span class="ri" style="--k:${nKeys ? 'var(--c-success)' : 'var(--c-warning)'}">${ico('i-key')}</span>
-          <span class="rt"><b>${nKeys ? 'Gia sư AI đã sẵn sàng' : 'Chưa có API key'}</b><small>${nKeys ? `Đang dùng ${nKeys} Gemini key · key 1: ${esc(maskKey(k.gemini[0]))}` : 'Cần 1 Gemini API key miễn phí để giáo viên AI hoạt động'}${Server.ready ? '' : ' · gia sư đang khởi động…'}</small></span></div>
+          <span class="rt"><b>${nKeys ? 'Gia sư AI đã sẵn sàng' : 'Chưa có API key'}</b><small>${nKeys ? `Đang dùng ${nKeys} API key · key 1: ${esc(maskKey(k.gemini[0]))}` : 'Cần 1 API key miễn phí để giáo viên AI hoạt động'}${Server.ready ? '' : ' · gia sư đang khởi động…'}</small></span></div>
         <button class="btn pri wide" id="fKeys">${ico('i-key', 'sm')}${nKeys ? 'Quản lý API key' : 'Thêm API key'}</button>
         <div class="btn2"><button class="btn" id="fKeyCheck">🩺 Kiểm tra key</button><button class="btn" id="fKeyHow">Cách lấy key</button></div>
         <div id="fKeyRes"></div>
@@ -1493,7 +1536,7 @@
     c.querySelector('#fStorageBox').ontoggle = (e) => { if (e.target.open) renderStorageBox(); };
     on('fKeyCheck', async () => {
       const out = c.querySelector('#fKeyRes'), b = c.querySelector('#fKeyCheck'); const keys = appKeys().gemini;
-      if (!keys.length) { out.innerHTML = '<div class="cfres no">Bạn chưa nhập Gemini API key nào.</div>'; return; }
+      if (!keys.length) { out.innerHTML = '<div class="cfres no">Bạn chưa nhập API key nào.</div>'; return; }
       if (blockOffline('Kiểm tra key')) return;
       b.disabled = true; b.textContent = '⏳ Đang kiểm tra…'; out.innerHTML = '';
       const res = await Promise.all(keys.map((k) => checkGeminiKey(k)));
@@ -1501,7 +1544,7 @@
         + '<div class="small muted" style="margin-top:6px">Chỉ hỏi danh sách model (1 yêu cầu/key), không tốn token.</div>';
       b.disabled = false; b.textContent = '🩺 Kiểm tra key';
     });
-    on('fKeys', () => WebApp.open('/webapp/api-key', '🔑 Gemini API Key'));
+    on('fKeys', () => WebApp.open('/webapp/api-key', '🔑 API Key'));
     on('fKeyHow', () => openGuide('key'));
     on('fKeyGuide', () => openGuide('key'));
     on('fGuide', () => openGuide(null));
@@ -1706,7 +1749,7 @@
     sheet(`<h2>👋 Chào mừng đến English AI Tutor</h2>
       <div class="note">Gia sư tiếng Anh cá nhân chạy hoàn toàn trên điện thoại: bài học hằng ngày, 6000 từ Mindmap, luyện nghe – nói – viết, giáo viên AI nói chuyện trực tiếp. Tiến độ học lưu trên máy của bạn.</div>
       <label class="field"><span>Bạn muốn giáo viên gọi bạn là gì?</span><input id="oName" placeholder="Ví dụ: Chung" maxlength="40"></label>
-      <label class="field"><span>Gemini API key (miễn phí)</span><textarea id="oKey" rows="2" placeholder="Dán key bắt đầu bằng AQ. hoặc AIza…"></textarea></label>
+      <label class="field"><span>API key (miễn phí)</span><textarea id="oKey" rows="2" placeholder="Dán key bắt đầu bằng AQ. hoặc AIza…"></textarea></label>
       <button class="btn" id="oHow" style="width:100%">📖 Chưa có key? Xem cách lấy miễn phí (3 phút)</button>
       <div class="note">Key chỉ lưu trên máy này và gọi thẳng tới Google. Có thể bỏ trống và thêm sau ở tab Cá nhân.</div>
       <button class="btn pri" id="oGo" style="width:100%;margin-top:10px">Bắt đầu học</button>`, (c) => {

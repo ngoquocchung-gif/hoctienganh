@@ -47,25 +47,25 @@
   }
 
   var KIND_VI = {
-    no_key: 'Bạn chưa thêm Gemini API key. Hãy mở 🔑 Quản lý API Key để thêm key.',
-    key_invalid: 'Gemini API key không hợp lệ, đã hết hạn hoặc bị khóa. Hãy kiểm tra lại trong 🔑 Quản lý API Key.',
-    all_keys_invalid: 'Tất cả Gemini API key đang lưu đều không dùng được. Hãy thêm key mới trong 🔑 Quản lý API Key.',
-    quota: 'Gemini API key đã hết lượt (quota/giới hạn tốc độ). Hãy chờ vài phút, hoặc thêm một key khác.',
-    model_not_found: 'Model Gemini không còn tồn tại hoặc key của bạn không được dùng model này.',
-    no_model: 'Không còn model Gemini nào dùng được. Hãy báo quản trị viên kiểm tra GEMINI_TEXT_MODELS.',
-    bad_request: 'Gemini từ chối yêu cầu (dữ liệu gửi đi không hợp lệ).',
-    region_blocked: 'Gemini API không hỗ trợ khu vực mạng hiện tại của bạn.',
-    forbidden: 'API key của bạn không có quyền dùng model Gemini này.',
-    server: 'Máy chủ Gemini đang lỗi. Hãy thử lại sau ít phút.',
-    overloaded: 'Gemini đang quá tải. Hãy thử lại sau ít phút.',
-    timeout: 'Gemini phản hồi quá lâu (hết thời gian chờ).',
-    network: 'Không kết nối được tới Gemini. Hãy kiểm tra mạng.',
-    max_tokens: 'Bài học Gemini viết bị cắt giữa chừng (vượt giới hạn độ dài).',
-    bad_json: 'Gemini trả về dữ liệu sai định dạng JSON.',
-    empty: 'Gemini không trả về nội dung.',
-    blocked: 'Gemini từ chối nội dung này (bộ lọc an toàn). Hãy thử chủ đề khác.',
-    budget: 'Đã thử nhiều lần nhưng Gemini vẫn chưa tạo được. Hãy thử lại sau.',
-    bad_audio: 'Gemini trả về audio không hợp lệ.',
+    no_key: 'Bạn chưa thêm API key. Hãy mở 🔑 Quản lý API Key để thêm key.',
+    key_invalid: 'API key không hợp lệ, đã hết hạn hoặc bị khóa. Hãy kiểm tra lại trong 🔑 Quản lý API Key.',
+    all_keys_invalid: 'Tất cả API key đang lưu đều không dùng được. Hãy thêm key mới trong 🔑 Quản lý API Key.',
+    quota: 'API key đã hết lượt (quota/giới hạn tốc độ). Hãy chờ vài phút, hoặc thêm một key khác.',
+    model_not_found: 'Model AI không còn tồn tại hoặc key của bạn không được dùng model này.',
+    no_model: 'Không còn model AI nào dùng được. Hãy báo quản trị viên kiểm tra GEMINI_TEXT_MODELS.',
+    bad_request: 'AI từ chối yêu cầu (dữ liệu gửi đi không hợp lệ).',
+    region_blocked: 'AI của Google chưa hỗ trợ khu vực mạng hiện tại của bạn.',
+    forbidden: 'API key của bạn không có quyền dùng model AI này.',
+    server: 'Máy chủ AI của Google đang lỗi. Hãy thử lại sau ít phút.',
+    overloaded: 'AI đang quá tải. Hãy thử lại sau ít phút.',
+    timeout: 'AI phản hồi quá lâu (hết thời gian chờ).',
+    network: 'Không kết nối được tới máy chủ AI. Hãy kiểm tra mạng.',
+    max_tokens: 'Bài học AI viết bị cắt giữa chừng (vượt giới hạn độ dài).',
+    bad_json: 'AI trả về dữ liệu sai định dạng JSON.',
+    empty: 'AI không trả về nội dung.',
+    blocked: 'AI từ chối nội dung này (bộ lọc an toàn). Hãy thử chủ đề khác.',
+    budget: 'Đã thử nhiều lần nhưng AI vẫn chưa tạo được. Hãy thử lại sau.',
+    bad_audio: 'AI trả về audio không hợp lệ.',
   };
   function explain(err) {
     if (!err) return 'Lỗi không xác định.';
@@ -104,7 +104,7 @@
   }
   function parseLessonJson(raw) {
     var s = String(raw == null ? '' : raw).replace(/^﻿/, '').trim();
-    if (!s) throw LessonError('empty', 'Gemini không trả nội dung.');
+    if (!s) throw LessonError('empty', 'AI không trả nội dung.');
     var attempts = [];
     attempts.push(s);
     var fenced = s.replace(/^```[a-zA-Z]*\s*/, '').replace(/```\s*$/, '').trim();
@@ -122,7 +122,7 @@
         if (v && typeof v === 'object' && !Array.isArray(v)) return v;
       } catch (e) {  }
     }
-    throw LessonError('bad_json', 'Gemini trả JSON sai định dạng.');
+    throw LessonError('bad_json', 'AI trả JSON sai định dạng.');
   }
 
   function fetchWithTimeout(fetchFn, url, options, ms) {
@@ -204,20 +204,20 @@
       var gen = { maxOutputTokens: clampTokens(model, limits.max_output_tokens) };
       if (jsonMode) gen.responseMimeType = 'application/json';
       var d = await post(model, key, { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: gen }, limits.text_timeout_ms);
-      if (d && d.promptFeedback && d.promptFeedback.blockReason) throw LessonError('blocked', 'Gemini chặn yêu cầu: ' + d.promptFeedback.blockReason, { model: model });
+      if (d && d.promptFeedback && d.promptFeedback.blockReason) throw LessonError('blocked', 'AI chặn yêu cầu: ' + d.promptFeedback.blockReason, { model: model });
       var cand = (d && d.candidates && d.candidates[0]) || {};
       var text = ((cand.content && cand.content.parts) || []).filter(function (p) { return p && !p.thought && typeof p.text === 'string'; }).map(function (p) { return p.text; }).join('').trim();
       var finish = String(cand.finishReason || '');
-      if (finish === 'MAX_TOKENS') throw LessonError('max_tokens', 'Gemini output bị cắt do MAX_TOKENS.', { model: model });
-      if (/SAFETY|RECITATION|PROHIBITED|BLOCKLIST|SPII/.test(finish) && !text) throw LessonError('blocked', 'Gemini dừng vì ' + finish, { model: model });
-      if (!text) throw LessonError('empty', 'Gemini không trả nội dung.', { model: model });
+      if (finish === 'MAX_TOKENS') throw LessonError('max_tokens', 'Nội dung AI bị cắt do MAX_TOKENS.', { model: model });
+      if (/SAFETY|RECITATION|PROHIBITED|BLOCKLIST|SPII/.test(finish) && !text) throw LessonError('blocked', 'AI dừng vì ' + finish, { model: model });
+      if (!text) throw LessonError('empty', 'AI không trả nội dung.', { model: model });
       return text;
     }
 
     async function rotateCalls(models, budget, attempt, label) {
       var calls = 0, spent = 0, last = null, counts = {};
       var bump = function (k) { counts[k] = (counts[k] || 0) + 1; return counts[k]; };
-      if (!keys().length) throw LessonError('no_key', 'Chưa có Gemini API key.');
+      if (!keys().length) throw LessonError('no_key', 'Chưa có API key.');
       var order = alive(models);
       if (!order.length) throw LessonError('no_model', 'Không có model khả dụng.');
       for (var mi = 0; mi < order.length; mi++) {
@@ -289,7 +289,7 @@
           var d = await post(model, key, ttsBody(text, voice, languageCode, shape), limits.tts_timeout_ms);
           state.ttsShape[model] = shape;
           var part = extractAudio(d);
-          if (!part) throw LessonError('bad_audio', 'Gemini TTS không trả audio.', { model: model });
+          if (!part) throw LessonError('bad_audio', 'AI không trả audio.', { model: model });
           return decodeAudio(part.data, part.mime);
         } catch (e) {
           lastErr = e;
@@ -329,7 +329,7 @@
       var info = { httpRequestCount: 0, model: '', voice: '', shape: '', status: 'not_sent' };
       var stop = function (kind, msg) { return LessonError(kind, msg, { ttsInfo: info, ttsStatus: 'failed' }); };
       if (!text) throw stop('bad_audio', 'Không có nội dung để đọc.');
-      if (!keys().length) throw stop('no_key', 'Chưa có Gemini API key.');
+      if (!keys().length) throw stop('no_key', 'Chưa có API key.');
       var ks = usableKeys();
       if (!ks.length) throw stop('all_keys_invalid', 'Không còn key hợp lệ.');
       var order = alive(options.ttsModels || []);
@@ -367,7 +367,7 @@
       var cand = (d && d.candidates && d.candidates[0]) || {};
       info.finishReason = String(cand.finishReason || '');
       var part = extractAudio(d);
-      if (!part) { info.status = 'failed'; throw LessonError('bad_audio', 'Gemini TTS không trả audio' + (info.finishReason ? ' (' + info.finishReason + ')' : '') + '.', { model: model, ttsInfo: info, ttsStatus: 'failed' }); }
+      if (!part) { info.status = 'failed'; throw LessonError('bad_audio', 'AI không trả audio' + (info.finishReason ? ' (' + info.finishReason + ')' : '') + '.', { model: model, ttsInfo: info, ttsStatus: 'failed' }); }
       var dec;
       try { dec = decodeAudio(part.data, part.mime); } catch (e) { info.status = 'failed'; e.ttsInfo = info; e.ttsStatus = 'failed'; throw e; }
       info.status = 'ok';
@@ -680,7 +680,7 @@
   var STEPS = [
     { id: 'vip', label: 'Xác thực VIP' },
     { id: 'prepare', label: 'Chuẩn bị nội dung' },
-    { id: 'generate', label: 'Gemini đang tạo bài học' },
+    { id: 'generate', label: 'AI đang tạo bài học' },
     { id: 'validate', label: 'Đang kiểm tra chất lượng' },
     { id: 'image', label: 'Đang tạo ảnh minh họa' },
     { id: 'save', label: 'Đang lưu bài học' },
@@ -729,9 +729,9 @@
     while (!lesson) {
       var generated = draft; draft = null;
       if (generated && generated.lesson) {
-        ui.step('generate', 'ok', 'Dùng lại nội dung đã tạo trước đó (không gọi lại Gemini).');
+        ui.step('generate', 'ok', 'Dùng lại nội dung đã tạo trước đó (không gọi lại AI).');
       } else {
-        ui.step('generate', 'run', rewrites ? 'Gemini đang viết lại bài học...' : '');
+        ui.step('generate', 'run', rewrites ? 'AI đang viết lại bài học...' : '');
         api.post('/api/vip/lesson/stage', { job_id: ctx.job_id, stage: 'GENERATING' }).catch(function () {});
         try {
           var g = await gemini.generateJson(ctx.prompt + feedback, { label: 'lesson' });
@@ -761,7 +761,7 @@
           if (d.retryable && rewrites < 1) {
             rewrites++;
             feedback = '\n\nYOUR PREVIOUS ANSWER WAS REJECTED BY THE QUALITY CHECK (' + String(d.reason || '').slice(0, 120) + '). Write the complete lesson again and fix exactly that problem.';
-            ui.step('validate', 'run', redact(d.message || '') + ' Đang yêu cầu Gemini viết lại...');
+            ui.step('validate', 'run', redact(d.message || '') + ' Đang yêu cầu AI viết lại...');
             continue;
           }
           return fail('validate', redact(d.message || 'Bài học chưa đạt kiểm tra chất lượng.') + ' Hãy bấm tạo bài mới.', { code: 'validation_failed', retry: 'new' });
@@ -771,7 +771,7 @@
           try { if (deps.drafts) await deps.drafts.del(ctx.job_id); } catch (x) {}
           return fail('validate', redact(d.message || 'Job không còn hợp lệ.') + ' Hãy bấm tạo bài mới.', { code: d.error_code || 'job', retry: 'new' });
         }
-        return fail('validate', apiErrorVi(e, 'Lưu bài học') + ' Nội dung Gemini đã tạo vẫn được giữ lại.', { code: e.kind || 'api', retry: 'resume' });
+        return fail('validate', apiErrorVi(e, 'Lưu bài học') + ' Nội dung AI đã tạo vẫn được giữ lại.', { code: e.kind || 'api', retry: 'resume' });
       }
     }
     result.lesson = lesson;
@@ -1001,7 +1001,7 @@
     if (!blob || !(blob.size > 0)) throw LessonError('bad_audio', 'Không có file audio để căn thời gian.');
     if (opts.durationMs && opts.durationMs > (opts.maxMinutes || SINGLE_AUDIO_DEFAULTS.transcribe_max_minutes) * 60000) throw LessonError('too_long', 'Audio dài hơn giới hạn word timestamps của ' + model + '.');
     var keys = (opts.keys || []).filter(Boolean);
-    if (!keys.length) throw LessonError('no_key', 'Chưa có Gemini API key.');
+    if (!keys.length) throw LessonError('no_key', 'Chưa có API key.');
     var mime = String(blob.type || 'audio/wav').split(';')[0].trim() || 'audio/wav', last = null;
     var codes = opts.languageCodes === undefined ? TRANSCRIBE_LANGUAGE_HINT.slice() : (Array.isArray(opts.languageCodes) ? opts.languageCodes.slice() : []);
     for (var i = 0; i < keys.length; i++) {
@@ -1529,7 +1529,7 @@
     var meta = { audioScriptVersion: AUDIO_SCRIPT_VERSION, ttsStatus: 'unknown', transcribeStatus: 'none', audioCreatedAt: Date.now(), manual: !!opts.manual };
     var a;
     try {
-      if (!gemini) throw LessonError('no_key', 'Chưa có cấu hình Gemini.', { ttsInfo: { httpRequestCount: 0 }, ttsStatus: 'failed' });
+      if (!gemini) throw LessonError('no_key', 'Chưa có cấu hình AI.', { ttsInfo: { httpRequestCount: 0 }, ttsStatus: 'failed' });
       step('audio', 'run', 'Đang tạo một file audio duy nhất...');
       a = await createSingleLessonAudio(gemini, script, { jobId: jobId });
       res.httpRequestCount = 1;
@@ -1537,7 +1537,7 @@
       res.httpRequestCount = (e.ttsInfo && e.ttsInfo.httpRequestCount) || 0;
       res.tts = e.ttsStatus === 'unknown' ? 'unknown' : 'fail';
       res.error = e.ttsStatus === 'unknown'
-        ? 'Không rõ Gemini đã nhận yêu cầu tạo audio hay chưa (' + explain(e) + '). App không tự gửi lại để tránh tốn thêm lượt TTS.'
+        ? 'Không rõ AI đã nhận yêu cầu tạo audio hay chưa (' + explain(e) + '). App không tự gửi lại để tránh tốn thêm lượt TTS.'
         : explain(e);
       audioLog(deps, 'job=' + jobId + ' tts_http_request_count=' + res.httpRequestCount + ' tts_status=' + (e.ttsStatus || 'failed') + ' kind=' + (e.kind || '') + ' model=' + ((e.ttsInfo && e.ttsInfo.model) || '') + ' msg=' + e.message);
       try { if (deps.store && deps.store.saveLessonAudioMeta) await deps.store.saveLessonAudioMeta(jobId, { ttsStatus: e.ttsStatus === 'unknown' ? 'unknown' : 'failed', ttsError: res.error, ttsHttpRequestCount: res.httpRequestCount, ttsAttemptAt: Date.now() }); } catch (x) {}

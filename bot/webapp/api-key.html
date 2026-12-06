@@ -1,5 +1,5 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com; object-src 'none'; base-uri 'self'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>English Coach AI · Gemini API Key</title>
-<!-- Quản lý Gemini API key (06/12/2026): 3 bước Mở Google → Sao chép → Quay lại dán. Tự nhận key khi dán, tự kiểm tra với
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com; object-src 'none'; base-uri 'self'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>English Coach AI · API Key</title>
+<!-- Quản lý API key (06/12/2026): 3 bước Mở Google → Sao chép → Quay lại dán. Tự nhận key khi dán, tự kiểm tra với
      Google (chỉ ListModels, không tốn token), quay lại từ trình duyệt thì tự nhảy tới bước dán. Key chỉ lưu localStorage
      'english_coach_gemini_keys' trên máy (app chính nghe sự kiện storage để gửi xuống worker). -->
 <style>
@@ -46,11 +46,11 @@ details li{margin:6px 0;line-height:1.5}
 [hidden]{display:none!important}
 </style></head><body><main class="kp">
 
-<section class="card hero" id="hero"><span class="ico" id="heroIco">🔑</span><div class="tx"><h1 id="heroTitle">Gemini API key</h1><small class="muted" id="heroSub"></small></div></section>
+<section class="card hero" id="hero"><span class="ico" id="heroIco">🔑</span><div class="tx"><h1 id="heroTitle">API key</h1><small class="muted" id="heroSub"></small></div></section>
 
 <section class="card" id="stepsCard">
   <h2 id="stepsTitle">Lấy key miễn phí – 3 bước, khoảng 2 phút</h2>
-  <div class="muted">Cần một tài khoản Gmail cá nhân. Không cần thẻ ngân hàng.</div>
+  <div class="muted">Cần một tài khoản Gmail cá nhân.</div>
   <ol class="flow">
     <li id="st1" class="now"><span class="num">1</span><div class="bd"><b>Mở trang lấy key của Google</b>
       <div class="muted">Đăng nhập Gmail. Lần đầu Google hỏi điều khoản: tích đồng ý rồi bấm <kbd>Continue</kbd>.</div>
@@ -157,7 +157,10 @@ async function checkKeys(){
 $('check').onclick=checkKeys;
 $('clear').onclick=()=>{const go=()=>{keys=[];save();step(1);status('','')};if(tg&&tg.showConfirm)tg.showConfirm('Xóa toàn bộ API key khỏi máy? Gia sư AI sẽ ngừng hoạt động cho tới khi bạn thêm key mới.',ok=>{if(ok)go()});else go()};
 const BACKS={taobai:['/webapp/taobai','◀️ Quay lại Tạo bài học'],'hoc-homnay':['/webapp/hoc-homnay','◀️ Quay lại Bài học AI'],vip:['/webapp/vip','◀️ Quay lại VIP']};
-const backTo=BACKS[new URLSearchParams(location.search).get('back')];
+// back=<đường dẫn /webapp/… của trang vừa mở> (banner "Chưa có API key" trong inpage.js) → nạp key xong quay lại đúng trang đó.
+const qs=new URLSearchParams(location.search),rawBack=qs.get('back')||'';
+const fromName=(qs.get('from')||'').replace(/[\u0000-\u001f<>]/g,'').slice(0,40).trim();
+const backTo=BACKS[rawBack]||(/^\/webapp\/[\w\-./]+(\?[^#]*)?(#.*)?$/.test(rawBack)&&!/\.\.|api-key/.test(rawBack)?[rawBack,'◀️ Quay lại '+(fromName||'trang trước')]:null);
 if(backTo)$('back').textContent=backTo[1];
 $('back').onclick=()=>{if(backTo)location.href=backTo[0];else if(tg&&tg.close&&window.parent!==window)tg.close();else history.back()};
 render();

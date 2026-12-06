@@ -70,8 +70,8 @@ JS_PATCHES = {
     )],
     # Lời báo của bot viết cho máy chủ ("báo quản trị viên") → trong app người học tự xử lý
     'vip_lesson_core.js': [(
-        "no_model: 'Không còn model Gemini nào dùng được. Hãy báo quản trị viên kiểm tra GEMINI_TEXT_MODELS.',",
-        "no_model: 'Chưa gọi được model Gemini nào. Kiểm tra Gemini API key (Cá nhân → Quản lý Gemini API key) hoặc đợi vài phút rồi thử lại.',",
+        "no_model: 'Không còn model AI nào dùng được. Hãy báo quản trị viên kiểm tra GEMINI_TEXT_MODELS.',",
+        "no_model: 'Chưa gọi được model AI nào. Kiểm tra API key (Cá nhân → Quản lý API key) hoặc đợi vài phút rồi thử lại.',",
     )],
 }
 

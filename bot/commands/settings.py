@@ -65,7 +65,7 @@ async def cb_settings_action(c: CallbackQuery):
     elif action == 'teacher':
         await _safe_edit_message(c.message, '🎭 **PHONG CÁCH GIÁO VIÊN**\n\nChọn cách giáo viên giao tiếp với bạn. Đây chỉ là phong cách; muốn học theo lộ trình 1–1 hãy bấm **👩‍🏫 Gặp giáo viên**:', menu.teacher_menu())
     elif action == 'voice':
-        await _safe_edit_message(c.message, '🔊 **GIỌNG ĐỌC**\n\nHiện hệ thống tự luân phiên các giọng Gemini TTS khả dụng để tránh lặp giọng. Tốc độ mặc định là 1.0x.', menu.voice_menu())
+        await _safe_edit_message(c.message, '🔊 **GIỌNG ĐỌC**\n\nHiện hệ thống tự luân phiên các giọng đọc AI khả dụng để tránh lặp giọng. Tốc độ mặc định là 1.0x.', menu.voice_menu())
     elif action == 'daily':
         await _safe_edit_message(c.message, '📅 **MỤC TIÊU MỖI NGÀY**\n\nChọn số bài luyện bạn muốn hoàn thành mỗi ngày.', menu.daily_goal_menu())
     elif action == 'audio':

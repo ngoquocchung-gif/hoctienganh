@@ -188,7 +188,7 @@ async def send_lesson(m, topic=None, notify=True, force_new=False, shared=None):
         else:
             s, data = await build_lesson(m.chat.id, force_new=force_new)
         if not data:
-            await m.answer('⏳ Kho bài học đang được khởi tạo. Gemini đang chuẩn bị bài theo từng trình độ; bạn thử lại sau ít phút nhé.', reply_markup=menu.back_home())
+            await m.answer('⏳ Kho bài học đang được khởi tạo. AI đang chuẩn bị bài theo từng trình độ; bạn thử lại sau ít phút nhé.', reply_markup=menu.back_home())
             return
         meta = data.get('_daily_meta', {})
         shared_meta = meta.get("_shared_meta", {})
@@ -363,7 +363,7 @@ async def cb_lesson(c: CallbackQuery):
         return
     if billing.is_vip(c.message.chat.id) and config.WEBAPP_BASE_URL:
         await c.answer('Mở Bài học AI...')
-        await _safe_edit_message(c.message, '📚 **BÀI HỌC AI**\n\nBài học có ảnh minh họa và audio Anh – Việt: mở bài đã lưu trên máy hoặc tạo bài mới bằng Gemini API key của chính bạn.', InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text='📚 Mở Bài học AI', web_app=WebAppInfo(url=f'{config.WEBAPP_BASE_URL}/webapp/hoc-homnay'))],[InlineKeyboardButton(text='◀️ Menu chính', callback_data='menu:home')]]))
+        await _safe_edit_message(c.message, '📚 **BÀI HỌC AI**\n\nBài học có ảnh minh họa và audio Anh – Việt: mở bài đã lưu trên máy hoặc tạo bài mới bằng API key của chính bạn.', InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text='📚 Mở Bài học AI', web_app=WebAppInfo(url=f'{config.WEBAPP_BASE_URL}/webapp/hoc-homnay'))],[InlineKeyboardButton(text='◀️ Menu chính', callback_data='menu:home')]]))
         return
     await c.answer('Đang chọn bài học hôm nay...')
     await _safe_edit_message(c.message,

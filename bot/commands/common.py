@@ -13,7 +13,7 @@ def vip_webapp_markup():
     return InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text='🎓 Luyện thi IELTS và SAT', web_app=WebAppInfo(url=f'{config.WEBAPP_BASE_URL}/webapp/vip'))]])
 
 def vip_webapp_text():
-    return '🎓 Luyện thi IELTS và SAT chạy trực tiếp trên WebApp bằng Gemini API key của bạn. Key không gửi về bot. Nhấn nút bên dưới để tiếp tục.'
+    return '🎓 Luyện thi IELTS và SAT chạy trực tiếp trên WebApp bằng API key của bạn. Key không gửi về bot. Nhấn nút bên dưới để tiếp tục.'
 
 
 def home_text(s):

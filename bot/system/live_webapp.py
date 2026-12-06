@@ -187,7 +187,7 @@ async def vip_teacher_live(request):
         audio_data = str(data.get('audio_data') or '').strip()
         mime = str(data.get('mime') or 'audio/webm').strip()
         if not api_key or len(api_key) < 20:
-            return _json_http_error(400, 'Thiếu Gemini API key của bạn.')
+            return _json_http_error(400, 'Thiếu API key của bạn.')
         if not audio_data:
             return _json_http_error(400, 'Thiếu dữ liệu giọng nói.')
         try:
@@ -714,7 +714,7 @@ class _VipRequired(Exception):
     pass
 
 
-def _vip_denied(message='Tính năng tạo bài bằng Gemini của bạn chỉ dành cho VIP.'):
+def _vip_denied(message='Tính năng tạo bài bằng AI chỉ dành cho VIP.'):
     return web.json_response({'ok':False,'vip':False,'error_code':'vip_required','message':message},status=403)
 
 

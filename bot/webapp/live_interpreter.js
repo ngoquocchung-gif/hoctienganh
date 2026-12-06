@@ -416,16 +416,16 @@
     var tail = detail ? ' Chi tiết từ Google: ' + detail : '';
     if (kind === 'quota') {
       var q = quotaKind(raw);
-      if (q === 'day') return 'Gemini báo hết quota theo NGÀY của project (429). Quota ngày được đặt lại lúc 0h giờ Thái Bình Dương (khoảng 14–15h giờ Việt Nam). Hãy dùng API key thuộc project khác hoặc bật billing.' + tail;
-      if (q === 'sessions') return 'Project Gemini đang mở quá nhiều phiên Live cùng lúc (429). Chế độ Tự động hai chiều cần 2 phiên; hãy đóng phiên giáo viên Live/tab cũ, chờ khoảng 1 phút hoặc dùng chế độ một chiều.' + tail;
-      if (q === 'tpm') return 'Gemini báo vượt giới hạn token/phút (429). Hãy chờ khoảng 60 giây rồi thử lại.' + tail;
-      return 'Gemini đang giới hạn tốc độ (429). Hệ thống sẽ tự thử lại có giới hạn; nếu lặp lại hãy chờ 1–2 phút.' + tail;
+      if (q === 'day') return 'AI báo hết lượt dùng theo NGÀY của project (429). Quota ngày được đặt lại lúc 0h giờ Thái Bình Dương (khoảng 14–15h giờ Việt Nam). Hãy dùng API key thuộc project khác hoặc bật billing.' + tail;
+      if (q === 'sessions') return 'Project của key đang mở quá nhiều phiên Live cùng lúc (429). Chế độ Tự động hai chiều cần 2 phiên; hãy đóng phiên giáo viên Live/tab cũ, chờ khoảng 1 phút hoặc dùng chế độ một chiều.' + tail;
+      if (q === 'tpm') return 'AI báo vượt giới hạn token/phút (429). Hãy chờ khoảng 60 giây rồi thử lại.' + tail;
+      return 'AI đang giới hạn tốc độ (429). Hệ thống sẽ tự thử lại có giới hạn; nếu lặp lại hãy chờ 1–2 phút.' + tail;
     }
-    if (kind === 'auth') return 'API key không hợp lệ hoặc không có quyền dùng Gemini Live API (401/403). Kiểm tra lại key trong mục Quản lý API Key.' + tail;
+    if (kind === 'auth') return 'API key không hợp lệ hoặc không có quyền dùng Live API (401/403). Kiểm tra lại key trong mục Quản lý API Key.' + tail;
     if (kind === 'model') return 'Model "' + model + '" không khả dụng với API key/project này (404) và đã thử hết các model Live Translate dự phòng. Hãy kiểm tra quyền truy cập trong Google AI Studio hoặc dùng key của project khác.' + tail;
-    if (kind === 'bad_request') return 'Gemini từ chối cấu hình phiên dịch (400). Có thể ngôn ngữ đích chưa được hỗ trợ hoặc API đã thay đổi.' + tail;
-    if (kind === 'timeout') return 'Gemini không phản hồi setupComplete đúng hạn. Kiểm tra mạng rồi thử lại.' + tail;
-    return 'Mất kết nối tới Gemini Live.' + tail;
+    if (kind === 'bad_request') return 'AI từ chối cấu hình phiên dịch (400). Có thể ngôn ngữ đích chưa được hỗ trợ hoặc API đã thay đổi.' + tail;
+    if (kind === 'timeout') return 'AI không phản hồi đúng hạn. Kiểm tra mạng rồi thử lại.' + tail;
+    return 'Mất kết nối tới AI Live.' + tail;
   }
   function jitter(ms) { return Math.round(ms * (0.8 + Math.random() * 0.4)); }
   function backoffMs(attempt, base) { return jitter(Math.min(30000, base * Math.pow(2, Math.max(0, attempt)))); }
@@ -602,7 +602,7 @@
     this.tuning = clampTuning(Object.assign({}, cfg.tuning || {}, opts.tuning || {}));
     this.langA = normLang(opts.langA || cfg.lang_a || 'vi');
     this.langB = normLang(opts.langB || cfg.lang_b || 'en');
-    if (!this.langA || !this.langB) throw new Error('Ngôn ngữ không được Gemini Live Translate hỗ trợ.');
+    if (!this.langA || !this.langB) throw new Error('Ngôn ngữ này chưa được phiên dịch Live hỗ trợ.');
     if (this.langA === this.langB) throw new Error('Hai ngôn ngữ phải khác nhau.');
     this.mode = normMode(opts.mode || cfg.mode);
     this.rootFields = cleanRootFields(opts.rootFields) || this._loadLayout() || ROOT_FIELDS_DEFAULT.slice();
@@ -835,7 +835,7 @@
   Interpreter.prototype._preflight = function () {
     if (this.state !== 'idle') throw new Error('Phiên dịch đã được khởi động.');
     this.keyPool.setKeys(this.opts.getKeys ? this.opts.getKeys() : []);
-    if (!this.keyPool.keys.length) throw new Error('Chưa có Gemini API key. Hãy thêm key trong mục Quản lý API Key.');
+    if (!this.keyPool.keys.length) throw new Error('Chưa có API key. Hãy thêm key trong mục Quản lý API Key.');
     var active = global.__V13_INTERPRETER_ACTIVE__;
     if (active && active !== this && active.state !== 'ended' && active.state !== 'idle') throw new Error('Đã có một phiên phiên dịch đang chạy. Hãy kết thúc phiên đó trước.');
     if (global.__V12_TRANSLATOR_ACTIVE__) throw new Error('Phụ đề song ngữ của phòng giáo viên đang chạy. Hãy tắt nó trước khi mở phiên dịch giọng nói.');
@@ -931,7 +931,7 @@
         else break;
         if (self.keyPool.keys.length < 2) break;
       }
-      throw lastErr || Object.assign(new Error('Không kết nối được Gemini Live Translate.'), { kind: 'transient' });
+      throw lastErr || Object.assign(new Error('Không kết nối được phiên dịch Live.'), { kind: 'transient' });
     })();
     this.connecting = run;
     var clear = function () { if (self.connecting === run) self.connecting = null; };
@@ -1119,7 +1119,7 @@
     var self = this;
     if (this.closedByUser || this.reconnectTimer || this.connecting) return;
     if (this.reconnects >= this.tuning.maxReconnects) {
-      this._fatal(new Error('Kết nối Gemini bị ngắt sau ' + this.tuning.maxReconnects + ' lần thử lại. Hãy kiểm tra mạng rồi bắt đầu lại.'));
+      this._fatal(new Error('Kết nối AI bị ngắt sau ' + this.tuning.maxReconnects + ' lần thử lại. Hãy kiểm tra mạng rồi bắt đầu lại.'));
       return;
     }
     var n = this.reconnects++;
