@@ -178,6 +178,7 @@ def main():
 
         # ------------------------------------------------------------ banner "Chưa có API key" trong trang → bảng API key của app
         page.evaluate("localStorage.setItem('english_coach_gemini_keys', '[]')")
+        page.evaluate("AppPro.devGrant(1)")   # đợt 22: Luyện thi IELTS & SAT chỉ dành cho PRO
         open_webapp('/webapp/exam')
         end = time.time() + 20
         fr = None

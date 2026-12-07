@@ -139,9 +139,9 @@
   });
   /* ---------- giáo viên & giọng đọc (07/12/2026 – đợt 18) ----------
    * Dòng .tr-teach trong khung trình độ (thay 2 dòng mô tả cũ) → bảng trượt #trVoiceSheet: chọn Cô Lily / Thầy Leo và một
-   * giọng trong danh sách giọng nữ / nam của Gemini Live (AppWebView.teacher.VOICES), chạm ▶ để nghe thử: lời chào 2 thứ tiếng
-   * (English + tiếng người học, đợt 19) = CHỈ Gemini Live (LiveTeacherClient.speakPreview), TUYỆT ĐỐI không dùng TTS (giữ nguyên lượt TTS miễn phí của app); có lưu tạm. Lưu ngay khi chọn (AppWebView.teacher.save); đổi giáo viên → đóng bảng
-   * thì trang tải lại để tên, ảnh và lời dặn AI đổi theo. Đang gọi Live thì chỉ xem, không đổi được. */
+   * giọng trong danh sách giọng nữ / nam của Gemini Live (AppWebView.teacher.VOICES). Lưu ngay khi chọn (AppWebView.teacher.save);
+   * đổi giáo viên → đóng bảng thì trang tải lại để tên, ảnh và lời dặn AI đổi theo. Đang gọi Live thì chỉ xem, không đổi được.
+   * (Đợt 22: đã BỎ nút ▶ nghe thử giọng – không hoạt động ổn định; giọng được dùng ngay trong cuộc gọi.) */
   // Tên hai nút ở "① Chọn cách học" theo giáo viên đang chọn (07/12/2026 – đợt 19): "Trò chuyện với cô Lily theo chủ đề" /
   // "Học ngữ pháp với cô Lily"; chọn Thầy Leo → "thầy Leo". Đặt thẳng từ PERSONA nên đúng cả khi bộ đổi chữ của inpage.js chưa chạy.
   function renderTeacherLabels() {
@@ -156,52 +156,7 @@
       + '<span class="tr-teach-tx"><b>' + esc(TEACHER) + ' · giọng ' + esc(v) + '</b><small>' + esc(voiceVi(PERSONA.id, v))
       + (busy ? ' · đổi được sau cuộc gọi' : ' · đổi giáo viên hoặc giọng đọc') + '</small></span><span class="tr-teach-go">Đổi ›</span></button>';
   }
-  var vsWho = PERSONA.id, previewCache = {}, previewAudio = null, previewBusy = '', greetShown = null, greetVia = null;
-  /* Lời chào khi nghe thử giọng (07/12/2026 – đợt 19): LUÔN 2 thứ tiếng – tiếng Anh rồi tiếng của người học. App dành cho người học
-   * Việt Nam nên tiếng người học = tiếng Việt; muốn thêm ngôn ngữ khác: thêm một mục vào LEARNER_GREET và sửa learnerLangKey().
-   * CHỈ dùng Gemini Live (LiveTeacherClient.speakPreview) – 1 phiên ngắn, đúng giọng sẽ nói trong buổi học. TUYỆT ĐỐI KHÔNG dự phòng bằng TTS
-   * (nghe thử nhiều giọng sẽ ngốn hết lượt TTS miễn phí của app): Live lỗi thì chỉ báo lý do và cho bấm ▶ thử lại.
-   * Cô Lily xưng "cô", Thầy Leo xưng "thầy" – giống lời dặn gửi giáo viên Live (live_teacher.persona). */
-  var LEARNER_GREET = {
-    vi: { flag: '🇻🇳', say: function (self, nm) { return 'Xin chào bạn! ' + self + ' là ' + nm + ', giáo viên tiếng Anh của bạn. Chúng ta cùng luyện nói tiếng Anh từng bước nhé.'; } }
-  };
-  function learnerLangKey() { return 'vi'; }
-  function greetParts(who) {
-    var nm = who === 'leo' ? 'Leo' : 'Lily', self = who === 'leo' ? 'Thầy' : 'Cô', L = LEARNER_GREET[learnerLangKey()] || LEARNER_GREET.vi;
-    return [
-      { flag: '🇬🇧', text: "Hi! I'm " + nm + ", your English teacher. Let's practise speaking English together, step by step." },
-      { flag: L.flag, text: L.say(self, nm) }
-    ];
-  }
-  function greetTipHtml() {
-    if (!greetShown) return '💡 Nghe thử là lời chào <b>2 thứ tiếng</b> (English + tiếng Việt) bằng <b>Gemini Live</b> – đúng giọng giáo viên trong buổi học, không dùng lượt TTS của app. Nghe lại cùng giọng thì không tốn thêm.';
-    return '🎙️ Giọng Gemini Live' + (greetVia && greetVia.model ? ' (' + esc(greetVia.model) + ')' : '') + ' · lời chào 2 thứ tiếng:'
-      + greetShown.map(function (x) { return '<br>' + x.flag + ' ' + esc(x.text); }).join('');
-  }
-  /* Nghe thử bằng Gemini Live (live_teacher.js → LiveTeacherClient.speakPreview): cùng giọng + cùng cách đọc như lúc học với giáo viên.
-   * Chạy ngoài app/không có model Live/Live lỗi → ném lỗi, previewVoice chỉ báo lý do (KHÔNG dùng TTS). Key lấy từ máy người học, không gửi đi đâu ngoài Google. */
-  function previewKeys() {
-    var set = {}, out = [];
-    function add(k) { k = String(k || '').trim(); if (k && !set[k]) { set[k] = 1; out.push(k); } }
-    try { var a = JSON.parse(localStorage.getItem('english_coach_gemini_keys') || '[]'); if (Array.isArray(a)) a.forEach(add); } catch (e) {}
-    try { add(localStorage.getItem('english_coach_gemini_key')); } catch (e) {}
-    return out;
-  }
-  // Model Live chỉ lấy từ bộ chọn model của app (AppWebView.models → model_registry); KHÔNG ghi tên model cứng ở đây (xem test_model_registry).
-  // Chạy ngoài app/chưa có danh sách → rỗng → liveGreeting ném lỗi → previewVoice báo lý do (không có dự phòng TTS).
-  function previewLiveModels() {
-    var l = null;
-    try { var M = window.AppWebView && window.AppWebView.models; l = M && M.pick && (M.pick('live', 'lite') || M.pick('live', 'newest')); } catch (e) {}
-    return (Array.isArray(l) ? l : []).filter(function (m) { return !/thinking/i.test(String(m)); }).slice(0, 2);   // bỏ model "thinking": chậm, không cần cho một câu chào
-  }
-  async function liveGreeting(name, parts) {
-    var LT = window.LiveTeacherClient;
-    if (!LT || typeof LT.speakPreview !== 'function') throw new Error('Chưa tải được bộ Live.');
-    var models = previewLiveModels(), keys = previewKeys();
-    if (!keys.length) throw new Error('Chưa có API key – hãy thêm key trong phần quản lý API Key.');
-    if (!models.length) throw new Error('Chưa có danh sách model Live của app (mở app rồi thử lại).');
-    return LT.speakPreview({ keys: keys, models: models, voice: name, texts: parts.map(function (p) { return p.text; }), timeoutMs: 25000 });
-  }
+  var vsWho = PERSONA.id;
   function ensureVoiceSheet() {
     if ($('trVoiceSheet')) return;
     var el = document.createElement('div');
@@ -213,11 +168,9 @@
     el.addEventListener('click', function (e) {
       if (e.target === el || (e.target.closest && e.target.closest('[data-close]'))) { closeVoiceSheet(); return; }
       var who = e.target.closest && e.target.closest('[data-who]');
-      if (who && !who.disabled) { vsWho = who.dataset.who; greetShown = null; if (TP) TP.save(vsWho, TP.voiceOf(vsWho)); renderVoiceSheet(); return; }
-      var play = e.target.closest && e.target.closest('[data-play]');
-      if (play) { previewVoice(play.dataset.play, vsWho, play); return; }
+      if (who && !who.disabled) { vsWho = who.dataset.who; if (TP) TP.save(vsWho, TP.voiceOf(vsWho)); renderVoiceSheet(); return; }
       var pk = e.target.closest && e.target.closest('[data-voice]');
-      if (pk && !pk.disabled && TP) { greetShown = null; TP.save(vsWho, pk.dataset.voice); renderVoiceSheet(); return; }
+      if (pk && !pk.disabled && TP) { TP.save(vsWho, pk.dataset.voice); renderVoiceSheet(); return; }
     });
   }
   function renderVoiceSheet() {
@@ -234,44 +187,21 @@
       + '<p class="tr-d-desc">Chọn người dạy bạn và giọng nói trong cuộc gọi. Áp dụng cho Gặp giáo viên và Hội thoại Live.</p>'
       + (busy ? '<div class="tr-d-tip">⏳ Đang trong cuộc gọi – kết thúc cuộc gọi rồi mới đổi được.</div>' : '')
       + '<div class="tr-whos" role="radiogroup" aria-label="Giáo viên">' + who('lily', (TP ? TP.VOICES.lily.length : 14) + ' giọng nữ') + who('leo', (TP ? TP.VOICES.leo.length : 16) + ' giọng nam') + '</div>'
-      + '<div class="tr-d-sec">🎙️ Giọng của ' + esc((T2[vsWho] || {}).title || '') + ' <small>· chạm ▶ để nghe thử</small></div>'
+      + '<div class="tr-d-sec">🎙️ Giọng của ' + esc((T2[vsWho] || {}).title || '') + ' <small>· chạm để chọn</small></div>'
       + '<div class="tr-voices" role="radiogroup" aria-label="Giọng đọc">' + list.map(function (x) {
         var on = x[0] === cur;
         return '<div class="tr-voice' + (on ? ' on' : '') + '"><button type="button" class="tr-v-pick" data-voice="' + esc(x[0]) + '" role="radio" aria-checked="' + on + '"' + (busy ? ' disabled' : '') + '>'
-          + '<span class="tr-v-dot" aria-hidden="true"></span><span class="tr-v-tx"><b>' + esc(x[0]) + '</b><small>' + esc(x[1]) + '</small></span></button>'
-          + '<button type="button" class="tr-v-play' + (previewBusy === x[0] ? ' busy' : '') + '" data-play="' + esc(x[0]) + '" aria-label="Nghe thử giọng ' + esc(x[0]) + '">' + (previewBusy === x[0] ? '⏳' : '▶') + '</button></div>';
+          + '<span class="tr-v-dot" aria-hidden="true"></span><span class="tr-v-tx"><b>' + esc(x[0]) + '</b><small>' + esc(x[1]) + '</small></span></button></div>';
       }).join('') + '</div>'
-      + '<div class="tr-d-tip" id="trVoiceTip">' + greetTipHtml() + '</div>'
+      + '<div class="tr-d-tip">💡 Giọng bạn chọn được dùng ngay trong mọi cuộc gọi với giáo viên. Đổi lúc nào cũng được.</div>'
       + '<button type="button" class="tr-start" data-close>✓ Xong</button>';
   }
   function openVoiceSheet() { ensureVoiceSheet(); vsWho = TP ? TP.get().id : PERSONA.id; renderVoiceSheet(); openSheet('trVoiceSheet'); $('trVoiceIn').scrollTop = 0; }
   function closeVoiceSheet() {
-    try { if (previewAudio) previewAudio.pause(); } catch (e) {}
     closeSheet('trVoiceSheet');
     var now = TP ? TP.get() : PERSONA;
     if (now.id !== PERSONA.id) { try { location.reload(); } catch (e) {} return; }   // đổi giáo viên → tải lại để mọi chữ/ảnh đổi theo
     renderLevels();
-  }
-  async function previewVoice(name, who, btn) {
-    if (previewBusy) return;   // đang tạo lời chào của giọng khác → không dồn thêm phiên Live
-    try { if (previewAudio) previewAudio.pause(); } catch (e) {}
-    var key = who + ':' + name + ':' + learnerLangKey();
-    try {
-      var hit = previewCache[key];
-      if (!hit) {
-        previewBusy = name; renderVoiceSheet();
-        var live = await liveGreeting(name, greetParts(who));   // CHỈ Gemini Live – không có đường dự phòng TTS
-        hit = { blob: live.blob, model: live.model };
-        previewCache[key] = hit;
-      }
-      greetShown = greetParts(who); greetVia = hit;
-      previewBusy = ''; renderVoiceSheet();
-      previewAudio = new Audio(URL.createObjectURL(hit.blob));
-      await previewAudio.play();
-    } catch (err) {
-      previewBusy = ''; renderVoiceSheet();
-      var t = $('trVoiceTip'); if (t) t.textContent = '⚠️ Chưa nghe thử được bằng Gemini Live: ' + String((err && err.message) || err).replace(/AIza[\w-]+|AQ\.[\w-]+/g, '[key]').slice(0, 160) + ' Bấm ▶ để thử lại.';
-    }
   }
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-teacher-open]')) openVoiceSheet(); });
 

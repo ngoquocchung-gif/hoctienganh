@@ -76,6 +76,14 @@ html[data-theme=light] .tr-d-cat{filter:brightness(.72) saturate(1.2)}   /* màu
 .lvl-bar{background:var(--c-surface-3)!important}
 .lvl-seg button{background:var(--c-surface-2)!important;border-color:var(--c-border)!important;color:var(--c-text)}
 .lvl-seg button.on{background:var(--c-primary-fill)!important;border-color:var(--c-primary-fill)!important;color:#fff!important}
+/* đợt 22 (voice.html): hàng + bảng trượt "Giáo viên & giọng đọc" theo màu Sáng/Tối của app */
+.tch{background:var(--c-surface-2)!important;border-color:var(--c-border)!important;color:var(--c-text)!important}
+.tch-tx small,.tch-q{color:var(--c-muted)!important}.tch-go{color:var(--c-primary)!important}.tch-q.pro{color:var(--c-warning)!important}
+.tch-ava{background:var(--c-surface-3)!important;border-color:var(--c-primary-line,var(--c-border))!important}
+.ts-back{background:var(--c-scrim)!important}.ts-panel{background:var(--c-surface)!important;border-color:var(--c-border)!important;color:var(--c-text)}.ts-grab{background:var(--c-border)!important}
+.ts-t,.ts-v,.ts-x{background:var(--c-surface-2)!important;color:var(--c-text)!important}
+.ts-t.on,.ts-v.on{background:var(--c-primary-soft)!important;border-color:var(--c-primary-fill)!important}
+.ts-t small,.ts-v small,.ts-tip{color:var(--c-muted)!important}.ts-sub{color:var(--c-text-2)!important}
 
 /* ---- translator.html: Phiên dịch Live (phần lớn đã theo biến --x-* ở trên) ---- */
 .segc button[aria-pressed="true"]{color:var(--c-text)!important;box-shadow:var(--sh-1)!important}

@@ -82,6 +82,7 @@ def main():
         title = lambda: page.inner_text('#waTitle').strip()  # noqa: E731
 
         # ------------------------------------------------------------ Luyện thi IELTS & SAT
+        page.evaluate("AppPro.devGrant(1)")   # đợt 22: Luyện thi IELTS & SAT chỉ dành cho PRO
         fr = open_webapp('/webapp/exam', "!!document.querySelector('[data-go=\"#/sat\"]')")
         fr.click('[data-go="#/sat"]'); fr.wait_for_selector('#exBack:not([hidden])', timeout=5000)
         check('Luyện thi → Digital SAT', fr.evaluate('location.hash') == '#/sat')

@@ -3,6 +3,7 @@ import json
 import time
 import asyncio
 import base64
+import secrets
 from pathlib import Path
 from collections import defaultdict
 
@@ -111,6 +112,34 @@ async def translator_config_api(request):
         }}, headers=_NO_CACHE)
     except web.HTTPException as exc:
         return _json_http_error(exc.status, exc.text or 'Không xác định được người học trên máy.')
+
+
+async def translator_start_api(request):
+    """Mở một buổi Phiên dịch Live (07/12/2026, đợt 22). Chỉ cấp mã buổi (session_id) – không ghi CSDL.
+
+    Vỏ app (src/premium.js) chặn tại AppHost.apiFetch: người dùng miễn phí được 2 lượt/tháng, hết lượt thì trả 402 TRƯỚC khi tới đây;
+    PRO không giới hạn. Phản hồi ok + session_id = một lượt đã dùng; /end báo buổi hỏng (dưới 60 giây, chưa có câu nào) để hoàn lượt.
+    """
+    try:
+        user = _current_user(request)
+        if not billing.is_vip(int(user['id'])):
+            return web.json_response({'ok': False, 'message': 'Tính năng này dành cho thành viên VIP.'}, status=403)
+        if not config.LIVE_TRANSLATION_ENABLED:
+            return web.json_response({'ok': False, 'message': 'Phiên dịch Live hiện đang được tắt.'}, status=403)
+        return web.json_response({'ok': True, 'session_id': 'tr-%d-%s' % (int(time.time() * 1000), secrets.token_hex(4))}, headers=_NO_CACHE)
+    except web.HTTPException as exc:
+        return _json_http_error(exc.status, exc.text or 'Không xác định được người học trên máy.')
+
+
+async def translator_end_api(request):
+    """Kết thúc buổi Phiên dịch Live: body {session_id, learner_turns, duration_sec}. Không lưu gì (lịch sử lưu riêng qua /history);
+    vỏ app đọc body này để hoàn lượt miễn phí khi buổi hỏng ngay đầu."""
+    try:
+        _current_user(request)
+        data = await _json_body(request, limit=4096)
+        return web.json_response({'ok': True, 'session_id': str(data.get('session_id') or '')[:100]}, headers=_NO_CACHE)
+    except web.HTTPException as exc:
+        return _json_http_error(exc.status, exc.text or 'Dữ liệu không hợp lệ.')
 
 
 async def translator_history_api(request):
@@ -1156,6 +1185,8 @@ def add_routes(app):
     app.router.add_get('/webapp/live-translator.js', live_translator_script)
     app.router.add_get('/webapp/live-interpreter.js', live_interpreter_script)
     app.router.add_get('/api/vip/translator/config', translator_config_api)
+    app.router.add_post('/api/vip/translator/start', translator_start_api)   # đợt 22: mã buổi để app đếm lượt miễn phí
+    app.router.add_post('/api/vip/translator/end', translator_end_api)
     app.router.add_get('/api/vip/translator/history', translator_history_api)
     app.router.add_post('/api/vip/translator/history', translator_history_api)
     app.router.add_get('/webapp/taobai', taobai_page)

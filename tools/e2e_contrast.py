@@ -75,6 +75,7 @@ def run_scheme(pw, scheme, results):
     page.screenshot(path=str(e2e.SHOTS / f'contrast_lesson_{scheme}.png'))
     fr.evaluate("window.scrollBy(0, 900)"); page.wait_for_timeout(300)
     page.screenshot(path=str(e2e.SHOTS / f'contrast_lesson2_{scheme}.png'))
+    page.evaluate("AppPro.devGrant(1)")   # đợt 22: Luyện thi IELTS & SAT chỉ dành cho PRO → kiểm tra màu của trang Luyện thi cần tài khoản PRO
     # 07/12/2026 (đợt 17): ba trang Live hết ép nền tối → kiểm tra cả sáng lẫn tối; thêm Luyện thi, Ngữ pháp, 6000 từ
     for url, key, name in [('/webapp/taobai', 'taobai', 'Tạo bài'), ('/webapp/api-key', 'api-key', 'API key'),
                            ('/webapp/vip?teacher=1', 'vip', 'Gặp giáo viên'), ('/webapp/voice', 'voice', 'Hội thoại Live'),

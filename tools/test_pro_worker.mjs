@@ -28,7 +28,7 @@ function D1(db) {
 }
 const sql = new DatabaseSync(':memory:');
 sql.exec(SCHEMA);
-const env = { DB: D1(sql), APP_KEY: 'k123', FREE_LIMIT: '10', CYCLE_DAYS: '14', MAX_REFUNDS: '3', RATE_MAX: '1000' };
+const env = { DB: D1(sql), APP_KEY: 'k123', FREE_LIMIT: '10', FREE_INTERP: '2', CYCLE_DAYS: '30', MAX_REFUNDS: '3', RATE_MAX: '1000' };
 const DEV = 'a'.repeat(64), DEV2 = 'b'.repeat(64);
 const DAY = 86400000;
 let T = Date.UTC(2026, 11, 6, 10);
@@ -81,9 +81,25 @@ check(!other.refunded, 'Không hoàn được lượt của máy khác');
 const late = await call({ action: 'refund', device: D3, session: 'r4', learner_turns: 0, duration_sec: 5 }, { now: T + 11 * 60000 });
 check(!late.refunded, 'Không hoàn lượt sau 10 phút');
 
-// 7) đủ 14 ngày theo giờ máy chủ → chu kỳ mới
-r = await call({ action: 'consume', device: DEV, feature: 'voice', session: 'new1' }, { now: T + 14 * DAY + 1000 });
-check(r.allowed && r.used.voice === 1, 'Sau 14 ngày (giờ máy chủ): chu kỳ mới, đếm lại từ 1');
+// 6b) (đợt 22) Phiên dịch Live: chỉ 2 lượt miễn phí mỗi tháng, đếm riêng với giáo viên / Hội thoại Live
+const D5 = 'e'.repeat(64);
+const i1 = await call({ action: 'consume', device: D5, feature: 'interp', session: 'i1' });
+const i2 = await call({ action: 'consume', device: D5, feature: 'interp', session: 'i2' });
+const i3 = await call({ action: 'consume', device: D5, feature: 'interp', session: 'i3' });
+check(i1.allowed && i2.allowed && !i3.allowed && i3.used.interp === 2 && i3.limits.interp === 2, 'Phiên dịch Live: 2 lượt miễn phí, lượt 3 bị từ chối');
+check(i3.used.teacher === 0 && i3.used.voice === 0 && i3.limits.teacher === 10 && i3.limits.voice === 10, 'Lượt phiên dịch tính riêng: giáo viên / Hội thoại Live vẫn 10 lượt, chưa bị trừ');
+const par2 = await Promise.all(Array.from({ length: 6 }, (_, i) => call({ action: 'consume', device: 'f'.repeat(64), feature: 'interp', session: 'q' + i })));
+check(par2.filter((x) => x.allowed).length === 2, 'Bấm 6 buổi phiên dịch cùng lúc: chỉ 2 được phép');
+const ri = await call({ action: 'refund', device: D5, session: 'i2', learner_turns: 0, duration_sec: 8 });
+check(ri.refunded && ri.used.interp === 1, 'Buổi phiên dịch hỏng (dưới 60 giây, chưa có câu nào) được hoàn lượt');
+
+// 7) đủ 30 ngày (1 tháng) theo giờ máy chủ → chu kỳ mới; chưa đủ 30 ngày thì chưa reset
+r = await call({ action: 'consume', device: DEV, feature: 'voice', session: 'not-yet' }, { now: T + 29 * DAY });
+check(r.allowed === false && r.cycleDays === 30, 'Sau 29 ngày: vẫn trong chu kỳ tháng, vẫn hết lượt');
+r = await call({ action: 'consume', device: DEV, feature: 'voice', session: 'new1' }, { now: T + 30 * DAY + 1000 });
+check(r.allowed && r.used.voice === 1, 'Sau 30 ngày (giờ máy chủ): chu kỳ mới, đếm lại từ 1');
+r = await call({ action: 'status', device: D5 }, { now: T + 30 * DAY + 1000 });
+check(r.used.interp === 0, 'Sang tháng mới: lượt Phiên dịch Live cũng được làm mới (0/2)');
 
 // 8) bảo vệ đầu vào
 check((await call({ action: 'status', device: DEV }, { key: 'sai' })).status === 403, 'Sai khóa app → 403');

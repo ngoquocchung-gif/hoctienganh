@@ -323,9 +323,24 @@
       '<div class="ex-card"><h3>🎤 Speaking</h3><p><b>Part 1</b> (4–5 phút): câu hỏi về bản thân, chủ đề quen thuộc. <b>Part 2</b> (3–4 phút): thẻ đề, 1 phút chuẩn bị, nói tối đa 2 phút. <b>Part 3</b> (4–5 phút): thảo luận trừu tượng hơn.</p><p>Tiêu chí: Fluency and Coherence · Lexical Resource · Grammatical Range and Accuracy · Pronunciation.</p><p><b>Chiến lược:</b> trả lời mở rộng (ý chính → lý do → ví dụ), dùng từ nối tự nhiên, tự sửa lỗi nhẹ nhàng, đừng học thuộc câu trả lời.</p></div></div>';
   }
 
+  // ------------------------------------------------------------------ khóa PRO (07/12/2026, đợt 22)
+  // Luyện thi IELTS & SAT CHỈ DÀNH CHO PRO – không dùng thử. Vỏ app (src/app.js) đã chặn mọi đường mở trang này; đây là lớp khóa thứ hai
+  // khi trang được tải thẳng vào khung (liên kết cũ, chuyển trang…) hoặc gói hết hạn giữa chừng. Ngoài app (không có AppPro) → không khóa.
+  function proLocked() { try { return !!(window.AppWebView && AppWebView.pro && AppWebView.pro.locked('exam')); } catch (_) { return false; } }
+  function lockScreen() {
+    setHead('Luyện thi', 'Chỉ dành cho gói PRO');
+    view.innerHTML = '<section class="ex-lock" role="alert"><span class="exl-ico" aria-hidden="true">🔒</span><h2>Luyện thi IELTS &amp; SAT chỉ dành cho gói PRO</h2>' +
+      '<p>Thi thử IELTS 4 kỹ năng, Digital SAT kiểu Bluebook, AI soạn đề và chấm bài, phân tích lỗi, theo dõi Band/điểm – mở khóa khi nâng cấp PRO. Tính năng này không có lượt dùng thử.</p>' +
+      '<button class="ex-btn pri wide" data-pro-open>👑 Xem gói PRO</button><button class="ex-btn ghost wide" data-pro-close>Đóng</button></section>';
+    const o = view.querySelector('[data-pro-open]'); if (o) o.onclick = () => { if (!AppWebView.pro.openPaywall({ feature: 'exam', reason: 'locked', source: 'exam-page' })) EX.toast('Gói PRO có trong app Android.'); };
+    const c = view.querySelector('[data-pro-close]'); if (c) c.onclick = () => { try { if (window.AppWebView && AppWebView.close) { AppWebView.close(); return; } } catch (_) {} try { history.back(); } catch (_) {} };
+  }
+  if (window.AppWebView && AppWebView.pro && AppWebView.pro.onChange) AppWebView.pro.onChange(() => { if (!proLocked() && view.querySelector('.ex-lock')) route(); });   // mua PRO xong → vào thẳng
+
   // ------------------------------------------------------------------ định tuyến
   function route() {
     EX.closeSheet(); EX.cleanup();
+    if (proLocked()) return lockScreen();
     const h = location.hash.replace(/^#\/?/, '');
     const [p, arg] = h.split('/');
     try { window.scrollTo(0, 0); } catch (_) {}

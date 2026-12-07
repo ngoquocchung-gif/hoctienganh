@@ -1,4 +1,5 @@
-/* English AI Tutor – máy chủ đếm lượt miễn phí của gói PRO (Cloudflare Worker + D1). 06/12/2026.
+/* English AI Tutor – máy chủ đếm lượt miễn phí của gói PRO (Cloudflare Worker + D1). 06/12/2026; đợt 22 (07/12/2026): chu kỳ THÁNG (30 ngày),
+ * thêm tính năng 'interp' (Phiên dịch Live) – miễn phí 2 lượt/tháng; 'teacher' và 'voice' vẫn 10 lượt/tháng.
  *
  * Vì sao cần: lượt miễn phí chỉ lưu trên máy thì gỡ app/cài lại, "Xóa dữ liệu" hoặc chỉnh đồng hồ là có lượt mới.
  * Worker này giữ bộ đếm theo MÃ MÁY (SHA-256 của ANDROID_ID – mã này giữ nguyên khi gỡ/cài lại app cùng chữ ký,
@@ -6,14 +7,14 @@
  *
  * API (một điểm vào): POST /v1/quota   header X-App-Key: <APP_KEY>   JSON:
  *   { action: 'status',  device }
- *   { action: 'consume', device, feature: 'teacher'|'voice', session }        → trừ 1 lượt (lặp lại cùng session = không trừ nữa)
+ *   { action: 'consume', device, feature: 'teacher'|'voice'|'interp', session }        → trừ 1 lượt (lặp lại cùng session = không trừ nữa)
  *   { action: 'refund',  device, session, learner_turns, duration_sec }      → hoàn lượt buổi hỏng (≤ MAX_REFUNDS lần/chu kỳ)
- * Trả về: { ok, allowed?, now, cycleStart, cycleDays, limit, used: {teacher, voice}, refundsLeft }
+ * Trả về: { ok, allowed?, now, cycleStart, cycleDays, limit, limits: {teacher, voice, interp}, used: {teacher, voice, interp}, refundsLeft }
  *
- * Biến môi trường (wrangler.toml [vars] / secrets): APP_KEY, FREE_LIMIT=10, CYCLE_DAYS=14, MAX_REFUNDS=3. Binding D1: DB.
+ * Biến môi trường (wrangler.toml [vars] / secrets): APP_KEY, FREE_LIMIT=10 (teacher, voice), FREE_INTERP=2, CYCLE_DAYS=30, MAX_REFUNDS=3. Binding D1: DB.
  * Đây là lớp chặn người dùng bình thường lách luật; ai sửa APK vẫn có thể bỏ qua (xem docs/GOI_PRO_DE_XUAT.md mục 6).
  */
-const FEATURES = ['teacher', 'voice'];
+const FEATURES = ['teacher', 'voice', 'interp'];
 const DAY = 86400000;
 const HDR = {
   'content-type': 'application/json; charset=utf-8',
@@ -28,31 +29,34 @@ const num = (v, d) => { const n = Number(v); return Number.isFinite(n) && n >= 0
 function cfg(env) {
   return {
     limit: num(env.FREE_LIMIT, 10),
-    cycleMs: Math.max(1, num(env.CYCLE_DAYS, 14)) * DAY,
-    cycleDays: Math.max(1, num(env.CYCLE_DAYS, 14)),
+    limitInterp: num(env.FREE_INTERP, 2), // Phiên dịch Live: mặc định 2 lượt mỗi chu kỳ
+    cycleMs: Math.max(1, num(env.CYCLE_DAYS, 30)) * DAY,
+    cycleDays: Math.max(1, num(env.CYCLE_DAYS, 30)),
     maxRefunds: num(env.MAX_REFUNDS, 3),
     rateMax: num(env.RATE_MAX, 60), // yêu cầu / 10 phút / máy
   };
 }
 
+const limitOf = (c, feature) => (feature === 'interp' ? c.limitInterp : c.limit);
+
 function view(row, c, now) {
-  const used = { teacher: 0, voice: 0 };
+  const used = { teacher: 0, voice: 0, interp: 0 };
   let cycleStart = 0, refunds = 0;
   if (row && row.cycle_start && now - row.cycle_start < c.cycleMs) {
-    used.teacher = row.teacher; used.voice = row.voice; cycleStart = row.cycle_start; refunds = row.refunds;
+    used.teacher = row.teacher; used.voice = row.voice; used.interp = row.interp || 0; cycleStart = row.cycle_start; refunds = row.refunds;
   }
-  return { now, cycleStart, cycleDays: c.cycleDays, limit: c.limit, used, refundsLeft: Math.max(0, c.maxRefunds - refunds) };
+  return { now, cycleStart, cycleDays: c.cycleDays, limit: c.limit, limits: { teacher: c.limit, voice: c.limit, interp: c.limitInterp }, used, refundsLeft: Math.max(0, c.maxRefunds - refunds) };
 }
 
 async function loadRow(db, device) {
-  return db.prepare('SELECT device, cycle_start, teacher, voice, refunds, hits, hits_window FROM pro_quota WHERE device = ?').bind(device).first();
+  return db.prepare('SELECT device, cycle_start, teacher, voice, interp, refunds, hits, hits_window FROM pro_quota WHERE device = ?').bind(device).first();
 }
 
 /** Đầu chu kỳ mới (hoặc máy mới): đưa hàng về 0, chu kỳ tính từ lúc này. */
 async function ensureCycle(db, device, row, c, now) {
   if (row && row.cycle_start && now - row.cycle_start < c.cycleMs) return row;
-  if (row) await db.prepare('UPDATE pro_quota SET cycle_start = ?, teacher = 0, voice = 0, refunds = 0, updated_at = ? WHERE device = ?').bind(now, now, device).run();
-  else await db.prepare('INSERT OR IGNORE INTO pro_quota (device, cycle_start, teacher, voice, refunds, updated_at, hits, hits_window) VALUES (?, ?, 0, 0, 0, ?, 0, ?)').bind(device, now, now, now).run();
+  if (row) await db.prepare('UPDATE pro_quota SET cycle_start = ?, teacher = 0, voice = 0, interp = 0, refunds = 0, updated_at = ? WHERE device = ?').bind(now, now, device).run();
+  else await db.prepare('INSERT OR IGNORE INTO pro_quota (device, cycle_start, teacher, voice, interp, refunds, updated_at, hits, hits_window) VALUES (?, ?, 0, 0, 0, 0, ?, 0, ?)').bind(device, now, now, now).run();
   return loadRow(db, device);
 }
 
@@ -96,7 +100,7 @@ export async function handle(request, env, now = Date.now()) {
     if (seen) return json({ ok: true, allowed: true, duplicate: true, ...view(await loadRow(db, device), c, now) });
     row = await ensureCycle(db, device, row, c, now);
     // Trừ có điều kiện trong MỘT câu lệnh → hai yêu cầu cùng lúc không vượt hạn mức.
-    const res = await db.prepare(`UPDATE pro_quota SET ${feature} = ${feature} + 1, updated_at = ? WHERE device = ? AND ${feature} < ?`).bind(now, device, c.limit).run();
+    const res = await db.prepare(`UPDATE pro_quota SET ${feature} = ${feature} + 1, updated_at = ? WHERE device = ? AND ${feature} < ?`).bind(now, device, limitOf(c, feature)).run();
     const changed = (res && res.meta && res.meta.changes) || 0;
     if (!changed) return json({ ok: true, allowed: false, ...view(await loadRow(db, device), c, now) });
     await db.prepare('INSERT OR IGNORE INTO pro_sessions (session, device, feature, created_at, refunded) VALUES (?, ?, ?, ?, 0)').bind(session, device, feature, now).run();

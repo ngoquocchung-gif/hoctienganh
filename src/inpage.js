@@ -161,6 +161,16 @@
     },
   };
   window.AppWebView.teacher = teacherApi;
+  // 07/12/2026 (đợt 22): gói PRO của vỏ app (src/premium.js) cho trang WebApp – Luyện thi IELTS & SAT chỉ dành cho PRO, không dùng thử.
+  // locked('exam') = true khi trang phải khóa; ngoài app (không có vỏ / AppPro) luôn false để trang chạy bình thường.
+  window.AppWebView.pro = {
+    available() { try { return !!(host && window.parent.AppPro); } catch (_) { return false; } },
+    isPro() { try { return !!(window.parent.AppPro && window.parent.AppPro.isPro()); } catch (_) { return false; } },
+    locked(feature) { try { const P = window.parent.AppPro; return !!(host && P && P.isLocked && P.isLocked(String(feature || ''))); } catch (_) { return false; } },
+    status() { try { const P = window.parent.AppPro; return host && P && P.status ? P.status() : null; } catch (_) { return null; } },
+    openPaywall(ctx) { try { const P = window.parent.AppPro; if (P) { P.openPaywall(Object.assign({ source: 'page' }, ctx || {})); return true; } } catch (_) {} return false; },
+    onChange(fn) { try { const P = window.parent.AppPro; if (P && P.onChange && typeof fn === 'function') return P.onChange(fn); } catch (_) {} return () => {}; },
+  };
   // Đang chọn Thầy Leo: đổi chữ "Cô Lily / cô Lily / Lily" thành "Thầy Leo / thầy Leo / Leo" trong trang (chữ tĩnh của trang,
   // lời AI soạn sẵn, gợi ý ô nhập). Chỉ đổi nút chữ hiển thị và placeholder/title/aria-label, không đụng ảnh hay dữ liệu.
   const SWAP_ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];

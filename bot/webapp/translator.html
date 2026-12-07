@@ -196,7 +196,7 @@ try{const saved=JSON.parse(localStorage.getItem(PREF_KEY)||'{}');Object.assign(p
 if(!['auto','speaker','headphones'].includes(prefs.audioOut))prefs.audioOut='auto';
 function savePrefs(){try{localStorage.setItem(PREF_KEY,JSON.stringify(prefs))}catch(e){}}
 let cfg=null,allowed=null;
-let it=null,lastIt=null,busy=false,started=0,timer=null,fast=null,nodes=new Map(),latestId=null,stick=true,finalsCount=0,overlapUntil=0,translatingDir='',gemState='',outState=null,wakeLock=null;
+let proSid='',it=null,lastIt=null,busy=false,started=0,timer=null,fast=null,nodes=new Map(),latestId=null,stick=true,finalsCount=0,overlapUntil=0,translatingDir='',gemState='',outState=null,wakeLock=null;
 const info={model:'',sessA:'—',sessB:'—',det:'—',mic:'tắt'};
 const L=code=>LVI?LVI.langInfo(code):null;
 const tag=code=>LVI?LVI.langTag(code):String(code||'?').toUpperCase();
@@ -384,6 +384,19 @@ function renderMic(){
   else if(it.paused){m.innerHTML=svg('play');$('micLbl').textContent='Tiếp tục';m.setAttribute('aria-label','Tiếp tục phiên dịch')}
   else{m.innerHTML=svg('pause');$('micLbl').textContent='Tạm dừng';m.setAttribute('aria-label','Tạm dừng phiên dịch')}
 }
+// Gói PRO (đợt 22, 07/12/2026): mỗi buổi Phiên dịch Live = 1 lượt. Miễn phí 2 lượt/tháng, PRO không giới hạn.
+// Vỏ app chặn tại /api/vip/translator/start (hết lượt → 402 + message, tự mở trang PRO); buổi hỏng ngay đầu (dưới 60 giây, chưa câu nào) được hoàn lượt qua /end.
+async function proStart(){
+  const r=await fetch('/api/vip/translator/start',{method:'POST',headers:{'Content-Type':'application/json','X-App-Session':APP_SESSION},body:'{}'});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok||d.ok===false)throw new Error(d.message||'Không bắt đầu được phiên dịch lúc này.');
+  return String(d.session_id||'');
+}
+function proEnd(startedAt){
+  const sid=proSid;if(!sid)return;proSid='';
+  const dur=startedAt?Math.max(0,Math.round((Date.now()-startedAt)/1000)):0;
+  fetch('/api/vip/translator/end',{method:'POST',headers:{'Content-Type':'application/json','X-App-Session':APP_SESSION},body:JSON.stringify({session_id:sid,learner_turns:finalsCount,duration_sec:dur})}).catch(()=>{});
+}
 async function loadConfig(){
   if(cfg)return cfg;
   const r=await fetch('/api/vip/translator/config',{headers:{'X-App-Session':APP_SESSION}});const d=await r.json().catch(()=>({}));
@@ -397,6 +410,7 @@ async function finish(cur,reason){
   if(!cur||cur.finishing)return;cur.finishing=true;
   $('leftBtn').disabled=true;$('mic').disabled=true;clearInterval(timer);clearInterval(fast);keepAwake(false);
   say(reason||'Đang kết thúc và lưu…');
+  proEnd(started);
   try{await cur.stop();const d=await cur.save(APP_SESSION,'standalone');if(!reason)say(d.disabled?'Đã kết thúc (lưu lịch sử đang tắt).':'Đã kết thúc và lưu '+(d.total??d.saved??0)+' câu song ngữ.','ok')}
   catch(e){say((reason?reason+' ':'')+'Chưa lưu được lịch sử: '+e.message,'error')}
   if(it===cur)it=null;gemState='';$('mic').disabled=false;$('live').style.display='none';
@@ -412,6 +426,7 @@ async function start(){
   let cur=null;
   try{
     const c=cfg||await loadConfig();
+    proSid=await proStart();   // hết lượt miễn phí → ném lỗi có message, không mở micro
     for(const [,n] of nodes)n.root.classList.remove('latest');latestId=null;finalsCount=0;$('sCount').textContent='0 câu';translatingDir='';
     cur=new LVI({config:c.interpreter||{},langA:prefs.langA,langB:prefs.langB,mode:prefs.mode,outputMode:prefs.audioOut,tuning:{silenceGate:!!prefs.saveQuota},getKeys:()=>keys,on:{
       segment:renderSeg,
@@ -446,7 +461,7 @@ async function start(){
     busy=false;started=Date.now();clearInterval(timer);clearInterval(fast);
     timer=setInterval(()=>{tick();if(it)renderStats(it.publicStats())},1000);fast=setInterval(fastTick,250);
     setRunning(true);keepAwake(true);
-  }catch(e){if(it===cur)it=null;busy=false;gemState='';say(e.message,'error');statSpan('sGem','✨ AI: —');setRunning(false);applyPrefs()}
+  }catch(e){proEnd(0);if(it===cur)it=null;busy=false;gemState='';say(e.message,'error');statSpan('sGem','✨ AI: —');setRunning(false);applyPrefs()}
   finally{busy=false;renderMic();renderPill()}
 }
 $('mic').onclick=async()=>{
@@ -467,7 +482,9 @@ async function openHistory(){$('setSheet').classList.remove('on');$('histSheet')
       $('historyList').appendChild(box)});
     if(!d.sessions?.length)$('historyList').textContent='Chưa có lịch sử phiên dịch.'}catch(e){$('historyList').textContent=e.message}}
 $('history').onclick=openHistory;
-window.addEventListener('pagehide',()=>{if(it){const cur=it;cur.stop().then(()=>cur.save(APP_SESSION,'standalone')).catch(()=>{})}});
+// Hết giờ buổi miễn phí (chỉ khi cấu hình có giới hạn phút cho Phiên dịch): vỏ app báo → kết thúc buổi có lưu lịch sử
+window.addEventListener('message',e=>{const m=e&&e.data;if(m&&m.type==='app-pro-timeup'&&it)finish(it,'⏳ Hết thời gian buổi miễn phí. Nâng cấp PRO để phiên dịch không giới hạn.')});
+window.addEventListener('pagehide',()=>{proEnd(started);if(it){const cur=it;cur.stop().then(()=>cur.save(APP_SESSION,'standalone')).catch(()=>{})}});
 $('skipIc').innerHTML=svg('skip');applyPrefs();setRunning(false);renderPill();
 if(!LVI){$('mic').disabled=true;say('Không tải được bộ phiên dịch giọng nói.','error')}
 else{if(!keys.length)say('Chưa có API key. Hãy thêm key trong mục Quản lý API Key.','warn');loadConfig().catch(e=>say(e.message,'error'))}

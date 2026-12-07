@@ -286,15 +286,20 @@ def write_app_config(build):
     # Chống lách lượt miễn phí (06/12/2026): PRO_QUOTA_URL = địa chỉ Worker đếm lượt (tools/pro-quota-worker),
     # PRO_QUOTA_KEY = khóa app gửi kèm (giống APP_KEY của Worker; nằm trong APK nên chỉ lọc yêu cầu rác, không phải bí mật),
     # PRO_FREE_TEACHER_MIN = số phút tối đa của MỘT buổi miễn phí với giáo viên (cô Lily/thầy Leo: trò chuyện theo chủ đề, ngữ pháp, 1–1), mặc định 4;
-    # PRO_FREE_SESSION_MIN = số phút tối đa của MỘT buổi Hội thoại Live miễn phí, mặc định 15 (cả hai: 0 = không giới hạn). Gói PRO: không giới hạn thời gian.
+    # PRO_FREE_SESSION_MIN = số phút tối đa của MỘT buổi Hội thoại Live miễn phí, mặc định 4 như giáo viên (cả hai: 0 = không giới hạn). Gói PRO: không giới hạn thời gian.
+    # Đợt 22 (07/12/2026): hạn mức tính theo THÁNG – PRO_CYCLE_DAYS mặc định 30; PRO_FREE_LIMIT = lượt/tháng của giáo viên và của Hội thoại Live (10);
+    # PRO_FREE_INTERP = lượt/tháng của Phiên dịch Live (2); PRO_FREE_INTERP_MIN = phút tối đa mỗi buổi phiên dịch miễn phí (mặc định 0 = không giới hạn thời gian);
+    # PRO_LOCK_EXAM = Luyện thi IELTS & SAT chỉ dành cho PRO, không dùng thử (mặc định 1; đặt 0 để mở lại cho mọi người, ví dụ khi chưa nối Google Play).
     cfg['pro'] = {'rcKey': env('REVENUECAT_ANDROID_KEY'), 'entitlement': env('PRO_ENTITLEMENT') or 'pro',
-                  'freeLimit': _int('PRO_FREE_LIMIT', 10), 'cycleDays': _int('PRO_CYCLE_DAYS', 14) or 14,
-                  'freeSessionMin': _int('PRO_FREE_SESSION_MIN', 15), 'freeTeacherMin': _int('PRO_FREE_TEACHER_MIN', 4),
+                  'freeLimit': _int('PRO_FREE_LIMIT', 10), 'freeInterp': _int('PRO_FREE_INTERP', 2), 'cycleDays': _int('PRO_CYCLE_DAYS', 30) or 30,
+                  'freeSessionMin': _int('PRO_FREE_SESSION_MIN', 4), 'freeTeacherMin': _int('PRO_FREE_TEACHER_MIN', 4), 'freeInterpMin': _int('PRO_FREE_INTERP_MIN', 0),
+                  'lockExam': env('PRO_LOCK_EXAM').strip().lower() not in ('0', 'false', 'no', 'off'),
                   'quotaUrl': env('PRO_QUOTA_URL').rstrip('/'), 'quotaKey': env('PRO_QUOTA_KEY')}
     (WWW / 'app.config.json').write_text(json.dumps(cfg, ensure_ascii=False), encoding='utf-8')
     (WWW / 'privacy.html').write_text(render_privacy(env('DEVELOPER_NAME'), env('CONTACT_EMAIL'), cfg['pro']), encoding='utf-8')
     log('gói PRO:', 'thanh toán Google Play qua RevenueCat' if cfg['pro']['rcKey'] else 'CHƯA có REVENUECAT_ANDROID_KEY → chỉ chạy lượt miễn phí',
-        f"| {cfg['pro']['freeLimit']} lượt/{cfg['pro']['cycleDays']} ngày, buổi miễn phí tối đa {cfg['pro']['freeTeacherMin'] or '∞'} phút với giáo viên / {cfg['pro']['freeSessionMin'] or '∞'} phút Hội thoại Live")
+        f"| mỗi {cfg['pro']['cycleDays']} ngày: {cfg['pro']['freeLimit']} lượt giáo viên + {cfg['pro']['freeLimit']} lượt Hội thoại Live + {cfg['pro']['freeInterp']} lượt Phiên dịch Live, buổi miễn phí tối đa {cfg['pro']['freeTeacherMin'] or '∞'} phút với giáo viên / {cfg['pro']['freeSessionMin'] or '∞'} phút Hội thoại Live",
+        '| Luyện thi IELTS/SAT: ' + ('CHỈ PRO (không dùng thử)' if cfg['pro']['lockExam'] else 'mở cho mọi người (PRO_LOCK_EXAM=0)'))
     log('đếm lượt PRO:', ('máy chủ ' + cfg['pro']['quotaUrl']) if cfg['pro']['quotaUrl'] else 'CHỈ trên máy (gỡ/cài lại app sẽ có lượt mới – nên đặt PRO_QUOTA_URL)')
     return cfg
     log('báo cáo AI:', 'gửi vào Google Form' if 'reportForm' in cfg else ('lưu trên máy + email' if cfg['reportEmail'] else 'CHỈ lưu trên máy (nên đặt REPORT_FORM_ID/REPORT_FORM_ENTRY)'))
@@ -322,7 +327,7 @@ def render_privacy(developer='', email='', pro=None):
         en.append('Purchases are processed by Google Play; RevenueCat receives the purchase token, product, expiry and an anonymous user ID to verify and restore PRO.')
     if pro.get('quotaUrl'):
         rows.append('<tr><td>Máy chủ đếm lượt miễn phí của nhà phát triển (Cloudflare)</td>'
-                    '<td>Mã máy đã mã hóa một chiều (SHA-256 của Android ID, không gửi mã gốc), tính năng dùng (giáo viên/Hội thoại Live), mã buổi Live và thời điểm. Không gửi tên, email, API key hay nội dung hội thoại.</td>'
+                    '<td>Mã máy đã mã hóa một chiều (SHA-256 của Android ID, không gửi mã gốc), tính năng dùng (giáo viên/Hội thoại Live/Phiên dịch Live), mã buổi Live và thời điểm. Không gửi tên, email, API key hay nội dung hội thoại.</td>'
                     '<td>Đếm lượt miễn phí và chống gian lận. Bộ đếm giữ tới hết chu kỳ; mã buổi xóa sau 30 ngày.</td></tr>')
         en.append('To count free sessions and prevent abuse, a one-way hashed device ID (SHA-256 of the Android ID), the feature used, the Live session ID and a timestamp are sent to the developer\'s Cloudflare server; session IDs are deleted after 30 days.')
     servers = ' The only developer-operated server is used to count free sessions.' if pro.get('quotaUrl') else ' There are no developer-operated servers.'

@@ -967,7 +967,7 @@
       if (!link) return;
       if (link.startsWith('cmd:')) Chat.command(link.slice(4));
       else if (link.startsWith('tile:')) Chat.tile(link.slice(5));
-      else if (link.startsWith('/webapp/')) (async () => { if (ads()) await ads().beforeAction('nav'); WebApp.open(link, label); })();
+      else if (link.startsWith('/webapp/')) { if (examBlocked(link)) return; (async () => { if (ads()) await ads().beforeAction('nav'); WebApp.open(link, label); })(); }
     },
     // Bắt đầu task: mở đúng module và chỉ đánh dấu "đang học" – hoàn thành do module gốc xác nhận (event/dữ liệu thật).
     startTask(t) {
@@ -1324,7 +1324,7 @@
       if (el.dataset.pro) { if (window.AppPro) window.AppPro.openPaywall({ source: el.dataset.pro }); return; }
       if (el.dataset.tile) Chat.tile(el.dataset.tile);
       else if (el.dataset.cmd) Chat.command(el.dataset.cmd);
-      else if (el.dataset.webapp) { (async () => { if (ads()) await ads().beforeAction('nav'); WebApp.open(el.dataset.webapp, ((el.querySelector('.rt b, .t-tx b, b, span') || el).textContent || '').trim()); })(); }
+      else if (el.dataset.webapp) { if (examBlocked(el.dataset.webapp)) return; (async () => { if (ads()) await ads().beforeAction('nav'); WebApp.open(el.dataset.webapp, ((el.querySelector('.rt b, .t-tx b, b, span') || el).textContent || '').trim()); })(); }
       else if (el.dataset.view) UI.show(el.dataset.view);
     });
     // Thanh nhảy mục (Học tập, Cá nhân): chạm → cuộn tới nhóm; khi cuộn → sáng nút của nhóm đang xem
@@ -1444,6 +1444,13 @@
     [/^\/webapp\/taobai\.html$/, '/webapp/taobai.html', '🖼️ Xưởng tạo bài từng bước'],
     [/^\/webapp\/hoc_homnay\.html$/, '/webapp/hoc_homnay.html', '📚 Bài học AI'],
   ];
+  // 07/12/2026 (đợt 22): Luyện thi IELTS & SAT CHỈ DÀNH CHO PRO, không dùng thử – chặn ở MỌI đường mở WebApp (thẻ Luyện thi, liên kết trong chat/bài học/kế hoạch,
+  // link cũ /webapp/vip?mode=exam…): không phải PRO → mở trang PRO (AppPro.requirePro) và không mở exam.html. Trang exam.js còn tự khóa lần nữa (tải thẳng vào khung).
+  function examBlocked(url) {
+    const P = window.AppPro; if (!P || !P.isLocked) return false;
+    let src = ''; try { src = mapWebAppUrl(url).src; } catch (_) { return false; }
+    return /^\/webapp\/exam\.html/.test(src) && !P.requirePro('exam', { source: 'exam' });
+  }
   function mapWebAppUrl(url) {
     let u; try { u = new URL(url, location.href); } catch (_) { return { src: url, title: 'WebApp' }; }
     // 07/12/2026: Luyện thi đã chuyển sang trang riêng exam.html; link cũ /webapp/vip?mode=exam (không phải giáo viên) → exam.html
@@ -1472,6 +1479,7 @@
       // 07/12/2026 (đợt 16): bỏ emoji đầu tiêu đề để thanh trên giống thanh tiêu đề của app (Học tập, Cá nhân…)
     },
     open(url, label) {
+      if (examBlocked(url)) return;
       if (!this.isOpen()) { this.hist = []; this.goingBack = false; }
       const { src, title } = mapWebAppUrl(url);
       const waT = title !== 'WebApp' ? title : (label || title);
@@ -1575,7 +1583,7 @@
     keyCount: () => appKeys().gemini.length,
     async apiFetch(req) {
       // req: {method,url,headers,bodyText|bodyBytes}
-      // Gói PRO (06/12/2026): buổi Live của giáo viên / Hội thoại Live đi qua đây → AppPro đếm lượt miễn phí,
+      // Gói PRO (06/12/2026): buổi Live của giáo viên / Hội thoại Live / Phiên dịch Live (đợt 22) đi qua đây → AppPro đếm lượt miễn phí,
       // hết lượt thì trả 402 (WebApp hiện thông báo) và mở trang PRO. Xem src/premium.js.
       const proCtx = {};
       const blocked = window.AppPro ? await window.AppPro.beforeApi(req, proCtx) : null;
@@ -1859,10 +1867,10 @@
     const P = window.AppPro; if (!P) return '';
     const st = P.status();
     if (st.pro) {
-      return `<button class="pro-card on" id="fPro" data-pro="settings"><span class="pc-ico">${ico('i-crown')}</span><span class="rt"><b>${esc(st.planName || 'English AI Tutor PRO')}${st.trial ? ' · dùng thử' : ''}</b><small>${esc(st.statusText || 'Đang hoạt động')} · cô Lily và Hội thoại Live không giới hạn</small></span><span class="pc-go">Quản lý</span></button>`;
+      return `<button class="pro-card on" id="fPro" data-pro="settings"><span class="pc-ico">${ico('i-crown')}</span><span class="rt"><b>${esc(st.planName || 'English AI Tutor PRO')}${st.trial ? ' · dùng thử' : ''}</b><small>${esc(st.statusText || 'Đang hoạt động')} · giáo viên, Hội thoại Live, Phiên dịch và Luyện thi không giới hạn</small></span><span class="pc-go">Quản lý</span></button>`;
     }
-    const t = st.teacher, v = st.voice;
-    return `<button class="pro-card" id="fPro" data-pro="settings"><span class="pc-ico">${ico('i-crown')}</span><span class="rt"><b>Nâng cấp PRO</b><small>Cô Lily còn ${t.left}/${t.limit}, Live còn ${v.left}/${v.limit} lượt miễn phí</small></span><span class="pc-go">Xem gói</span></button>`;
+    const t = st.teacher, v = st.voice, i = st.interp;
+    return `<button class="pro-card" id="fPro" data-pro="settings"><span class="pc-ico">${ico('i-crown')}</span><span class="rt"><b>Nâng cấp PRO</b><small>Tháng này còn: giáo viên ${t.left}/${t.limit}, Live ${v.left}/${v.limit}, Phiên dịch ${i.left}/${i.limit} lượt</small></span><span class="pc-go">Xem gói</span></button>`;
   }
   function renderSettings() {
     const k = appKeys();

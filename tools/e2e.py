@@ -261,6 +261,7 @@ def main():
 
         # Luyện thi IELTS & SAT: từ 07/12/2026 là trang riêng /webapp/exam (exam.html), không còn nằm trong vip.html.
         # Trang dùng /api/vip/* trên máy (hồ sơ, lịch sử); mở được và có đủ 2 lối vào IELTS / Digital SAT.
+        page.evaluate("AppPro.devGrant(1)")   # đợt 22: Luyện thi IELTS & SAT chỉ dành cho PRO (khóa/mở: tools/e2e_live_pro.py)
         page.click('#tabbar [data-view=tutor]')
         page.locator('#vTutor .exam-card[data-webapp="/webapp/exam"]').first.click()
         fr = None
@@ -276,8 +277,9 @@ def main():
         page.screenshot(path=str(SHOTS / '05_exam.png'))
         txt = fr.inner_text('body') if fr else ''
         has_both = bool(fr) and fr.evaluate("!!document.querySelector('[data-go=\"#/ielts\"]') && !!document.querySelector('[data-go=\"#/sat\"]')")
-        check('Luyện thi IELTS & SAT (exam.html) mở được, có lối vào IELTS và Digital SAT', has_both and 'không thể' not in txt.lower()[:400], txt[:120].replace('\n', ' '))
+        check('Luyện thi IELTS & SAT (exam.html) mở được (tài khoản PRO), có lối vào IELTS và Digital SAT', has_both and 'không thể' not in txt.lower()[:400], txt[:120].replace('\n', ' '))
         page.click('#waClose')
+        page.evaluate("AppPro.devGrant(0)")
 
         # Voice message -> bot speaking coach (Gemini audio feedback; Live reply optional)
         page.evaluate("window.AppNav.show('lesson')")
@@ -320,6 +322,7 @@ def main():
         tap('◀️ Quay lại')
         page.wait_for_selector('#vHome:not([hidden])', timeout=30000)
         check('Nút Quay lại của bot đưa về Trang chủ của app', True)
+        page.wait_for_timeout(800)   # chờ màn Trang chủ ổn định (tránh đua với chuyển màn bất đồng bộ)
         # Hướng dẫn sử dụng: mở từ ô "Hướng dẫn" ở Trang chủ, đủ mục, mục lấy key có 7 bước và mở được trang quản lý key
         page.click('#tabbar [data-view=settings]')
         page.click('#fGuide')
@@ -328,10 +331,13 @@ def main():
         n_steps = page.locator('#g-key .gsteps').first.locator(':scope > li').count()
         page.click('#guideBody [data-go=key]'); page.wait_for_timeout(400)
         page.locator('#g-key [data-act=keys]').first.click()
-        page.wait_for_selector('#webapp:not([hidden])', timeout=10000); page.wait_for_timeout(1500)
-        kf = next((f for f in page.frames if 'api-key' in f.url), None)
-        check('Hướng dẫn sử dụng: 16 mục (thêm Gói PRO 06/12/2026), 7 bước lấy key, mở được trang nhập key', n_sec == 16 and n_steps == 7 and kf is not None, f'{n_sec} mục, {n_steps} bước')
-        page.click('#waClose'); page.wait_for_timeout(500)
+        # đợt 16: nút "Mở trang nhập key" trong hướng dẫn mở bảng trượt Quản lý API key của app (không còn mở trang WebApp)
+        page.wait_for_selector('#sheet:not([hidden]) #sheetCard[data-kind="keys"]', timeout=10000); page.wait_for_timeout(500)
+        kf = True
+        check('Hướng dẫn sử dụng: 16 mục (thêm Gói PRO 06/12/2026), 7 bước lấy key, mở được bảng nhập key', n_sec == 16 and n_steps == 7 and kf, f'{n_sec} mục, {n_steps} bước')
+        page.keyboard.press('Escape'); page.wait_for_timeout(300)
+        if page.is_visible('#sheet:not([hidden])'):
+            page.evaluate("window.__appHardwareBack && window.__appHardwareBack()"); page.wait_for_timeout(400)
 
         # ---- Cấu trúc điều hướng mới: 5 khu vực + màn con có nút quay lại đúng chỗ
         tabs = page.eval_on_selector_all('#tabbar button', 'els => els.map(e => e.dataset.view)')

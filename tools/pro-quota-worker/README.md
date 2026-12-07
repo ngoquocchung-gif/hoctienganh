@@ -1,6 +1,6 @@
 # Máy chủ đếm lượt miễn phí gói PRO (Cloudflare Worker + D1)
 
-Không có máy chủ này, lượt miễn phí chỉ lưu trên điện thoại: **gỡ app rồi cài lại** hoặc **Cài đặt → Ứng dụng → Xóa dữ liệu** là có lại 10 lượt. Máy chủ giữ bộ đếm theo **mã máy** (SHA-256 của Android ID; mã này không đổi khi gỡ/cài lại app, chỉ đổi khi khôi phục cài đặt gốc) và dùng **giờ máy chủ**, nên các mẹo đó hết tác dụng.
+Không có máy chủ này, lượt miễn phí chỉ lưu trên điện thoại: **gỡ app rồi cài lại** hoặc **Cài đặt → Ứng dụng → Xóa dữ liệu** là có lại lượt miễn phí. Máy chủ giữ bộ đếm theo **mã máy** (SHA-256 của Android ID; mã này không đổi khi gỡ/cài lại app, chỉ đổi khi khôi phục cài đặt gốc) và dùng **giờ máy chủ**, nên các mẹo đó hết tác dụng.
 
 Chi phí: gói miễn phí của Cloudflare (Workers 100.000 yêu cầu/ngày, D1 100.000 dòng ghi/ngày) đủ cho hàng nghìn người dùng miễn phí mỗi ngày. Mỗi buổi Live tốn khoảng 2–3 yêu cầu.
 
@@ -28,9 +28,12 @@ GitHub → **Settings → Secrets and variables → Actions**:
 | Variable | `PRO_QUOTA_URL` | `https://eat-pro-quota.<tên>.workers.dev` (không có `/` ở cuối) |
 | Secret | `PRO_QUOTA_KEY` | đúng chuỗi đã nhập cho `APP_KEY` |
 | Variable (tùy chọn) | `PRO_FREE_TEACHER_MIN` | số phút tối đa mỗi buổi miễn phí với giáo viên (cô Lily / thầy Leo), mặc định `4`, `0` = không giới hạn |
-| Variable (tùy chọn) | `PRO_FREE_SESSION_MIN` | số phút tối đa mỗi buổi Hội thoại Live miễn phí, mặc định `15`, `0` = không giới hạn |
+| Variable (tùy chọn) | `PRO_FREE_SESSION_MIN` | số phút tối đa mỗi buổi Hội thoại Live miễn phí, mặc định `4`, `0` = không giới hạn |
+| Variable (tùy chọn) | `PRO_FREE_INTERP` | số lượt Phiên dịch Live miễn phí mỗi tháng, mặc định `2` |
 
-`FREE_LIMIT` và `CYCLE_DAYS` trong `wrangler.toml` phải khớp `PRO_FREE_LIMIT` / `PRO_CYCLE_DAYS` của app (mặc định 10 lượt / 14 ngày). Dùng tên miền riêng thay cho `*.workers.dev` cũng được: `tools/build.py` tự thêm tên miền đó vào CSP của app.
+`FREE_LIMIT`, `FREE_INTERP` và `CYCLE_DAYS` trong `wrangler.toml` phải khớp `PRO_FREE_LIMIT` / `PRO_FREE_INTERP` / `PRO_CYCLE_DAYS` của app (mặc định: giáo viên 10 lượt + Hội thoại Live 10 lượt + Phiên dịch Live 2 lượt, mỗi **tháng** = 30 ngày kể từ lượt dùng đầu tiên).
+
+**Đã cài máy chủ từ trước đợt 22?** Chạy một lần để thêm cột đếm Phiên dịch Live: `npx wrangler d1 execute eat-pro-quota --remote --command "ALTER TABLE pro_quota ADD COLUMN interp INTEGER NOT NULL DEFAULT 0;"`, sửa `CYCLE_DAYS` → `30`, thêm `FREE_INTERP = "2"` trong `wrangler.toml` rồi `npx wrangler deploy`. Dùng tên miền riêng thay cho `*.workers.dev` cũng được: `tools/build.py` tự thêm tên miền đó vào CSP của app.
 
 Bản app cần có plugin gốc `DeviceIdentity` (`android/app/src/main/java/vn/englishcoach/aitutor/DeviceIdentityPlugin.java`, đăng ký trong `MainActivity.java`) – đã có sẵn trong mã nguồn.
 

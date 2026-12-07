@@ -192,7 +192,7 @@ def main():
         if vb:
             wait_js(fr, "!!window.LiveLevel && LiveLevel.user() === 'A1'", 10000)
             on = fr.evaluate("[...document.querySelectorAll('#lvlSeg button.on')].map(b => b.textContent.trim())")
-            check('Hội thoại Live: mặc định đang chọn trình độ của người dùng (A1)', on == ['A1'] and 'Theo trình độ hiện tại của bạn: A1' in fr.evaluate("document.getElementById('lvlHint').textContent"), str(on))
+            check('Hội thoại Live: mặc định đang chọn trình độ của người dùng (A1); đoạn mô tả trình độ (#lvlHint) đã bỏ', on == ['A1'] and not fr.evaluate("!!document.getElementById('lvlHint') || !!document.querySelector('.lvl-hint')"), str(on))
         if vb:
             fr.click('#lvlBox button:has-text("B1"), #lvlSeg button:has-text("B1")')
             check('Chọn B1 ở Hội thoại Live → dùng chung lựa chọn với Gặp giáo viên', fr.evaluate("localStorage.getItem('english_coach_live_level')") == 'B1')

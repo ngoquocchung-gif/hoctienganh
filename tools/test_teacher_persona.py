@@ -10,7 +10,8 @@ Kiểm (CPython, không cần mạng/key/CSDL – các hàm CSDL được thay b
   • build_system_instruction(): Leo → "Leo, a friendly male English teacher", tự xưng "thầy"; Lily → female, "cô".
   • live_webapp._with_teacher(): đọc header X-App-Teacher (không phân biệt hoa/thường), không đè client_context có sẵn.
   • (đợt 19) giao diện: hai nút "Trò chuyện với cô Lily theo chủ đề" / "Học ngữ pháp với cô Lily" (Leo → "thầy Leo" do teacher_room.js đặt),
-    nghe thử giọng chào 2 thứ tiếng (en-US + tiếng người học vi-VN), ảnh gốc Thầy Leo tools/brand/leo-bust.png.
+    ảnh gốc Thầy Leo tools/brand/leo-bust.png.
+  • (đợt 22) KHÔNG còn nút ▶ nghe thử giọng đọc (đã bỏ hẳn: teacher_room.js, live_teacher.js, CSS).
 """
 import re
 import sys
@@ -96,28 +97,28 @@ check(m1 and m1.group(1) == 'Trò chuyện với cô Lily theo chủ đề', f'v
 check(m2 and m2.group(1) == 'Học ngữ pháp với cô Lily', f'vip.html: nút ngữ pháp = "{m2 and m2.group(1)}"')
 check("'Trò chuyện với ' + TEACHER_LOWER + ' theo chủ đề'" in tr and "'Học ngữ pháp với ' + TEACHER_LOWER" in tr and 'renderTeacherLabels();' in tr,
       'teacher_room.js: tên hai nút lấy từ giáo viên đang chọn (cô Lily / thầy Leo), gọi mỗi lần vẽ trang chính')
-check('LEARNER_GREET' in tr and "flag: '🇬🇧'" in tr and "flag: '🇻🇳'" in tr and 'Hi! I' in tr, 'lời chào nghe thử có đủ tiếng Anh (🇬🇧) và tiếng người học (🇻🇳)')
-check("who === 'leo' ? 'Thầy' : 'Cô'" in tr, 'nghe thử: Leo xưng "Thầy", Lily xưng "Cô"')
 live = (APP / 'bot' / 'webapp' / 'live_teacher.js').read_text(encoding='utf-8')
-check(all(('function %s(' % f) in tr for f in ('ensureVoiceSheet', 'renderVoiceSheet', 'openVoiceSheet', 'closeVoiceSheet', 'previewVoice')), 'teacher_room.js: đủ các hàm của bảng giáo viên & giọng đọc (không bị cắt mất khi sửa)')
-check('liveGreeting(name, greetParts(who))' in tr and 'LiveTeacherClient.speakPreview' in tr, 'nghe thử: dùng Gemini Live (speakPreview)')
-# TUYỆT ĐỐI không dùng TTS khi nghe thử (07/12/2026): mã thực thi của teacher_room.js không được gọi tts()/mergeAudioBlobs()/generateContent
+check(all(('function %s(' % f) in tr for f in ('ensureVoiceSheet', 'renderVoiceSheet', 'openVoiceSheet', 'closeVoiceSheet')), 'teacher_room.js: đủ các hàm của bảng giáo viên & giọng đọc (không bị cắt mất khi sửa)')
+# Đợt 22 (07/12/2026): đã BỎ nút nghe thử – không còn dấu vết trong mã nguồn; chọn giọng cũng không gọi TTS
+css_all = (APP / 'bot' / 'webapp' / 'teacher_room.css').read_text(encoding='utf-8')
+check(not re.search(r'data-play|tr-v-play|previewVoice|liveGreeting|greetParts|LEARNER_GREET|previewAudio', tr) and not re.search(r'tr-v-play', css_all),
+      'teacher_room.js/.css: không còn nút ▶ nghe thử (data-play, tr-v-play, previewVoice, lời chào 2 thứ tiếng… đã xóa)')
+check(not re.search(r'speakPreview|PREVIEW_SYSTEM|previewSpokeText|pcm16ToWavBlob|previewOnce', live),
+      'live_teacher.js: đã xóa speakPreview và toàn bộ phần nghe thử giọng bằng Gemini Live')
 code_only = re.sub(r'/\*.*?\*/', '', tr, flags=re.S)
 code_only = re.sub(r'(^|[^:])//[^\n]*', r'\1', code_only)
 check(not re.search(r'window\.tts\b|\btts\s*\(|mergeAudioBlobs|generateContent|ttsGreeting|speechConfig\s*:|languageCode', code_only),
-      'nghe thử KHÔNG còn đường dự phòng TTS (không gọi tts()/mergeAudioBlobs/generateContent trong teacher_room.js)')
-check('PREVIEW_SYSTEM' in live and 'previewSpokeText' in live and "'models/' + model" in live and 'prebuiltVoiceConfig' in live,
-      'speakPreview: systemInstruction "chỉ đọc nguyên văn", hàng rào lạc đề, đặt giọng bằng prebuiltVoiceConfig')
-check('/api/vip/teacher/live/setup' not in live[live.index('LiveTeacherClient.speakPreview ='):],
-      'speakPreview không đi qua máy chủ (không tạo buổi học, không ghi hồ sơ)')
+      'chọn giáo viên/giọng KHÔNG gọi TTS (không có tts()/mergeAudioBlobs/generateContent trong teacher_room.js)')
 check('syncWakeLock' in live and "wakeLock.request('screen')" in live.replace("nav.wakeLock.request('screen')", "wakeLock.request('screen')"),
       'buổi Live đang chạy giữ màn hình sáng (Screen Wake Lock) – cần cho buổi PRO không giới hạn thời gian')
 prem = (APP / 'src' / 'premium.js').read_text(encoding='utf-8')
-check("freeTeacherMin: 4" in prem and "feature === 'teacher' ? CFG.freeTeacherMin : CFG.freeSessionMin" in prem and 'if (!mins || isPro()) return;' in prem,
-      'premium.js: buổi miễn phí với giáo viên mặc định 4 phút, riêng Hội thoại Live theo freeSessionMin; PRO không hẹn giờ')
+check('freeTeacherMin: 4' in prem and 'freeSessionMin: 4' in prem and "feature === 'teacher' ? CFG.freeTeacherMin : feature === 'interp' ? CFG.freeInterpMin : CFG.freeSessionMin" in prem and 'if (!mins || isPro()) return;' in prem,
+      'premium.js: buổi miễn phí với giáo viên VÀ Hội thoại Live đều mặc định 4 phút (đợt 22); PRO không hẹn giờ')
+check('cycleDays: 30' in prem and 'freeInterp: 2' in prem and 'freeLimit: 10' in prem and 'lockExam: true' in prem,
+      'premium.js: chu kỳ THÁNG (30 ngày), 10 lượt giáo viên/Hội thoại Live, 2 lượt Phiên dịch Live, Luyện thi khóa cho PRO')
 build = (APP / 'tools' / 'build.py').read_text(encoding='utf-8')
-check("'freeTeacherMin': _int('PRO_FREE_TEACHER_MIN', 4)" in build and "PRO_FREE_TEACHER_MIN: ${{ vars.PRO_FREE_TEACHER_MIN || '4' }}" in (APP / '.github' / 'workflows' / 'android.yml').read_text(encoding='utf-8'),
-      'build.py + android.yml: PRO_FREE_TEACHER_MIN mặc định 4 phút')
+check("'freeSessionMin': _int('PRO_FREE_SESSION_MIN', 4)" in build and "'cycleDays': _int('PRO_CYCLE_DAYS', 30) or 30" in build and "'freeInterp': _int('PRO_FREE_INTERP', 2)" in build and "'freeTeacherMin': _int('PRO_FREE_TEACHER_MIN', 4)" in build and "PRO_FREE_TEACHER_MIN: ${{ vars.PRO_FREE_TEACHER_MIN || '4' }}" in (APP / '.github' / 'workflows' / 'android.yml').read_text(encoding='utf-8'),
+      'build.py + android.yml: mặc định 4 phút/buổi miễn phí (giáo viên + Hội thoại Live), chu kỳ 30 ngày, Phiên dịch 2 lượt')
 # 07/12/2026 (đợt 21): ảnh giáo viên không được phình ra đè bài học (lỗi 440 px) – khung [data-ava] luôn cắt tròn + ép cỡ ảnh, và mọi khung vẽ trong JS/HTML đều có kích thước
 css = (APP / 'bot' / 'webapp' / 'teacher_room.css').read_text(encoding='utf-8')
 check(re.search(r'\[data-ava\]\{[^}]*overflow:hidden[^}]*border-radius:50%', css) and re.search(r'\[data-ava\] img\{[^}]*width:100%[^}]*height:100%[^}]*object-fit:cover', css),

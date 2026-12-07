@@ -1,13 +1,13 @@
 # Gói PRO – thiết kế, định giá và đề xuất khóa tính năng
 
-> Ngày 06/12/2026. Mã nguồn: `src/premium.js` (logic + trang PRO), `src/app.js` (điểm chặn `AppHost.apiFetch`, thẻ PRO ở Cá nhân), `src/index.html` (huy hiệu), `src/app.css` mục 11, `tools/build.py` (`app.config.json → pro`).
+> Ngày 06/12/2026, cập nhật 07/12/2026 (đợt 22: hạn mức theo tháng, Phiên dịch 2 lượt/tháng, Luyện thi chỉ dành cho PRO). Mã nguồn: `src/premium.js` (logic + trang PRO), `src/app.js` (điểm chặn `AppHost.apiFetch`, thẻ PRO ở Cá nhân), `src/index.html` (huy hiệu), `src/app.css` mục 11, `tools/build.py` (`app.config.json → pro`).
 
 ## 1. Tóm tắt
 
-- **Khóa có hạn mức** hai tính năng cốt lõi: **Trò chuyện với giáo viên** (cô Lily, buổi Live kênh `teacher_live`) và **Hội thoại Live** (kênh `voice_live`).
-- **Miễn phí 10 lượt mỗi tính năng, mỗi 2 tuần** (chu kỳ tính từ lượt đầu tiên). Một lượt = một buổi Live bắt đầu thành công; buổi hỏng ngay đầu (người học chưa nói câu nào, dưới 60 giây) được hoàn lượt.
-- **PRO** = không giới hạn hai tính năng trên + **không quảng cáo**. 4 lộ trình đóng phí theo tháng: 1 · 3 · 6 · 12 tháng.
-- Chống lách lượt miễn phí: xem mục 6 (máy chủ đếm lượt tùy chọn `tools/pro-quota-worker`, buổi miễn phí với giáo viên tối đa 4 phút, Hội thoại Live 15 phút; PRO không giới hạn thời gian).
+- **Khóa có hạn mức** ba tính năng giọng nói: **Trò chuyện với giáo viên** (kênh `teacher_live`), **Hội thoại Live** (kênh `voice_live`) và **Phiên dịch Live** (`translator`); **khóa hẳn** **Luyện thi IELTS & SAT** (chỉ dành cho PRO, không dùng thử).
+- **Miễn phí mỗi tháng**: 10 lượt Trò chuyện với giáo viên, 10 lượt Hội thoại Live, **2 lượt Phiên dịch Live** (chu kỳ 30 ngày tính từ lượt đầu tiên). Một lượt = một buổi Live bắt đầu thành công; buổi hỏng ngay đầu (người học chưa nói câu nào, dưới 60 giây) được hoàn lượt. Buổi miễn phí với giáo viên và Hội thoại Live dài tối đa 4 phút.
+- **PRO** = không giới hạn các tính năng trên (cả thời gian mỗi buổi) + **mở Luyện thi IELTS & SAT** + **không quảng cáo**. 4 lộ trình đóng phí theo tháng: 1 · 3 · 6 · 12 tháng.
+- Chống lách lượt miễn phí: xem mục 6 (máy chủ đếm lượt tùy chọn `tools/pro-quota-worker`, buổi miễn phí tối đa 4 phút; PRO không giới hạn thời gian). Máy chủ cần cập nhật cột `interp` và `CYCLE_DAYS=30` (xem README của máy chủ).
 - Thanh toán bắt buộc qua **Google Play Billing** (hàng số trong app phân phối qua CH Play). Mã nguồn dùng **RevenueCat** làm lớp xác minh giao dịch (không cần máy chủ riêng; miễn phí tới 2.500 USD doanh thu theo dõi/tháng, sau đó 1%).
 - Khi chưa cấu hình thanh toán, app vẫn chạy đầy đủ: lượt miễn phí được đếm, trang PRO hiện bình thường, nút đăng ký báo "sắp mở".
 
@@ -46,10 +46,10 @@ Nguyên tắc: **khóa thứ tạo "khoảnh khắc wow" và tốn nhiều lư�
 
 | Tính năng | Đề xuất | Lý do |
 |---|---|---|
-| Trò chuyện với giáo viên (Live) | **Khóa theo lượt** (đã làm) | Khác biệt lớn nhất của app, cảm giác "có giáo viên riêng". |
-| Hội thoại Live | **Khóa theo lượt** (đã làm) | Cùng loại trải nghiệm giọng nói thời gian thực. |
-| Luyện thi IELTS & SAT (thi thử, chấm điểm) | **Nên khóa theo lượt** ở đợt sau, ví dụ 3 bài thi thử/2 tuần | Người luyện thi có mục tiêu và hạn chót → sẵn sàng trả tiền nhất. |
-| Phiên dịch Live | Cân nhắc khóa theo phút (ví dụ 30 phút/tuần) | Rất hữu ích khi đi du lịch/làm việc, nhưng ngoài trọng tâm học; theo dõi số người dùng trước khi khóa. |
+| Trò chuyện với giáo viên (Live) | **Khóa theo lượt** (đã làm): 10 lượt/tháng, buổi 4 phút | Khác biệt lớn nhất của app, cảm giác "có giáo viên riêng". |
+| Hội thoại Live | **Khóa theo lượt** (đã làm): 10 lượt/tháng, buổi 4 phút; có chọn giáo viên + giọng đọc | Cùng loại trải nghiệm giọng nói thời gian thực. |
+| Luyện thi IELTS & SAT (thi thử, chấm điểm) | **Khóa hẳn, chỉ dành cho PRO** (đã làm ở đợt 22, không dùng thử; tắt bằng `PRO_LOCK_EXAM=0`) | Người luyện thi có mục tiêu và hạn chót → sẵn sàng trả tiền nhất. |
+| Phiên dịch Live | **Khóa theo lượt: 2 lượt miễn phí mỗi tháng** (đã làm ở đợt 22; `PRO_FREE_INTERP`, không giới hạn thời gian mỗi buổi trừ khi đặt `PRO_FREE_INTERP_MIN`) | Rất hữu ích khi đi du lịch/làm việc nhưng ngoài trọng tâm học; 2 lượt đủ để dùng thử, muốn dùng thường xuyên thì lên PRO. |
 | Phân tích sau buổi học / báo cáo tuần chi tiết | Đưa vào PRO như **quà tặng thêm**, không khóa hẳn | Làm PRO "đáng tiền" hơn mà không làm người miễn phí thấy thiếu. |
 | Xưởng tạo bài, Bài học AI | Giữ miễn phí | Tốn lượt của key người dùng; khóa sẽ bị coi là "thu tiền trên key của tôi". |
 | 6000 từ, Bài theo trình độ, Luyện kỹ năng, Kho bài, Sao lưu | **Không khóa** | Là động cơ thói quen và đánh giá tốt trên CH Play; khóa sẽ tăng gỡ app. |
@@ -57,7 +57,7 @@ Nguyên tắc: **khóa thứ tạo "khoảnh khắc wow" và tốn nhiều lư�
 
 **Đòn bẩy lớn nhất về lâu dài:** rào cản số 1 của app là phải tự lấy API key. Một gói cao hơn (ví dụ "PRO+") **không cần key** – app gọi AI qua máy chủ trung gian của bạn (Cloudflare Worker giữ key trả phí) – sẽ chuyển đổi tốt hơn nhiều và cho phép giá gần mức ELSA/Speak, đổi lại bạn phải trả chi phí AI theo lượt và cần giới hạn sử dụng. Nên thử sau khi gói PRO hiện tại có số liệu.
 
-**Kết luận đề xuất:** nên khóa như đã làm (2 tính năng giọng nói, 10 lượt/2 tuần), chưa khóa thêm. Sau 4–6 tuần có số liệu, cân nhắc thêm Luyện thi IELTS & SAT vào PRO. Có thể chỉnh số lượt miễn phí bằng biến `PRO_FREE_LIMIT` mà không sửa mã (thử 6 hoặc 8 lượt nếu tỉ lệ nâng cấp thấp; giữ 10 nếu lượng gỡ app tăng).
+**Kết luận đề xuất:** khóa như hiện tại (3 tính năng giọng nói theo lượt/tháng + Luyện thi chỉ dành cho PRO). Sau 4–6 tuần có số liệu thì chỉnh hạn mức bằng biến `PRO_FREE_LIMIT` / `PRO_FREE_INTERP` mà không sửa mã (thử 6 hoặc 8 lượt nếu tỉ lệ nâng cấp thấp; giữ 10 nếu lượng gỡ app tăng). Lưu ý: nếu build chưa cấu hình thanh toán (chưa có `REVENUECAT_ANDROID_KEY`/Google Play) thì không ai là PRO → Luyện thi bị khóa với tất cả; đặt `PRO_LOCK_EXAM=0` để mở lại.
 
 ## 5. Cách bật thanh toán (checklist)
 
@@ -75,14 +75,14 @@ Nguyên tắc: **khóa thứ tạo "khoảnh khắc wow" và tốn nhiều lư�
 
 | # | Mẹo lách | Trước đây | Cách chặn | Cần máy chủ? |
 |---|---|---|---|---|
-| 1 | **Gỡ app rồi cài lại** | Có lại 10 lượt | Bộ đếm ở máy chủ theo mã máy (SHA-256 của Android ID – không đổi khi cài lại) | Có |
-| 2 | **Cài đặt → Ứng dụng → Xóa dữ liệu** | Có lại 10 lượt | Như mục 1 | Có |
+| 1 | **Gỡ app rồi cài lại** | Có lại các lượt miễn phí | Bộ đếm ở máy chủ theo mã máy (SHA-256 của Android ID – không đổi khi cài lại) | Có |
+| 2 | **Cài đặt → Ứng dụng → Xóa dữ liệu** | Có lại các lượt miễn phí | Như mục 1 | Có |
 | 3 | **Chỉnh đồng hồ lùi** hơn 1 ngày | Lượt bị reset (lỗi của bản trước) | Đồng hồ một chiều: thời gian app thấy không bao giờ lùi; đã bỏ đoạn reset khi giờ lùi | Không |
-| 4 | **Chỉnh đồng hồ tiến** 14 ngày để qua chu kỳ | Có lượt mới | Có máy chủ: dùng giờ máy chủ. Không máy chủ: chỉnh tiến được 1 lần nhưng chỉnh lại thì chu kỳ sau bị đẩy ra tương lai, không lặp được | Có (chặn hẳn) |
+| 4 | **Chỉnh đồng hồ tiến** 30 ngày để qua chu kỳ | Có lượt mới | Có máy chủ: dùng giờ máy chủ. Không máy chủ: chỉnh tiến được 1 lần nhưng chỉnh lại thì chu kỳ sau bị đẩy ra tương lai, không lặp được | Có (chặn hẳn) |
 | 5 | **Chặn tên miền máy chủ** (tường lửa, DNS) rồi cài lại | – | Lần cài này chưa đối chiếu được máy chủ → chưa cho buổi miễn phí. Đã đối chiếu rồi mới mất mạng → vẫn học bằng số trên máy tối đa 2 ngày, gửi bù sau | Có |
 | 6 | **Sửa bộ nhớ app thành "PRO"** (máy root/chỉnh sửa) | Thành PRO vĩnh viễn | Trên Android chỉ tin trạng thái PRO do Google Play/RevenueCat xác nhận trong 3 ngày gần nhất; app chưa bán gói thì không thể có PRO; trạng thái thử nghiệm "dev" bị bỏ qua | Không |
 | 7 | Gói **hết hạn + chỉnh giờ lùi** | Vẫn còn PRO | Hạn gói so với đồng hồ một chiều + RevenueCat xác nhận lại mỗi lần mở app | Không |
-| 8 | **Một lượt nói cả ngày** (không bấm kết thúc) | 1 lượt = không giới hạn thời gian | Buổi miễn phí với giáo viên tối đa 4 phút (`PRO_FREE_TEACHER_MIN`), Hội thoại Live 15 phút (`PRO_FREE_SESSION_MIN`); gói PRO không giới hạn thời gian: báo trước 1 phút, hết giờ giáo viên tổng kết rồi kết thúc, 20 giây không dừng thì đóng trang. Tính theo giờ thật nên để chạy nền không kéo dài được | Không |
+| 8 | **Một lượt nói cả ngày** (không bấm kết thúc) | 1 lượt = không giới hạn thời gian | Buổi miễn phí với giáo viên tối đa 4 phút (`PRO_FREE_TEACHER_MIN`), Hội thoại Live cũng 4 phút (`PRO_FREE_SESSION_MIN`); gói PRO không giới hạn thời gian: báo trước 1 phút, hết giờ giáo viên tổng kết rồi kết thúc, 20 giây không dừng thì đóng trang. Tính theo giờ thật nên để chạy nền không kéo dài được | Không |
 | 9 | **Bắt đầu rồi thoát ngay liên tục** để được hoàn lượt | Hoàn không giới hạn | Tối đa 3 lần hoàn mỗi chu kỳ, chỉ buổi < 60 giây chưa nói câu nào, trong 10 phút | Không (máy chủ kiểm tra lại) |
 | 10 | **Khôi phục bản sao lưu cũ** để lấy lại số lượt | – | Bản sao lưu không chứa `app_pro_*` (đã có từ trước) | Không |
 | 11 | **Gửi trùng / bấm nhiều buổi cùng lúc** | – | Máy chủ trừ có điều kiện trong một câu lệnh, cùng mã buổi không trừ 2 lần | Có |

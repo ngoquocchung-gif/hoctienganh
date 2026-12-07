@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Chạy thử máy chủ đếm lượt trên máy (không cần Cloudflare): D1 giả lập bằng node:sqlite trong bộ nhớ.
  *   node --no-warnings tools/pro-quota-worker/dev_server.mjs [cổng=8787]
- * Biến môi trường giống Worker: APP_KEY, FREE_LIMIT, CYCLE_DAYS, MAX_REFUNDS, RATE_MAX.
+ * Biến môi trường giống Worker: APP_KEY, FREE_LIMIT, FREE_INTERP, CYCLE_DAYS, MAX_REFUNDS, RATE_MAX.
  * Thêm FAKE_NOW_OFFSET_MS để giả lập giờ máy chủ (chỉ dùng khi kiểm thử). */
 import fs from 'node:fs';
 import http from 'node:http';
@@ -26,7 +26,7 @@ const DB = {
     return st;
   },
 };
-const env = { DB, APP_KEY: process.env.APP_KEY || '', FREE_LIMIT: process.env.FREE_LIMIT || '10', CYCLE_DAYS: process.env.CYCLE_DAYS || '14',
+const env = { DB, APP_KEY: process.env.APP_KEY || '', FREE_LIMIT: process.env.FREE_LIMIT || '10', FREE_INTERP: process.env.FREE_INTERP || '2', CYCLE_DAYS: process.env.CYCLE_DAYS || '30',
   MAX_REFUNDS: process.env.MAX_REFUNDS || '3', RATE_MAX: process.env.RATE_MAX || '60' };
 const port = Number(process.argv[2] || 8787);
 http.createServer(async (req, res) => {

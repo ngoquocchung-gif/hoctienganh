@@ -306,3 +306,10 @@ mark.ev{background:color-mix(in srgb,var(--ok) 22%,transparent);color:inherit;bo
 }
 .guide .ex-card p{margin:6px 0;line-height:1.6}
 @media(max-width:380px){.skill-grid{grid-template-columns:1fr}.exh-skills{grid-template-columns:repeat(2,1fr)}.ex-hero{flex-direction:column;align-items:stretch}.ex-hero .exh-l{align-self:center}}
+
+/* Khóa PRO (đợt 22): màn thay cho cả trang Luyện thi khi chưa có gói PRO */
+.ex-lock{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;margin:28px auto 0;max-width:420px;padding:28px 20px;border-radius:20px;background:var(--sf);border:1px solid var(--bd2)}
+.ex-lock .exl-ico{display:grid;place-items:center;width:68px;height:68px;border-radius:50%;background:var(--pri-s);font-size:30px;margin-bottom:6px}
+.ex-lock h2{margin:0;font-size:19px;line-height:1.3}
+.ex-lock p{margin:0 0 8px;font-size:14.5px;line-height:1.55;color:var(--tx2)}
+.ex-lock .ex-btn{max-width:320px}
