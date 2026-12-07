@@ -1,0 +1,47 @@
+DANH SÁCH THAY ĐỔI – 07/12/2026 (đợt 24b) – LƯU VÀ MỞ LẠI BÀI DO AI TẠO Ở LUYỆN NÓI / NGHE / VIẾT / KIỂM TRA
+Giải nén đè vào thư mục gốc dự án hoctienganh (giữ nguyên cấu trúc thư mục). Gói này CHỈ gồm file sửa/thêm mới của đợt 24b (so với gói đợt 24 đã giao). Phải áp dụng gói đợt 24 trước. Sau khi giải nén chạy: python3 tools/build.py bot rồi build lại APK.
+
+LỖI ĐƯỢC SỬA
+   Báo cáo của chủ app: "các phần luyện nói, luyện nghe, luyện viết, kiểm tra không lưu lại các bài do AI tạo ra, thoát ra là phải tạo lại".
+   Nguyên nhân: đợt 24 đã chuyển 4 kỹ năng sang trang riêng nhưng KHÔNG làm giao diện mở lại bài đã tạo (dữ liệu vẫn nằm trong DB nhưng không có
+   chỗ để mở; riêng bộ Kiểm tra và ảnh Mô tả hình ảnh trước đó chưa được lưu lại ở đâu). Đây là lỗi hồi quy do đợt 24.
+
+1) Mỗi trang kỹ năng có mục "Kho bài" riêng
+   - Luyện nói: "Đề nói của bạn" · Luyện nghe: "Bài nghe của bạn" · Luyện viết: "Bài viết của bạn" · Kiểm tra: "Bài kiểm tra của bạn".
+   - Trên cùng trang có thẻ "Tiếp tục bài đang làm" (nếu có bài dở). Mỗi bài hiện điểm cao nhất, số lần làm, trạng thái (mới / đang làm x/y / đã xong).
+   - Chạm vào một bài → chọn: TIẾP TỤC (đúng chỗ đang dở) · LÀM LẠI (cùng đề, KHÔNG gọi AI, không tốn lượt) · XEM LẠI KẾT QUẢ.
+   - Làm lại không xóa kết quả cũ: lượt mới chưa làm xong thì bài vẫn hiện điểm cũ và vẫn xem lại được lượt trước.
+   SỬA  bot/webapp/practice_core.js, bot/webapp/practice.css, bot/webapp/speaking.js, bot/webapp/listening.js, bot/webapp/writing.js, bot/webapp/quiz.js
+
+2) Dữ liệu được giữ lại ở đâu (không thêm bảng DB, không đổi cấu trúc DB)
+   - Nói / nghe / viết: bảng sẵn có (speaking_challenges, listening_lessons + listening_attempts, writing_challenges + writing_attempts).
+   - Bộ Kiểm tra: file JSON mới DATA_DIR/practice_state/quiz_sets.json (giữ 24 bộ gần nhất; các lần làm lại gộp một dòng).
+   - Ảnh của "Mô tả hình ảnh": file DATA_DIR/practice_images/speaking_<id>.bin — mở lại dùng đúng bức tranh đã vẽ, không vẽ lại.
+   - Luyện viết: bản nháp theo TỪNG đề (localStorage px_writing_draft_v2), nhãn "có bản nháp".
+   - Tất cả nằm dưới DATA_DIR nên tự được đồng bộ IDBFS và còn nguyên sau khi tắt/mở app.
+   SỬA  bot/system/practice_web.py
+
+3) API mới (trong practice_web.py, không VIP): GET /api/practice/library?skill= · POST /api/practice/open {skill,id,mode} ·
+   GET /api/practice/review?skill=&id= · POST /api/practice/quiz/progress. Xem lại kết quả đọc thẳng từ DB/JSON, không gọi AI.
+   - Nghe: tiếp tục lượt đang làm KHÔNG gọi start_listening_attempt (hàm đó đặt câu hiện tại về 0).
+   - Viết: chấm lại cùng một đề có "so với lần trước" lấy từ lượt trước của cùng đề.
+
+4) Nút Back không còn hỏi xác nhận khi thoát giữa chừng: app tự lưu rồi thoát, báo "Đã lưu — mở lại ở mục … để làm tiếp".
+   (Đang ghi âm thì Back vẫn hủy lần ghi.)
+   SỬA  bot/webapp/speaking.js, listening.js, writing.js, quiz.js
+
+5) Test, tài liệu, ngữ cảnh dự án
+   - tools/test_practice_web.py: 91 -> 165 kiểm tra (thêm 4 mục "Kho bài": liệt kê, tiếp tục, làm lại không gọi AI, xem lại, ảnh, giới hạn 24 bộ…).
+   - tools/e2e_practice.py: 48 -> 74 kiểm tra trình duyệt (thoát giữa chừng → mở lại tiếp tục đúng chỗ; làm lại; xem lại; 360 px không tràn).
+   - Đã chạy: tools/test_all.sh (toàn bộ đạt, gồm Pyodide 65/0), e2e_practice 74/74, e2e_back_button 25/25, e2e_speaking_menu 31/31,
+     e2e_learning_hub 29/29 (một lần chạy song song bị lỗi do tranh tài nguyên, chạy lại riêng đạt), e2e.py 28/28.
+   - Hướng dẫn trong app (src/guide.js) + docs/HUONG_DAN_SU_DUNG.md (tạo lại bằng node tools/gen_guide.mjs): thêm mô tả Kho bài.
+   - context/APP_CODE_MAP.md (mục 5.6 + nhóm API) và context/AI_CONTEXT_CORE.md (mục 4.19) đã cập nhật.
+   SỬA  tools/test_practice_web.py, tools/e2e_practice.py, src/guide.js, docs/HUONG_DAN_SU_DUNG.md, context/APP_CODE_MAP.md, context/AI_CONTEXT_CORE.md
+   THÊM DANH_SACH_THAY_DOI_07-12-2026_dot24b.txt
+
+LƯU Ý / RỦI RO ĐÃ BIẾT
+   - Đề/bài tạo TRƯỚC bản này: nói / nghe / viết hiện trong Kho bài (vì nằm sẵn trong DB). Bộ Kiểm tra tạo trước bản này KHÔNG có (trước đó chưa được lưu ở đâu); ảnh Mô tả hình ảnh cũ chưa lưu đĩa nên mở lại sẽ vẽ lại 1 lần rồi lưu.
+   - Bộ Kiểm tra chỉ giữ 24 bộ gần nhất (bộ cũ hơn bị xóa khỏi danh sách).
+   - Bản nháp Luyện viết nằm trong localStorage của WebView (không nằm trong bản sao lưu); bài đã nộp thì nằm trong DB.
+   - Chưa chạy thử trên thiết bị Android thật; đã kiểm tra bằng Playwright (Chromium, micro giả) + Pyodide/Node.

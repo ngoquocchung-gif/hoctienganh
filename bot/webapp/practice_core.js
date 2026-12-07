@@ -6,6 +6,7 @@
  *  - PX.onBack(fn)  nút Back của điện thoại: fn() trả true nếu đã tự lùi một bước (xem inpage.js → AppBack)
  *  - PX.recorder / PX.player / PX.say  ghi âm có thanh mức âm, trình phát có tua + tốc độ, đọc mẫu (giọng máy cho từ ngắn, Gemini cho câu dài)
  *  - PX.hero / PX.crit / PX.hist / PX.diff / PX.busy  các khối giao diện lặp lại giữa các trang
+ *  - PX.libLoad / libOpen / libReview / libResume / libList / libBind  Kho bài: bài AI đã tạo được giữ lại → Tiếp tục · Làm lại · Xem lại (đợt 24b)
  * Nguyên tắc: mọi chuỗi từ AI/người dùng qua EX.esc trước khi chèn HTML; không lưu audio/transcript vào localStorage.
  */
 (function () {
@@ -228,6 +229,61 @@
     EX.qsa('[data-rate]', host).forEach((b) => { b.onclick = () => { a.playbackRate = Number(b.dataset.rate); EX.qsa('[data-rate]', host).forEach((x) => x.classList.toggle('on', x === b)); }; });
     EX.onCleanup(() => { try { a.pause(); } catch (_) {} });
     return { audio: a, plays: () => plays, play: () => play.click(), pause: () => a.pause(), restart: () => { a.currentTime = 0; const p = a.play(); p && p.catch(() => {}); } };
+  };
+
+  // ------------------------------------------------------------------ Kho bài: bài do AI tạo được giữ lại để mở lại (đợt 24b)
+  // Máy chủ giữ mọi đề đã tạo (GET /api/practice/library); trang chỉ hiển thị + hỏi người học muốn Tiếp tục / Làm lại / Xem lại.
+  // Mở lại KHÔNG gọi AI tạo đề (POST /api/practice/open); xem lại kết quả: GET /api/practice/review.
+  /** Tải danh sách bài đã tạo của kỹ năng này. null = không tải được (trang tự dùng lịch sử cũ). */
+  PX.libLoad = async function () {
+    try { const j = await PX.api('GET', '/api/practice/library?skill=' + encodeURIComponent(PX.skill)); return Array.isArray(j.items) ? j.items : []; } catch (_) { return null; }
+  };
+  PX.libOpen = (id, mode) => PX.api('POST', '/api/practice/open', { skill: PX.skill, id, mode: mode || 'resume' });
+  PX.libReview = (id) => PX.api('GET', '/api/practice/review?skill=' + encodeURIComponent(PX.skill) + '&id=' + encodeURIComponent(id));
+  const libScore = (it) => (it.score == null ? '✓' : it.unit === '%' ? Math.round(it.score) + '%' : PX.num(it.score) + '/10');
+  const libCls = (it) => (it.score == null ? '' : it.unit === '%' ? PX.cls100(it.score) : PX.cls10(it.score));
+  /** Một dòng mô tả ngắn của bài: "B1 · 2 lần · Hôm nay". */
+  PX.libMeta = function (it) {
+    const bits = [];
+    if (it.level) bits.push(it.level);
+    if (it.tries > 0) bits.push(it.tries + ' lần làm');
+    if (it.at) bits.push(PX.ago(it.at));
+    return bits.join(' · ');
+  };
+  /** Thẻ "Tiếp tục": bài làm dở / đề chưa làm gần nhất. o: {icon(it), line(it), cta(it)} → HTML ('' nếu không có). */
+  PX.libResume = function (items, o) {
+    const it = (items || []).find((x) => x.state === 'doing' || x.state === 'new');
+    if (!it) return '';
+    o = o || {};
+    return '<div class="px-resume"><span class="ri">' + (o.icon ? o.icon(it) : '▶') + '</span><span class="rt"><small>' + (it.state === 'new' ? 'Đề chưa làm' : 'Đang làm dở') + '</small><b>' + esc(it.title) + '</b>' +
+      '<small>' + esc(o.line ? o.line(it) : PX.libMeta(it)) + '</small></span><button class="ex-btn pri sm" data-lib-resume="' + esc(it.id) + '">' + esc(o.cta ? o.cta(it) : 'Tiếp tục') + '</button></div>';
+  };
+  /** Danh sách bài đã tạo. o: {icon(it), empty, badge(it)} */
+  PX.libList = function (items, o) {
+    o = o || {};
+    if (!items || !items.length) return '<div class="px-empty">' + esc(o.empty || 'Chưa có bài nào.') + '</div>';
+    return '<div class="px-lib">' + items.map((it, n) => {
+      const chip = it.state === 'done' ? '<span class="hs ' + libCls(it) + '">' + esc(libScore(it)) + '</span>'
+        : '<span class="hs doing">' + esc(it.progress && it.progress.n ? it.progress.i + '/' + it.progress.n : it.state === 'new' ? 'Mới' : 'Làm dở') + '</span>';
+      const extra = o.badge ? o.badge(it) : '';
+      return '<button class="px-hi px-lr" data-lib="' + n + '" aria-label="' + esc(it.title) + '"><span class="hi">' + (o.icon ? o.icon(it) : '📄') + '</span><span class="ht"><b>' + esc(it.title) + '</b><small>' +
+        esc(it.sub || '') + '</small><small class="lm">' + esc(PX.libMeta(it)) + (extra ? ' · ' + esc(extra) : '') + '</small></span>' + chip + '<span class="lc" aria-hidden="true">›</span></button>';
+    }).join('') + '</div>';
+  };
+  /** Gắn sự kiện: chạm thẻ "Tiếp tục" → h.resume(it); chạm một dòng → bảng chọn các hành động h.actions(it) = [{label, cls, run}]. */
+  PX.libBind = function (root, items, h) {
+    root = root || PX.view;
+    const rs = root.querySelector('[data-lib-resume]');
+    if (rs) rs.onclick = () => { const it = items.find((x) => String(x.id) === rs.dataset.libResume); if (it) h.resume(it); };
+    EX.qsa('[data-lib]', root).forEach((b) => {
+      b.onclick = () => {
+        const it = items[Number(b.dataset.lib)]; if (!it) return;
+        const acts = (h.actions(it) || []).filter(Boolean);
+        const body = EX.sheet('<p class="px-lib-sub">' + esc(it.sub || '') + '</p><p class="px-lib-meta">' + esc(PX.libMeta(it)) + (it.state === 'done' && it.score != null ? ' · cao nhất ' + esc(libScore(it)) : '') + '</p>' +
+          '<div class="px-lib-acts">' + acts.map((a, i) => '<button class="ex-btn ' + (a.cls || 'ghost') + '" data-act="' + i + '">' + esc(a.label) + '</button>').join('') + '</div>', { title: it.title });
+        EX.qsa('[data-act]', body).forEach((x) => { x.onclick = () => { EX.closeSheet(); acts[Number(x.dataset.act)].run(it); }; });
+      };
+    });
   };
 
   // ------------------------------------------------------------------ bàn phím ảo / tiện ích nhỏ

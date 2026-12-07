@@ -3,6 +3,7 @@
  * Luồng học (theo nghiên cứu về nói theo nhiệm vụ): ① Chuẩn bị (lập ý trước khi nói) → ② Nói một mạch → nghe lại bản ghi trước khi gửi
  * → ③ Nhận xét có điểm theo 5 tiêu chí, lỗi cụ thể, câu mẫu để nói theo → nói lại cùng đề để thấy mình tiến bộ.
  * API: POST /api/practice/speaking/new {kind:'task'|'picture'} · /speaking/evaluate · /tts · GET /overview?skill=speaking
+ *      GET /library · POST /open {id} · GET /review?id=  (đợt 24b: đề đã tạo + ảnh được giữ lại – nói lại đúng đề cũ / xem lại các lượt đã nói, không gọi AI soạn đề mới)
  * Màn: home → run (chuẩn bị + ghi âm + nghe lại) → result; nút Back lùi từng bước (result → home, run → home có hỏi nếu đang dở).
  */
 (function () {
@@ -26,7 +27,8 @@
     PX.onBack(() => false);
     S = null; rec = null;
     view.innerHTML = '<div class="ex-load sm"><div class="ex-spin"></div></div>';
-    try { ov = await PX.api('GET', '/api/practice/overview?skill=speaking'); } catch (_) { ov = null; }
+    const [o, lib] = await Promise.all([PX.api('GET', '/api/practice/overview?skill=speaking').catch(() => null), PX.libLoad()]);
+    ov = o;
     if (PX.cur !== 'home') return;
     const st = (ov && ov.speaking) || { turns: 0, avg: 0, best: 0, recent: [] };
     const plan = (ov && ov.plan && ov.plan.speak) || { prep: 40, min: 30, max: 60 };
@@ -36,7 +38,9 @@
       icon: r.mode === 'picture' ? '🖼️' : '🎤', title: String(r.title || 'Bài nói').replace(/^Mô tả hình ảnh — /, 'Mô tả: '), sub: PX.ago(r.created_at) + ' · ' + PX.date(r.created_at),
       text: PX.num(r.score) + '/10', cls: PX.cls10(r.score),
     }));
+    const kindIcon = (it) => (it.kind === 'picture' ? '🖼️' : '🎤');
     view.innerHTML = PX.keyBanner() +
+      (lib ? PX.libResume(lib, { icon: kindIcon, cta: () => 'Nói ngay', line: (it) => (it.sub || '') + (it.level ? ' · ' + it.level : '') }) : '') +
       PX.hero({ has: st.turns > 0, value: st.avg, max: 10, label: PX.num(st.avg), sub: '/10', title: st.turns >= 5 ? 'Điểm nói trung bình' : 'Bạn đang bắt đầu rất tốt',
         stats: [[st.turns, 'lượt nói'], [PX.num(st.best), 'cao nhất'], [lv || '–', 'trình độ']], spark: recent.map((r) => r.score).reverse(), sparkMax: 10,
         emptyTitle: 'Bắt đầu lượt nói đầu tiên', emptyText: 'Chuẩn bị ít giây, nói 30–60 giây. AI nghe, chấm theo 5 tiêu chí, chỉ rõ từng lỗi và cho câu mẫu để bạn nói theo.' }) +
@@ -49,10 +53,17 @@
       '<button class="px-link" data-go="/webapp/vip?teacher=1"><span class="li ava"><img class="t-ico" src="' + esc(teacherImg()) + '" alt="" width="40" height="40"></span><span class="lt"><b>Gặp giáo viên</b><small>Nói chuyện trực tiếp bằng giọng nói, được sửa ngay khi nói</small></span><span class="lc">›</span></button>' +
       '<button class="px-link" data-go="/webapp/exam"><span class="li">🎓</span><span class="lt"><b>Luyện nói IELTS &amp; SAT</b><small>Đề Speaking theo cấu trúc kỳ thi, chấm theo Band</small></span><span class="lc">›</span></button>' +
       '<details class="px-box fold"><summary>Cách luyện nói hiệu quả</summary><div><ul class="px-ul"><li><b>Chuẩn bị 30–45 giây:</b> nghĩ 2–3 ý chính và vài từ khóa, không cần viết cả câu.</li><li><b>Nói một mạch:</b> đừng dừng lại sửa từng từ. Sai nhỏ không sao, nói trôi chảy mới quan trọng.</li><li><b>Nghe lại trước khi gửi:</b> tự nghe sẽ giúp bạn nhận ra chỗ ngập ngừng.</li><li><b>Nói lại lần 2:</b> áp dụng lỗi vừa được sửa. Điểm lần sau cao hơn là bạn đã tiến bộ.</li></ul></div></details>' +
-      '<div class="px-sec"><h3>Lượt nói gần đây</h3></div>' + PX.hist(hist, 'Chưa có lượt nói nào. Chọn “Bài nói mới” hoặc “Mô tả hình ảnh” để bắt đầu.');
+      (lib ? '<div class="px-sec"><h3>Đề nói của bạn</h3><small>' + lib.length + ' đề</small></div>' + PX.libList(lib, { icon: kindIcon, empty: 'Chưa có đề nào. Chọn “Bài nói mới” hoặc “Mô tả hình ảnh” để bắt đầu.' })
+        : '<div class="px-sec"><h3>Lượt nói gần đây</h3></div>' + PX.hist(hist, 'Chưa có lượt nói nào. Chọn “Bài nói mới” hoặc “Mô tả hình ảnh” để bắt đầu.'));
     PX.bindKeys(view);
     EX.qsa('[data-mode]', view).forEach((b) => { b.onclick = () => start(b.dataset.mode); });
     EX.qsa('[data-go]', view).forEach((b) => { b.onclick = () => PX.openPage(b.dataset.go); });
+    if (lib) PX.libBind(view, lib, {
+      resume: (it) => openItem(it),
+      actions: (it) => it.state === 'done'
+        ? [{ label: '🔁 Nói lại đề này', cls: 'pri', run: (x) => openItem(x) }, { label: '📄 Xem lại các lượt đã nói', cls: 'ghost', run: (x) => review(x) }]
+        : [{ label: '🎤 Nói đề này', cls: 'pri', run: (x) => openItem(x) }],
+    });
   }
 
   // ------------------------------------------------------------------ tạo đề
@@ -64,9 +75,65 @@
     try {
       const data = await PX.api('POST', '/api/practice/speaking/new', { kind });
       b.stop();
-      S = { kind, data, tries: 0, prev: null, best: null, prepEnds: Date.now() + (data.plan.prep || 40) * 1000 };
-      rec = null; run();
+      begin(data);
     } catch (e) { b.stop(); PX.fail(e, () => start(kind), 'Về Luyện nói', home); }
+  }
+
+  /** Vào phòng luyện với một đề (đề mới, hoặc đề cũ mở lại) – máy chủ đã mở sẵn phiên nói cho đề này. */
+  function begin(data) {
+    S = { kind: data.kind === 'picture' ? 'picture' : 'task', data, tries: 0, prev: null, best: null, prepEnds: Date.now() + ((data.plan && data.plan.prep) || 40) * 1000 };
+    rec = null; run();
+  }
+
+  /** Nói lại một đề đã lưu (KHÔNG gọi AI soạn đề; ảnh dùng lại ảnh đã vẽ). */
+  async function openItem(it) {
+    const pic = it.kind === 'picture';
+    PX.screen('run', pic ? 'Mô tả hình ảnh' : 'Bài nói mới', 'Đang mở đề…'); PX.onBack(leave);
+    const b = PX.busy('Đang mở lại đề nói', pic ? ['Tải đề đã lưu', 'Tải bức tranh'] : ['Tải đề đã lưu', 'Chuẩn bị phòng luyện nói'], 'Không cần AI soạn đề mới, thường chỉ vài giây.');
+    try {
+      const data = await PX.libOpen(it.id, 'redo');
+      b.stop();
+      begin(data);
+    } catch (e) { b.stop(); PX.fail(e, () => openItem(it), 'Về Luyện nói', home); }
+  }
+
+  /** Xem lại các lượt đã nói của một đề: bạn nói gì, câu đã sửa, nhận xét, câu luyện lại. */
+  async function review(it) {
+    PX.screen('run', 'Luyện nói', 'Đang mở kết quả…'); PX.onBack(() => { home(); return true; });
+    const b = PX.busy('Đang mở kết quả', ['Tải các lượt nói đã lưu'], 'Chỉ mất một chút.');
+    try {
+      const j = await PX.libReview(it.review_id);
+      b.stop();
+      reviewScreen(j, it);
+    } catch (e) { b.stop(); PX.fail(e, () => review(it), 'Về Luyện nói', home); }
+  }
+  function reviewScreen(j, it) {
+    const pic = j.kind === 'picture', ch = j.challenge || {};
+    PX.screen('result', 'Xem lại bài nói', pic ? 'Mô tả hình ảnh' : ch.title);
+    PX.onBack(() => { home(); return true; });
+    const task = pic
+      ? '<div class="px-task"><div class="tt"><small>Mô tả hình ảnh · ' + esc(j.level) + '</small></div>' +
+        (j.image_data ? '<img class="px-img" src="data:' + esc(j.image_mime || 'image/png') + ';base64,' + j.image_data + '" alt="Bức tranh đã mô tả">' : '') +
+        '<p class="vi" style="margin-top:6px">' + esc(j.scene_vi || j.scene_en || '') + '</p></div>'
+      : '<div class="px-task"><div class="tt"><small>Đề nói · ' + esc(j.level) + '</small>' + PX.spk(ch.prompt_en) + '</div><h2>' + esc(ch.title) + '</h2><p class="en">' + esc(ch.prompt_en) + '</p>' +
+        (ch.prompt_vi ? '<details><summary>Xem tiếng Việt</summary><p class="vi">' + esc(ch.prompt_vi) + '</p></details>' : '') + '</div>';
+    const n = j.turns.length;
+    const turns = j.turns.map((t, k) => {
+      const fb = t.feedback || {}, rows = [['Ngữ pháp', fb.grammar], ['Từ vựng', fb.vocabulary], ['Phát âm', fb.pronunciation], ['Lưu loát', fb.fluency]].filter((x) => x[1]);
+      return '<details class="px-box fold px-turn"' + (k === 0 ? ' open' : '') + '><summary><span>Lần nói ' + (n - k) + ' <small>' + esc(PX.date(t.at)) + '</small></span><span class="ts ' + (t.score == null ? '' : PX.cls10(t.score)) + '">' + (t.score == null ? '–' : PX.num(t.score) + '/10') + '</span></summary><div>' +
+        '<div class="px-lab">Bạn đã nói</div><p class="px-say">' + esc(t.transcript) + '</p>' +
+        (t.corrected ? '<div class="px-lab">Câu đã sửa ' + PX.spk(t.corrected) + '</div><p class="px-say px-diff">' + PX.diff(t.transcript, t.corrected) + '</p>' : '') +
+        (t.natural && t.natural !== t.corrected ? '<div class="px-lab">Cách nói tự nhiên hơn</div><p class="px-say">' + esc(t.natural) + ' ' + PX.spk(t.natural) + '</p>' : '') +
+        (t.retry_sentence ? '<div class="px-lab">Câu để nói theo ' + PX.spk(t.retry_sentence) + '</div><p class="px-say">' + esc(t.retry_sentence) + '</p>' : '') +
+        rows.map((x) => '<p><b>' + x[0] + ':</b> ' + esc(x[1]) + '</p>').join('') +
+        (t.encouragement ? '<p class="muted small">' + esc(t.encouragement) + '</p>' : '') + '</div></details>';
+    }).join('');
+    view.innerHTML = task + '<div class="px-sec"><h3>Các lượt đã nói</h3><small>' + n + ' lượt · mới nhất ở trên</small></div>' + turns +
+      '<div class="px-bar"><button class="ex-btn ghost" id="toHome">Về menu</button><button class="ex-btn pri" id="again">🔁 Nói lại đề này ›</button></div>' +
+      '<p class="px-rv-note">Nói lại sẽ mở một lượt mới trên cùng đề, các lượt cũ vẫn được giữ.</p>';
+    PX.bindSay(view);
+    EX.$('toHome').onclick = () => home();
+    EX.$('again').onclick = () => openItem({ id: it.id, kind: it.kind });
   }
 
   // ------------------------------------------------------------------ màn luyện (đề + ghi âm)

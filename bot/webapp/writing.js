@@ -3,12 +3,15 @@
  * Luồng học: chọn dạng bài → AI ra đề (kèm yêu cầu, từ gợi ý, độ dài khuyến nghị theo trình độ) → viết (đếm từ, tự lưu bản nháp)
  * → nhận xét: điểm 5 tiêu chí, từng lỗi sai→đúng, bản gốc đánh dấu chỗ sửa, bản tự nhiên, bài mẫu → sửa lại bài của mình và xem điểm tiến bộ.
  * API: POST /api/practice/writing/new {mode} · /writing/submit {attempt_id,text} · GET /overview?skill=writing
+ *      GET /library · POST /open {id,mode:resume|redo} · GET /review?id=  (đợt 24b: đề đã tạo được giữ lại – viết tiếp / viết lại / xem lại bài đã chấm, không gọi AI ra đề mới)
  * Màn: home → run → result; Back lùi từng bước (run → home giữ bản nháp; result → home).
+ * Bản nháp lưu trong trình duyệt theo TỪNG ĐỀ (khóa c<mã đề>) nên nhiều đề dở cùng tồn tại; tự xóa sau 30 ngày, giữ tối đa 12 bản.
  */
 (function () {
   'use strict';
   const EX = window.EX, PX = window.PX, esc = EX.esc, view = PX.view;
-  const DRAFT_KEY = 'px_writing_draft_v1';
+  const DRAFTS_KEY = 'px_writing_drafts_v2', OLD_DRAFT_KEY = 'px_writing_draft_v1';
+  const DRAFT_TTL = 30 * 86400000, DRAFT_MAX = 12;
   const CRIT = [['task', 'Đúng đề'], ['grammar', 'Ngữ pháp'], ['vocabulary', 'Từ vựng'], ['structure', 'Bố cục'], ['spelling', 'Chính tả']];
   const MODES = [
     ['paragraph', '📝', 'Đoạn văn', 'Viết một đoạn mạch lạc về đời sống, trải nghiệm.', 'var(--k-write,#d97706)'],
@@ -21,10 +24,28 @@
   let W = null;     // bài đang viết: {data, text, checks[], prev}
   let saveT = 0;
 
-  // ------------------------------------------------------------------ bản nháp
-  function loadDraft() { try { const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); return d && d.data && d.text && Date.now() - d.ts < 86400000 ? d : null; } catch (_) { return null; } }
-  function saveDraft() { try { if (W && W.text && W.text.trim().length > 8) localStorage.setItem(DRAFT_KEY, JSON.stringify({ data: W.data, text: W.text, checks: W.checks, prev: W.prev, ts: Date.now() })); } catch (_) {} }
-  function clearDraft() { clearTimeout(saveT); try { localStorage.removeItem(DRAFT_KEY); } catch (_) {} }
+  // ------------------------------------------------------------------ bản nháp (theo từng đề)
+  const dKey = (d) => (d && d.challenge && d.challenge.id ? 'c' + d.challenge.id : 'a' + (d && d.attempt_id));
+  function writeDrafts(m) {
+    try { const keys = Object.keys(m).sort((x, y) => m[y].ts - m[x].ts).slice(0, DRAFT_MAX), o = {}; keys.forEach((k) => { o[k] = m[k]; }); localStorage.setItem(DRAFTS_KEY, JSON.stringify(o)); } catch (_) {}
+  }
+  function readDrafts() {
+    let m = {};
+    try { m = JSON.parse(localStorage.getItem(DRAFTS_KEY) || '{}') || {}; } catch (_) { m = {}; }
+    try {     // chuyển bản nháp kiểu cũ (1 bản duy nhất) sang kiểu mới
+      const o = JSON.parse(localStorage.getItem(OLD_DRAFT_KEY) || 'null');
+      if (o && o.data && o.text) { m[dKey(o.data)] = { text: o.text, checks: o.checks || [], prev: o.prev == null ? null : o.prev, ts: o.ts || Date.now() }; writeDrafts(m); }
+      if (o !== null || localStorage.getItem(OLD_DRAFT_KEY)) localStorage.removeItem(OLD_DRAFT_KEY);
+    } catch (_) {}
+    const now = Date.now(); Object.keys(m).forEach((k) => { if (!m[k] || !m[k].text || now - m[k].ts > DRAFT_TTL) delete m[k]; });
+    return m;
+  }
+  const getDraft = (key) => readDrafts()[key] || null;
+  function saveDraft() {
+    if (!W || !W.text || W.text.trim().length <= 8) return;
+    const m = readDrafts(); m[dKey(W.data)] = { text: W.text, checks: W.checks, prev: W.prev, ts: Date.now() }; writeDrafts(m);
+  }
+  function clearDraft(key) { clearTimeout(saveT); const k = key || (W && dKey(W.data)); if (!k) return; const m = readDrafts(); delete m[k]; writeDrafts(m); }
 
   // ------------------------------------------------------------------ màn đầu
   async function home() {
@@ -32,7 +53,8 @@
     PX.onBack(() => false);
     W = null;
     view.innerHTML = '<div class="ex-load sm"><div class="ex-spin"></div></div>';
-    try { ov = await PX.api('GET', '/api/practice/overview?skill=writing'); } catch (_) { ov = null; }
+    const [o, lib] = await Promise.all([PX.api('GET', '/api/practice/overview?skill=writing').catch(() => null), PX.libLoad()]);
+    ov = o;
     if (PX.cur !== 'home') return;
     const st = (ov && ov.writing) || { completed: 0, avg: 0, best: 0, recent: [] };
     const lv = (ov && ov.profile && ov.profile.level) || '';
@@ -40,19 +62,63 @@
     const recent = st.recent || [];
     const label = Object.fromEntries(MODES.map((m) => [m[0], m[2]]));
     const hist = recent.slice(0, 8).map((r) => ({ icon: (MODES.find((m) => m[0] === r.mode) || [0, '✍️'])[1], title: r.title || 'Bài viết', sub: (label[r.mode] || 'Bài viết') + ' · ' + PX.ago(r.created_at), text: PX.num(r.score) + '/10', cls: PX.cls10(r.score) }));
-    const dr = loadDraft();
+    const drafts = readDrafts();
+    const modeIcon = (it) => (MODES.find((m) => m[0] === it.kind) || [0, '✍️'])[1];
+    const draftOf = (it) => drafts[it.draft_key] || null;
+    // Đề đã chấm nhưng đang có bản sửa dở cũng được coi là "đang làm dở"
+    const resumeList = lib ? lib.map((it) => (it.state === 'done' && draftOf(it) ? Object.assign({}, it, { state: 'doing' }) : it)) : [];
     view.innerHTML = PX.keyBanner() +
-      (dr ? '<button class="px-link" id="resume" style="border-color:var(--pri-l)"><span class="li">✍️</span><span class="lt"><b>Tiếp tục bài viết dở</b><small>' + esc(dr.data.challenge.title) + ' · ' + EX.words(dr.text) + ' từ</small></span><span class="lc">›</span></button>' : '') +
+      (lib ? PX.libResume(resumeList, { icon: modeIcon, cta: () => 'Viết tiếp', line: (it) => (draftOf(it) ? 'Bản nháp ' + EX.words(draftOf(it).text) + ' từ' : 'Chưa viết / chưa chấm') + ' · ' + it.level }) : '') +
       PX.hero({ has: st.completed > 0, value: st.avg, max: 10, label: PX.num(st.avg), sub: '/10', title: st.completed >= 5 ? 'Điểm viết trung bình' : 'Bạn đang bắt đầu rất tốt',
         stats: [[st.completed, 'bài đã chấm'], [PX.num(st.best), 'cao nhất'], [lv || '–', 'trình độ']], spark: recent.map((r) => r.score).reverse(), sparkMax: 10,
         emptyTitle: 'Viết bài đầu tiên', emptyText: 'Chọn dạng bài, viết ' + tg.min + '–' + tg.max + ' từ. AI chấm theo 5 tiêu chí, chỉ từng lỗi và cho bài mẫu để bạn sửa lại.' }) +
       '<div class="px-sec"><h3>Chọn dạng bài</h3><small>' + tg.min + '–' + tg.max + ' từ · trình độ ' + esc(lv || 'của bạn') + '</small></div>' +
       '<div class="px-modes">' + MODES.map((m, i) => '<button class="px-mode' + (i === 4 ? ' wide' : '') + '" data-mode="' + m[0] + '" style="--mk:' + m[4] + '"><span class="mi">' + m[1] + '</span><span class="mt"><b>' + m[2] + '</b><br><small>' + m[3] + '</small></span><span class="mgo">Viết ›</span></button>').join('') + '</div>' +
       '<details class="px-box fold"><summary>Cách viết để tiến bộ nhanh</summary><div><ul class="px-ul"><li><b>Lập dàn ý 1 phút:</b> mở – ý chính – kết. Viết theo từng yêu cầu của đề.</li><li><b>Viết trước, sửa sau:</b> đừng tra từ điển giữa chừng, hãy để AI chỉ lỗi.</li><li><b>Đọc kỹ chỗ đánh dấu sửa</b> rồi viết lại bài của mình. Điểm lần sau cao hơn là bạn đã tiến bộ.</li></ul></div></details>' +
-      '<div class="px-sec"><h3>Bài viết gần đây</h3></div>' + PX.hist(hist, 'Chưa có bài viết nào. Chọn một dạng bài ở trên để bắt đầu.');
+      (lib ? '<div class="px-sec"><h3>Bài viết của bạn</h3><small>' + lib.length + ' đề</small></div>' +
+          PX.libList(lib, { icon: modeIcon, empty: 'Chưa có bài viết nào. Chọn một dạng bài ở trên để bắt đầu.', badge: (it) => (draftOf(it) ? 'có bản nháp' : '') })
+        : '<div class="px-sec"><h3>Bài viết gần đây</h3></div>' + PX.hist(hist, 'Chưa có bài viết nào. Chọn một dạng bài ở trên để bắt đầu.'));
     PX.bindKeys(view);
     EX.qsa('[data-mode]', view).forEach((b) => { b.onclick = () => start(b.dataset.mode); });
-    const rs = EX.$('resume'); if (rs) rs.onclick = () => { W = { data: dr.data, text: dr.text, checks: dr.checks || [], prev: dr.prev == null ? null : dr.prev }; run(); };
+    if (lib) PX.libBind(view, lib, {
+      resume: (it) => openItem(it, it.state === 'done' ? 'redo' : 'resume', false),
+      actions: (it) => {
+        const dr = draftOf(it), acts = [];
+        if (dr) acts.push({ label: '✏️ Viết tiếp bản nháp (' + EX.words(dr.text) + ' từ)', cls: 'pri', run: (x) => openItem(x, x.state === 'done' ? 'redo' : 'resume', false) });
+        else if (it.state !== 'done') acts.push({ label: '✏️ Viết bài này', cls: 'pri', run: (x) => openItem(x, 'resume', false) });
+        else acts.push({ label: '🔁 Viết lại bài này', cls: 'pri', run: (x) => openItem(x, 'redo', true) });
+        if (dr || it.state !== 'done') acts.push({ label: '🆕 Bỏ bản nháp, viết lại từ đầu', cls: 'ghost', run: (x) => openItem(x, 'redo', true) });
+        if (it.review_id) acts.push({ label: '📄 Xem lại bài đã chấm', cls: 'ghost', run: (x) => review(x) });
+        return acts;
+      },
+    });
+  }
+
+  /** Mở lại đề đã lưu (không gọi AI ra đề): resume = viết tiếp lượt đang mở; redo = lượt mới cùng đề. fresh=true bỏ bản nháp. */
+  async function openItem(it, mode, fresh) {
+    PX.screen('run', 'Luyện viết', 'Đang mở đề…'); PX.onBack(leave);
+    const b = PX.busy('Đang mở lại đề viết', ['Tải đề đã lưu'], 'Không cần AI ra đề mới, chỉ mất một chút.');
+    try {
+      const data = await PX.libOpen(it.id, mode);
+      b.stop();
+      if (fresh) clearDraft(dKey(data));
+      const dr = fresh ? null : getDraft(dKey(data));
+      W = { data, text: dr ? dr.text : '', checks: dr ? dr.checks || [] : [], prev: dr && dr.prev != null ? dr.prev : null };
+      run();
+    } catch (e) { b.stop(); PX.fail(e, () => openItem(it, mode, fresh), 'Về Luyện viết', home); }
+  }
+
+  /** Xem lại một bài đã chấm: đề, bài của bạn (đánh dấu chỗ sửa), nhận xét, bài mẫu. */
+  async function review(it) {
+    PX.screen('run', 'Luyện viết', 'Đang mở bài…'); PX.onBack(() => { home(); return true; });
+    const b = PX.busy('Đang mở bài đã chấm', ['Tải bài và nhận xét đã lưu'], 'Chỉ mất một chút.');
+    try {
+      const j = await PX.libReview(it.review_id);
+      b.stop();
+      W = { data: { mode: j.mode, mode_label: j.mode_label, level: j.level, target: j.target, challenge: { title: j.title } }, text: j.text, checks: [], prev: null };
+      result({ score: j.score, previous: j.previous, words: j.words, cefr: '', criteria: {}, errors: [], stats: null, corrected: j.corrected, natural: j.natural, model_answer: j.model_answer,
+        feedback: j.feedback, strengths: j.strengths, improvements: j.improvements, next_task: j.next_task }, j.text, { id: it.review_id, at: j.at, title: j.title, prompt_en: j.prompt_en, prompt_vi: j.prompt_vi });
+    } catch (e) { b.stop(); PX.fail(e, () => review(it), 'Về Luyện viết', home); }
   }
 
   async function start(mode) {
@@ -61,7 +127,6 @@
     try {
       const data = await PX.api('POST', '/api/practice/writing/new', { mode });
       b.stop();
-      clearDraft();
       W = { data, text: '', checks: [], prev: null };
       run();
     } catch (e) { b.stop(); PX.fail(e, () => start(mode), 'Về Luyện viết', home); }
@@ -99,9 +164,10 @@
     EX.qsa('[data-rq]', view).forEach((c) => { c.onchange = () => { W.checks[Number(c.dataset.rq)] = c.checked; saveDraft(); }; });
     EX.qsa('[data-ins]', view).forEach((b) => { b.onclick = () => { const s = ta.selectionStart == null ? ta.value.length : ta.selectionStart, e = ta.selectionEnd == null ? s : ta.selectionEnd; const w = b.dataset.ins; ta.value = ta.value.slice(0, s) + w + ' ' + ta.value.slice(e); ta.focus(); ta.selectionStart = ta.selectionEnd = s + w.length + 1; sync(); }; });
     EX.$('send').onclick = submit;
-    EX.$('other').onclick = async () => {
-      if (W.text.trim().length > 15 && !(await EX.confirm('Đổi sang đề khác?', 'Bài đang viết sẽ không được chấm. Bạn muốn bỏ bài này?', 'Đổi đề', true))) return;
-      clearDraft(); start(W.data.mode);
+    EX.$('other').onclick = () => {      // đề + bản nháp được giữ ở "Bài viết của bạn" → đổi đề không mất gì, không cần hỏi
+      const keep = W.text.trim().length > 8; saveDraft();
+      if (keep) EX.toast('Đã lưu bài này ở mục “Bài viết của bạn”.');
+      start(W.data.mode);
     };
   }
 
@@ -114,7 +180,7 @@
     try {
       const j = await PX.api('POST', '/api/practice/writing/submit', { attempt_id: d.attempt_id, text });
       b.stop();
-      clearDraft();
+      clearDraft(dKey(d));
       result(j, text);
     } catch (e) {
       b.stop();
@@ -124,14 +190,15 @@
   }
 
   // ------------------------------------------------------------------ nhận xét
-  function result(j, text) {
+  function result(j, text, rv) {      // rv: xem lại bài đã chấm từ Kho bài {id, at, title, prompt_en, prompt_vi}
     const d = W.data;
-    PX.screen('result', 'Nhận xét bài viết', d.mode_label + ' · ' + d.level);
+    PX.screen('result', rv ? 'Xem lại bài viết' : 'Nhận xét bài viết', d.mode_label + ' · ' + d.level);
     PX.onBack(() => { home(); return true; });
     const f = j.feedback || {};
     const fbRows = [['Ngữ pháp', f.grammar], ['Từ vựng', f.vocabulary], ['Bố cục & liên kết', f.structure], ['Giọng điệu / văn phong', f.style], ['Chính tả & dấu câu', f.spelling]].filter((x) => x[1]);
     const lenNote = j.words < d.target.min ? 'Bài hơi ngắn (' + j.words + ' từ; nên ' + d.target.min + '–' + d.target.max + ').' : j.words > d.target.max * 1.25 ? 'Bài khá dài (' + j.words + ' từ).' : 'Độ dài phù hợp (' + j.words + ' từ).';
     view.innerHTML = PX.steps(['Đọc đề', 'Viết', 'Nhận xét'], 3) +
+      (rv ? '<div class="px-task"><div class="tt"><small>Đề bài</small>' + PX.spk(rv.prompt_en) + '</div><h2>' + esc(rv.title) + '</h2><p class="en">' + esc(rv.prompt_en) + '</p>' + (rv.prompt_vi ? '<details><summary>Xem tiếng Việt</summary><p class="vi">' + esc(rv.prompt_vi) + '</p></details>' : '') + '</div>' : '') +
       '<div class="px-res">' + EX.ring(j.score, 10, PX.num(j.score), '/10', 112) +
       '<div class="px-res-r"><b>' + (j.score >= 8 ? 'Bài viết rất tốt!' : j.score >= 6.5 ? 'Khá tốt' : j.score >= 5 ? 'Đang tiến bộ' : 'Cần luyện thêm') + (j.cefr ? '<span class="px-badge">' + esc(j.cefr) + '</span>' : '') + '</b>' +
       '<small>' + esc(lenNote) + '</small>' + (j.previous != null ? PX.delta(j.score, j.previous) : '') + '</div></div>' +
@@ -144,11 +211,12 @@
       (j.model_answer ? '<details class="px-box fold"><summary>Xem bài mẫu</summary><div><p class="px-say">' + EX.nl(j.model_answer) + '</p><p class="muted small">Đọc bài mẫu để học cách mở bài, nối ý và chọn từ — đừng chép nguyên văn.</p></div></details>' : '') +
       (fbRows.length ? '<details class="px-box fold"><summary>Nhận xét chi tiết</summary><div>' + fbRows.map((x) => '<p><b>' + x[0] + ':</b> ' + esc(x[1]) + '</p>').join('') + '</div></details>' : '') +
       (j.next_task ? '<div class="px-box focus"><h4>🔁 Thử thách tiếp theo</h4><p>' + esc(j.next_task) + '</p></div>' : '') +
-      '<div class="px-bar"><button class="ex-btn ghost" id="redo">✏️ Sửa lại bài</button><button class="ex-btn pri" id="next">Đề mới ›</button></div>' +
+      '<div class="px-bar"><button class="ex-btn ghost" id="redo">' + (rv ? '🔁 Viết lại đề này' : '✏️ Sửa lại bài') + '</button><button class="ex-btn pri" id="next">Đề mới ›</button></div>' +
       '<div class="ex-row" style="justify-content:center"><button class="lnk" id="toHome">Về menu Luyện viết</button></div>' +
-      '<p class="ex-foot">Đã lưu vào Tiến độ. Tổng ' + (j.stats ? j.stats.completed : '') + ' bài · TB ' + (j.stats ? PX.num(j.stats.avg) : '') + '/10.</p>';
+      (rv ? '<p class="ex-foot">Bài được chấm ngày ' + esc(PX.date(rv.at)) + '. Viết lại sẽ mở một lượt mới trên cùng đề, điểm cũ vẫn được giữ.</p>'
+        : '<p class="ex-foot">Đã lưu vào Tiến độ. Tổng ' + (j.stats ? j.stats.completed : '') + ' bài · TB ' + (j.stats ? PX.num(j.stats.avg) : '') + '/10.</p>');
     PX.bindSay(view);
-    EX.$('redo').onclick = () => { W.data.attempt_id = j.attempt_id; W.text = text; W.prev = j.score; run(); };
+    EX.$('redo').onclick = () => { if (rv) { openItem({ id: rv.id }, 'redo', true); return; } W.data.attempt_id = j.attempt_id; W.text = text; W.prev = j.score; run(); };
     EX.$('next').onclick = () => start(W.data.mode);
     EX.$('toHome').onclick = () => home();
   }

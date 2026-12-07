@@ -157,3 +157,19 @@ button.px-chip{cursor:pointer}.px-chip.used{background:var(--ok-s);border-color:
 @keyframes pxIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.px-mic.on::before,.px-mic.on::after,.px-spk.busy{animation:none}.px-fb{animation:none}}
 @media (max-width:380px){.px-modes{grid-template-columns:1fr}.px-crit .cr{grid-template-columns:78px 1fr 30px}.px-hero{padding:14px;gap:12px}.px-vocab{grid-template-columns:1fr}}
+
+/* ---------- Kho bài: bài đã tạo (đợt 24b) ---------- */
+.px-lib{display:flex;flex-direction:column;gap:8px}
+.px-lr{width:100%;text-align:left;cursor:pointer;transition:transform var(--dur,.18s),border-color var(--dur,.18s)}.px-lr:active{transform:scale(.985)}
+.px-lr .ht small.lm{margin-top:1px;opacity:.85}
+.px-lr .ht small:not(.lm){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.px-lr .lc{flex:none;color:var(--mu);font-size:20px;margin-left:-4px}
+.px-hi .hs.doing{font-size:12.5px;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,var(--k) 14%,transparent);color:var(--k)}
+.px-resume{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;margin:10px 0 2px;background:color-mix(in srgb,var(--k) 9%,var(--sf));border:1.5px solid color-mix(in srgb,var(--k) 38%,transparent)}
+.px-resume .ri{flex:none;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:21px;background:color-mix(in srgb,var(--k) 18%,transparent)}
+.px-resume .rt{flex:1;min-width:0}.px-resume .rt small{display:block;color:var(--mu);font-size:12px;line-height:1.35}.px-resume .rt b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.px-lib-sub{margin:0 0 4px;color:var(--tx2);font-size:14px;line-height:1.5}.px-lib-meta{margin:0 0 14px;color:var(--mu);font-size:12.5px}
+.px-lib-acts{display:flex;flex-direction:column;gap:8px}.px-lib-acts .ex-btn{width:100%;justify-content:center}
+.px-rv-note{margin:6px 2px 0;color:var(--mu);font-size:12.5px;text-align:center}
+.px-turn{margin:8px 0}.px-turn>summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;font-weight:700}.px-turn>summary::-webkit-details-marker{display:none}
+.px-turn>summary .ts{margin-left:auto;font-weight:800}.px-turn>summary small{color:var(--mu);font-weight:500}

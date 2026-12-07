@@ -8,14 +8,19 @@ cùng các bảng cũ (speaking_turns, listening_attempts, writing_attempts, ses
 • Đăng ký từ live_webapp.add_routes(app) → app_runtime._build_routes() (chỉ lấy /api/*).
 • Lỗi → {ok:false, error, message} (message tiếng Việt, không lộ API key/payload); lỗi người dùng 4xx, lỗi AI/mạng 502.
 • Đáp án bài nghe giữ ở máy chủ trong app (trang chỉ nhận đáp án sau khi chọn); đáp án Kiểm tra trả cùng đề để chấm tức thì, không cần mạng từng câu.
+• Bài do AI tạo được GIỮ LẠI để mở lại (đợt 24b): /api/practice/library (danh sách) · /open (tiếp tục / làm lại, KHÔNG gọi AI tạo đề mới) · /review (xem lại kết quả).
+  Đề nói/nghe/viết đã nằm sẵn trong CSDL (speaking_challenges, listening_lessons + file mp3, writing_challenges); ảnh bài Mô tả hình ảnh lưu ở data/practice_images;
+  bộ câu Kiểm tra lưu ở data/practice_state/quiz_sets.json (bảng quiz_question_bank chỉ giữ câu lẻ, không giữ "bộ" đã ra).
 """
 import asyncio
 import base64
 import binascii
 import hashlib
 import json
+import os
 import random
 import re
+import threading
 import time
 
 from aiohttp import web
@@ -315,6 +320,80 @@ def _challenge_dict(ch):
     }
 
 
+_PIC_TITLE = 'Mô tả hình ảnh'
+_PIC_PROMPT_VI = 'Hãy mô tả bức tranh bằng tiếng Anh: có những gì, ai đang làm gì, ở đâu.'
+_PIC_GRAMMAR = 'There is / are · hiện tại tiếp diễn'
+_MAX_IMAGES = 16            # số ảnh bài "Mô tả hình ảnh" giữ lại trên máy (cũ nhất bị xóa trước)
+
+
+def _scene_for(ch):
+    """Cảnh của một đề Mô tả hình ảnh đã lưu → (scene_en, scene_vi, [(từ, nghĩa)]). Tìm trong PICTURE_SCENES, không có thì lấy từ prompt_en."""
+    prompt = str((ch or {}).get('prompt_en') or '')
+    for en, vi, vocab in PICTURE_SCENES:
+        if en in prompt:
+            return en, vi, vocab
+    m = re.search(r'Scene:\s*(.+?)\.?\s*$', prompt, re.S)
+    return (m.group(1).strip() if m else ''), '', [(w, '') for w in _ch_list(ch or {}, 'vocabulary', 8, 60)]
+
+
+def _image_file(challenge_id):
+    return config.DATA_DIR / 'practice_images' / ('speaking_%d.bin' % int(challenge_id))
+
+
+def _image_load(challenge_id):
+    if not challenge_id:
+        return b''
+    try:
+        p = _image_file(challenge_id)
+        return p.read_bytes() if p.exists() else b''
+    except Exception:
+        return b''
+
+
+def _image_save(challenge_id, data):
+    if not challenge_id or not data:
+        return
+    try:
+        p = _image_file(challenge_id)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(data)
+        files = sorted(p.parent.glob('speaking_*.bin'), key=lambda f: f.stat().st_mtime, reverse=True)
+        for old in files[_MAX_IMAGES:]:
+            old.unlink()
+    except Exception as exc:
+        config.logger.warning('[Practice] picture image not stored: %s', str(exc)[:200])
+
+
+async def _picture_image(challenge_id, scene_en, level, draw=True):
+    """Ảnh của bài Mô tả hình ảnh → (base64, mime, ghi chú). Dùng ảnh đã lưu; chưa có mới vẽ (cần Cloudflare) rồi lưu lại để lần sau mở không phải vẽ nữa."""
+    data = await asyncio.to_thread(_image_load, challenge_id)
+    if data:
+        return base64.b64encode(data).decode('ascii'), _image_mime(data), ''
+    if not draw:
+        return '', '', ''
+    if not config.CLOUDFLARE_CREDENTIALS:
+        return '', '', 'Chưa có Cloudflare token để vẽ ảnh (thêm ở Cá nhân → Dịch vụ AI), nên bạn hãy hình dung cảnh bằng lời mô tả.'
+    try:
+        from system import image
+        img = await asyncio.to_thread(image.lesson_image, scene_en, level)
+        await asyncio.to_thread(_image_save, challenge_id, img)
+        return base64.b64encode(img).decode('ascii'), _image_mime(img), ''
+    except Exception as exc:
+        config.logger.warning('[Practice] picture generation failed: %s', str(exc)[:300])
+        return '', '', 'Chưa vẽ được ảnh lúc này, hãy dùng phần mô tả bằng chữ bên dưới.'
+
+
+async def _picture_payload(challenge, level, sid, scene_en, scene_vi, vocab, draw=True):
+    image_b64, image_mime, image_note = await _picture_image((challenge or {}).get('id'), scene_en, level, draw)
+    return {
+        'session_id': sid, 'kind': 'picture', 'level': level,
+        'challenge': {'id': (challenge or {}).get('id'), 'title': _PIC_TITLE, 'prompt_en': (challenge or {}).get('prompt_en') or '',
+                      'prompt_vi': _PIC_PROMPT_VI, 'followups': [], 'vocabulary': [w for w, _ in vocab], 'grammar_focus': _PIC_GRAMMAR, 'level': level},
+        'scene_vi': scene_vi, 'scene_en': scene_en, 'vocab': [{'word': w, 'meaning': m} for w, m in vocab], 'hints': PICTURE_HINTS,
+        'image_data': image_b64, 'image_mime': image_mime, 'image_note': image_note,
+    }
+
+
 async def _picture_new(uid, level):
     recent = await asyncio.to_thread(learner.recent_speaking_challenges, uid, level, 'picture', 10)
     seen = ' '.join((r.get('title') or '') for r in recent)
@@ -327,34 +406,33 @@ async def _picture_new(uid, level):
     try:
         h = learner._speaking_hash(level, 'picture', title, prompt_en)
         challenge = learner.get_speaking_challenge_by_hash(h) or learner.create_speaking_challenge(
-            level, 'picture', title, prompt_en, 'Hãy mô tả bức tranh bằng tiếng Anh: có những gì, ai đang làm gì, ở đâu.',
-            [], [w for w, _ in vocab], 'Present continuous / There is - There are')
+            level, 'picture', title, prompt_en, _PIC_PROMPT_VI, [], [w for w, _ in vocab], 'Present continuous / There is - There are')
     except Exception as exc:
         config.logger.warning('[Practice] picture challenge not saved: %s', str(exc)[:200])
     if challenge:
         sid = learner.start_speaking_session(uid, challenge, mode='picture')
     else:
-        sid = learner.start_speaking_session(uid, None, mode='picture', title='Mô tả hình ảnh')
-    image_b64, image_note, image_mime = '', '', ''
-    if config.CLOUDFLARE_CREDENTIALS:
-        try:
-            from system import image
-            img = await asyncio.to_thread(image.lesson_image, scene_en, level)
-            image_b64 = base64.b64encode(img).decode('ascii')
-            image_mime = _image_mime(img)
-        except Exception as exc:
-            config.logger.warning('[Practice] picture generation failed: %s', str(exc)[:300])
-            image_note = 'Chưa vẽ được ảnh lúc này, hãy dùng phần mô tả bằng chữ bên dưới.'
+        sid = learner.start_speaking_session(uid, None, mode='picture', title=_PIC_TITLE)
+    return await _picture_payload(challenge or {'prompt_en': prompt_en}, level, sid, scene_en, scene_vi, vocab)
+
+
+def _speak_fields(out, level):
+    out['plan'] = dict(zip(('prep', 'min', 'max'), SPEAK_PLAN[level]))
+    out['wpm'] = dict(zip(('low', 'high'), SPEAK_WPM[level]))
+    return out
+
+
+async def _speaking_open(uid, ch, fallback_level):
+    """Mở lại một đề nói ĐÃ LƯU (không gọi AI tạo đề): mở phiên mới trên cùng đề; ảnh dùng lại ảnh đã lưu."""
+    level = _clean_level(ch.get('level'), fallback_level)
+    if str(ch.get('mode') or '') == 'picture':
+        scene_en, scene_vi, vocab = _scene_for(ch)
+        sid = learner.start_speaking_session(uid, ch, mode='picture')
+        out = await _picture_payload(ch, level, sid, scene_en, scene_vi, vocab)
     else:
-        image_note = 'Chưa có Cloudflare token để vẽ ảnh (thêm ở Cá nhân → Dịch vụ AI), nên bạn hãy hình dung cảnh bằng lời mô tả.'
-    return {
-        'session_id': sid, 'kind': 'picture', 'level': level,
-        'challenge': {'id': (challenge or {}).get('id'), 'title': 'Mô tả hình ảnh', 'prompt_en': prompt_en,
-                      'prompt_vi': 'Hãy mô tả bức tranh bằng tiếng Anh: có những gì, ai đang làm gì, ở đâu.',
-                      'followups': [], 'vocabulary': [w for w, _ in vocab], 'grammar_focus': 'There is / are · hiện tại tiếp diễn', 'level': level},
-        'scene_vi': scene_vi, 'scene_en': scene_en, 'vocab': [{'word': w, 'meaning': m} for w, m in vocab], 'hints': PICTURE_HINTS,
-        'image_data': image_b64, 'image_mime': image_mime, 'image_note': image_note,
-    }
+        sid = learner.start_speaking_session(uid, ch, mode=ch.get('mode') or 'free')
+        out = {'session_id': sid, 'kind': 'task', 'level': level, 'challenge': _challenge_dict(ch)}
+    return _speak_fields(out, level)
 
 
 async def speaking_new_api(request):
@@ -371,9 +449,7 @@ async def speaking_new_api(request):
                 ch = await cmd._new_challenge(uid, 'free')
                 sid = learner.start_speaking_session(uid, ch, mode='free')
                 out = {'session_id': sid, 'kind': 'task', 'level': level, 'challenge': _challenge_dict(ch)}
-        out['plan'] = dict(zip(('prep', 'min', 'max'), SPEAK_PLAN[level]))
-        out['wpm'] = dict(zip(('low', 'high'), SPEAK_WPM[level]))
-        return _ok(out)
+        return _ok(_speak_fields(out, level))
     return await _guard('speaking_new', run)
 
 
@@ -458,6 +534,22 @@ def _public_questions(questions):
     return [{'question': q.get('question', ''), 'options': list(q.get('options') or [])} for q in questions or []]
 
 
+def _listening_payload(att, mp3, resume=False):
+    """Dữ liệu một bài nghe cho trang. resume=True: kèm câu đang làm dở (index) và kết quả các câu đã trả lời (kèm đáp án đúng + giải thích của CHÍNH các câu đó)."""
+    out = {
+        'attempt_id': att['id'], 'title': att['title'], 'topic': att.get('topic') or '', 'situation': att.get('situation') or '', 'level': att['level'],
+        'audio_data': base64.b64encode(mp3).decode('ascii'), 'mime': _audio_mime(mp3),
+        'questions': _public_questions(att['questions']), 'vocabulary': att['vocabulary'], 'words': len(str(att.get('transcript') or '').split()),
+        'index': 0, 'results': [],
+    }
+    if resume:
+        qs = att['questions']
+        out['index'] = min(int(att.get('current_index') or 0), max(0, len(qs) - 1))
+        out['results'] = [{'picked': a.get('answer'), 'right': qs[a['index']]['answer'], 'correct': bool(a.get('correct')), 'explanation': qs[a['index']].get('explanation') or ''}
+                          for a in att.get('answers') or [] if isinstance(a.get('index'), int) and 0 <= a['index'] < len(qs)]
+    return out
+
+
 async def listening_new_api(request):
     async def run():
         uid = _uid(request)
@@ -470,12 +562,7 @@ async def listening_new_api(request):
             except cmd.ListeningError as exc:
                 raise _UserError('generate_failed', str(exc), 502)
         learner.start_listening_attempt(attempt_id)
-        att = learner.get_listening_attempt(attempt_id)
-        return _ok({
-            'attempt_id': attempt_id, 'title': title, 'topic': topic, 'situation': situation, 'level': att['level'],
-            'audio_data': base64.b64encode(mp3).decode('ascii'), 'mime': _audio_mime(mp3),
-            'questions': _public_questions(att['questions']), 'vocabulary': att['vocabulary'], 'words': len(str(att.get('transcript') or '').split()),
-        })
+        return _ok(_listening_payload(learner.get_listening_attempt(attempt_id), mp3))
     return await _guard('listening_new', run)
 
 
@@ -524,6 +611,14 @@ async def listening_history_api(request):
 WRITE_MODES = {'paragraph': 'Đoạn văn', 'email': 'Email', 'opinion': 'Nêu quan điểm', 'story': 'Kể chuyện', 'practical': 'Viết thực tế'}
 
 
+def _writing_payload(attempt_id, ch, mode, level):
+    lo, hi = WRITE_TARGET[level]
+    return {'attempt_id': attempt_id, 'mode': mode, 'mode_label': WRITE_MODES[mode], 'level': level, 'target': {'min': lo, 'max': hi},
+            'challenge': {'id': ch.get('id'), 'title': ch.get('title') or '', 'prompt_en': ch.get('prompt_en') or '', 'prompt_vi': ch.get('prompt_vi') or '',
+                          'requirements': _ch_list(ch, 'requirements', 6, 200), 'vocabulary': _ch_list(ch, 'vocabulary', 8, 60),
+                          'grammar_focus': ch.get('grammar_focus') or ''}}
+
+
 async def writing_new_api(request):
     async def run():
         uid = _uid(request)
@@ -536,11 +631,7 @@ async def writing_new_api(request):
             ch = await cmd._new_challenge(uid, mode)
             attempt_id = learner.start_writing_attempt(uid, ch)
         level = _clean_level(ch.get('level'), _student(uid)['level'])
-        lo, hi = WRITE_TARGET[level]
-        return _ok({'attempt_id': attempt_id, 'mode': mode, 'mode_label': WRITE_MODES[mode], 'level': level, 'target': {'min': lo, 'max': hi},
-                    'challenge': {'id': ch.get('id'), 'title': ch.get('title') or '', 'prompt_en': ch.get('prompt_en') or '', 'prompt_vi': ch.get('prompt_vi') or '',
-                                  'requirements': _ch_list(ch, 'requirements', 6, 200), 'vocabulary': _ch_list(ch, 'vocabulary', 8, 60),
-                                  'grammar_focus': ch.get('grammar_focus') or ''}})
+        return _ok(_writing_payload(attempt_id, ch, mode, level))
     return await _guard('writing_new', run)
 
 
@@ -602,6 +693,10 @@ async def writing_submit_api(request):
             attempt_id = learner.start_writing_attempt(uid, ch or {'id': attempt.get('challenge_id'), 'level': attempt.get('level'), 'mode': attempt.get('mode'),
                                                                        'title': attempt.get('title'), 'prompt_en': attempt.get('prompt_en')})
             attempt = learner.get_writing_attempt(attempt_id)
+        if prev is None and attempt.get('challenge_id'):    # làm lại đề cũ từ Kho bài: so với lần chấm gần nhất của cùng đề
+            before = _rows("SELECT score FROM writing_attempts WHERE chat_id=? AND challenge_id=? AND status='completed' AND score IS NOT NULL AND id<>? ORDER BY id DESC LIMIT 1",
+                           (uid, attempt['challenge_id'], attempt_id))
+            prev = before[0]['score'] if before else None
         from system import ai
         result = await asyncio.to_thread(ai.generate_json, _writing_prompt(student, attempt, text, prev), 90, 'newest')
         if not isinstance(result, dict):
@@ -637,6 +732,95 @@ async def writing_submit_api(request):
 
 
 # ------------------------------------------------------------------ KIỂM TRA
+# Các "bộ câu" đã ra được lưu ở data/practice_state/quiz_sets.json (nằm trong thư mục dữ liệu nên được app giữ lại giữa các lần mở):
+# {id, base, topic, label, level, questions[], picks[], status active|done, correct, total, created, updated, finished}.
+# base = id của bộ gốc; "Làm lại" tạo bộ mới cùng base để lượt cũ vẫn xem lại được. Giữ tối đa _MAX_SETS bộ gần nhất.
+_MAX_SETS = 24
+_QS_LOCK = threading.Lock()
+
+
+def _qs_path():
+    return config.DATA_DIR / 'practice_state' / 'quiz_sets.json'
+
+
+def _qs_load():
+    try:
+        d = json.loads(_qs_path().read_text(encoding='utf-8'))
+        sets = d.get('sets') if isinstance(d, dict) else None
+        return [x for x in sets if isinstance(x, dict) and isinstance(x.get('questions'), list)] if isinstance(sets, list) else []
+    except Exception:
+        return []
+
+
+def _qs_save(sets):
+    p = _qs_path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_name(p.name + '.tmp')
+    tmp.write_text(json.dumps({'sets': sets}, ensure_ascii=False), encoding='utf-8')
+    os.replace(str(tmp), str(p))
+
+
+def _qs_create(topic, label, level, questions, base=None):
+    now = time.time()
+    with _QS_LOCK:
+        sets = [x for x in _qs_load() if not (x.get('status') == 'active' and not x.get('picks'))]     # bỏ các bộ mở ra mà chưa làm câu nào
+        sid = max([int(x.get('id') or 0) for x in sets] + [0]) + 1
+        item = {'id': sid, 'base': int(base or sid), 'topic': topic, 'label': label, 'level': level, 'questions': questions, 'picks': [],
+                'status': 'active', 'correct': None, 'total': len(questions), 'created': now, 'updated': now, 'finished': None}
+        sets.append(item)
+        sets.sort(key=lambda x: int(x.get('id') or 0), reverse=True)
+        _qs_save(sets[:_MAX_SETS])
+    return item
+
+
+def _qs_get(set_id):
+    with _QS_LOCK:
+        for x in _qs_load():
+            if int(x.get('id') or 0) == int(set_id):
+                return x
+    return None
+
+
+def _clean_picks(picks, questions):
+    if not isinstance(picks, list):
+        return None
+    out = []
+    for i, p in enumerate(picks[:len(questions)]):
+        if p is None:
+            out.append(None)
+            continue
+        try:
+            k = int(p)
+        except (TypeError, ValueError):
+            return None
+        if not 0 <= k < len(questions[i].get('options') or []):
+            return None
+        out.append(k)
+    return out
+
+
+def _qs_update(set_id, picks, finish=False):
+    """Lưu tiến độ (picks) của một bộ; finish=True: đóng bộ và tính số câu đúng từ đáp án đã lưu. → (set, vừa_đóng_lần_đầu)"""
+    with _QS_LOCK:
+        sets = _qs_load()
+        for x in sets:
+            if int(x.get('id') or 0) != int(set_id):
+                continue
+            clean = _clean_picks(picks, x['questions'])
+            if clean is None:
+                raise _UserError('bad_picks', 'Dữ liệu câu trả lời không hợp lệ.')
+            if x.get('status') == 'done':
+                return x, False
+            x['picks'], x['updated'] = clean, time.time()
+            if finish:
+                x['correct'] = sum(1 for p, q in zip(clean, x['questions']) if p == q.get('answer'))
+                x['total'] = len(x['questions'])
+                x['status'], x['finished'] = 'done', x['updated']
+            _qs_save(sets)
+            return x, bool(finish)
+    raise _UserError('not_found', 'Không tìm thấy bộ câu hỏi này.', 404)
+
+
 async def quiz_start_api(request):
     async def run():
         uid = _uid(request)
@@ -670,8 +854,23 @@ async def quiz_start_api(request):
                 questions.append({'id': q['id'], 'question': q['question'], 'options': q['options'], 'answer': int(q['answer']), 'explanation': q.get('explanation') or ''})
         if len(questions) < 5:
             raise _UserError('empty_bank', 'Chưa tạo đủ câu hỏi. Bấm Thử lại nhé.', 502)
-        return _ok({'topic': key, 'label': QUIZ_LABELS[key], 'level': level, 'questions': questions})
+        item = await asyncio.to_thread(_qs_create, key, QUIZ_LABELS[key], level, questions)
+        return _ok({'set_id': item['id'], 'topic': key, 'label': QUIZ_LABELS[key], 'level': level, 'questions': questions, 'picks': [], 'index': 0})
     return await _guard('quiz_start', run)
+
+
+async def quiz_progress_api(request):
+    """Lưu các câu đã trả lời để thoát ra vẫn làm tiếp được."""
+    async def run():
+        _uid(request)
+        data = await _json_body(request, _MAX_TEXT_BODY)
+        try:
+            sid = int(data.get('set_id'))
+        except (TypeError, ValueError):
+            raise _UserError('bad_set', 'Bộ câu hỏi không hợp lệ.')
+        await asyncio.to_thread(_qs_update, sid, data.get('picks'))
+        return _ok()
+    return await _guard('quiz_progress', run)
 
 
 async def quiz_finish_api(request):
@@ -681,15 +880,301 @@ async def quiz_finish_api(request):
         key = str(data.get('topic') or 'mixed')
         if key not in QUIZ_TOPICS:
             key = 'mixed'
-        try:
-            total = max(1, min(40, int(data.get('total'))))
-            right = max(0, min(total, int(data.get('correct'))))
-        except (TypeError, ValueError):
-            raise _UserError('bad_result', 'Kết quả không hợp lệ.')
+        item, first = None, True
+        if data.get('set_id') is not None:       # bộ đã lưu: tính điểm từ đáp án lưu trên máy, không tin số liệu phía trang
+            try:
+                sid = int(data.get('set_id'))
+            except (TypeError, ValueError):
+                raise _UserError('bad_set', 'Bộ câu hỏi không hợp lệ.')
+            item, first = await asyncio.to_thread(_qs_update, sid, data.get('picks') if data.get('picks') is not None else (_qs_get(sid) or {}).get('picks'), True)
+            key = item.get('topic') if item.get('topic') in QUIZ_TOPICS else key
+            total, right = int(item['total']), int(item['correct'] or 0)
+        else:
+            try:
+                total = max(1, min(40, int(data.get('total'))))
+                right = max(0, min(total, int(data.get('correct'))))
+            except (TypeError, ValueError):
+                raise _UserError('bad_result', 'Kết quả không hợp lệ.')
         pct = right / total * 100
-        learner.add_session(uid, 'quiz', pct, f'{QUIZ_LABELS[key]} — {right}/{total}')
-        return _ok({'score': round(pct), 'stats': _skill_stats(uid, 'quiz')})
+        if first:                                 # nộp lại bộ đã đóng thì không cộng thêm một lượt vào Tiến độ
+            learner.add_session(uid, 'quiz', pct, f'{QUIZ_LABELS[key]} — {right}/{total}')
+        return _ok({'score': round(pct), 'correct': right, 'total': total, 'stats': _skill_stats(uid, 'quiz')})
     return await _guard('quiz_finish', run)
+
+
+# ------------------------------------------------------------------ KHO BÀI: danh sách · mở lại · xem lại
+# Một "bài" = một đề đã tạo. Mỗi dòng trong danh sách có: id (mở lại bằng /open), review_id (xem lại bằng /review, None nếu chưa có kết quả),
+# state new|doing|done, score (điểm cao nhất, thang unit), tries (số lượt đã chấm), at (lần cuối), progress {i,n} khi đang làm dở.
+# /open KHÔNG gọi AI tạo đề mới: tiếp tục (resume) bài đang làm dở hoặc làm lại (redo) cùng đề.
+_LIB_LIMIT = 24
+_SKILLS = ('speaking', 'listening', 'writing', 'quiz')
+
+
+def _brief(text, n):
+    t = re.sub(r'\s+', ' ', str(text or '')).strip()
+    return t if len(t) <= n else t[:n - 1].rstrip() + '…'
+
+
+def _lib_speaking(uid):
+    rows = _rows("""SELECT s.id AS session_id, s.challenge_id, s.mode, s.title, s.started_at, c.level, c.prompt_en, c.prompt_vi,
+            (SELECT COUNT(*) FROM speaking_turns t WHERE t.chat_id=s.chat_id AND t.challenge_id=s.challenge_id) AS turns,
+            (SELECT MAX(t.score) FROM speaking_turns t WHERE t.chat_id=s.chat_id AND t.challenge_id=s.challenge_id) AS best,
+            (SELECT MAX(t.created_at) FROM speaking_turns t WHERE t.chat_id=s.chat_id AND t.challenge_id=s.challenge_id) AS last_turn
+        FROM speaking_sessions s JOIN speaking_challenges c ON c.id=s.challenge_id
+        WHERE s.chat_id=? AND s.id IN (SELECT MAX(id) FROM speaking_sessions WHERE chat_id=? AND challenge_id IS NOT NULL AND mode IN ('free','picture') GROUP BY challenge_id)
+        ORDER BY s.id DESC LIMIT ?""", (uid, uid, _LIB_LIMIT))
+    items = []
+    for r in rows:
+        pic = r['mode'] == 'picture'
+        turns = int(r['turns'] or 0)
+        title = _PIC_TITLE if pic else (r['title'] or 'Bài nói')
+        sub = _brief(_scene_for(r)[1] if pic else (r['prompt_vi'] or r['prompt_en']), 90)
+        items.append({'skill': 'speaking', 'id': r['challenge_id'], 'review_id': r['challenge_id'] if turns else None, 'kind': 'picture' if pic else 'task',
+                      'title': title, 'sub': sub, 'level': r['level'] or '', 'state': 'done' if turns else 'new', 'score': round(float(r['best']), 1) if r['best'] is not None else None,
+                      'unit': '/10', 'tries': turns, 'at': r['last_turn'] or r['started_at'], 'progress': None})
+    return items
+
+
+def _lib_listening(uid):
+    rows = _rows("""SELECT a.id, a.lesson_id, a.title, a.topic, a.level, a.status, a.current_index, a.created_at, a.completed_at, a.questions_json,
+            (SELECT MAX(b.score) FROM listening_attempts b WHERE b.chat_id=a.chat_id AND b.lesson_id=a.lesson_id AND b.status='completed') AS best,
+            (SELECT COUNT(*) FROM listening_attempts b WHERE b.chat_id=a.chat_id AND b.lesson_id=a.lesson_id AND b.status='completed') AS tries,
+            (SELECT MAX(b.id) FROM listening_attempts b WHERE b.chat_id=a.chat_id AND b.lesson_id=a.lesson_id AND b.status='completed') AS done_id
+        FROM listening_attempts a
+        WHERE a.chat_id=? AND a.id IN (SELECT MAX(id) FROM listening_attempts WHERE chat_id=? GROUP BY COALESCE(lesson_id, -id))
+        ORDER BY a.id DESC LIMIT ?""", (uid, uid, _LIB_LIMIT))
+    items = []
+    for r in rows:
+        n = len(_loads(r['questions_json'], []))
+        # Lượt nghe lại mở ra mà chưa trả lời câu nào không phải "bài đang làm dở": bài vẫn coi là đã xong (điểm lượt trước còn nguyên)
+        done = r['status'] == 'completed' or (r['done_id'] is not None and int(r['current_index'] or 0) == 0)
+        items.append({'skill': 'listening', 'id': r['id'], 'review_id': r['done_id'], 'kind': 'listening', 'title': r['title'] or 'Bài nghe', 'sub': _brief(r['topic'], 90),
+                      'level': r['level'] or '', 'state': 'done' if done else 'doing', 'score': round(float(r['best'])) if r['best'] is not None else None, 'unit': '%',
+                      'tries': int(r['tries'] or 0), 'at': (r['completed_at'] if done else None) or r['created_at'],
+                      'progress': None if done else {'i': int(r['current_index'] or 0), 'n': n}})
+    return items
+
+
+def _lib_writing(uid):
+    rows = _rows("""SELECT a.id, a.challenge_id, a.mode, a.level, a.title, a.prompt_en, a.status, a.created_at, a.submitted_at,
+            (SELECT MAX(b.score) FROM writing_attempts b WHERE b.chat_id=a.chat_id AND b.challenge_id IS a.challenge_id AND b.status='completed') AS best,
+            (SELECT COUNT(*) FROM writing_attempts b WHERE b.chat_id=a.chat_id AND b.challenge_id IS a.challenge_id AND b.status='completed') AS tries,
+            (SELECT MAX(b.id) FROM writing_attempts b WHERE b.chat_id=a.chat_id AND b.challenge_id IS a.challenge_id AND b.status='completed') AS done_id
+        FROM writing_attempts a
+        WHERE a.chat_id=? AND a.id IN (SELECT MAX(id) FROM writing_attempts WHERE chat_id=? GROUP BY COALESCE(challenge_id, -id))
+        ORDER BY a.id DESC LIMIT ?""", (uid, uid, _LIB_LIMIT))
+    items = []
+    for r in rows:
+        done = r['status'] == 'completed' or r['done_id'] is not None      # lượt viết lại chưa nộp không làm mất trạng thái "đã chấm" của đề (bản nháp do trang tự nhận biết)
+        mode = r['mode'] if r['mode'] in WRITE_MODES else 'paragraph'
+        items.append({'skill': 'writing', 'id': r['id'], 'review_id': r['done_id'], 'kind': mode, 'title': r['title'] or 'Bài viết', 'sub': WRITE_MODES[mode] + ' · ' + _brief(r['prompt_en'], 80),
+                      'level': r['level'] or '', 'state': 'done' if done else 'doing', 'score': round(float(r['best']), 1) if r['best'] is not None else None, 'unit': '/10',
+                      'tries': int(r['tries'] or 0), 'at': (r['submitted_at'] if done else None) or r['created_at'], 'progress': None,
+                      'draft_key': ('c%d' % r['challenge_id']) if r['challenge_id'] else ('a%d' % r['id'])})
+    return items
+
+
+def _lib_quiz(uid):
+    sets = _qs_load()
+    groups = {}
+    for x in sets:
+        groups.setdefault(int(x.get('base') or x.get('id') or 0), []).append(x)
+    items = []
+    for grp in groups.values():
+        grp.sort(key=lambda x: int(x.get('id') or 0), reverse=True)
+        last = grp[0]
+        done = [x for x in grp if x.get('status') == 'done']
+        n = len(last['questions'])
+        finished = last.get('status') == 'done' or (bool(done) and not any(p is not None for p in last.get('picks') or []))     # lượt làm lại chưa trả lời câu nào: vẫn coi là đã xong
+        scores = [round(int(x.get('correct') or 0) / max(1, int(x.get('total') or n)) * 100) for x in done]
+        items.append({'skill': 'quiz', 'id': last['id'], 'review_id': done[0]['id'] if done else None, 'kind': last.get('topic') or 'mixed',
+                      'title': last.get('label') or 'Kiểm tra', 'sub': '%d câu · “%s”' % (n, _brief((last['questions'][0] or {}).get('question') if n else '', 46)), 'level': last.get('level') or '', 'state': 'done' if finished else 'doing',
+                      'score': max(scores) if scores else None, 'unit': '%', 'tries': len(done), 'at': last.get('finished') or last.get('updated') or last.get('created'),
+                      'progress': None if finished else {'i': len([p for p in last.get('picks') or [] if p is not None]), 'n': n}})
+    items.sort(key=lambda it: it['id'], reverse=True)
+    return items[:_LIB_LIMIT]
+
+
+_LIBRARIES = {'speaking': _lib_speaking, 'listening': _lib_listening, 'writing': _lib_writing, 'quiz': _lib_quiz}
+
+
+def _skill_arg(raw):
+    sk = str(raw or '').lower()
+    if sk not in _SKILLS:
+        raise _UserError('bad_skill', 'Kỹ năng không hợp lệ.')
+    return sk
+
+
+def _int_arg(raw, message='Bài không hợp lệ.'):
+    try:
+        return int(raw)
+    except (TypeError, ValueError):
+        raise _UserError('bad_id', message)
+
+
+async def library_api(request):
+    async def run():
+        uid = _uid(request)
+        sk = _skill_arg(request.query.get('skill'))
+        return _ok({'skill': sk, 'items': await asyncio.to_thread(_LIBRARIES[sk], uid)})
+    return await _guard('library', run)
+
+
+async def open_api(request):
+    async def run():
+        uid = _uid(request)
+        data = await _json_body(request, _MAX_TEXT_BODY)
+        sk = _skill_arg(data.get('skill'))
+        ident = _int_arg(data.get('id'))
+        redo = str(data.get('mode') or '') == 'redo'
+        level = _student(uid)['level']
+        resumed = False
+        if sk == 'speaking':
+            ch = await asyncio.to_thread(learner.get_speaking_challenge, ident)
+            if not ch:
+                raise _UserError('not_found', 'Không tìm thấy đề này nữa.', 404)
+            async with _lock('speaking_new'):
+                out = await _speaking_open(uid, ch, level)
+        elif sk == 'listening':
+            att = await asyncio.to_thread(learner.get_listening_attempt, ident)
+            if not att or int(att['chat_id']) != uid:
+                raise _UserError('not_found', 'Không tìm thấy bài nghe này.', 404)
+            lesson = await asyncio.to_thread(learner.get_listening_lesson, att['lesson_id']) if att.get('lesson_id') else None
+            if not lesson:
+                raise _UserError('not_found', 'Bài nghe này không còn dữ liệu để mở lại.', 404)
+            from commands import listening as cmd
+            resume = not redo and att['status'] in ('ready', 'active')
+            async with _lock('listening_new'):
+                try:
+                    if resume:
+                        mp3 = await cmd._ensure_lesson_audio(lesson)
+                    else:
+                        attempt_id, _t, _p, _s, mp3 = await cmd._attempt_from_lesson(uid, lesson)
+                        att = await asyncio.to_thread(learner.get_listening_attempt, attempt_id)
+                except cmd.ListeningError as exc:
+                    raise _UserError('generate_failed', str(exc), 502)
+            if att['status'] == 'ready' or not resume:
+                await asyncio.to_thread(learner.start_listening_attempt, att['id'])
+                att = await asyncio.to_thread(learner.get_listening_attempt, att['id'])
+            out = _listening_payload(att, mp3, resume=resume)
+            resumed = resume
+        elif sk == 'writing':
+            att = await asyncio.to_thread(learner.get_writing_attempt, ident)
+            if not att or int(att['chat_id']) != uid:
+                raise _UserError('not_found', 'Không tìm thấy bài viết này.', 404)
+            ch = (await asyncio.to_thread(learner.get_writing_challenge, att['challenge_id'])) if att.get('challenge_id') else None
+            ch = ch or {'id': None, 'level': att.get('level'), 'mode': att.get('mode'), 'title': att.get('title'), 'prompt_en': att.get('prompt_en')}
+            resume = not redo and att['status'] == 'started'
+            attempt_id = att['id'] if resume else await asyncio.to_thread(learner.start_writing_attempt, uid, ch)
+            mode = att['mode'] if att.get('mode') in WRITE_MODES else 'paragraph'
+            out = _writing_payload(attempt_id, ch, mode, _clean_level(att.get('level'), level))
+            resumed = resume
+        else:
+            item = await asyncio.to_thread(_qs_get, ident)
+            if not item:
+                raise _UserError('not_found', 'Không tìm thấy bộ câu hỏi này nữa.', 404)
+            if redo or item.get('status') == 'done':
+                item = await asyncio.to_thread(_qs_create, item['topic'], item['label'], item['level'], item['questions'], item.get('base'))
+                resume = False
+            else:
+                resume = True
+            picks = [p for p in item.get('picks') or []]
+            out = {'set_id': item['id'], 'topic': item['topic'], 'label': item['label'], 'level': item['level'], 'questions': item['questions'],
+                   'picks': picks, 'index': min(len(picks), len(item['questions']) - 1)}
+            resumed = resume
+        out['resumed'] = bool(resumed)       # True: tiếp tục đúng chỗ đang làm dở; False: mở lượt mới trên cùng đề
+        return _ok(out)
+    return await _guard('open', run)
+
+
+def _review_speaking(uid, ident):
+    ch = learner.get_speaking_challenge(ident)
+    if not ch:
+        raise _UserError('not_found', 'Không tìm thấy đề này nữa.', 404)
+    turns = _rows("""SELECT id, transcript, corrected, natural_version, grammar_feedback, vocabulary_feedback, pronunciation_feedback, fluency_feedback,
+            encouragement, retry_sentence, score, created_at FROM speaking_turns WHERE chat_id=? AND challenge_id=? ORDER BY id DESC LIMIT 10""", (uid, ident))
+    if not turns:
+        raise _UserError('no_result', 'Bài này chưa có lượt nói nào để xem lại.', 404)
+    pic = str(ch.get('mode') or '') == 'picture'
+    out = {'kind': 'picture' if pic else 'task', 'level': ch.get('level') or '', 'challenge': _challenge_dict(ch),
+           'turns': [{'id': t['id'], 'at': t['created_at'], 'score': round(float(t['score']), 1) if t['score'] is not None else None, 'transcript': t['transcript'] or '',
+                      'corrected': t['corrected'] or '', 'natural': t['natural_version'] or '', 'retry_sentence': t['retry_sentence'] or '', 'encouragement': t['encouragement'] or '',
+                      'feedback': {'grammar': t['grammar_feedback'] or '', 'vocabulary': t['vocabulary_feedback'] or '', 'pronunciation': t['pronunciation_feedback'] or '', 'fluency': t['fluency_feedback'] or ''}}
+                     for t in turns]}
+    if pic:
+        scene_en, scene_vi, vocab = _scene_for(ch)
+        data = _image_load(ch.get('id'))
+        out.update({'challenge': dict(out['challenge'], title=_PIC_TITLE, prompt_vi=_PIC_PROMPT_VI), 'scene_en': scene_en, 'scene_vi': scene_vi,
+                    'vocab': [{'word': w, 'meaning': m} for w, m in vocab],
+                    'image_data': base64.b64encode(data).decode('ascii') if data else '', 'image_mime': _image_mime(data) if data else ''})
+    return out
+
+
+def _review_listening(uid, ident):
+    att = learner.get_listening_attempt(ident)
+    if not att or int(att['chat_id']) != uid:
+        raise _UserError('not_found', 'Không tìm thấy bài nghe này.', 404)
+    if att['status'] != 'completed':
+        raise _UserError('no_result', 'Bài nghe này chưa làm xong nên chưa có kết quả.', 404)
+    picked = {a.get('index'): a for a in att.get('answers') or [] if isinstance(a, dict)}
+    items = []
+    for i, q in enumerate(att['questions']):
+        a = picked.get(i) or {}
+        items.append({'question': q.get('question', ''), 'options': list(q.get('options') or []), 'picked': a.get('answer'), 'right': q.get('answer'),
+                      'correct': bool(a.get('correct')), 'explanation': q.get('explanation') or ''})
+    return {'title': att['title'], 'topic': att.get('topic') or '', 'situation': att.get('situation') or '', 'level': att['level'], 'score': round(float(att.get('score') or 0)),
+            'correct_count': int(att.get('correct_count') or 0), 'at': att.get('completed_at'), 'transcript': att.get('transcript') or '',
+            'vocabulary': att.get('vocabulary') or [], 'items': items}
+
+
+def _review_writing(uid, ident):
+    att = learner.get_writing_attempt(ident)
+    if not att or int(att['chat_id']) != uid:
+        raise _UserError('not_found', 'Không tìm thấy bài viết này.', 404)
+    if att['status'] != 'completed':
+        raise _UserError('no_result', 'Bài viết này chưa được chấm nên chưa có kết quả.', 404)
+    ch = learner.get_writing_challenge(att['challenge_id']) if att.get('challenge_id') else None
+    mode = att['mode'] if att.get('mode') in WRITE_MODES else 'paragraph'
+    history = _rows("SELECT score, submitted_at FROM writing_attempts WHERE chat_id=? AND challenge_id IS ? AND status='completed' ORDER BY id DESC LIMIT 8", (uid, att.get('challenge_id')))
+    text = att.get('submission') or ''
+    before = _rows("SELECT score FROM writing_attempts WHERE chat_id=? AND challenge_id IS ? AND status='completed' AND score IS NOT NULL AND id<? ORDER BY id DESC LIMIT 1",
+                   (uid, att.get('challenge_id'), ident))
+    level = _clean_level(att.get('level'), 'B1')
+    return {'title': att['title'], 'mode': mode, 'mode_label': WRITE_MODES[mode], 'level': att['level'], 'prompt_en': att['prompt_en'], 'prompt_vi': (ch or {}).get('prompt_vi') or '',
+            'target': dict(zip(('min', 'max'), WRITE_TARGET[level])), 'previous': round(float(before[0]['score']), 1) if before else None,
+            'text': text, 'words': len(re.findall(r"[A-Za-z']+", text)), 'score': round(float(att.get('score') or 0), 1), 'at': att.get('submitted_at'),
+            'corrected': att.get('corrected') or '', 'natural': att.get('natural_version') or '', 'model_answer': att.get('model_answer') or '',
+            'feedback': {k: att.get(k + '_feedback') or '' for k in ('grammar', 'vocabulary', 'structure', 'style', 'spelling')},
+            'strengths': att.get('strengths') or '', 'improvements': att.get('improvements') or '', 'next_task': att.get('next_task') or '',
+            'history': [{'score': round(float(h['score']), 1), 'at': h['submitted_at']} for h in history if h['score'] is not None]}
+
+
+def _review_quiz(uid, ident):
+    item = _qs_get(ident)
+    if not item:
+        raise _UserError('not_found', 'Không tìm thấy bộ câu hỏi này nữa.', 404)
+    if item.get('status') != 'done':
+        raise _UserError('no_result', 'Bộ câu hỏi này chưa làm xong nên chưa có kết quả.', 404)
+    picks = item.get('picks') or []
+    total = int(item.get('total') or len(item['questions']))
+    right = int(item.get('correct') or 0)
+    return {'label': item.get('label') or '', 'level': item.get('level') or '', 'topic': item.get('topic') or 'mixed', 'total': total, 'correct': right,
+            'score': round(right / max(1, total) * 100), 'at': item.get('finished'),
+            'questions': [{'question': q.get('question', ''), 'options': q.get('options') or [], 'answer': q.get('answer'), 'explanation': q.get('explanation') or '',
+                           'pick': picks[i] if i < len(picks) else None} for i, q in enumerate(item['questions'])]}
+
+
+_REVIEWS = {'speaking': _review_speaking, 'listening': _review_listening, 'writing': _review_writing, 'quiz': _review_quiz}
+
+
+async def review_api(request):
+    async def run():
+        uid = _uid(request)
+        sk = _skill_arg(request.query.get('skill'))
+        ident = _int_arg(request.query.get('id'))
+        out = await asyncio.to_thread(_REVIEWS[sk], uid, ident)
+        return _ok(dict(out, skill=sk))
+    return await _guard('review', run)
 
 
 def add_routes(app):
@@ -703,4 +1188,8 @@ def add_routes(app):
     app.router.add_post('/api/practice/writing/new', writing_new_api)
     app.router.add_post('/api/practice/writing/submit', writing_submit_api)
     app.router.add_post('/api/practice/quiz/start', quiz_start_api)
+    app.router.add_post('/api/practice/quiz/progress', quiz_progress_api)
     app.router.add_post('/api/practice/quiz/finish', quiz_finish_api)
+    app.router.add_get('/api/practice/library', library_api)
+    app.router.add_post('/api/practice/open', open_api)
+    app.router.add_get('/api/practice/review', review_api)

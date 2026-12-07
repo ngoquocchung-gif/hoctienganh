@@ -3,6 +3,8 @@
 
     python3 tools/test_practice_web.py
 
+Đợt 24b: thêm kiểm tra Kho bài (library / open / review) – bài AI đã tạo được lưu, mở lại KHÔNG gọi AI, xem lại được kết quả.
+
 Chạy trên BẢN SAO bot/system trong thư mục tạm (CSDL tạm). AI/TTS/ảnh được thay bằng hàm giả; kiểm: đường dẫn lưu kết quả vào đúng
 bảng cũ (speaking_turns, listening_attempts, writing_attempts, sessions) để Tiến độ/Kế hoạch hôm nay thấy được, đề không lặp,
 mã lỗi (400/404/409/422/502) kèm câu tiếng Việt, đáp án bài nghe không lộ khi tạo đề, và không lộ key/payload trong lỗi.
@@ -79,7 +81,8 @@ pw.add_routes(app)
 paths = {(m, p) for m, p, _ in app.router.routes}
 for m, p in [('GET', '/api/practice/overview'), ('POST', '/api/practice/tts'), ('POST', '/api/practice/speaking/new'), ('POST', '/api/practice/speaking/evaluate'),
              ('POST', '/api/practice/listening/new'), ('POST', '/api/practice/listening/answer'), ('GET', '/api/practice/listening/history'),
-             ('POST', '/api/practice/writing/new'), ('POST', '/api/practice/writing/submit'), ('POST', '/api/practice/quiz/start'), ('POST', '/api/practice/quiz/finish')]:
+             ('POST', '/api/practice/writing/new'), ('POST', '/api/practice/writing/submit'), ('POST', '/api/practice/quiz/start'), ('POST', '/api/practice/quiz/finish'),
+             ('POST', '/api/practice/quiz/progress'), ('GET', '/api/practice/library'), ('POST', '/api/practice/open'), ('GET', '/api/practice/review')]:
     check((m, p) in paths, f'route {m} {p}')
 check(pw._clean_level('b2') == 'B2' and pw._clean_level('zz', 'A2') == 'A2', '_clean_level chuẩn hóa / dự phòng')
 check('giới hạn' in pw._why(RuntimeError('HTTP 429 quota')) and 'quá tải' in pw._why(RuntimeError('503 overloaded')), '_why: 429 / 503 → câu tiếng Việt')
@@ -327,6 +330,213 @@ st, d = call(pw.quiz_finish_api, {'topic': 'grammar', 'total': 10, 'correct': 99
 check(st == 200 and d['score'] == 100, 'quiz/finish: số đúng vượt tổng bị chặn về tổng')
 st, d = call(pw.quiz_finish_api, {'topic': 'grammar', 'total': 'x', 'correct': 1})
 check(st == 400 and d['error'] == 'bad_result', 'quiz/finish: dữ liệu sai → 400')
+
+
+print('== Kho bài: Luyện nói ==')
+ai.generate_json = lambda prompt, timeout=90, profile=None, max_output_tokens=None: {
+    'title': 'Favourite food', 'a_prompt_en': 'Talk about the food you like most and explain how it is cooked and why you enjoy it.', 'prompt_vi': 'Nói về món ăn yêu thích.',
+    'followups': ['Who cooks it?'], 'vocabulary': ['recipe', 'flavour'], 'grammar_focus': 'present simple'}
+st, d = call(pw.speaking_new_api, {'kind': 'task'})
+tcid, tsid = d['challenge']['id'], d['session_id']
+fb['transcript'] = 'My favourite food is pho because the soup is hot and tasty and my mother cooks it every weekend'
+ai.generate_json_audio = fake_audio
+st, d = call(pw.speaking_evaluate_api, {'audio_data': WAV_B64, 'seconds': 10, 'session_id': tsid})
+check(st == 200 and d['score'] == 6.5, 'chuẩn bị: một bài nói dạng "bài nói mới" đã chấm')
+ai.generate_json = lambda *a, **k: (_ for _ in ()).throw(AssertionError('mở lại đề đã lưu không được gọi AI tạo đề'))
+done_cid = sess['challenge_id']          # đề đã chấm ở mục trên (phiên đang mở lúc đó là bài mô tả ảnh)
+st, d = call(pw.library_api, query={'skill': 'speaking'})
+check(st == 200 and d['skill'] == 'speaking' and len(d['items']) >= 3, f"library speaking: {len(d['items'])} đề đã tạo")
+by = {i['id']: i for i in d['items']}
+it = by[tcid]
+check(it['state'] == 'done' and it['kind'] == 'task' and it['title'] == 'Favourite food' and it['tries'] == 1 and it['score'] == 6.5 and it['review_id'] == tcid and it['unit'] == '/10',
+      'library speaking: đề đã nói → done, điểm cao nhất, xem lại được')
+check(by[done_cid]['state'] == 'done' and by[done_cid]['review_id'] == done_cid, 'library speaking: đề mô tả ảnh đã chấm cũng có trong danh sách')
+check(any(i['state'] == 'new' and i['review_id'] is None for i in d['items']), 'library speaking: đề chưa nói → new, chưa có kết quả để xem')
+check(any(i['kind'] == 'picture' and i['title'] == 'Mô tả hình ảnh' and i['sub'] for i in d['items']), 'library speaking: đề mô tả ảnh có mô tả tiếng Việt')
+check(len({i['id'] for i in d['items']}) == len(d['items']), 'library speaking: mỗi đề chỉ một dòng')
+st, d = call(pw.open_api, {'skill': 'speaking', 'id': tcid, 'mode': 'redo'})
+check(st == 200 and d['kind'] == 'task' and d['challenge']['id'] == tcid and d['challenge']['prompt_en'].startswith('Talk about') and d['challenge']['followups'] == ['Who cooks it?'] and not d['resumed'],
+      'open speaking: làm lại đúng đề cũ, không gọi AI')
+check(learner.get_active_speaking_session(U)['id'] == d['session_id'] and d['plan']['prep'] == pw.SPEAK_PLAN['B1'][0], 'open speaking: mở phiên mới + kế hoạch thời gian')
+st, d2 = call(pw.speaking_evaluate_api, {'audio_data': WAV_B64, 'seconds': 10, 'session_id': d['session_id']})
+check(st == 200 and learner.speaking_stats(U)['turns'] >= 3 and raw('SELECT COUNT(*) n FROM speaking_turns WHERE chat_id=? AND challenge_id=?', (U, tcid))[0]['n'] == 2, 'open speaking: nói lại đề cũ được chấm và lưu thêm một lượt cho cùng đề')
+st, d = call(pw.open_api, {'skill': 'speaking', 'id': 987654})
+check(st == 404 and d['error'] == 'not_found', 'open speaking: đề không tồn tại → 404')
+st, d = call(pw.review_api, query={'skill': 'speaking', 'id': tcid})
+check(st == 200 and d['kind'] == 'task' and len(d['turns']) == 2 and 'pho' in d['turns'][0]['transcript'] and d['turns'][0]['score'] == 6.5, 'review speaking: các lượt đã nói của đề, mới nhất trước')
+check(d['turns'][0]['feedback']['grammar'] == 'Dùng quá khứ đơn.' and d['turns'][0]['retry_sentence'] and d['challenge']['title'] == 'Favourite food', 'review speaking: nhận xét + câu luyện lại + đề bài được giữ')
+st, d = call(pw.review_api, query={'skill': 'speaking', 'id': done_cid})
+check(st == 200 and d['kind'] == 'picture' and d['scene_vi'] and len(d['vocab']) >= 5 and len(d['turns']) == 1, 'review speaking: bài mô tả ảnh kèm cảnh + từ gợi ý')
+new_only = next(i for i in call(pw.library_api, query={'skill': 'speaking'})[1]['items'] if i['state'] == 'new')
+st, d = call(pw.review_api, query={'skill': 'speaking', 'id': new_only['id']})
+check(st == 404 and d['error'] == 'no_result', 'review speaking: đề chưa nói → 404 (chưa có kết quả)')
+config.CLOUDFLARE_CREDENTIALS = [(1, 'tok', 'acc')]
+image.lesson_image = lambda content, level: JPG
+st, d = call(pw.speaking_new_api, {'kind': 'picture'})
+pcid = d['challenge']['id']
+check(st == 200 and pcid and (config.DATA_DIR / 'practice_images' / f'speaking_{pcid}.bin').exists(), 'picture: ảnh vừa vẽ được lưu trên máy')
+image.lesson_image = boom
+st, d = call(pw.open_api, {'skill': 'speaking', 'id': pcid})
+check(st == 200 and d['kind'] == 'picture' and base64.b64decode(d['image_data']) == JPG and d['image_note'] == '' and d['scene_vi'] and len(d['vocab']) >= 5, 'open picture: dùng lại ảnh + cảnh đã lưu, không vẽ lại')
+check(d['challenge']['id'] == pcid and d['challenge']['prompt_en'].startswith('Describe the picture') and d['scene_en'] in d['challenge']['prompt_en'], 'open picture: đúng cảnh của đề cũ')
+for n in range(900, 925):
+    pw._image_save(n, JPG)
+imgs = list((config.DATA_DIR / 'practice_images').glob('speaking_*.bin'))
+check(len(imgs) <= pw._MAX_IMAGES, f'picture: chỉ giữ {pw._MAX_IMAGES} ảnh gần nhất ({len(imgs)} file)')
+image.lesson_image = lambda content, level: JPG
+st, d = call(pw.open_api, {'skill': 'speaking', 'id': pcid})
+check(st == 200 and d['image_data'] and (config.DATA_DIR / 'practice_images' / f'speaking_{pcid}.bin').exists(), 'open picture: ảnh bị xóa do vượt giới hạn → vẽ lại và lưu lại')
+
+print('== Kho bài: Luyện nghe ==')
+LS, _new = learner.create_listening_lesson('B1', 'The lost wallet', 'daily life', 'Someone finds a wallet', 'I found a wallet near the bus stop. ' * 8, QS, VOC)
+LA = learner.create_listening_attempt(U, LS['id'], 'B1', LS['title'], 'daily life', LS['situation'], LS['transcript'], QS, VOC, '')
+learner.start_listening_attempt(LA)
+call(pw.listening_answer_api, {'attempt_id': LA, 'index': 0, 'answer': 'B'})
+call(pw.listening_answer_api, {'attempt_id': LA, 'index': 1, 'answer': 'A'})
+audio_calls = []
+
+
+async def fake_audio_for_lesson(lesson):
+    audio_calls.append(lesson['id'])
+    return b'ID3\x03lessonmp3'
+
+
+cmd_listening._ensure_lesson_audio = fake_audio_for_lesson
+st, d = call(pw.library_api, query={'skill': 'listening'})
+li = next(i for i in d['items'] if i['id'] == LA)
+check(st == 200 and li['state'] == 'doing' and li['progress'] == {'i': 2, 'n': 4} and li['review_id'] is None and li['title'] == 'The lost wallet', 'library listening: bài nghe dở → doing, tiến độ 2/4')
+st, d = call(pw.open_api, {'skill': 'listening', 'id': LA})
+check(st == 200 and d['resumed'] and d['attempt_id'] == LA and d['index'] == 2 and len(d['results']) == 2 and d['audio_data'], 'open listening: tiếp tục đúng câu 3, giữ kết quả 2 câu đã làm')
+check(d['results'][0]['correct'] and d['results'][0]['right'] == 'B' and not d['results'][1]['correct'] and d['results'][1]['right'] == 'C' and d['results'][1]['explanation'] == 'Vì 1.', 'open listening: kết quả câu cũ kèm đáp án + giải thích')
+check(all(set(q) == {'question', 'options'} for q in d['questions']) and 'answer' not in json.dumps(d['questions']), 'open listening: câu hỏi vẫn không lộ đáp án')
+check(learner.get_listening_attempt(LA)['current_index'] == 2, 'open listening: mở lại KHÔNG đặt lại tiến độ về câu 1')
+st, d = call(pw.review_api, query={'skill': 'listening', 'id': LA})
+check(st == 404 and d['error'] == 'no_result', 'review listening: bài chưa xong → 404')
+call(pw.listening_answer_api, {'attempt_id': LA, 'index': 2, 'answer': 'D'})
+call(pw.listening_answer_api, {'attempt_id': LA, 'index': 3, 'answer': 'A'})
+st, d = call(pw.library_api, query={'skill': 'listening'})
+li = next(i for i in d['items'] if i['id'] == LA)
+check(li['state'] == 'done' and li['score'] == 75 and li['review_id'] == LA and li['tries'] == 1 and li['progress'] is None, 'library listening: xong → done 75%, xem lại được')
+st, d = call(pw.review_api, query={'skill': 'listening', 'id': LA})
+check(st == 200 and d['score'] == 75 and d['correct_count'] == 3 and len(d['items']) == 4 and 'wallet' in d['transcript'] and d['vocabulary'][0]['word'] == 'delay', 'review listening: điểm + bản ghi chữ + từ vựng')
+check(d['items'][1]['picked'] == 'A' and d['items'][1]['right'] == 'C' and not d['items'][1]['correct'] and d['items'][0]['correct'], 'review listening: từng câu có đáp án đã chọn / đúng / giải thích')
+before = raw('SELECT COUNT(*) n FROM listening_lessons')[0]['n']
+st, d = call(pw.open_api, {'skill': 'listening', 'id': LA})
+check(st == 200 and not d['resumed'] and d['attempt_id'] != LA and d['index'] == 0 and d['results'] == [], 'open listening: bài đã xong → nghe lại từ đầu bằng lượt mới')
+check(raw('SELECT COUNT(*) n FROM listening_lessons')[0]['n'] == before and learner.get_listening_attempt(d['attempt_id'])['lesson_id'] == LS['id'], 'open listening: dùng lại bài cũ, không tạo bài nghe mới')
+check(learner.get_listening_attempt(d['attempt_id'])['status'] == 'active', 'open listening: lượt mới ở trạng thái đang làm')
+st, d = call(pw.library_api, query={'skill': 'listening'})
+rows = [i for i in d['items'] if i['title'] == 'The lost wallet']
+check(len(rows) == 1 and rows[0]['state'] == 'done' and rows[0]['review_id'] == LA and rows[0]['score'] == 75 and rows[0]['tries'] == 1, 'library listening: một dòng cho một bài; lượt nghe lại chưa làm câu nào vẫn tính là đã xong, giữ điểm cao nhất')
+redo_aid = rows[0]['id']
+call(pw.listening_answer_api, {'attempt_id': redo_aid, 'index': 0, 'answer': 'B'})
+st, d = call(pw.library_api, query={'skill': 'listening'})
+rows = [i for i in d['items'] if i['title'] == 'The lost wallet']
+check(len(rows) == 1 and rows[0]['state'] == 'doing' and rows[0]['progress'] == {'i': 1, 'n': 4} and rows[0]['review_id'] == LA and rows[0]['score'] == 75, 'library listening: làm dở lượt nghe lại → doing 1/4, vẫn xem lại được lượt trước')
+st, d = call(pw.open_api, {'skill': 'listening', 'id': other})
+check(st == 404, 'open listening: bài của người khác → 404')
+st, d = call(pw.open_api, {'skill': 'listening', 'id': 'x'})
+check(st == 400 and d['error'] == 'bad_id', 'open: mã sai → 400')
+st, d = call(pw.open_api, {'skill': 'flying', 'id': 1})
+check(st == 400 and d['error'] == 'bad_skill', 'open: kỹ năng lạ → 400')
+
+print('== Kho bài: Luyện viết ==')
+wc2 = {'title': 'My hometown', 'prompt_en': 'Write a paragraph about your hometown and say what you like most about living there.', 'prompt_vi': 'Viết về quê hương.',
+       'requirements': ['Say where it is', 'Give two reasons'], 'vocabulary': ['peaceful', 'neighbour'], 'grammar_focus': 'present simple'}
+ai.generate_json = lambda prompt, timeout=90, profile=None, max_output_tokens=None: dict(wc2)
+st, d = call(pw.writing_new_api, {'mode': 'paragraph'})
+WA = d['attempt_id']
+WCID = d['challenge']['id']
+st, d = call(pw.library_api, query={'skill': 'writing'})
+wi = next(i for i in d['items'] if i['id'] == WA)
+check(st == 200 and wi['state'] == 'doing' and wi['review_id'] is None and wi['draft_key'] == f'c{WCID}' and wi['title'] == 'My hometown' and wi['kind'] == 'paragraph', 'library writing: đề mới chưa nộp → doing, có khóa bản nháp theo đề')
+ai.generate_json = lambda *a, **k: (_ for _ in ()).throw(AssertionError('mở lại đề viết đã lưu không được gọi AI'))
+st, d = call(pw.open_api, {'skill': 'writing', 'id': WA})
+check(st == 200 and d['resumed'] and d['attempt_id'] == WA and d['challenge']['id'] == WCID and d['challenge']['requirements'] == wc2['requirements'] and d['target']['min'] == 80, 'open writing: tiếp tục đúng lượt đang viết, đủ yêu cầu + độ dài B1')
+HOME_TEXT = 'My hometown is a small village near the sea. I like it because it is peaceful and my neighbours are very kind to everyone.'
+res['score_10'] = 6.0
+res['criteria'] = {'task': 6, 'grammar': 6, 'vocabulary': 6, 'structure': 6, 'spelling': 6}
+ai.generate_json = fake_write
+st, d = call(pw.writing_submit_api, {'attempt_id': WA, 'text': HOME_TEXT})
+check(st == 200 and d['score'] == 6.0 and d['previous'] is None, 'writing: nộp lần đầu → chưa có điểm lần trước')
+st, d = call(pw.library_api, query={'skill': 'writing'})
+wi = next(i for i in d['items'] if i['id'] == WA)
+check(wi['state'] == 'done' and wi['score'] == 6.0 and wi['review_id'] == WA and wi['tries'] == 1, 'library writing: chấm xong → done 6.0, xem lại được')
+st, d = call(pw.review_api, query={'skill': 'writing', 'id': WA})
+check(st == 200 and d['text'] == HOME_TEXT and d['score'] == 6.0 and d['mode_label'] == 'Đoạn văn' and d['prompt_vi'] == 'Viết về quê hương.', 'review writing: bài đã nộp + đề bài')
+check(d['previous'] is None and d['target'] == {'min': 80, 'max': 130}, 'review writing: lần đầu chưa có điểm trước; có độ dài khuyến nghị')
+check(d['corrected'] and d['model_answer'] and d['feedback']['grammar'] and d['strengths'] and d['improvements'] and d['next_task'] and d['words'] >= 20, 'review writing: bản sửa + nhận xét + bài mẫu được giữ')
+st, d = call(pw.open_api, {'skill': 'writing', 'id': WA})
+WB = d['attempt_id']
+check(st == 200 and not d['resumed'] and WB != WA and d['challenge']['id'] == WCID and learner.get_writing_attempt(WB)['status'] == 'started', 'open writing: đề đã chấm → viết lại bằng lượt mới cùng đề')
+st, d = call(pw.library_api, query={'skill': 'writing'})
+rows = [i for i in d['items'] if i['title'] == 'My hometown']
+check(len(rows) == 1 and rows[0]['id'] == WB and rows[0]['state'] == 'done' and rows[0]['score'] == 6.0 and rows[0]['review_id'] == WA, 'library writing: một dòng cho một đề; lượt viết lại chưa nộp vẫn tính đã chấm, giữ điểm cũ + xem lại được')
+res['score_10'] = 8.0
+st, d = call(pw.writing_submit_api, {'attempt_id': WB, 'text': HOME_TEXT + ' Everyone knows each other.'})
+check(st == 200 and d['previous'] == 6.0 and d['score'] == 8.0 and 'REVISION' in prompts[-1], 'writing: viết lại từ Kho bài → so với điểm lần trước của cùng đề')
+st, d = call(pw.review_api, query={'skill': 'writing', 'id': WB})
+check(st == 200 and [h['score'] for h in d['history']] == [8.0, 6.0] and d['previous'] == 6.0, 'review writing: lịch sử các lần viết của đề + điểm lần trước')
+st, d = call(pw.review_api, query={'skill': 'writing', 'id': 99999})
+check(st == 404, 'review writing: không có bài → 404')
+
+print('== Kho bài: Kiểm tra ==')
+ai.generate_json = lambda *a, **k: (_ for _ in ()).throw(AssertionError('không được gọi AI'))
+st, d = call(pw.quiz_start_api, {'topic': 'grammar', 'count': 10})
+SID = d['set_id']
+QN = d['questions']
+check(st == 200 and SID and d['picks'] == [] and d['index'] == 0 and (config.DATA_DIR / 'practice_state' / 'quiz_sets.json').exists(), 'quiz/start: bộ câu được lưu (set_id)')
+st, d = call(pw.library_api, query={'skill': 'quiz'})
+qi = next(i for i in d['items'] if i['id'] == SID)
+check(st == 200 and qi['state'] == 'doing' and qi['progress'] == {'i': 0, 'n': 10} and qi['title'] == 'Ngữ pháp', 'library quiz: bộ mới → doing 0/10')
+picks = [q['answer'] for q in QN[:4]]
+st, d = call(pw.quiz_progress_api, {'set_id': SID, 'picks': picks})
+check(st == 200, 'quiz/progress: lưu 4 câu đã trả lời')
+st, d = call(pw.quiz_progress_api, {'set_id': SID, 'picks': [9]})
+check(st == 400 and d['error'] == 'bad_picks', 'quiz/progress: lựa chọn ngoài phạm vi → 400')
+st, d = call(pw.quiz_progress_api, {'set_id': 424242, 'picks': []})
+check(st == 404 and d['error'] == 'not_found', 'quiz/progress: bộ không tồn tại → 404')
+st, d = call(pw.open_api, {'skill': 'quiz', 'id': SID})
+check(st == 200 and d['resumed'] and d['set_id'] == SID and d['picks'] == picks and d['index'] == 4 and len(d['questions']) == 10, 'open quiz: tiếp tục đúng câu 5 với các lựa chọn đã lưu')
+check(raw("SELECT COUNT(*) n FROM sessions WHERE chat_id=? AND mode='quiz'", (U,))[0]['n'] == 2, 'quiz: chưa nộp thì chưa tính vào Tiến độ')
+st, d = call(pw.review_api, query={'skill': 'quiz', 'id': SID})
+check(st == 404 and d['error'] == 'no_result', 'review quiz: bộ chưa xong → 404')
+full = picks + [(q['answer'] + 1) % len(q['options']) for q in QN[4:]]       # 4 đúng + 6 sai
+n_sessions = raw("SELECT COUNT(*) n FROM sessions WHERE chat_id=? AND mode='quiz'", (U,))[0]['n']
+st, d = call(pw.quiz_finish_api, {'set_id': SID, 'topic': 'grammar', 'total': 10, 'correct': 10, 'picks': full})
+check(st == 200 and d['correct'] == 4 and d['total'] == 10 and d['score'] == 40, 'quiz/finish: điểm tính từ đáp án đã lưu, không tin số "10/10" do trang gửi')
+check(raw("SELECT COUNT(*) n FROM sessions WHERE chat_id=? AND mode='quiz'", (U,))[0]['n'] == n_sessions + 1, 'quiz/finish: ghi một lượt vào Tiến độ')
+st, d = call(pw.quiz_finish_api, {'set_id': SID, 'topic': 'grammar', 'picks': full})
+check(st == 200 and d['correct'] == 4 and raw("SELECT COUNT(*) n FROM sessions WHERE chat_id=? AND mode='quiz'", (U,))[0]['n'] == n_sessions + 1, 'quiz/finish: nộp lại bộ đã đóng không cộng thêm lượt')
+st, d = call(pw.review_api, query={'skill': 'quiz', 'id': SID})
+check(st == 200 and d['score'] == 40 and d['correct'] == 4 and len(d['questions']) == 10 and d['questions'][0]['pick'] == QN[0]['answer'] and d['questions'][5]['pick'] != QN[5]['answer'], 'review quiz: từng câu có lựa chọn + đáp án + giải thích')
+st, d = call(pw.open_api, {'skill': 'quiz', 'id': SID})
+SID2 = d['set_id']
+check(st == 200 and not d['resumed'] and SID2 != SID and d['picks'] == [] and d['index'] == 0 and [q['question'] for q in d['questions']] == [q['question'] for q in QN], 'open quiz: bộ đã xong → làm lại cùng bộ câu (bộ mới)')
+st, d = call(pw.library_api, query={'skill': 'quiz'})
+rows = [i for i in d['items'] if i['title'] == 'Ngữ pháp' and i['id'] in (SID, SID2)]
+check(len(rows) == 1 and rows[0]['id'] == SID2 and rows[0]['state'] == 'done' and rows[0]['score'] == 40 and rows[0]['review_id'] == SID and rows[0]['tries'] == 1, 'library quiz: lần làm lại gộp một dòng; chưa trả lời câu nào vẫn tính đã xong, giữ điểm cao nhất + xem lại được')
+call(pw.quiz_progress_api, {'set_id': SID2, 'picks': [0, 1]})
+st, d = call(pw.library_api, query={'skill': 'quiz'})
+qi = next(i for i in d['items'] if i['id'] == SID2)
+check(qi['state'] == 'doing' and qi['progress'] == {'i': 2, 'n': 10} and qi['review_id'] == SID, 'library quiz: làm dở lượt làm lại → doing 2/10, vẫn xem lại được lượt trước')
+st, d = call(pw.quiz_finish_api, {'set_id': 'zz', 'topic': 'grammar'})
+check(st == 400 and d['error'] == 'bad_set', 'quiz/finish: set_id sai → 400')
+for n in range(30):
+    pw._qs_create('vocab', 'Từ vựng', 'B1', QN[:5], None)
+    pw._qs_update(pw._qs_load()[0]['id'], [0])
+check(len(pw._qs_load()) <= pw._MAX_SETS, f'quiz: chỉ giữ {pw._MAX_SETS} bộ gần nhất ({len(pw._qs_load())})')
+empty_before = len([x for x in pw._qs_load() if x['status'] == 'active' and not x['picks']])
+pw._qs_create('mixed', 'Tổng hợp', 'B1', QN[:5], None)
+pw._qs_create('mixed', 'Tổng hợp', 'B1', QN[:5], None)
+check(len([x for x in pw._qs_load() if x['status'] == 'active' and not x['picks']]) == 1, 'quiz: bộ mở ra mà chưa làm câu nào bị thay bằng bộ mới (không tích rác)')
+tmp_store = config.DATA_DIR / 'practice_state' / 'quiz_sets.json'
+tmp_store.write_text('{hỏng', encoding='utf-8')
+check(pw._qs_load() == [], 'quiz: tệp lưu hỏng → coi như trống, không làm sập trang')
+st, d = call(pw.library_api, query={'skill': 'quiz'})
+check(st == 200 and d['items'] == [], 'library quiz: tệp hỏng → danh sách trống, vẫn 200')
+st, d = call(pw.library_api, query={'skill': 'nope'})
+check(st == 400 and d['error'] == 'bad_skill', 'library: kỹ năng lạ → 400')
 
 shutil.rmtree(TMP, ignore_errors=True)
 bad = results.count(False)
