@@ -91,7 +91,22 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 - Vỏ app (`src/app.js`): hàm `hardwareBack()` gắn vào `App.addListener('backButton')` (lộ ra `window.__appHardwareBack` cho test). Khi WebApp đang mở → `WebApp.back()`: (1) hỏi trang `waFrame.contentWindow.AppBack.handle()` – trang tự lùi một bước thì dừng; (2) còn trang trước trong khung (`WebApp.hist`) thì `location.replace` về trang đó; (3) hết mới `WebApp.close()`.
 - `WebApp.hist` ghi mỗi lần khung tải xong một trang (`onLoad`, sự kiện `load` của `#waFrame`): trang mới → thêm; trùng trang ngay trước → coi như quay lại (bỏ mục cuối); tải lại → giữ. So khớp bằng `pathname + search` bỏ tham số `v`; `hashchange` cập nhật `href` để quay lại đúng màn. Tiêu đề `#waTitle` đổi theo trang (`frameTitle()` dò `ROUTES`, kể cả file `.html` đã build). Mở WebApp từ app (đang đóng) → xóa `hist`.
 - Trang (`src/inpage.js`): `window.AppBack = { handle, click, shown }`; trang đăng ký `AppWebView.onBack(fn)` (fn trả `true` nếu đã lùi; đăng ký sau được hỏi trước). `AppWebView.BackButton` kiểu Telegram (`show()` + `onClick(fn)`) cũng được gọi khi đang hiện. Trang không đăng ký → vỏ app lùi trang / đóng như (2)(3).
+- Nút ‹ `#waClose` trên thanh khung WebApp (07/12/2026 đợt 16) **đóng** khung = về lại màn của app (như ‹ của các màn con); chỉ nút Back Android đi qua `WebApp.back()`. Thanh: ‹ · tiêu đề (bỏ emoji đầu) · 🚩 `#waReport` (luôn hiện trên trang AI – yêu cầu CH Play) · ⋮ `#waMore` (bảng Tùy chọn: tải lại, báo cáo, đóng). Không còn `#waReload`.
 - Mỗi trang lùi đúng một bước như nút ‹ / ✕ của chính nó: bảng trượt → màn con → màn cha; đang gọi Live (phòng giáo viên, Hội thoại Live) thì hỏi trước khi kết thúc. Chi tiết từng trang: `context/APP_CODE_MAP.md` (Cập nhật 07/12/2026 đợt 15). Test: `tools/e2e_back_button.py`.
+
+### 4.3c Bảng trượt thay trang web ở Cá nhân (07/12/2026 – đợt 16)
+
+- Quản lý API key (`KeySheet`), Chính sách quyền riêng tư (`PrivacySheet`), Lộ trình 6000 từ (`V6Sheet`), Giờ nhận từ mới (`RemindSheet`) vẽ bằng `sheet()` của vỏ app, không mở iframe. Nơi lưu dữ liệu KHÔNG đổi: key ở `localStorage['english_coach_gemini_keys']`; 6000 từ qua `/api/v6/settings`, `/api/v6/s/settings` (gọi `LearnHub.api` = `Server.http`) hoặc IndexedDB `vocab6000` khi `v6_consent === false`; tốc độ đọc `localStorage['v6_prefs']`; giờ nhận từ ở bảng `v6_push`.
+- `sheet(html, onMount, {cls, kind, onClose})`: chỉ một bảng; mở bảng mới gọi `onClose` của bảng cũ. Kiểm tra bảng đang mở bằng `#sheetCard[data-kind]` (`keys|privacy|v6set|remind|wa-more`).
+- Không thêm route/API Python mới. Trang `api-key.html`, `privacy.html`, `vocab6000 #/settings` vẫn giữ (dự phòng, trang công khai, cài đặt nâng cao).
+
+### 4.3d Chế độ Sáng / Tối / Tự động và giao diện đồng nhất (07/12/2026 – đợt 17)
+
+- Một nguồn: `localStorage['app_theme']` ("auto"|"light"|"dark", chuỗi JSON). Vỏ app: `src/theme.js` (`window.AppTheme`, nạp trong `<head>`); trang WebApp: `src/inpage.js` (`applyTheme`, `AppWebView.theme`). Cả hai luôn đặt `<html data-theme>` đã quy đổi light|dark – mọi CSS phải lấy màu từ biến `tokens.css` (hoặc `color-mix` với chúng), KHÔNG dùng `@media (prefers-color-scheme)` hay mã màu tối/sáng cố định cho nền/chữ.
+- Đổi chế độ: `AppTheme.set(m)` (Cá nhân → Giao diện, hoặc trang gọi `AppWebView.theme.set` → `AppHost.setTheme`) → vỏ app đổi ngay, gọi `__appApplyTheme` của khung đang mở; trang khác nhận qua sự kiện `storage`.
+- Không còn trang nào ép nền tối: vip/voice/translator dùng `bot/webapp/app-theme-live.css`; `teacher_room.css` dùng biến. Khối gradient nổi bật (thẻ cô Lily, Buổi học 1–1, nút gọi) giữ chữ trắng ở cả hai chế độ, giống thẻ gradient của app.
+- `bot/webapp/app-ui.css` chèn vào mọi trang: phông `var(--font)`, ẩn tiêu đề trùng thanh trên, hộp thoại trong trang là bảng trượt kiểu `.sheet-card` của app. Hỏi người học trong trang dùng `AppWebView.showConfirm/showPopup` (bảng trượt của app), không dùng `confirm()/prompt()` của trình duyệt.
+- Kiểm tra: `tools/e2e_contrast.py` (mọi trang × sáng/tối, ngưỡng 3:1), `tools/e2e_sheets.py` (chọn chế độ, trang đổi ngay).
 
 ### 4.4 Route WebApp và build
 
@@ -410,7 +425,8 @@ Dán nguyên chỉ thị sau vào đầu yêu cầu sửa app:
 
 - Trang tĩnh độc lập, không có route API mới: `bot/webapp/exam.html` (`/webapp/exam`) và `grammar.html` (`/webapp/grammar`), đăng ký ở `tools/build.py:ROUTE_MAP`, `src/app.js:ROUTES`, `bot/system/live_webapp.py` (trả file). AI gọi thẳng Gemini bằng key trên máy qua `exam_core.js` (`window.EX`), giống `vip.html`.
 - `vip.html` chỉ còn phòng giáo viên: không có `teacher=1`/`mode=teacher` → chuyển sang `exam.html`; `mapWebAppUrl` trong `src/app.js` cũng chuyển link cũ.
-- API key: tối đa 3 (`MAX_KEYS` trong `api-key.html`; `appKeys()` và `EX.keys()` cắt `slice(0, 3)`). Không tự xóa key thừa của người dùng cũ – trang API key cảnh báo.
+- API key: tối đa 3 (`KEY_MAX` của bảng `KeySheet` trong `src/app.js` và `MAX_KEYS` trong `api-key.html` – giữ hai số khớp nhau; `appKeys()` và `EX.keys()` cắt `slice(0, 3)`). Không tự xóa key thừa của người dùng cũ – bảng/trang API key cảnh báo.
+- Quản lý API key là **bảng trượt của vỏ app** (`KeySheet`, 07/12/2026 đợt 16). Trang WebApp mở bảng này bằng `AppWebView.openKeys(tên trang)` → `AppHost.openKeys({from})`; trả `false` (ngoài app) thì trang tự chuyển `/webapp/api-key.html?back=…` như cũ. Bảng đóng sau khi đổi key → vỏ app tải lại trang trong khung.
 - `AppHost.openTile('menu:<tên>')` (mới): WebApp mở một mục chat của gia sư (đóng WebApp rồi `Chat.tile`). Chỉ nhận mã khớp `^menu:[a-z_]+$`.
 - Chi tiết file/khóa lưu trữ: `context/APP_CODE_MAP.md` Mục 5.4–5.5.
 

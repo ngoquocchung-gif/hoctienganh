@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Kiểm tra độ tương phản chữ (WCAG) trong các trang WebApp nền sáng khi máy bật chế độ SÁNG và TỐI:
-Học hôm nay (sau khi tạo bài mới), Tạo bài, API key. Báo lỗi nếu có chữ tương phản < 3:1 (gần như không đọc được).
+"""Kiểm tra độ tương phản chữ (WCAG) trong các trang WebApp khi app ở chế độ SÁNG và TỐI:
+Học hôm nay (sau khi tạo bài mới), Tạo bài, API key, Gặp giáo viên, Hội thoại Live, Phiên dịch Live, Luyện thi, Ngữ pháp, 6000 từ. Báo lỗi nếu có chữ tương phản < 3:1 (gần như không đọc được). Bỏ qua nút đang vô hiệu hóa (WCAG 1.4.3 miễn cho thành phần không hoạt động);
+nền gradient có màu đầu trong suốt được trộn lên nền của phần tử cha (07/12/2026 – đợt 17).
 
     python3 tools/e2e_contrast.py
 """
@@ -11,20 +12,22 @@ import e2e, e2e_lesson
 from playwright.sync_api import sync_playwright
 
 CONTRAST_JS = r"""() => {
-  const parse = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; };
+  // màu tính từ color-mix() có dạng color(srgb r g b / a) với r,g,b trong 0..1 (đợt 17: các trang dùng color-mix theo chế độ màu)
+  const parse = c => { let m = c.match(/rgba?\(([^)]+)\)/); if (m) { const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; }
+    m = c.match(/color\(srgb\s+([^)]+)\)/); if (m) { const p = m[1].split(/[ \/]+/).filter(Boolean).map(Number); return [p[0] * 255, p[1] * 255, p[2] * 255, p.length > 3 ? p[3] : 1]; } return null; };
   const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
   const blend = (top, bot) => { const a = top[3]; return [top[0] * a + bot[0] * (1 - a), top[1] * a + bot[1] * (1 - a), top[2] * a + bot[2] * (1 - a), 1]; };
-  const bgOf = el => { const stack = []; for (let e = el; e; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.backgroundImage && cs.backgroundImage !== 'none' && /gradient/.test(cs.backgroundImage)) { const m = cs.backgroundImage.match(/rgba?\([^)]+\)/); if (m) { stack.push(parse(m[0])); break; } } const c = parse(cs.backgroundColor); if (c && c[3] > 0) { stack.push(c); if (c[3] >= 1) break; } } let bg = [255, 255, 255, 1]; if (stack.length && stack[stack.length - 1][3] >= 1) bg = stack.pop(); while (stack.length) bg = blend(stack.pop(), bg); return bg; };
+  const bgOf = el => { const stack = []; for (let e = el; e; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.backgroundImage && cs.backgroundImage !== 'none' && /gradient/.test(cs.backgroundImage)) { const m = cs.backgroundImage.match(/rgba?\([^)]+\)|color\(srgb[^)]+\)/); const g = m && parse(m[0]); if (g) { stack.push(g); if (g[3] >= 1) break; } } const c = parse(cs.backgroundColor); if (c && c[3] > 0) { stack.push(c); if (c[3] >= 1) break; } } let bg = [255, 255, 255, 1]; if (stack.length && stack[stack.length - 1][3] >= 1) bg = stack.pop(); while (stack.length) bg = blend(stack.pop(), bg); return bg; };
   const out = []; const seen = new Set();
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {
     const t = walker.currentNode; const txt = t.textContent.trim(); if (txt.length < 2) continue;
     const el = t.parentElement; if (!el || seen.has(el)) continue; seen.add(el);
     const r = el.getBoundingClientRect(); const cs = getComputedStyle(el);
-    if (!r.width || !r.height || cs.visibility === 'hidden' || +cs.opacity === 0 || el.closest('[hidden],.hide,script,style,option')) continue;
+    if (!r.width || !r.height || cs.visibility === 'hidden' || +cs.opacity === 0 || el.closest('[hidden],.hide,script,style,option,:disabled,[aria-disabled="true"]')) continue;
     let hiddenAnc = false; for (let e = el; e; e = e.parentElement) if (getComputedStyle(e).display === 'none') { hiddenAnc = true; break; } if (hiddenAnc) continue;
     let op = 1; for (let e = el; e; e = e.parentElement) op *= +getComputedStyle(e).opacity;
-    const fg0 = parse(cs.color); const bg = bgOf(el); const fg = blend([fg0[0], fg0[1], fg0[2], fg0[3] * op], bg);
+    const fg0 = parse(cs.color) || [0, 0, 0, 1]; const bg = bgOf(el); const fg = blend([fg0[0], fg0[1], fg0[2], fg0[3] * op], bg);
     const L1 = lum(fg), L2 = lum(bg); const ratio = (Math.max(L1, L2) + .05) / (Math.min(L1, L2) + .05);
     out.push({ txt: txt.slice(0, 40), ratio: Math.round(ratio * 100) / 100, tag: el.tagName, cls: el.className && el.className.baseVal === undefined ? el.className : '', fg: cs.color, bg: 'rgb(' + bg.slice(0, 3).map(Math.round).join(',') + ')' });
   }
@@ -72,7 +75,11 @@ def run_scheme(pw, scheme, results):
     page.screenshot(path=str(e2e.SHOTS / f'contrast_lesson_{scheme}.png'))
     fr.evaluate("window.scrollBy(0, 900)"); page.wait_for_timeout(300)
     page.screenshot(path=str(e2e.SHOTS / f'contrast_lesson2_{scheme}.png'))
-    for url, key, name in [('/webapp/taobai', 'taobai', 'Tạo bài'), ('/webapp/api-key', 'api-key', 'API key')]:
+    # 07/12/2026 (đợt 17): ba trang Live hết ép nền tối → kiểm tra cả sáng lẫn tối; thêm Luyện thi, Ngữ pháp, 6000 từ
+    for url, key, name in [('/webapp/taobai', 'taobai', 'Tạo bài'), ('/webapp/api-key', 'api-key', 'API key'),
+                           ('/webapp/vip?teacher=1', 'vip', 'Gặp giáo viên'), ('/webapp/voice', 'voice', 'Hội thoại Live'),
+                           ('/webapp/translator', 'translator', 'Phiên dịch Live'), ('/webapp/exam', 'exam', 'Luyện thi'),
+                           ('/webapp/grammar', 'grammar', 'Ngữ pháp'), ('/webapp/tu6000/', 'vocab6000', 'Học 6000 từ')]:
         page.evaluate("(u)=>{const b=document.createElement('button');b.dataset.webapp=u;b.innerHTML='<b>x</b>';document.getElementById('vHome').appendChild(b);b.click();b.remove();}", url)
         page.wait_for_timeout(4000)
         f2 = next((f for f in page.frames if key in f.url), None)

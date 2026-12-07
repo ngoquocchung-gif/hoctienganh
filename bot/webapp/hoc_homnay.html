@@ -490,7 +490,7 @@ function action(label, fn, cls = 'secondary') { const b = document.createElement
 function forgetActive(jobId) { ls(() => { if (!jobId || localStorage.getItem(LS_ACTIVE) === jobId) localStorage.removeItem(LS_ACTIVE); }); }
 async function run(request) {
   if (busy) return;
-  if (!readKeys().length) { setStatus('🔑 Bạn chưa thêm API key. Thêm key ở Cá nhân → Dịch vụ AI rồi thử lại.', 'danger'); actionsEl.innerHTML = ''; action('🔑 Mở Quản lý API Key', () => { location.href = '/webapp/api-key?back=hoc-homnay'; }); return; }
+  if (!readKeys().length) { setStatus('🔑 Bạn chưa thêm API key. Thêm key ở Cá nhân → Dịch vụ AI rồi thử lại.', 'danger'); actionsEl.innerHTML = ''; action('🔑 Mở Quản lý API Key', () => { if (window.AppWebView && window.AppWebView.openKeys && window.AppWebView.openKeys('Bài học AI')) return; location.href = '/webapp/api-key?back=hoc-homnay'; }); return; }
   busy = true; startBtn.disabled = true; resetSteps();
   let result;
   try { result = await Core.createLesson(deps, request); }
@@ -517,7 +517,7 @@ async function run(request) {
   const meta = Core.STEPS.find(s => s.id === result.failedStep), n = meta ? Core.STEPS.indexOf(meta) + 1 : 0;
   setStatus(`❌ ${meta ? `Lỗi ở bước ${n}/${Core.STEPS.length} (${meta.label}): ` : ''}${result.error || 'Không tạo được bài học.'}\nCác bài đã lưu trước đó không bị ảnh hưởng.`, 'danger');
   if (!$('lessonCard').classList.contains('hide')) setView('create');
-  if (result.code === 'no_key') action('🔑 Mở Quản lý API Key', () => { location.href = '/webapp/api-key?back=hoc-homnay'; });
+  if (result.code === 'no_key') action('🔑 Mở Quản lý API Key', () => { if (window.AppWebView && window.AppWebView.openKeys && window.AppWebView.openKeys('Bài học AI')) return; location.href = '/webapp/api-key?back=hoc-homnay'; });
   if (result.retry === 'new') { forgetActive(result.jobId); action('🚀 Tạo bài mới', () => run({ topic: topicEl.value.trim(), requestId: Core.uid() })); return; }
   if (result.retry === 'restart') action('🔄 Thử lại', () => run(request));
   else action('🔄 Thử lại bước này', () => run({ topic: request.topic || '', resumeJobId: result.jobId || request.resumeJobId || '', requestId: Core.uid() }));

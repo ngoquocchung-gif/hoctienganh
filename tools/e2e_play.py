@@ -74,13 +74,14 @@ def main():
         check(len(posts) == n + 1 and page.evaluate("JSON.parse(localStorage.getItem('app_reports')).every(r=>r.sent)"), 'Có mạng lại: báo cáo được gửi bù')
 
         # 3) Chính sách quyền riêng tư
-        page.click('#fPolicy'); page.wait_for_timeout(1500)
-        fr = next((f for f in page.frames if 'privacy' in f.url), None)
-        txt = fr.evaluate('document.body.innerText') if fr else ''
-        check(fr and 'Chính sách quyền riêng tư' in txt and cfg.get('reportEmail', '@') in txt and '__' not in txt and '[EMAIL' not in txt, 'Trang chính sách mở trong app, có email liên hệ, không còn chỗ trống')
-        check(not page.is_visible('#waReport'), 'Không hiện 🚩 trên trang chính sách')
-        page.screenshot(path=str(e2e.SHOTS / 'play_privacy.png'))
-        page.click('#waClose')
+        # 07/12/2026 (đợt 16): chính sách mở trong BẢNG TRƯỢT của app (đọc privacy.html), không còn khung WebApp
+        page.click('#fPolicy')
+        e2e.wait_js(page, "document.querySelectorAll('#pvBody h2').length >= 3", 10000)
+        txt = page.inner_text('#sheetCard')
+        check('Chính sách quyền riêng tư' in txt and cfg.get('reportEmail', '@') in txt and '__' not in txt and '[EMAIL' not in txt, 'Chính sách mở trong app (bảng trượt), có email liên hệ, không còn chỗ trống')
+        check(page.is_hidden('#webapp'), 'Chính sách không mở khung WebApp (không có 🚩)')
+        page.wait_for_timeout(400); page.screenshot(path=str(e2e.SHOTS / 'play_privacy.png'))
+        page.click('#sheetCard .sh-x')
 
         check(not errs, f'Không có lỗi JS ({errs[:2]})')
         b.close()

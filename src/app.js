@@ -26,14 +26,29 @@
   }
   let dlgPending = null; // GĐ9: hộp thoại đang chờ; sheet bị đóng/thay thế → trả 'cancel' để callback của WebApp không treo
   function settleDialog() { if (dlgPending) { const f = dlgPending; dlgPending = null; f(); } }
-  function sheet(html, onMount) {
-    settleDialog();
-    const s = $('sheet'); $('sheetCard').innerHTML = html; s.hidden = false;
+  // Bảng trượt dùng chung. 07/12/2026 (đợt 16): opts.cls ('tall' = bảng cao gần full màn), opts.kind (tên bảng, đọc ở
+  // $('sheetCard').dataset.kind), opts.onClose (gọi một lần khi bảng đóng hoặc bị bảng khác thay). Nút [data-sheet-close] tự đóng.
+  let sheetOnClose = null;
+  function runSheetOnClose() { const f = sheetOnClose; sheetOnClose = null; if (f) { try { f(); } catch (e) { console.warn('[sheet]', e); } } }
+  function sheet(html, onMount, opts) {
+    settleDialog(); runSheetOnClose();
+    opts = opts || {};
+    const s = $('sheet'), card = $('sheetCard');
+    card.className = 'sheet-card' + (opts.cls ? ' ' + opts.cls : ''); card.dataset.kind = opts.kind || '';
+    card.innerHTML = html; s.hidden = false; card.scrollTop = 0;
     if (window.Ads) window.Ads.block('sheet', true);
     s.onclick = (e) => { if (e.target === s) closeSheet(); };
-    if (onMount) onMount($('sheetCard'));
+    card.querySelectorAll('[data-sheet-close]').forEach((b) => { b.onclick = () => closeSheet(); });
+    sheetOnClose = opts.onClose || null;
+    if (onMount) onMount(card);
   }
-  function closeSheet() { settleDialog(); $('sheet').hidden = true; $('sheetCard').innerHTML = ''; if (window.Ads) window.Ads.block('sheet', false); }
+  function closeSheet() {
+    settleDialog(); $('sheet').hidden = true; $('sheetCard').innerHTML = ''; $('sheetCard').className = 'sheet-card'; $('sheetCard').dataset.kind = '';
+    if (window.Ads) window.Ads.block('sheet', false);
+    runSheetOnClose();
+  }
+  // Đầu bảng trượt thống nhất: biểu tượng màu + tiêu đề + dòng phụ + nút ✕ (dùng cho các bảng thay trang web, đợt 16).
+  const sheetHead = (icon, k, title, sub) => `<div class="vh-head sh-head"><span class="ri lg" style="--k:${k}"><svg class="ic"><use href="#${icon}"/></svg></span><span class="rt"><h2>${title}</h2>${sub ? `<small>${sub}</small>` : ''}</span><button class="icon sh-x" type="button" data-sheet-close aria-label="Đóng"><svg class="ic"><use href="#i-close"/></svg></button></div>`;
   function alertBox(text) {
     sheet(`<div class="body" style="white-space:pre-wrap;font-size:16px;margin:6px 0 14px">${esc(text)}</div><button class="btn pri" id="okBtn">OK</button>`, (c) => { c.querySelector('#okBtn').onclick = closeSheet; });
   }
@@ -150,7 +165,7 @@
         b.onclick = (e) => {
           e.stopPropagation();
           const k = b.dataset.kb;
-          if (k === 'enter') WebApp.open('/webapp/api-key', '🔑 API Key');
+          if (k === 'enter') KeySheet.open();
           else if (k === 'studio') openExternal(AISTUDIO_URL);
           else openGuide('key');
         };
@@ -675,7 +690,7 @@
       d.innerHTML = `<div class="pe-ico">😕</div><b>Chưa làm được việc này</b><p>${esc(why)}</p><details><summary>Chi tiết lỗi</summary><code>${esc(t.slice(0, 400))}</code></details>
         <div class="pe-act"><button class="pbtn primary pe-retry"><span class="bi">↻</span><span>Thử lại</span></button>${key ? '<button class="pbtn pe-key"><span class="bi">🔑</span><span class="bl">Nhập API key</span></button><button class="pbtn pe-how"><span class="bi">📖</span><span class="bl">Cách lấy key</span></button>' : ''}</div>`;
       d.querySelector('.pe-retry').onclick = () => { this.error = null; Chat.retry(err.last); };
-      const k = d.querySelector('.pe-key'); if (k) k.onclick = () => WebApp.open('/webapp/api-key', '🔑 API Key');
+      const k = d.querySelector('.pe-key'); if (k) k.onclick = () => KeySheet.open();
       const h = d.querySelector('.pe-how'); if (h) h.onclick = () => openGuide('key');
       return d;
     },
@@ -1282,11 +1297,12 @@
     const [kind, ...rest] = act.split(':'); const arg = rest.join(':');
     if (kind === 'url') openExternal(arg);
     else if (kind === 'copy') copyText(arg);
-    else if (kind === 'keys') WebApp.open('/webapp/api-key', '🔑 API Key');
+    else if (kind === 'keys') KeySheet.open();
     else if (kind === 'tile') Chat.tile(arg);
     else if (kind === 'cmd') Chat.command(arg);
     else if (kind === 'webapp') WebApp.open(arg);
     else if (kind === 'settings') UI.show('settings');
+    else if (kind === 'remind') RemindSheet.open();   // 07/12/2026 (đợt 16): bảng chọn giờ thay màn chat /lichtu
   }
   function renderGuide() {
     const open = guideSection; guideSection = null;
@@ -1425,7 +1441,6 @@
     [/^\/webapp\/grammar(\.html)?\/?$/, '/webapp/grammar.html', '📖 Ngữ pháp A1 → C2'],
     [/^\/webapp\/vip(-content)?\/?$/, '/webapp/vip.html', (u) => (u.searchParams.get('teacher') === '1' || u.searchParams.get('mode') === 'teacher') ? '👩‍🏫 Gặp giáo viên' : '🎓 Luyện thi IELTS & SAT'],
     [/^\/webapp\/tu6000\/?(index\.html)?$/, '/webapp/vocab6000/index.html', '📚 Học 6000 từ'],
-    [/^\/webapp\/app-settings\/?$/, '/webapp/app_settings.html', '⚙️ Cài đặt ứng dụng'],
     [/^\/webapp\/taobai\.html$/, '/webapp/taobai.html', '🖼️ Xưởng tạo bài từng bước'],
     [/^\/webapp\/hoc_homnay\.html$/, '/webapp/hoc_homnay.html', '📚 Bài học AI'],
   ];
@@ -1446,14 +1461,15 @@
   const WebApp = {
     // 07/12/2026: nút Back. hist = các trang đã mở trong khung từ lúc mở WebApp (mỗi mục { href, title }); trang chuyển
     // sang trang khác (location.href, AppHost.openWebApp) thì thêm mục, quay lại trang ngay trước thì bỏ mục cuối.
-    hist: [], goingBack: false, pendingTitle: '',
+    hist: [], goingBack: false, pendingTitle: '', canReport: true,
     setTitle(waT) {
       // 07/12/2026: trang Gặp giáo viên hiện ảnh cô Lily thay emoji 👩‍🏫 (tiêu đề chữ giữ nguyên)
       if (/^👩‍🏫\s*/u.test(waT)) {
         const img = document.createElement('img');
         img.className = 'wa-ava'; img.src = 'webapp/lily_avatar.webp'; img.alt = ''; img.width = img.height = 26;
         $('waTitle').replaceChildren(img, document.createTextNode(waT.replace(/^👩‍🏫\s*/u, '')));
-      } else $('waTitle').textContent = waT;
+      } else $('waTitle').textContent = String(waT || '').replace(/^[\p{Extended_Pictographic}\u{FE0F}\u{200D}\s]+/u, '') || waT;
+      // 07/12/2026 (đợt 16): bỏ emoji đầu tiêu đề để thanh trên giống thanh tiêu đề của app (Học tập, Cá nhân…)
     },
     open(url, label) {
       if (!this.isOpen()) { this.hist = []; this.goingBack = false; }
@@ -1461,7 +1477,7 @@
       const waT = title !== 'WebApp' ? title : (label || title);
       this.setTitle(waT); this.pendingTitle = waT;
       $('webapp').hidden = false;
-      $('waReport').hidden = /privacy|api-key/.test(src);
+      this.canReport = !/privacy|api-key/.test(src); $('waReport').hidden = !this.canReport;
       if (ads()) ads().onWebApp(true);
       // tham số chống cache phải đứng TRƯỚC #hash (vd. /webapp/tu6000/#/learn)
       const hi = src.indexOf('#'); const base = hi >= 0 ? src.slice(0, hi) : src; const hash = hi >= 0 ? src.slice(hi) : '';
@@ -1479,7 +1495,7 @@
       else if (top && frameKey(top.href) === k) top.href = href;   // tải lại cùng trang
       else { H.push({ href, title }); this.setTitle(title); }
       this.goingBack = false; this.pendingTitle = '';
-      $('waReport').hidden = /privacy|api-key/.test(href);
+      this.canReport = !/privacy|api-key/.test(href); $('waReport').hidden = !this.canReport;
       // nhớ cả #hash hiện tại để quay lại đúng màn (vd. exam.html#/sat)
       try { w.addEventListener('hashchange', () => { const cur = this.hist[this.hist.length - 1]; try { if (cur && frameKey(cur.href) === frameKey(w.location.href)) cur.href = w.location.href; } catch (_) {} }); } catch (_) {}
     },
@@ -1509,9 +1525,27 @@
     },
     isOpen() { return !$('webapp').hidden; },
   };
+  // 07/12/2026 (đợt 16): nút ‹ của thanh trên = về lại màn của app (giống ‹ của các màn con Bài học, Kho bài…). Lùi từng bước
+  // trong trang dùng nút ‹ riêng của trang hoặc nút Back của Android (WebApp.back(), đợt 15).
   $('waClose').onclick = () => WebApp.close();
+  // Nút 🚩 giữ trên thanh (CH Play: báo cáo nội dung AI phải dễ thấy). Nút ⋮: bảng Tùy chọn (tải lại trang, báo cáo, đóng trang) thay nút ⟳.
+  $('waReport').onclick = () => Report.open('webapp');
+  $('waMore').onclick = () => {
+    const row = (act, icon, k, title, sub, cls) => `<button class="set-row${cls || ''}" data-wa="${act}"><span class="ri" style="--k:${k}">${ico(icon)}</span><span class="rt"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span></button>`;
+    sheet(`<h2>${esc($('waTitle').textContent || 'Trang')}</h2><div class="sh-list">
+      ${row('reload', 'i-reload', 'var(--c-info)', 'Tải lại trang', 'Dùng khi trang đứng hoặc hiển thị chưa đúng')}
+      ${WebApp.canReport ? row('report', 'i-flag', 'var(--c-warning)', 'Báo cáo nội dung AI', 'Gặp nội dung không phù hợp hoặc sai kiến thức') : ''}
+      ${row('close', 'i-back', 'var(--c-muted)', 'Đóng trang', 'Về lại màn của app')}</div>
+      <button class="btn wide" data-sheet-close>Hủy</button>`, (c) => {
+      c.querySelectorAll('[data-wa]').forEach((b) => { b.onclick = () => {
+        const a = b.dataset.wa; closeSheet();
+        if (a === 'reload') { try { $('waFrame').contentWindow.location.reload(); } catch (_) {} }
+        else if (a === 'report') Report.open('webapp');
+        else WebApp.close();
+      }; });
+    }, { kind: 'wa-more' });
+  };
   $('waFrame').addEventListener('load', () => WebApp.onLoad());
-  $('waReload').onclick = () => { try { $('waFrame').contentWindow.location.reload(); } catch (_) {} };
 
   // ----------------------------------------------------- local api for iframes
   function b64ToU8(s) { const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
@@ -1559,6 +1593,12 @@
       return out;
     },
     openWebApp: (u, label) => WebApp.open(u, label), closeWebApp: () => WebApp.close(), openExternal, toast,
+    // 07/12/2026 (đợt 16): trang WebApp mở bảng trượt Quản lý API key của app (nằm trên trang, không rời trang).
+    // opts.from = tên trang (hiện ở lời nhắc); nạp thêm key xong và đóng bảng → tải lại trang để trang dùng key mới.
+    openKeys(opts) { KeySheet.open({ from: String((opts && opts.from) || '').slice(0, 40), reload: true }); return true; },
+    // 07/12/2026 (đợt 17): trang WebApp đổi chế độ màu của CẢ app (nút 🌙 / Cài đặt của 6000 từ) – auto|light|dark
+    setTheme(m) { if (window.AppTheme) window.AppTheme.set(m); },
+    theme: () => (window.AppTheme ? { mode: window.AppTheme.mode(), resolved: window.AppTheme.resolved() } : { mode: 'auto', resolved: 'light' }),
     // 07/12/2026: trang WebApp mở một mục chat của gia sư (vd. Ngữ pháp → 'menu:grammar'); chỉ nhận mã menu:<tên>
     openTile(t) { if (!/^menu:[a-z_]+$/.test(String(t || ''))) return; WebApp.close(); Chat.tile(t); },
     // Nút "bật ảnh minh họa" trong trang Tạo bài / Học hôm nay
@@ -1710,7 +1750,6 @@
     async retry() { for (const r of this.list().filter((x) => !x.sent).slice(0, 5)) await this.send(r); },
   };
   window.__report = Report;
-  $('waReport').onclick = () => Report.open('webapp');
 
   // ---------------------------------------------------------- notifications
   const Notify = {
@@ -1845,7 +1884,7 @@
 
       <nav class="jump" aria-label="Đi tới nhóm cài đặt">
         <button data-jump="sProfile">${ico('i-user', 'sm')}Hồ sơ</button><button data-jump="sLearn">${ico('i-sliders', 'sm')}Học tập</button>
-        <button data-jump="sAi">${ico('i-key', 'sm')}Dịch vụ AI</button><button data-jump="sData">${ico('i-shield', 'sm')}Dữ liệu</button><button data-jump="sHelp">${ico('i-help', 'sm')}Trợ giúp</button>
+        <button data-jump="sLook">${ico('i-theme', 'sm')}Giao diện</button><button data-jump="sAi">${ico('i-key', 'sm')}Dịch vụ AI</button><button data-jump="sData">${ico('i-shield', 'sm')}Dữ liệu</button><button data-jump="sHelp">${ico('i-help', 'sm')}Trợ giúp</button>
       </nav>
 
       <h3 id="sProfile">${ico('i-user')}Hồ sơ học viên</h3>
@@ -1866,11 +1905,16 @@
       <div class="group">
         ${setRow('fV6Set', 'i-target', 'var(--k-v6)', 'Lộ trình 6000 từ', 'Số từ/ngày, giọng Anh – Mỹ, tốc độ đọc, thuật toán ôn')}
         ${pfRow('pfDaily', 'i-calendar', 'var(--k-ai)', 'Mục tiêu mỗi ngày', st.daily_goal ? st.daily_goal + ' bài/ngày' : '–')}
-        ${setRow('fRemind', 'i-clock', 'var(--c-warning)', 'Giờ nhận từ mới mỗi ngày', 'Điện thoại báo đúng giờ bạn chọn')}
+        ${setRow('fRemind', 'i-clock', 'var(--c-warning)', 'Giờ nhận từ mới mỗi ngày', RemindSheet.label())}
         ${swRow('fReviewRemind', 'i-bell', 'var(--k-listen)', 'Nhắc ôn tập buổi tối', 'Nhắc khi có lỗi hoặc từ đến hạn ôn', st.notifications_enabled !== 0, !pd.ok)}
         ${swRow('fAutoAudio', 'i-play', 'var(--c-success)', 'Tự phát audio', 'Tự đọc to câu mẫu trong bài', !!st.auto_play_audio, !pd.ok)}
         ${swRow('fShowTrans', 'i-learn', 'var(--c-info)', 'Hiện bản dịch tiếng Việt', 'Kèm nghĩa tiếng Việt dưới câu tiếng Anh', !!st.show_translation, !pd.ok)}
         <div class="status-line"><span class="status-dot" id="fNotifDot"></span><span id="fNotif" class="small muted">${isNative ? 'Đang kiểm tra quyền thông báo…' : 'Thông báo hoạt động trong app Android.'}</span></div>
+      </div>
+
+      <h3 id="sLook">${ico('i-theme')}Giao diện</h3>
+      <div class="group">
+        ${setRow('fTheme', 'i-theme', 'var(--k-ai)', 'Chế độ sáng / tối', ThemeSheet.label())}
       </div>
 
       <h3 id="sAi">${ico('i-key')}Dịch vụ AI</h3>
@@ -1935,7 +1979,7 @@
         + '<div class="small muted" style="margin-top:6px">Chỉ hỏi danh sách model (1 yêu cầu/key), không tốn token.</div>';
       b.disabled = false; b.textContent = '🩺 Kiểm tra key';
     });
-    on('fKeys', () => WebApp.open('/webapp/api-key', '🔑 API Key'));
+    on('fKeys', () => KeySheet.open());
     on('fKeyHow', () => openGuide('key'));
     on('fKeyGuide', () => openGuide('key'));
     on('fGuide', () => openGuide(null));
@@ -1959,8 +2003,8 @@
     sw('fReviewRemind', 'notifications', 'Đã bật nhắc ôn tập.', 'Đã tắt nhắc ôn tập.', () => Notify.refresh());
     sw('fAutoAudio', 'auto_play_audio', 'Đã bật tự phát audio.', 'Đã tắt tự phát audio.');
     sw('fShowTrans', 'show_translation', 'Sẽ hiện bản dịch tiếng Việt.', 'Đã ẩn bản dịch tiếng Việt.');
-    on('fV6Set', () => WebApp.open('/webapp/tu6000/#/settings'));
-    on('fRemind', () => Chat.command('/lichtu'));
+    on('fV6Set', () => V6Sheet.open());          // 07/12/2026 (đợt 16): bảng trượt thay trang 6000 từ #/settings
+    on('fRemind', () => RemindSheet.open());     // bảng trượt chọn giờ thay màn chat /lichtu
     const saveCf = () => { const t = c.querySelector('#fCfTok').value.trim(), a = c.querySelector('#fCfAcc').value.trim(); LS.set('app_cloudflare', t && a ? [{ token: t, account: a }] : []); };
     on('fSave', () => { LS.set('app_name', c.querySelector('#fName').value.trim() || 'Bạn'); pushKeys(true); toast('Đã lưu tên.'); renderSettings(); });
     on('fCfSave', () => { saveCf(); pushKeys(true); toast('Đã lưu cấu hình ảnh minh họa.'); });
@@ -1982,7 +2026,8 @@
     if (c.querySelector('#fAdFree')) c.querySelector('#fAdFree').onclick = async () => { await A.watchForAdFree(); renderSettings(); };
     if (c.querySelector('#fPrivacy')) c.querySelector('#fPrivacy').onclick = () => A.privacyOptions();
     on('fReport', () => Report.open('lesson'));
-    on('fPolicy', () => WebApp.open('privacy.html', '🔒 Chính sách quyền riêng tư'));
+    on('fPolicy', () => PrivacySheet.open());
+    on('fTheme', () => ThemeSheet.open());
     on('fExport', () => { if (ads() && ads().noteExternal) ads().noteExternal(); exportDb(); });
     on('fImport', () => { if (ads() && ads().noteExternal) ads().noteExternal(); c.querySelector('#fFile').click(); });
     c.querySelector('#fFile').onchange = (e) => importDb(e.target.files[0]);
@@ -2001,6 +2046,388 @@
     // Hồ sơ đọc từ CSDL: lần đầu mở màn khi chưa có số liệu thì tải rồi vẽ lại một lần
     if (!Prof.data && Server.ready && !renderSettings._loading) { renderSettings._loading = true; Prof.load().then((ch) => { renderSettings._loading = false; if (ch && UI.view === 'settings') renderSettings(); }); }
   }
+  // ============================================ BẢNG TRƯỢT THAY TRANG WEB (07/12/2026 – đợt 16)
+  // Quản lý API key · Chính sách quyền riêng tư · Lộ trình 6000 từ · Giờ nhận từ mới mỗi ngày: vẽ bằng giao diện của app
+  // (app.css), không mở khung WebApp. Dữ liệu giữ NGUYÊN nơi lưu cũ để trang web cũ và các trang khác vẫn đọc đúng:
+  //  - key: localStorage 'english_coach_gemini_keys' (giống bot/webapp/api-key.html – trang đó vẫn giữ làm dự phòng);
+  //  - 6000 từ: /api/v6/settings + /api/v6/s/settings (chế độ đồng bộ) hoặc IndexedDB 'vocab6000' → kv 'state'
+  //    (người học chọn "Chỉ lưu máy", v6_consent === false); tốc độ đọc: localStorage 'v6_prefs' của trang 6000 từ;
+  //  - giờ nhận từ: bảng v6_push qua POST /api/v6/settings {push_enabled, push_time} (giống lệnh /lichtu).
+  const KEY_MAX = 3;
+  const KEY_RE = /(AIza[0-9A-Za-z_\-]{30,}|AQ\.[0-9A-Za-z_\-.]{20,})/g;
+  const KeySheet = {
+    verdicts: {}, opts: {}, changed: false, busy: false, away: false, step: 1, msg: null, confirm: '',
+    list() {
+      let x = []; try { x = JSON.parse(localStorage.getItem('english_coach_gemini_keys') || '[]'); } catch (_) { x = []; }
+      return Array.isArray(x) ? [...new Set(x.map((v) => String(v).trim()).filter(Boolean))] : [];
+    },
+    store(keys) { try { localStorage.setItem('english_coach_gemini_keys', JSON.stringify(keys)); } catch (_) {} this.changed = true; pushKeys(true); },
+    isOpen() { return !$('sheet').hidden && $('sheetCard').dataset.kind === 'keys'; },
+    open(opts) {
+      this.opts = opts || {}; this.changed = false; this.busy = false; this.msg = null; this.confirm = ''; this.away = false; this.step = 1;
+      sheet('<div class="ks"></div>', () => this.render(), { cls: 'tall', kind: 'keys', onClose: () => this.closed() });
+    },
+    closed() {
+      this.away = false; this.confirm = '';
+      if (!this.changed) return;
+      this.changed = false;
+      renderKeyBanners();
+      if (UI.view === 'settings') renderSettings();
+      // Mở từ một trang WebApp (banner "Chưa có API key", nút trong trang) → tải lại trang để dùng key mới (như ?back= cũ)
+      if (this.opts.reload && WebApp.isOpen()) { try { $('waFrame').contentWindow.location.reload(); } catch (_) {} }
+      else if (UI.view === 'home') Home.refresh();
+    },
+    extract(text) {
+      const t = String(text || '').replace(/\s+/g, ' '); const m = t.match(KEY_RE);
+      if (m) return [...new Set(m)];
+      return t.split(/[ ,;]+/).map((x) => x.trim().replace(/^["'`]+|["'`]+$/g, '')).filter((x) => x.length >= 30 && /^[0-9A-Za-z_\-.]+$/.test(x));
+    },
+    // Giống check() của api-key.html: lỗi 429/5xx/mạng = chưa chắc (vẫn lưu), 400/401/403 = key hỏng (không lưu)
+    async check(k) {
+      const r = await checkGeminiKey(k);
+      if (r.ok) return { ok: true, msg: '✅ dùng được' };
+      if (!r.status || r.status === 429 || r.status >= 500) return { ok: null, msg: '⚠️ ' + r.message };
+      return { ok: false, msg: '❌ ' + r.message };
+    },
+    say(cls, text) { this.msg = text ? { cls, text } : null; this.render(); const m = $('sheetCard').querySelector('.ks-msg'); if (m) m.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); },
+    render() {
+      if (!this.isOpen()) return;
+      const box = $('sheetCard').querySelector('.ks'); if (!box) return;
+      const keys = this.list(), n = keys.length, used = Math.min(n, KEY_MAX), full = n >= KEY_MAX;
+      const from = this.opts.from || '';
+      const msg = this.msg ? `<div class="cfres ks-msg ${this.msg.cls}" role="status">${esc(this.msg.text)}</div>` : '';
+      const stepCls = (i) => (i === this.step ? 'now' : i < this.step ? 'done' : '');
+      const done = this.changed && n ? (from ? 'Quay lại ' + esc(from) : '✅ Xong, bắt đầu học') : 'Xong';
+      const keyRow = (k, i) => {
+        const v = this.verdicts[k] || (i >= KEY_MAX ? 'Không dùng – app chỉ dùng 3 key đầu' : '');
+        const act = this.confirm === k
+          ? `<button class="btn btn-sm danger" type="button" data-k="del-yes" data-i="${i}">Xóa</button><button class="btn btn-sm" type="button" data-k="del-no">Giữ</button>`
+          : `<button class="btn btn-sm" type="button" data-k="del" data-i="${i}">Xóa</button>`;
+        return `<div class="ks-key"><span class="ri" style="--k:${i < KEY_MAX ? 'var(--c-success)' : 'var(--c-muted)'}">${ico('i-key')}</span><span class="rt"><b>Key ${i + 1} · ${esc(maskKey(k))}</b>${v ? `<small>${esc(v)}</small>` : ''}</span><span class="ks-act">${act}</span></div>`;
+      };
+      box.innerHTML = `${sheetHead('i-key', n ? 'var(--c-success)' : 'var(--c-warning)', n ? `Đã có ${n} API key` : 'Chưa có API key',
+          !n ? 'Làm theo 3 bước dưới đây để gia sư AI hoạt động' : full ? 'Gia sư AI đã sẵn sàng ở mức tốt nhất' : 'Gia sư AI đã chạy được · nạp đủ 3 key để mượt nhất')}
+        ${from ? `<div class="ks-from">${ico('i-info', 'sm')}<span>Nạp key xong, bấm <b>${n && this.changed ? done : 'Xong'}</b> để về lại <b>${esc(from)}</b>.</span></div>` : ''}
+        <div class="ks-bar" aria-live="polite"><div class="ks-top"><b>Đã nạp ${used}/${KEY_MAX} key</b><span>${['', '🔴 hay phải chờ', '🟡 khá mượt', '🟢 mượt nhất'][used]}</span></div>
+          <div class="ks-track" aria-hidden="true">${[1, 2, 3].map((i) => `<i class="${i <= used ? 'on' : ''}"></i>`).join('')}</div>
+          <small>${!n ? 'Nạp đủ 3 key, mỗi key từ một Gmail khác nhau, để AI chạy mượt nhất.' : full ? 'Hoàn tất! App tự luân phiên giữa 3 key để AI luôn phản hồi nhanh.' : `Thêm ${KEY_MAX - n} key nữa để AI chạy mượt nhất.`}</small></div>
+        ${full ? `<div class="ks-done"><span>✅</span><b>Hoàn tất! AI đã sẵn sàng ở mức tốt nhất</b><small>Bạn đã nạp đủ 3 key – mức tối đa của app.</small></div>` : `
+        <div class="vh-cap">${n ? `Thêm key thứ ${n + 1} · 3 bước` : 'Lấy API key · 3 bước, khoảng 2 phút'}</div>
+        <ol class="ks-flow">
+          <li class="${stepCls(1)}"><span class="ks-no">1</span><div class="bd"><b>Mở trang lấy key của Google</b><small>Đăng nhập Gmail cá nhân${n ? ' <b>khác</b> với các key đã nạp' : ''}. Lần đầu Google hỏi điều khoản: tích đồng ý rồi bấm <kbd>Continue</kbd>.</small>
+            <button class="btn pri wide" type="button" data-k="studio">${ico('i-globe', 'sm')}Mở Google AI Studio</button></div></li>
+          <li class="${stepCls(2)}"><span class="ks-no">2</span><div class="bd"><b>Tạo key và sao chép</b><small>Bấm <kbd>Create API key</kbd> (đã có key thì dùng luôn), rồi bấm nút sao chép ⧉ cạnh key.</small>
+            <div class="ks-mock" aria-hidden="true"><div><b>API Keys</b><span>Create API key</span></div><div><code>AIzaSyB•••••••••••••••••</code><i>⧉</i></div></div></div></li>
+          <li class="${stepCls(3)}"><span class="ks-no">3</span><div class="bd"><b>Quay lại đây và dán</b><small>Bấm nút ◀ Quay lại của điện thoại để về app – bảng này vẫn mở sẵn.</small>
+            <button class="btn pri wide" type="button" data-k="paste" id="ksPaste">📋 Dán key vừa sao chép</button>
+            <label class="field"><span>Hoặc chạm giữ ô này → Dán (app tự lưu)</span><input id="ksInput" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza… hoặc AQ.…"></label>
+            <button class="btn wide" type="button" data-k="add">Lưu key</button>${msg}</div></li>
+        </ol>
+        <details class="subcard ks-help"><summary><span class="ri" style="--k:var(--c-info)">${ico('i-help')}</span><span class="rt"><b>Gặp khó khăn?</b><small>Không thấy nút, báo không có quyền…</small></span><svg class="ic chev"><use href="#i-chev"/></svg></summary>
+          <ul class="note"><li><b>Không thấy nút Create API key:</b> trên điện thoại bấm ☰ ở góc trên, chọn <kbd>Get API key</kbd>.</li>
+          <li><b>Báo không có quyền:</b> bạn đang dùng Gmail của trường/công ty. Đăng nhập Gmail cá nhân.</li>
+          <li><b>Google yêu cầu từ 18 tuổi trở lên</b> mới tạo được key.</li>
+          <li><b>Key bắt đầu bằng AIza… hoặc AQ.</b> đều dùng được. Dán cả chuỗi, không thiếu ký tự.</li></ul>
+          <button class="btn btn-soft wide" type="button" data-k="guide">📖 Xem hướng dẫn chi tiết có hình</button></details>`}
+        ${n ? `<div class="vh-cap">Key đang lưu trên máy</div>
+        <div class="ks-list">${keys.map(keyRow).join('')}</div>
+        ${n > KEY_MAX ? `<div class="cfres hint">App dùng tối đa ${KEY_MAX} key và đang dùng ${KEY_MAX} key đầu tiên. Hãy xóa bớt ${n - KEY_MAX} key thừa.</div>` : ''}
+        ${full ? msg : ''}
+        <div class="btn2"><button class="btn" type="button" data-k="check"${this.busy ? ' disabled' : ''}>🩺 Kiểm tra key</button>${full ? '' : '<button class="btn" type="button" data-k="more">➕ Thêm key từ Gmail khác</button>'}</div>
+        ${this.confirm === '*' ? `<div class="ks-confirm"><span>Xóa toàn bộ API key khỏi máy? Gia sư AI sẽ ngừng hoạt động cho tới khi bạn thêm key mới.</span><div class="btnrow"><button class="btn" type="button" data-k="clear-no">Giữ lại</button><button class="btn danger" type="button" data-k="clear-yes">Xóa tất cả</button></div></div>`
+          : '<button class="btn wide ks-clear" type="button" data-k="clear">🗑️ Xóa tất cả key</button>'}
+        <div class="small muted ks-note">🔒 Key chỉ nằm trên điện thoại này và được gửi thẳng tới Google.</div>` : ''}
+        <button class="btn pri wide ks-done-btn" type="button" data-sheet-close>${done}</button>`;
+      box.querySelectorAll('[data-sheet-close]').forEach((b) => { b.onclick = () => closeSheet(); });
+      box.onclick = (e) => { const b = e.target.closest && e.target.closest('[data-k]'); if (b && box.contains(b)) this.act(b.dataset.k, b); };
+      const inp = box.querySelector('#ksInput');
+      if (inp) {
+        inp.addEventListener('paste', (e) => { const t = (e.clipboardData || window.clipboardData).getData('text'); if (t) { e.preventDefault(); this.addFrom(t); } });
+        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); this.addFrom(inp.value); } });
+      }
+    },
+    async act(k, b) {
+      const keys = this.list();
+      if (k === 'studio') { this.away = true; this.step = 2; this.msg = null; this.render(); openExternal(AISTUDIO_URL); }
+      else if (k === 'paste') {
+        try { if (!navigator.clipboard || !navigator.clipboard.readText) throw new Error('no clipboard'); const t = await navigator.clipboard.readText(); if (!t || !t.trim()) throw new Error('empty'); this.addFrom(t); }
+        catch (_) {
+          this.say('hint', 'Điện thoại chưa cho đọc bộ nhớ tạm. Chạm và giữ vào ô bên dưới, chọn “Dán” – app tự lưu ngay.');
+          const i = $('ksInput'); if (i) { i.focus(); i.classList.add('pulse'); setTimeout(() => i.classList.remove('pulse'), 3600); }
+        }
+      } else if (k === 'add') { const i = $('ksInput'); this.addFrom(i ? i.value : ''); }
+      else if (k === 'guide') { closeSheet(); openGuide('key'); }
+      else if (k === 'check') this.checkAll();
+      else if (k === 'more') { this.step = 1; this.msg = null; this.render(); const f = $('sheetCard').querySelector('.ks-flow'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      else if (k === 'del') { this.confirm = keys[Number(b.dataset.i)] || ''; this.render(); }
+      else if (k === 'del-yes') { const x = keys[Number(b.dataset.i)]; this.confirm = ''; this.msg = null; this.store(keys.filter((y) => y !== x)); this.render(); toast('Đã xóa key.'); }
+      else if (k === 'del-no' || k === 'clear-no') { this.confirm = ''; this.render(); }
+      else if (k === 'clear') { this.confirm = '*'; this.render(); }
+      else if (k === 'clear-yes') { this.confirm = ''; this.msg = null; this.step = 1; this.store([]); this.render(); toast('Đã xóa tất cả API key.'); }
+    },
+    async addFrom(text) {
+      if (this.busy) return;
+      const found = this.extract(text); const inp = $('ksInput'); if (inp) inp.value = '';
+      if (!found.length) { this.say('no', 'Chưa thấy API key. Key là chuỗi dài bắt đầu bằng AIza… hoặc AQ. – hãy sao chép lại ở bước 2 rồi dán.'); return; }
+      let fresh = found.filter((k) => !this.list().includes(k));
+      if (!fresh.length) { this.say('ok', 'Key này đã có trong app rồi.'); return; }
+      const room = KEY_MAX - this.list().length;
+      if (room <= 0) { this.say('hint', `Bạn đã nạp đủ ${KEY_MAX} key – mức tối đa của app. Muốn thay key, hãy xóa một key trong danh sách bên dưới trước.`); return; }
+      const skipped = Math.max(0, fresh.length - room); fresh = fresh.slice(0, room);
+      this.busy = true; this.say('wait', '⏳ Đang kiểm tra key với Google…');
+      const res = await Promise.all(fresh.map((k) => this.check(k)));
+      this.busy = false;
+      const added = [], bad = [];
+      fresh.forEach((k, i) => { this.verdicts[k] = res[i].msg; if (res[i].ok === false) bad.push(maskKey(k) + ': ' + res[i].msg); else added.push(k); });
+      if (added.length) { const cur = this.list(); this.store([...cur.filter((k) => !added.includes(k)), ...added]); this.step = 1; }
+      const left = KEY_MAX - this.list().length;
+      const nextTip = left > 0 ? `\n👉 Thêm ${left} key nữa (Gmail khác) để AI chạy mượt nhất.` : '\n✅ Đã đủ 3 key – AI sẵn sàng ở mức tốt nhất.';
+      const skipTip = skipped ? `\n(Bỏ qua ${skipped} key vì app nhận tối đa ${KEY_MAX} key.)` : '';
+      if (added.length && !bad.length) {
+        const r0 = res[fresh.indexOf(added[0])];
+        this.say(r0.ok ? 'ok' : 'hint', (r0.ok ? '🎉 Xong! Key dùng được và đã lưu.' : 'Đã lưu key. ' + r0.msg + '\nBạn vẫn có thể bắt đầu học, app sẽ tự thử lại.') + nextTip + skipTip);
+      } else if (added.length) this.say('hint', `Đã lưu ${added.length} key. Có key không dùng được:\n${bad.join('\n')}${nextTip}`);
+      else this.say('no', bad.join('\n') + '\n\nKey chưa được lưu. Sao chép lại toàn bộ key ở bước 2 rồi dán.');
+    },
+    async checkAll() {
+      const keys = this.list(); if (!keys.length || this.busy) return;
+      if (navigator.onLine === false) { this.say('no', '📴 Bạn đang offline. Bật Wi-Fi hoặc 4G rồi kiểm tra lại.'); return; }
+      this.busy = true; this.say('wait', '⏳ Đang kiểm tra key…');
+      const r = await Promise.all(keys.map((k) => this.check(k)));
+      this.busy = false; keys.forEach((k, i) => { this.verdicts[k] = r[i].msg; });
+      this.say(r.every((x) => x.ok) ? 'ok' : 'hint', keys.map((k, i) => `🔑 ${i + 1}. ${maskKey(k)}: ${r[i].msg}`).join('\n') + '\n(Chỉ hỏi danh sách model, không tốn token.)');
+    },
+    // Quay lại app sau khi mở Google AI Studio → nhảy tới bước 3, nút Dán nhấp nháy
+    cameBack() {
+      if (!this.away || document.visibilityState === 'hidden' || !this.isOpen()) return;
+      this.away = false; this.step = 3;
+      this.say('hint', 'Đã sao chép key? Bấm “📋 Dán key vừa sao chép”.');
+      const p = $('ksPaste'); if (p) { p.scrollIntoView({ behavior: 'smooth', block: 'center' }); p.classList.add('pulse'); setTimeout(() => p.classList.remove('pulse'), 3600); }
+    },
+  };
+  document.addEventListener('visibilitychange', () => KeySheet.cameBack());
+  window.addEventListener('focus', () => setTimeout(() => KeySheet.cameBack(), 150));
+
+  // Chế độ Sáng / Tối / Tự động (07/12/2026 – đợt 17). Lựa chọn giữ ở src/theme.js (window.AppTheme, localStorage 'app_theme');
+  // bảng này chỉ là giao diện chọn. Đổi xong: vỏ app đổi màu ngay (tokens.css theo <html data-theme>), trang WebApp đang mở đổi theo.
+  const THEME_OPTS = [
+    ['auto', 'Tự động theo máy', 'Sáng ban ngày, tối khi điện thoại bật chế độ tối'],
+    ['light', 'Sáng', 'Nền sáng, chữ đậm – dễ đọc ngoài trời'],
+    ['dark', 'Tối', 'Nền tối, đỡ chói mắt buổi tối'],
+  ];
+  const ThemeSheet = {
+    mode() { return window.AppTheme ? window.AppTheme.mode() : 'auto'; },
+    label() { const m = this.mode(), o = THEME_OPTS.find((x) => x[0] === m) || THEME_OPTS[0]; return o[1] + (m === 'auto' && window.AppTheme ? ` · đang ${window.AppTheme.resolved() === 'dark' ? 'tối' : 'sáng'}` : ''); },
+    open() {
+      const m = this.mode();
+      sheet(`${sheetHead('i-theme', 'var(--k-ai)', 'Chế độ sáng / tối', 'Áp dụng cho toàn bộ app và mọi trang học')}
+        <div class="th-opts" role="radiogroup" aria-label="Chế độ sáng / tối">${THEME_OPTS.map(([v, t, d]) => `<button type="button" class="th-opt${v === m ? ' on' : ''}" role="radio" aria-checked="${v === m}" data-theme-opt="${v}">
+          <span class="th-pv th-pv-${v}" aria-hidden="true"><i></i><i></i><i></i></span><span class="rt"><b>${t}</b><small>${d}</small></span><span class="th-ck" aria-hidden="true">${ico('i-check')}</span></button>`).join('')}</div>
+        <button class="btn pri wide" type="button" data-sheet-close>Xong</button>`, (c) => {
+        c.querySelectorAll('[data-theme-opt]').forEach((b) => { b.onclick = () => {
+          const v = b.dataset.themeOpt; if (window.AppTheme) window.AppTheme.set(v);
+          c.querySelectorAll('[data-theme-opt]').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); });
+          toast(v === 'auto' ? 'Giao diện tự đổi theo điện thoại' : v === 'dark' ? 'Đã chuyển sang giao diện tối' : 'Đã chuyển sang giao diện sáng');
+        }; });
+      }, { kind: 'theme', onClose: () => { if (UI.view === 'settings') renderSettings(); } });
+    },
+  };
+  // Đổi chế độ màu (từ bảng này, từ trang 6000 từ, hay điện thoại tự đổi khi "Tự động"): báo trang WebApp đang mở + vẽ lại Cá nhân
+  if (window.AppTheme) window.AppTheme.onChange(() => {
+    try { const w = $('waFrame').contentWindow; if (w && w.__appApplyTheme) w.__appApplyTheme(); } catch (_) {}
+    if (UI.view === 'settings' && $('sheet').hidden) renderSettings();
+  });
+
+  // Chính sách quyền riêng tư: đọc privacy.html (build đã điền tên nhà phát triển, email, dịch vụ) rồi hiện trong bảng.
+  // File vẫn giữ nguyên làm trang công khai cho Google Play; lỗi đọc file → nút mở dạng trang như cũ.
+  const PrivacySheet = {
+    html: '',
+    async open() {
+      sheet(`${sheetHead('i-lock', 'var(--c-muted)', 'Chính sách quyền riêng tư', 'Dữ liệu học nằm trên máy của bạn')}
+        <div class="doc-sheet" id="pvBody"><div class="pg-empty">${ico('i-clock')}<span>Đang mở…</span></div></div>
+        <button class="btn wide" type="button" data-sheet-close>Đóng</button>`, (c) => {
+        c.querySelector('#pvBody').onclick = (e) => {
+          const a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
+          const h = a.getAttribute('href') || '';
+          if (/^(https?:|mailto:)/i.test(h)) { e.preventDefault(); openExternal(h); }
+        };
+      }, { cls: 'tall', kind: 'privacy' });
+      try {
+        if (!this.html) {
+          const r = await fetch('privacy.html', { cache: 'no-cache' });
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          const d = new DOMParser().parseFromString(await r.text(), 'text/html');
+          const m = d.querySelector('main') || d.body;
+          m.querySelectorAll('script,style,link,meta,iframe,object,embed,form').forEach((x) => x.remove());
+          m.querySelectorAll('*').forEach((el) => [...el.attributes].forEach((a) => { if (/^on/i.test(a.name) || /^\s*javascript:/i.test(a.value)) el.removeAttribute(a.name); }));
+          const h1 = m.querySelector('h1'); if (h1) h1.remove();   // tiêu đề đã có ở đầu bảng
+          this.html = m.innerHTML;
+        }
+        const body = $('pvBody'); if (body && $('sheetCard').dataset.kind === 'privacy') body.innerHTML = this.html;
+      } catch (e) {
+        const body = $('pvBody'); if (!body) return;
+        body.innerHTML = `<div class="cfres no">Không mở được chính sách (${esc(String((e && e.message) || e).slice(0, 80))}).</div><button class="btn wide" type="button" id="pvFrame">Mở dạng trang</button>`;
+        body.querySelector('#pvFrame').onclick = () => { closeSheet(); WebApp.open('privacy.html', 'Chính sách quyền riêng tư'); };
+      }
+    },
+  };
+
+  // Giờ nhận từ mới mỗi ngày (thay màn chat /lichtu): bật/tắt + chọn giờ, lưu bảng v6_push, rồi lên lịch thông báo Android.
+  const RemindSheet = {
+    cache: null,
+    label() { const p = this.cache; return !p ? 'Điện thoại báo đúng giờ bạn chọn' : p.enabled ? `Đang bật · ${p.time}` : 'Đang tắt'; },
+    async open(opts) {
+      opts = opts || {};
+      sheet(`${sheetHead('i-clock', 'var(--c-warning)', 'Giờ nhận từ mới mỗi ngày', 'Gia sư chuẩn bị từ mới, điện thoại báo đúng giờ')}
+        <div id="rmBody"><div class="pg-empty">${ico('i-clock')}<span>${Server.ready ? 'Đang đọc lịch…' : 'Gia sư đang khởi động…'}</span></div></div>`, null,
+      { kind: 'remind', onClose: () => { if (opts.back === 'v6') V6Sheet.open(); else if (UI.view === 'settings') renderSettings(); } });
+      let p;
+      try { p = ((await LearnHub.api('GET', '/api/v6/settings')).settings || {}); } catch (e) { this.fail(e); return; }
+      this.cache = p.push || { enabled: false, time: '20:00' };
+      this.goal = p.daily_goal || 20;
+      if ($('sheetCard').dataset.kind === 'remind') this.render();
+    },
+    fail(e) {
+      const b = $('rmBody'); if (!b) return;
+      b.innerHTML = `<div class="cfres no">Chưa đọc được lịch: ${esc(String((e && e.message) || e).slice(0, 120))}</div><button class="btn wide" type="button" data-sheet-close>Đóng</button>`;
+      b.querySelector('[data-sheet-close]').onclick = () => closeSheet();
+    },
+    render(note) {
+      const b = $('rmBody'); if (!b) return;
+      const p = this.cache || { enabled: false, time: '20:00' };
+      const presets = ['06:30', '12:00', '20:00', '21:30'];
+      b.innerHTML = `<div class="sh-group">
+          <label class="set-row sw-row" for="rmOn"><span class="ri" style="--k:var(--c-warning)">${ico('i-bell')}</span><span class="rt"><b>Nhận từ mới mỗi ngày</b><small>${esc(String(this.goal || 20))} từ mỗi lần, theo mục tiêu của Lộ trình 6000 từ</small></span><input type="checkbox" class="switch" id="rmOn"${p.enabled ? ' checked' : ''}></label>
+          <div class="sh-item${p.enabled ? '' : ' off'}"><b>Giờ nhận</b>
+            <div class="segs sh-segs" role="radiogroup">${presets.map((t) => `<button type="button" class="seg${t === p.time ? ' on' : ''}" role="radio" aria-checked="${t === p.time}" data-t="${t}">${t}</button>`).join('')}</div>
+            <label class="field rm-time"><span>Hoặc chọn giờ khác</span><input type="time" id="rmTime" value="${esc(p.time || '20:00')}" step="60"></label></div>
+        </div>
+        ${note ? `<div class="cfres ${note.cls}" role="status">${esc(note.text)}</div>` : ''}
+        <div class="small muted sh-foot">Bấm vào thông báo để mở danh sách từ của hôm nay. Thông báo cần quyền "Thông báo" của Android cho English AI Tutor.</div>
+        <button class="btn pri wide" type="button" data-sheet-close>Xong</button>`;
+      b.querySelector('[data-sheet-close]').onclick = () => closeSheet();
+      b.querySelector('#rmOn').onchange = (e) => this.save(e.target.checked, b.querySelector('#rmTime').value || p.time);
+      b.querySelector('#rmTime').onchange = (e) => { if (e.target.value) this.save(true, e.target.value); };
+      b.querySelectorAll('[data-t]').forEach((x) => { x.onclick = () => this.save(true, x.dataset.t); });
+    },
+    async save(enabled, time) {
+      const b = $('rmBody'); if (b) b.querySelectorAll('input,button.seg').forEach((x) => { x.disabled = true; });
+      try {
+        const d = await LearnHub.api('POST', '/api/v6/settings', { push_enabled: !!enabled, push_time: time });
+        const p = (d.settings && d.settings.push) || { enabled, time };
+        this.cache = p;
+        Notify.refresh();
+        this.render(p.enabled
+          ? { cls: 'ok', text: `✅ Gia sư sẽ gửi lúc ${p.time}, lần đầu ${p.first_send === 'today' ? 'hôm nay' : 'ngày mai'}.` }
+          : { cls: 'hint', text: 'Đã tắt lịch gửi từ mới mỗi ngày.' });
+      } catch (e) { this.render({ cls: 'no', text: 'Không lưu được: ' + String((e && e.message) || e).slice(0, 120) }); }
+    },
+  };
+
+  // Lộ trình 6000 từ – các cài đặt hay dùng (thay việc tải cả trang 6000 từ chỉ để mở #/settings).
+  // Phần ít dùng (giọng trên máy, độ khó, kiểm tra đầu vào, sao lưu .json, nơi lưu tiến độ) vẫn ở "Cài đặt nâng cao" của trang.
+  const V6_IDB = 'vocab6000';
+  const V6Sheet = {
+    st: null,
+    serverMode() { return LS.get('v6_consent', null) !== false; },   // inpage.js đặt true khi chưa chọn → mặc định đồng bộ
+    idb(op, value) {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(V6_IDB, 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('kv');
+        req.onerror = () => reject(req.error);
+        req.onsuccess = () => {
+          const db = req.result;
+          const tx = db.transaction('kv', op === 'put' ? 'readwrite' : 'readonly'); const os = tx.objectStore('kv');
+          const r = op === 'put' ? os.put(value, 'state') : os.get('state');
+          tx.oncomplete = () => { db.close(); resolve(op === 'put' ? true : r.result); };
+          tx.onerror = () => { db.close(); reject(tx.error); };
+        };
+      });
+    },
+    async load() {
+      const prefs = { theme: 'auto', rate: 1, voice_uk: '', voice_us: '', ...(LS.get('v6_prefs', {}) || {}) };
+      if (this.serverMode()) {
+        const [a, b] = await Promise.all([LearnHub.api('GET', '/api/v6/settings'), LearnHub.api('GET', '/api/v6/s/settings')]);
+        if (a.settings && a.settings.push) RemindSheet.cache = a.settings.push;
+        return { mode: 'server', settings: a.settings || {}, smart: b.settings || {}, prefs };
+      }
+      let st = null; try { st = await this.idb('get'); } catch (_) { st = LS.get('v6_state_fallback', null); }
+      st = st || {};
+      return { mode: 'local', settings: { daily_goal: 20, accent: 'us', ...(st.settings || {}) }, smart: { algorithm: 'sm2', session_minutes: 50, ...(st.smart || {}) }, prefs };
+    },
+    async save(part, patch) {
+      if (part === 'prefs') { const p = { ...this.st.prefs, ...patch }; LS.set('v6_prefs', p); this.st.prefs = p; return; }
+      if (this.st.mode === 'server') {
+        const d = await LearnHub.api('POST', part === 'smart' ? '/api/v6/s/settings' : '/api/v6/settings', patch);
+        Object.assign(this.st[part], d.settings || patch);
+        return;
+      }
+      // Chỉ lưu máy: đọc – gộp – ghi đúng bản ghi 'state' mà trang 6000 từ dùng (Store.loadLocal gộp với mặc định)
+      let st = null, viaIdb = true;
+      try { st = await this.idb('get'); } catch (_) { viaIdb = false; st = LS.get('v6_state_fallback', null); }
+      st = st || {};
+      st[part] = { ...(st[part] || {}), ...patch };
+      if (viaIdb) await this.idb('put', st); else LS.set('v6_state_fallback', st);
+      Object.assign(this.st[part], patch);
+    },
+    async open() {
+      sheet(`${sheetHead('i-target', 'var(--k-v6)', 'Lộ trình 6000 từ', 'Mọi thay đổi được lưu ngay khi bạn chọn')}
+        <div id="v6sBody"><div class="pg-empty">${ico('i-clock')}<span>${Server.ready ? 'Đang đọc cài đặt…' : 'Gia sư đang khởi động…'}</span></div></div>`, null,
+      { cls: 'tall', kind: 'v6set', onClose: () => { if (UI.view === 'settings') renderSettings(); } });
+      try { this.st = await this.load(); } catch (e) {
+        const b = $('v6sBody'); if (!b) return;
+        b.innerHTML = `<div class="cfres no">Chưa đọc được cài đặt: ${esc(String((e && e.message) || e).slice(0, 120))}</div><button class="btn wide" type="button" id="v6sFull">Mở cài đặt trong trang 6000 từ</button>`;
+        b.querySelector('#v6sFull').onclick = () => { closeSheet(); WebApp.open('/webapp/tu6000/#/settings'); };
+        return;
+      }
+      if ($('sheetCard').dataset.kind === 'v6set') this.render();
+    },
+    render() {
+      const b = $('v6sBody'); if (!b || !this.st) return;
+      const { settings: set, smart: sm, prefs: pr, mode } = this.st;
+      const sess = Number(sm.session_minutes) === 50 ? 45 : Number(sm.session_minutes || 45);
+      const segs = (key, opts, cur) => `<div class="segs sh-segs" role="radiogroup">${opts.map(([v, l]) => { const on = String(v) === String(cur); return `<button type="button" class="seg${on ? ' on' : ''}" role="radio" aria-checked="${on}" data-v6="${key}" data-val="${v}">${l}</button>`; }).join('')}</div>`;
+      const item = (title, sub, ctl) => `<div class="sh-item"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}${ctl}</div>`;
+      const link = (go, icon, k, title, sub) => `<button class="set-row" type="button" data-v6go="${go}"><span class="ri" style="--k:${k}">${ico(icon)}</span><span class="rt"><b>${title}</b><small>${sub}</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>`;
+      b.innerHTML = `<div class="vh-cap">Mục tiêu học</div>
+        <div class="sh-group">
+          ${item('Từ mới mỗi ngày', 'Hệ thống tự giảm khi bạn còn nhiều từ cần ôn', segs('daily_goal', [10, 15, 20, 25, 30].map((g) => [g, String(g)]), set.daily_goal || 20))}
+          ${item('Thời lượng buổi học', 'Dùng cho Buổi học trọn gói', segs('session_minutes', [30, 45, 60].map((m) => [m, m + ' phút']), sess))}
+        </div>
+        <div class="vh-cap">Giọng đọc</div>
+        <div class="sh-group">
+          ${item('Giọng mặc định', '', segs('accent', [['us', 'Anh-Mỹ (US)'], ['uk', 'Anh-Anh (UK)']], set.accent === 'uk' ? 'uk' : 'us'))}
+          ${item('Tốc độ đọc', '', segs('rate', [0.75, 1, 1.25, 1.5].map((r) => [r, r + '×']), Number(pr.rate || 1)))}
+        </div>
+        <div class="vh-cap">Ôn tập thông minh</div>
+        <div class="sh-group">
+          ${item('Thuật toán ôn', 'SM-2 cổ điển · FSRS thích ứng theo độ nhớ từng từ. Đổi qua lại không mất lịch sử.', segs('algorithm', [['sm2', 'SM-2'], ['fsrs', 'FSRS-4.5']], sm.algorithm === 'fsrs' ? 'fsrs' : 'sm2'))}
+        </div>
+        <div class="sh-group sh-links">
+          ${link('remind', 'i-clock', 'var(--c-warning)', 'Giờ nhận từ mới mỗi ngày', esc(RemindSheet.label()))}
+          ${link('more', 'i-sliders', 'var(--k-v6)', 'Cài đặt nâng cao', 'Giọng đọc trên máy, độ khó, kiểm tra đầu vào, sao lưu riêng 6000 từ')}
+        </div>
+        <div class="small muted sh-foot">${mode === 'server' ? 'Tiến độ 6000 từ đang đồng bộ với dữ liệu học trong app.' : 'Tiến độ 6000 từ đang chỉ lưu trên máy này (đổi trong Cài đặt nâng cao).'}</div>
+        <button class="btn pri wide" type="button" data-sheet-close>Xong</button>`;
+      b.querySelector('[data-sheet-close]').onclick = () => closeSheet();
+      b.querySelectorAll('[data-v6go]').forEach((x) => { x.onclick = () => {
+        if (x.dataset.v6go === 'remind') RemindSheet.open({ back: 'v6' });
+        else { closeSheet(); WebApp.open('/webapp/tu6000/#/settings'); }
+      }; });
+      b.querySelectorAll('[data-v6]').forEach((x) => { x.onclick = async () => {
+        if (x.classList.contains('on')) return;
+        const key = x.dataset.v6, raw = x.dataset.val;
+        const val = key === 'accent' || key === 'algorithm' ? raw : Number(raw);
+        const part = key === 'rate' ? 'prefs' : key === 'algorithm' || key === 'session_minutes' ? 'smart' : 'settings';
+        const grp = x.parentElement; grp.querySelectorAll('.seg').forEach((s) => { s.classList.toggle('on', s === x); s.setAttribute('aria-checked', String(s === x)); });
+        x.classList.add('busy');
+        try { await this.save(part, { [key]: val }); toast('Đã lưu'); }
+        catch (e) { toast('Không lưu được: ' + String((e && e.message) || e).slice(0, 100)); }
+        this.render();
+      }; });
+    },
+  };
+
   // ----------------------------------------------------- sao lưu / khôi phục (GĐ2: .eatbackup đầy đủ, vẫn nhận .db cũ)
   const BACKUP_IDB = [
     { name: 'english_ai_tutor_chat' },                       // tin chat + bài đã lưu

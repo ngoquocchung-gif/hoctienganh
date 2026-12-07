@@ -77,8 +77,9 @@ JS_PATCHES = {
 }
 
 
-# Trang WebApp của bot được phủ thêm màu của app (bot/webapp/app-theme-{dark,light}.css)
-THEMED = {'vip.html': 'dark', 'voice.html': 'dark', 'translator.html': 'dark', 'taobai.html': 'light', 'hoc_homnay.html': 'light', 'api-key.html': 'light'}
+# Trang WebApp của bot được phủ thêm màu của app (bot/webapp/app-theme-{live,light}.css). 07/12/2026 (đợt 17): ba trang Live
+# (vip, voice, translator) không còn ép nền tối – app-theme-live.css theo chế độ Sáng/Tối của app (thay app-theme-dark.css).
+THEMED = {'vip.html': 'live', 'voice.html': 'live', 'translator.html': 'live', 'taobai.html': 'light', 'hoc_homnay.html': 'light', 'api-key.html': 'light'}
 
 
 # Trang quản lý key: thêm lối tắt tới hướng dẫn lấy key trong app, ẩn nút "Quay lại VIP" (app đã có nút ✕)
@@ -146,11 +147,14 @@ def apply_patches(text, patches, rel_name):
 def add_theme(text, rel):
     text = apply_patches(text, HTML_PATCHES.get(rel.as_posix(), []), rel.as_posix())
     kind = THEMED.get(rel.as_posix())
-    if not kind:
-        return text
-    # tokens.css (biến màu/chữ dùng chung của app, ở gốc www/) rồi lớp phủ giao diện của từng nhóm trang
-    link = (f'<link rel="stylesheet" href="{"../" * len(rel.parts)}tokens.css">'
-            f'<link rel="stylesheet" href="{"../" * (len(rel.parts) - 1)}app-theme-{kind}.css">')
+    up = '../' * (len(rel.parts) - 1)
+    link = ''
+    if kind:
+        # tokens.css (biến màu/chữ dùng chung của app, ở gốc www/) rồi lớp phủ giao diện của từng nhóm trang
+        link = (f'<link rel="stylesheet" href="{"../" * len(rel.parts)}tokens.css">'
+                f'<link rel="stylesheet" href="{up}app-theme-{kind}.css">')
+    # 07/12/2026 (đợt 17): lớp giao diện chung cho MỌI trang (phông chữ, bỏ tiêu đề trùng, hộp thoại = bảng trượt của app)
+    link += f'<link rel="stylesheet" href="{up}app-ui.css">'
     i = text.lower().rfind('</head>')
     return text[:i] + link + text[i:] if i >= 0 else text + link
 
@@ -340,7 +344,7 @@ def main():
     build = time.strftime('%Y%m%d.%H%M') + '-' + h
     write_ads_config()
     app_cfg = write_app_config(build)
-    for f in ('index.html', 'tokens.css', 'app.css', 'app.js', 'pretty.js', 'guide.js', 'ads.js', 'worker.js', 'inpage.js', 'backup_pack.js', 'premium.js'):
+    for f in ('index.html', 'tokens.css', 'app.css', 'app.js', 'pretty.js', 'guide.js', 'ads.js', 'worker.js', 'inpage.js', 'backup_pack.js', 'premium.js', 'theme.js'):
         t = (APP / 'src' / f).read_text(encoding='utf-8').replace('__BUILD__', build)
         if f == 'index.html':
             t = csp_allow_quota(t, (app_cfg.get('pro') or {}).get('quotaUrl', ''))

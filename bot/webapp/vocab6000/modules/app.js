@@ -30,7 +30,7 @@ import { renderInsights, renderChallenge } from './smartdash.js';
 import { smartWordCard } from './wordsmart.js';
 import { renderHome, wordRow, topicRow, practiceTiles } from './home.js';
 import { renderLearn, leaveLearn } from './learn.js';
-import { h, clear, toast, modal, cefrChip, bar, pct, fmtWhen } from './util.js';
+import { h, clear, toast, modal, cefrChip, bar, pct, fmtWhen, askConfirm, askChoice } from './util.js';
 
 // Icon nét (SVG nội tuyến, không tải ngoài) cho thanh trên / thanh dưới
 const ICON = {
@@ -114,11 +114,17 @@ function navBackStep() {
   return true;
 }
 
+// 07/12/2026 (đợt 17): trong app, màu theo chế độ Sáng/Tối/Tự động CHUNG của app (AppWebView.theme, Cá nhân → Giao diện);
+// chạy ngoài app mới dùng lựa chọn riêng Store.prefs.theme như cũ.
+const appTheme = () => (wv && wv.theme && typeof wv.theme.resolved === 'function' ? wv.theme : null);
+function themeMode() { const T = appTheme(); return T ? T.mode() : (Store.prefs.theme || 'auto'); }
+function setThemeMode(v) { const T = appTheme(); if (T) T.set(v); else Store.setPref('theme', v); applyTheme(); }
 function applyTheme() {
-  const pref = Store.prefs.theme || 'auto';
-  let theme = pref;
-  if (pref === 'auto') theme = (wv && wv.colorScheme) || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-  document.documentElement.dataset.theme = theme;
+  const T = appTheme();
+  let theme;
+  if (T) theme = T.resolved();
+  else { const pref = Store.prefs.theme || 'auto'; theme = pref === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : pref; }
+  if (document.documentElement.dataset.theme !== theme) document.documentElement.dataset.theme = theme;
 }
 
 function shell() {
@@ -127,7 +133,7 @@ function shell() {
   titleEl = h('h1', {}, '');
   backBtn = h('button', { class: 'icon-btn', 'aria-label': 'Quay lại', hidden: true, onclick: () => { if (!navBackStep()) go('#/dashboard'); } }, ico('back'));
   const searchBtn = h('button', { class: 'icon-btn', 'aria-label': 'Tìm từ', onclick: () => { const on = document.body.classList.toggle('searching'); if (on) setTimeout(() => input.focus(), 30); else { input.value = ''; results.hidden = true; } } }, ico('search'));
-  const themeBtn = h('button', { class: 'icon-btn', 'aria-label': 'Đổi sáng/tối', onclick: () => { const cur = document.documentElement.dataset.theme; Store.setPref('theme', cur === 'dark' ? 'light' : 'dark'); applyTheme(); } }, ico('theme'));
+  const themeBtn = h('button', { class: 'icon-btn', 'aria-label': 'Đổi sáng/tối', onclick: () => { const cur = document.documentElement.dataset.theme; setThemeMode(cur === 'dark' ? 'light' : 'dark'); } }, ico('theme'));
   const top = h('header', { class: 'top' }, backBtn, titleEl, searchBtn, themeBtn);
   const sbar = h('div', { class: 'searchbar' }, h('div', { class: 'search' }, input, results));
   view = h('main', { class: 'view', id: 'view' });
@@ -370,7 +376,7 @@ async function renderSettings() {
   const voiceCtl = (acc) => h('div', { class: 'set-inline' }, voiceSel(acc), h('button', { class: 'btn sm', type: 'button', onclick: () => Pron.speak('Hello, nice to meet you.', { accent: acc }) }, '▶ Nghe thử'));
   const fileIn = h('input', { type: 'file', accept: 'application/json', hidden: true, onchange: async (e) => {
     const f = e.target.files[0]; if (!f) return;
-    try { const data = JSON.parse(await f.text()); const mode = confirm('Bấm OK để GỘP với tiến độ hiện tại, Cancel để THAY THẾ toàn bộ.') ? 'merge' : 'replace'; const r = await Store.importBackup(data, mode); toast(`Đã khôi phục ${r.imported} mục từ.`); route(); } catch (err) { toast('Lỗi: ' + err.message); }
+    try { const data = JSON.parse(await f.text()); const mode = await askChoice({ title: 'Khôi phục tiến độ 6000 từ', message: 'Gộp file này với tiến độ đang có, hay thay thế toàn bộ?', buttons: [{ id: 'merge', text: 'Gộp với tiến độ hiện tại' }, { id: 'replace', type: 'destructive', text: 'Thay thế toàn bộ' }, { id: 'cancel', type: 'cancel' }] }); if (mode !== 'merge' && mode !== 'replace') { e.target.value = ''; return; } const r = await Store.importBackup(data, mode); toast(`Đã khôi phục ${r.imported} mục từ.`); route(); } catch (err) { toast('Lỗi: ' + err.message); }
     e.target.value = '';
   } });
   const exportBackup = async () => {
@@ -386,7 +392,7 @@ async function renderSettings() {
   clear(view).append(
     h('p', { class: 'page-lead' }, 'Mọi thay đổi được lưu ngay khi bạn chọn.'),
     setGroup('Hiển thị & giọng đọc', 'var(--k-ai)',
-      setRow('🎨', 'Chế độ màu', null, seg([['auto', 'Tự động'], ['light', 'Sáng'], ['dark', 'Tối']], Store.prefs.theme || 'auto', (v) => { Store.setPref('theme', v); applyTheme(); }, 'Chế độ màu'), { stack: true }),
+      setRow('🎨', 'Chế độ màu', appTheme() ? 'Áp dụng cho toàn bộ app' : null, seg([['auto', 'Tự động'], ['light', 'Sáng'], ['dark', 'Tối']], themeMode(), (v) => { setThemeMode(v); }, 'Chế độ màu'), { stack: true }),
       setRow('🗣️', 'Giọng đọc mặc định', null, seg([['us', 'Anh-Mỹ (US)'], ['uk', 'Anh-Anh (UK)']], s.accent === 'uk' ? 'uk' : 'us', async (v) => { await Store.setSettings({ accent: v }); saved(); }, 'Giọng đọc mặc định'), { stack: true }),
       setRow('⏩', 'Tốc độ đọc', null, seg([0.75, 1, 1.25, 1.5].map((r) => [r, `${r}×`]), Number(Store.prefs.rate || 1), (v) => Store.setPref('rate', Number(v)), 'Tốc độ đọc'), { stack: true }),
       setRow('🎙️', 'Giọng Anh-Anh (UK)', 'Chọn giọng có sẵn trên máy', voiceCtl('uk'), { stack: true }),
@@ -408,7 +414,7 @@ async function renderSettings() {
       setRow('🗂️', 'Sao lưu & khôi phục', 'File .json chứa toàn bộ tiến độ 6000 từ',
         h('div', { class: 'set-btns' }, h('button', { class: 'btn pri', type: 'button', onclick: exportBackup }, '⬇ Xuất file'), h('button', { class: 'btn', type: 'button', onclick: () => fileIn.click() }, '⬆ Nhập file'), fileIn), { stack: true }),
       Store.mode === 'local' ? setRow('🗑️', 'Xóa dữ liệu trên thiết bị', 'Không thể hoàn tác',
-        h('button', { class: 'btn sm bad', type: 'button', onclick: async () => { if (confirm('Xóa toàn bộ tiến độ lưu trên thiết bị này? Thao tác không thể hoàn tác.')) { await Store.resetLocal(); toast('Đã xóa'); route(); } } }, 'Xóa'), { danger: true }) : null),
+        h('button', { class: 'btn sm bad', type: 'button', onclick: async () => { if (await askConfirm('Xóa toàn bộ tiến độ lưu trên thiết bị này? Thao tác không thể hoàn tác.')) { await Store.resetLocal(); toast('Đã xóa'); route(); } } }, 'Xóa'), { danger: true }) : null),
     h('details', { class: 'more set-about' }, h('summary', {}, 'Nguồn dữ liệu & giấy phép'),
       h('div', {},
         h('ul', { class: 'small' },
@@ -455,6 +461,7 @@ async function boot() {
   if (wv) { try { wv.ready(); wv.expand(); } catch {} }
   applyTheme();
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
+  window.addEventListener('app-theme', applyTheme);   // vỏ app đổi chế độ màu (inpage.js phát sự kiện)
   keyboardHelper();
   document.body.replaceChildren(h('div', { class: 'view' }, h('p', { class: 'muted' }, 'Đang tải 6000 từ…')));
   await Vocab.init();

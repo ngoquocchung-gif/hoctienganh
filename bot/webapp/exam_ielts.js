@@ -368,7 +368,13 @@
       try { const m = document.createElement('mark'); m.className = 'hl'; r.surroundContents(m); } catch (_) { EX.toast('Chỉ tô được trong cùng một đoạn văn.'); }
       s.removeAllRanges(); btn.hidden = true;
     };
-    root.addEventListener('click', (e) => { const m = e.target.closest('mark.hl'); if (m && confirm('Bỏ tô sáng đoạn này?')) { m.replaceWith(document.createTextNode(m.textContent)); } });
+    root.addEventListener('click', (e) => {
+      const m = e.target.closest('mark.hl'); if (!m) return;
+      const go = () => m.replaceWith(document.createTextNode(m.textContent));
+      // 07/12/2026 (đợt 17): hỏi bằng bảng trượt của app thay confirm() của trình duyệt
+      if (window.AppWebView && window.AppWebView.showConfirm) window.AppWebView.showConfirm('Bỏ tô sáng đoạn này?', (ok) => { if (ok) go(); });
+      else if (confirm('Bỏ tô sáng đoạn này?')) go();
+    });
   }
   function gradeObjective(A, sec, qs) {
     let ok = 0; const byType = {};

@@ -1,7 +1,7 @@
 import { Vocab } from './vocabulary.js';
 import { Store } from './storage.js';
 import { Pron } from './pronunciation.js';
-import { h, clear, toast, norm } from './util.js';
+import { h, clear, toast, norm, askConfirm, askText } from './util.js';
 import { modeTabs } from './reverse.js';
 import { feedback } from './recall.js';
 
@@ -30,14 +30,14 @@ export async function renderPalace(view, params = {}, go) {
       h('div', { class: 'row' }, ...Object.entries(TEMPLATES).map(([k, t]) => h('button', { class: 'btn', onclick: async () => {
         try { const p = await Store.savePalace(fromTemplate(k)); go(`#/palace?p=${p.id}`); } catch (e) { toast(e.message); }
       } }, `➕ ${t.name}`)), h('button', { class: 'btn', onclick: async () => {
-        const name = prompt('Tên không gian (ví dụ: Quê nội):'); if (!name) return;
+        const name = await askText('Tên không gian', 'Ví dụ: Quê nội', 'Tạo'); if (!name) return;
         try { const p = await Store.savePalace({ id: uid(), name: name.slice(0, 60), rooms: [{ name: 'Phòng 1', loci: [] }] }); go(`#/palace?p=${p.id}`); } catch (e) { toast(e.message); }
       } }, '➕ Tự tạo'))),
     h('div', { class: 'grid g2', style: { marginTop: '12px' } }, ...(palaces.length ? palaces.map((p) => {
       const n = p.rooms.reduce((a, r) => a + r.loci.filter((l) => l.word_id).length, 0);
       return h('div', { class: 'card' }, h('h3', {}, `🏛️ ${p.name}`), h('p', { class: 'small muted' }, `${p.rooms.length} phòng · ${n} từ đã gắn`),
         h('div', { class: 'row' }, h('a', { class: 'btn', href: `#/palace?p=${p.id}` }, '✏️ Sắp xếp'), n ? h('a', { class: 'btn pri', href: `#/palace?p=${p.id}&walk=1` }, '🚶 Đi hành trình nhớ lại') : null,
-          h('button', { class: 'btn sm', onclick: async () => { if (confirm(`Xoá “${p.name}”?`)) { await Store.deletePalace(p.id); go('#/palace'); } } }, '🗑')));
+          h('button', { class: 'btn sm', onclick: async () => { if (await askConfirm(`Xoá “${p.name}”?`)) { await Store.deletePalace(p.id); go('#/palace'); } } }, '🗑')));
     }) : [h('div', { class: 'card muted' }, 'Chưa có cung điện nào. Chọn một mẫu ở trên để bắt đầu.')])));
 }
 

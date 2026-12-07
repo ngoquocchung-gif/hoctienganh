@@ -24,7 +24,10 @@
   }
   view.addEventListener('click', (e) => {
     const k = e.target.closest('[data-keys]');
-    if (k) location.href = '/webapp/api-key.html?back=' + encodeURIComponent('/webapp/exam.html' + location.hash) + '&from=' + encodeURIComponent('Luyện thi');
+    if (!k) return;
+    // 07/12/2026 (đợt 16): trong app mở bảng API key của app ngay trên trang; ngoài app mới chuyển sang trang api-key
+    if (window.AppWebView && window.AppWebView.openKeys && window.AppWebView.openKeys('Luyện thi')) return;
+    location.href = '/webapp/api-key.html?back=' + encodeURIComponent('/webapp/exam.html' + location.hash) + '&from=' + encodeURIComponent('Luyện thi');
   });
 
   // ------------------------------------------------------------------ dữ liệu tổng hợp

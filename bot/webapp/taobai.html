@@ -259,7 +259,7 @@ function afterRun(result, request) {
   bar.style.width = '0%';
   const meta = Core.STEPS.find(s => s.id === result.failedStep), n = meta ? Core.STEPS.indexOf(meta) + 1 : 0;
   setStatus(`❌ ${meta ? `Lỗi ở bước ${n}/${Core.STEPS.length} (${meta.label}): ` : ''}${result.error || 'Không tạo được bài học.'}\n\nCác bài học đã lưu trước đó không bị ảnh hưởng.`, 'danger');
-  if (result.code === 'no_key') action('🔑 Mở Quản lý API Key', () => { location.href = '/webapp/api-key?back=taobai'; });
+  if (result.code === 'no_key') action('🔑 Mở Quản lý API Key', () => { if (window.AppWebView && window.AppWebView.openKeys && window.AppWebView.openKeys('Xưởng tạo bài')) return; location.href = '/webapp/api-key?back=taobai'; });
   if (result.code === 'vip_required') { action('👑 Xem gói VIP', () => { location.href = '/webapp/vip'; }); forgetActive(result.jobId); return; }
   if (result.retry === 'new') { forgetActive(result.jobId); action('🚀 Tạo bài mới', () => run({ topic: topicEl.value.trim(), requestId: Core.uid() })); return; }
   if (result.retry === 'restart') action('🔄 Thử lại', () => run(request));
@@ -407,7 +407,7 @@ function showResume(job, hasDraft) {
   const lastJob = ls(() => localStorage.getItem(LS_LAST), '') || '';
   if (lastJob && await store.getLesson(lastJob)) await openLesson(lastJob);
   setStatus(readKeys().length ? 'Sẵn sàng. Nhập chủ đề (nếu muốn) rồi bấm tạo bài.' : '🔑 Bạn chưa thêm API key. Hãy thêm key trước khi tạo bài.', readKeys().length ? 'muted' : 'warn');
-  if (!readKeys().length) action('🔑 Mở Quản lý API Key', () => { location.href = '/webapp/api-key?back=taobai'; });
+  if (!readKeys().length) action('🔑 Mở Quản lý API Key', () => { if (window.AppWebView && window.AppWebView.openKeys && window.AppWebView.openKeys('Xưởng tạo bài')) return; location.href = '/webapp/api-key?back=taobai'; });
   let data;
   try { data = await api.get('/api/vip/lesson/jobs'); } catch (e) {
     if (e.httpStatus === 403) { setStatus('⚠️ Chưa mở được phiên tạo bài. Đóng trang rồi mở lại; các bài đã lưu trên thiết bị vẫn mở được.', 'warn'); actionsEl.innerHTML = ''; }

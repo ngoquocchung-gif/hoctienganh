@@ -85,7 +85,7 @@ _Những việc nên làm ngay lần đầu_
 2. **Đặt trình độ và mục tiêu** – Tab **Cá nhân** → **Thay đổi hồ sơ học** → **🇬🇧 Trình độ** và **🎯 Mục tiêu**. Gia sư dựa vào đây để chọn độ khó của bài.
 3. **Học bài đầu tiên** – Trang chủ → **BẮT ĐẦU HỌC**: gia sư soạn bài theo trình độ. Muốn bài có ảnh và audio theo chủ đề riêng: tab **Học tập** → **Bài học AI**.
 4. **Bắt đầu lộ trình 6000 từ** – Tab **Học tập** → thẻ **Từ vựng mỗi ngày** → **Học 20 từ mới**. Khi có từ đến hạn, nút đổi thành **Ôn … từ trước**: ôn xong rồi mới học từ mới để nhớ lâu hơn.
-5. **Hẹn giờ học mỗi ngày** – Tab **Cá nhân** → **Học tập & nhắc học** → **Giờ nhận từ mới mỗi ngày** → chọn giờ và số từ → **▶️ Bật lịch gửi**. Khi điện thoại hỏi quyền thông báo, chọn **Cho phép**.
+5. **Hẹn giờ học mỗi ngày** – Tab **Cá nhân** → **Học tập & nhắc học** → **Giờ nhận từ mới mỗi ngày** → chọn giờ (app bật lịch ngay). Khi điện thoại hỏi quyền thông báo, chọn **Cho phép**.
 
 <a id="3-home"></a>
 ## 3. 🏠 App có gì: 5 khu vực
@@ -98,7 +98,7 @@ Thanh dưới cùng có 5 khu vực. Màn Bài học, Kho bài đã học và H�
 - 📘 **Học tập** – 4 nhóm đánh số, có thanh chuyển nhanh ở trên: **1 Lộ trình mỗi ngày** (bài theo trình độ + thẻ **Từ vựng mỗi ngày**, nút **Tất cả** mở bảng Từ vựng: ôn từ đến hạn, học từ mới, dùng từ cùng gia sư, Mindmap, 30 chủ đề…), **2 Luyện kỹ năng** (Ngữ pháp, Nghe, Nói, Viết, Kiểm tra), **3 Bài học AI** (Thư viện bài · Bài của tôi · Tạo bài mới · Xưởng tạo bài) và **4 Kho bài đã học**. Chấm đỏ trên tab = gia sư vừa gửi nội dung mới.
 - 💬 **Gia sư AI** – nói chuyện với AI: **Gặp giáo viên** (cô Lily), nhóm **Trò chuyện với AI** (Hội thoại Live, Chat với gia sư, Đóng vai, Phiên dịch Live) và **Luyện thi IELTS & SAT**. Tạo bài bằng AI nằm ở Học tập → Bài học AI.
 - 📈 **Tiến độ** – tổng quan (chuỗi ngày, từ đã học, mục cần ôn, trình độ → mục tiêu), 7 ngày qua so với tuần trước, điểm từng kỹ năng, **điểm cần cải thiện** (lỗi hay lặp, từ hay quên, ngữ pháp thường sai) và lộ trình 6000 từ. Chỉ hiện số liệu thật đã ghi nhận.
-- 👤 **Cá nhân** – thanh chuyển nhanh tới 5 nhóm: **Hồ sơ**, **Học tập & nhắc học**, **Dịch vụ AI** (API key, ảnh minh họa), **Dữ liệu** (sao lưu – khôi phục, báo cáo, quyền riêng tư) và **Trợ giúp**; mục Quảng cáo khi bật.
+- 👤 **Cá nhân** – thanh chuyển nhanh tới 6 nhóm: **Hồ sơ**, **Học tập & nhắc học**, **Giao diện** (chế độ Sáng / Tối / Tự động theo máy – áp dụng cho mọi trang), **Dịch vụ AI** (API key, ảnh minh họa), **Dữ liệu** (sao lưu – khôi phục, báo cáo, quyền riêng tư) và **Trợ giúp**; mục Quảng cáo khi bật.
 
 <a id="4-lesson"></a>
 ## 4. 📖 Cách học trên màn Bài học
@@ -209,10 +209,10 @@ _Xem mình tiến bộ đến đâu_
 _Thông báo đúng giờ, kể cả khi đóng app_
 
 1. **Mở lịch** – Tab **Cá nhân** → **Học tập & nhắc học** → **Giờ nhận từ mới mỗi ngày**.
-2. **Chọn giờ và số từ** – Bấm một giờ có sẵn (06:30, 12:00, 20:00…) hoặc gõ `/lichtu 20:45`. Chọn số từ mới mỗi ngày (10–30).
-3. **Bật lịch** – Bấm **▶️ Bật lịch gửi**. Đến giờ, điện thoại báo thông báo; chạm vào để mở ngay danh sách từ.
+2. **Chọn giờ** – Trong bảng hiện lên, bấm một giờ có sẵn (06:30, 12:00, 20:00, 21:30) hoặc chọn giờ khác ở ô bên dưới. App bật lịch và lưu ngay.
+3. **Chọn số từ** – Số từ mỗi lần theo **Từ mới mỗi ngày** (10–30) ở tab **Cá nhân** → **Lộ trình 6000 từ**. Đến giờ, điện thoại báo thông báo; chạm vào để mở ngay danh sách từ.
 
-> 💡 Không thấy thông báo? Vào **Cài đặt điện thoại → Ứng dụng → English AI Tutor**: bật **Thông báo**, chọn Pin **Không hạn chế**. Một số máy (Xiaomi, OPPO, vivo, Samsung…) cần bật thêm **Tự khởi chạy**. Muốn tắt lịch, gõ `/lichtu tat`.
+> 💡 Không thấy thông báo? Vào **Cài đặt điện thoại → Ứng dụng → English AI Tutor**: bật **Thông báo**, chọn Pin **Không hạn chế**. Một số máy (Xiaomi, OPPO, vivo, Samsung…) cần bật thêm **Tự khởi chạy**. Muốn tắt lịch: mở lại **Giờ nhận từ mới mỗi ngày** và tắt công tắc **Nhận từ mới mỗi ngày**.
 
 <a id="12-library"></a>
 ## 12. 🗂️ Kho bài đã học

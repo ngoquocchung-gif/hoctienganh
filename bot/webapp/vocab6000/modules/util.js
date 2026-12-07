@@ -80,6 +80,35 @@ export function modal(content, { closable = true } = {}) {
   return { close, box };
 }
 
+// 07/12/2026 (đợt 17): hỏi người học bằng BẢNG TRƯỢT của app (AppWebView.showConfirm/showPopup → sheet của vỏ app)
+// thay confirm()/prompt() của trình duyệt; chạy ngoài app thì dùng hộp thoại trình duyệt như cũ. Trả Promise.
+export function askConfirm(message) {
+  const W = window.AppWebView;
+  return new Promise((res) => { if (W && W.showConfirm) W.showConfirm(message, (ok) => res(!!ok)); else res(window.confirm(message)); });
+}
+export function askChoice(p) {
+  const W = window.AppWebView;
+  return new Promise((res) => {
+    if (W && W.showPopup) W.showPopup(p, (id) => res(id || 'cancel'));
+    else res(window.confirm((p.title ? p.title + '\n\n' : '') + (p.message || '')) ? p.buttons[0].id : 'cancel');
+  });
+}
+export function askText(title, placeholder = '', okText = 'Lưu') {
+  return new Promise((res) => {
+    let done = false;
+    const input = h('input', { type: 'text', placeholder, maxlength: 60, 'aria-label': title, style: { width: '100%' } });
+    const finish = (v) => { if (done) return; done = true; m.close(); res(v); };
+    const form = h('form', { onsubmit: (e) => { e.preventDefault(); finish(input.value.trim()); } },
+      h('h3', {}, title), input,
+      h('div', { class: 'row', style: { marginTop: '14px' } },
+        h('button', { class: 'btn', type: 'button', onclick: () => finish('') }, 'Hủy'),
+        h('button', { class: 'btn pri', type: 'submit' }, okText)));
+    const m = modal(form);
+    m.box.parentElement.addEventListener('click', (e) => { if (e.target === m.box.parentElement) finish(''); });
+    setTimeout(() => input.focus(), 60);
+  });
+}
+
 export function cefrChip(level) { return h('span', { class: `chip cefr ${level}` }, level); }
 
 export function bar(value, total, color) {

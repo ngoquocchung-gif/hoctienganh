@@ -36,13 +36,39 @@
     click(...selectors) { for (const s of selectors) { const el = typeof s === 'string' ? document.querySelector(s) : s; if (shown(el)) { el.click(); return true; } } return false; },
     shown,
   };
-  const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  // 07/12/2026 (đợt 17): chế độ Sáng/Tối/Tự động của app (localStorage 'app_theme', xem src/theme.js) áp cho MỌI trang WebApp:
+  // <html data-theme="light|dark"> (tokens.css đổi màu theo đó). Đổi ở Cá nhân → Giao diện thì trang đổi ngay (storage / __appApplyTheme).
+  const THEME_KEY = 'app_theme';
+  const themeMq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  const themeMode = () => { try { const v = JSON.parse(localStorage.getItem(THEME_KEY) || '"auto"'); return v === 'light' || v === 'dark' ? v : 'auto'; } catch (_) { return 'auto'; } };
+  const themeResolved = () => { const m = themeMode(); return m === 'auto' ? (themeMq && themeMq.matches ? 'dark' : 'light') : m; };
+  function applyTheme() {
+    const r = themeResolved(); const el = document.documentElement;
+    if (el.dataset.theme !== r) el.dataset.theme = r;
+    el.style.colorScheme = r;
+    if (window.AppWebView) { window.AppWebView.colorScheme = r; window.AppWebView.themeParams = THEME_PARAMS[r]; }
+    try { window.dispatchEvent(new CustomEvent('app-theme', { detail: { theme: r, mode: themeMode() } })); } catch (_) {}
+    return r;
+  }
+  const THEME_PARAMS = {
+    dark: { bg_color: '#0c0f1d', text_color: '#eceefa', hint_color: '#a0a7c2', link_color: '#a5b4fc', button_color: '#5b5bd6', button_text_color: '#ffffff', secondary_bg_color: '#161a2e' },
+    light: { bg_color: '#f5f6fb', text_color: '#141a2e', hint_color: '#5b6378', link_color: '#4f46e5', button_color: '#4f46e5', button_text_color: '#ffffff', secondary_bg_color: '#ffffff' },
+  };
+  const dark = themeResolved() === 'dark';
+  applyTheme();
+  window.__appApplyTheme = applyTheme;   // vỏ app gọi ngay khi người học đổi Giao diện
+  window.addEventListener('storage', (e) => { if (!e.key || e.key === THEME_KEY) applyTheme(); });
+  if (themeMq) { const f = () => { if (themeMode() === 'auto') applyTheme(); }; if (themeMq.addEventListener) themeMq.addEventListener('change', f); else if (themeMq.addListener) themeMq.addListener(f); }
   window.AppWebView = {
     initData, user,
     version: '8.0', platform: 'android', colorScheme: dark ? 'dark' : 'light', isExpanded: true,
     viewportHeight: window.innerHeight, viewportStableHeight: window.innerHeight,
-    themeParams: dark ? { bg_color: '#17212b', text_color: '#f5f7fa', hint_color: '#8a9aa9', link_color: '#6ab3f3', button_color: '#5eb5f7', button_text_color: '#ffffff', secondary_bg_color: '#0e1621' }
-      : { bg_color: '#ffffff', text_color: '#0f1419', hint_color: '#6b7b8a', link_color: '#1b77c5', button_color: '#2a8bd6', button_text_color: '#ffffff', secondary_bg_color: '#f1f4f7' },
+    themeParams: THEME_PARAMS[dark ? 'dark' : 'light'],
+    // 07/12/2026 (đợt 17): chế độ màu của app – mode(): auto|light|dark, resolved(): light|dark, set(m): đổi cho cả app
+    theme: {
+      mode: themeMode, resolved: themeResolved,
+      set(m) { try { if (host && host.setTheme) { host.setTheme(m); return; } } catch (_) {} try { localStorage.setItem(THEME_KEY, JSON.stringify(m)); } catch (_) {} applyTheme(); },
+    },
     ready: noop, expand: noop, close() { host && host.closeWebApp(); },
     BackButton: tgBack, MainButton: btn(), SecondaryButton: btn(), SettingsButton: btn(),
     HapticFeedback: { impactOccurred: noop, notificationOccurred: noop, selectionChanged: noop },
@@ -57,6 +83,9 @@
     // GĐ9: lỗi Gemini (status, body) → câu tiếng Việt có hướng dẫn (bảng lỗi chung của app)
     friendlyError(status, body) { return host && host.friendlyGeminiError ? host.friendlyGeminiError(status, body) : ('Lỗi AI HTTP ' + (status || 'mạng')); },
     openLink(url) { host ? host.openExternal(url) : window.open(url, '_blank'); },
+    // 07/12/2026 (đợt 16): mở bảng trượt Quản lý API key của app ngay trên trang (không rời trang). Trả true nếu app đã mở;
+    // false = chạy ngoài app → trang tự chuyển sang /webapp/api-key.html như cũ. Nạp key xong, đóng bảng → app tải lại trang.
+    openKeys(from) { try { if (host && host.openKeys) return host.openKeys({ from: String(from || '') }) !== false; } catch (_) {} return false; },
     isVersionAtLeast: () => true,
     onBack(fn) { if (typeof fn === 'function') backHandlers.push(fn); return () => { const i = backHandlers.indexOf(fn); if (i >= 0) backHandlers.splice(i, 1); }; },
   };
@@ -233,7 +262,6 @@
     const DISMISS = 'app_keyban_hide';
     try { if (cfg.closable && sessionStorage.getItem(DISMISS) === '1') return; } catch (_) {}
 
-    const dark = /\/(vip|voice|translator)\.html$/.test(path); // các trang luôn nền tối; còn lại theo giao diện máy
     const css = document.createElement('style');
     css.textContent = [
       '.app-keyban{all:initial;display:block;box-sizing:border-box;width:auto;max-height:70vh;overflow:auto;flex:none;margin:10px 12px 12px;padding:14px;border-radius:18px;font:14.5px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#3b2a05;background:#fff6e0;border:1px solid #f3c66a;box-shadow:0 6px 18px rgba(0,0,0,.08);position:relative;z-index:5}',
@@ -259,7 +287,7 @@
       '.app-keyban.dk{color:#fde9b8;background:linear-gradient(160deg,rgba(245,158,11,.20),rgba(23,27,47,.96) 75%);border-color:rgba(251,191,36,.45);box-shadow:0 8px 22px rgba(0,0,0,.35)}',
       '.app-keyban.dk .kb-t span{color:#e9d6a6}.app-keyban.dk summary{color:#fbbf24}.app-keyban.dk .kb-a .s{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.18)}.app-keyban.dk .kb-g{color:#a5b4fc}',
       '.app-keyban.dk.ok{background:linear-gradient(160deg,rgba(34,197,94,.22),rgba(23,27,47,.96) 75%);border-color:rgba(74,222,128,.45);color:#dcfce7}.app-keyban.dk.ok .kb-t span{color:#bbf7d0}',
-      '@media (prefers-color-scheme:dark){.app-keyban.auto{color:#fde9b8;background:#2b2210;border-color:rgba(251,191,36,.45)}.app-keyban.auto .kb-t span{color:#e9d6a6}.app-keyban.auto summary{color:#fbbf24}.app-keyban.auto .kb-a .s{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.18)}.app-keyban.auto .kb-g{color:#a5b4fc}.app-keyban.auto.ok{background:#12301e;border-color:rgba(74,222,128,.45);color:#dcfce7}.app-keyban.auto.ok .kb-t span{color:#bbf7d0}}',
+      'html[data-theme=dark] .app-keyban.auto{color:#fde9b8;background:#2b2210;border-color:rgba(251,191,36,.45)}html[data-theme=dark] .app-keyban.auto .kb-t span{color:#e9d6a6}html[data-theme=dark] .app-keyban.auto summary{color:#fbbf24}html[data-theme=dark] .app-keyban.auto .kb-a .s{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.18)}html[data-theme=dark] .app-keyban.auto .kb-g{color:#a5b4fc}html[data-theme=dark] .app-keyban.auto.ok{background:#12301e;border-color:rgba(74,222,128,.45);color:#dcfce7}html[data-theme=dark] .app-keyban.auto.ok .kb-t span{color:#bbf7d0}',
     ].join('\n');
     const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
     let box = null; let mode = '';
@@ -283,7 +311,7 @@
       const b = e.target && e.target.closest && e.target.closest('[data-k]'); if (!b) return;
       e.preventDefault(); e.stopPropagation();
       const k = b.dataset.k;
-      if (k === 'enter') location.href = '/webapp/api-key.html?back=' + encodeURIComponent(here()) + '&from=' + encodeURIComponent(cfg.name);
+      if (k === 'enter') { if (!window.AppWebView.openKeys(cfg.name)) location.href = '/webapp/api-key.html?back=' + encodeURIComponent(here()) + '&from=' + encodeURIComponent(cfg.name); }
       else if (k === 'studio') { if (host) host.openExternal(AISTUDIO); else window.open(AISTUDIO, '_blank'); }
       else if (k === 'guide') { try { window.parent.AppGuide('key'); } catch (_) { location.href = '/webapp/api-key.html?back=' + encodeURIComponent(here()) + '&from=' + encodeURIComponent(cfg.name); } }
       else if (k === 'reload') location.reload();
@@ -303,7 +331,7 @@
       if (!box) {
         if (!css.isConnected) (document.head || document.documentElement).appendChild(css);
         box = document.createElement('section');
-        box.className = 'app-keyban ' + (dark ? 'dk' : 'auto');
+        box.className = 'app-keyban auto';   // đợt 17: mọi trang theo chế độ màu của app
         box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Chưa có API key');
         box.addEventListener('click', onClick);
       }

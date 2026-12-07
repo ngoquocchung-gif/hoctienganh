@@ -247,7 +247,8 @@
       if (!slot || !native || !this.cfg.nativeHome || !this.cfg.native || this.adFree()) return;
       try {
         const NAF = await this.loadNativeLib(); if (!NAF) return;
-        const dark = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+        // 07/12/2026 (đợt 17): màu quảng cáo gốc theo chế độ Sáng/Tối của app (src/theme.js), không theo riêng máy
+        const dark = window.AppTheme ? window.AppTheme.resolved() === 'dark' : (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
         const testing = !!this.cfg.testing;
         this.nativeFeed = await NAF.create({
           feedId: 'home', template: 'small', npa: !!this.cfg.npa, androidScrollSnapshot: true,
