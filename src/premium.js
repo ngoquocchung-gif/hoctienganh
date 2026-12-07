@@ -40,7 +40,10 @@
   const toast = (t, ms) => { try { window.AppHost && window.AppHost.toast ? window.AppHost.toast(t, ms) : null; } catch (_) {} };
 
   // ------------------------------------------------------------------ cấu hình
-  const CFG = { freeLimit: 10, cycleDays: 14, entitlement: 'pro', rcKey: '', freeSessionMin: 15, quotaUrl: '', quotaKey: '' };
+  // freeTeacherMin = số phút tối đa của MỘT buổi miễn phí với giáo viên (cô Lily / thầy Leo: trò chuyện theo chủ đề, học ngữ pháp, buổi 1–1) – mặc định 4 phút (07/12/2026).
+  // freeSessionMin = số phút tối đa của một buổi Hội thoại Live miễn phí. 0 = không giới hạn. PRO: không giới hạn thời gian, hai bên tự quyết định lúc kết thúc.
+  const CFG = { freeLimit: 10, cycleDays: 14, entitlement: 'pro', rcKey: '', freeSessionMin: 15, freeTeacherMin: 4, quotaUrl: '', quotaKey: '' };
+  const freeMin = (feature) => Math.max(0, Number(feature === 'teacher' ? CFG.freeTeacherMin : CFG.freeSessionMin) || 0);
   const FEATURES = {
     teacher: { name: 'Trò chuyện với giáo viên', short: 'Gặp cô Lily', icon: 'i-mic' },
     voice: { name: 'Hội thoại Live', short: 'Hội thoại Live', icon: 'i-wave' },
@@ -88,7 +91,7 @@
   //  • Gỡ/cài lại app, "Xóa dữ liệu"  → bộ đếm ở máy chủ theo mã máy (Quota, khi có PRO_QUOTA_URL)
   //  • Chỉnh đồng hồ lùi/tiến         → đồng hồ một chiều (lastSeen) + giờ máy chủ (skew); lùi giờ không còn reset lượt
   //  • Sửa localStorage thành PRO     → trên Android chỉ tin trạng thái PRO do Google Play/RevenueCat xác nhận ≤ 3 ngày
-  //  • Mở một buổi rồi nói cả ngày    → buổi miễn phí tối đa freeSessionMin phút (SessionTimer)
+  //  • Mở một buổi rồi nói cả ngày    → buổi miễn phí tối đa freeTeacherMin (giáo viên, 4 phút) / freeSessionMin (Hội thoại Live) phút (SessionTimer)
   //  • Bắt đầu/thoát liên tục để được hoàn lượt → tối đa MAX_REFUNDS lần hoàn mỗi chu kỳ
   //  • Chặn tên miền máy chủ (tường lửa) rồi cài lại → chưa đối chiếu được máy chủ thì chưa cho buổi miễn phí;
   //    đã đối chiếu rồi mà mất kết nối → dùng số trên máy tối đa OFFLINE_GRACE, gửi bù sau
@@ -146,7 +149,7 @@
     if (sessionId) sessions.set(String(sessionId), feature);
     const q = quotaOf(feature);
     const name = FEATURES[feature].short;
-    const mins = Number(CFG.freeSessionMin) || 0;
+    const mins = freeMin(feature);
     const tail = mins ? ` · buổi miễn phí tối đa ${mins} phút` : '';
     if (!q.left) toast(`${name}: đây là lượt miễn phí cuối cùng (${q.used}/${q.limit})${tail}. Nâng cấp PRO để dùng không giới hạn.`, 4500);
     else if (q.left <= 3) toast(`${name}: còn ${q.left}/${q.limit} lượt miễn phí · ${resetText(q)}${tail}. PRO = không giới hạn.`, 4000);
@@ -253,11 +256,11 @@
   const SessionTimer = {
     cur: null,
     start(session, feature) {
-      const mins = Number(CFG.freeSessionMin) || 0;
+      const mins = freeMin(feature);
       if (!mins || isPro()) return;
       this.stop();
       const endAt = Date.now() + mins * 60000;
-      const cur = { session: String(session), feature, endAt, warned: false, fired: false, timers: [] };
+      const cur = { session: String(session), feature, mins, endAt, warned: false, fired: false, timers: [] };
       this.cur = cur;
       const warnIn = endAt - 60000 - Date.now();
       if (warnIn > 0) cur.timers.push(setTimeout(() => this.warn(cur), warnIn));
@@ -266,14 +269,14 @@
     warn(cur) {
       if (this.cur !== cur || cur.warned || isPro()) return;
       cur.warned = true;
-      toast(`⏳ Còn 1 phút của buổi miễn phí (${CFG.freeSessionMin} phút). PRO: nói chuyện không giới hạn thời gian.`, 4500);
+      toast(`⏳ Còn 1 phút của buổi miễn phí (${cur.mins} phút). PRO: nói chuyện không giới hạn thời gian.`, 4500);
     },
     fire(cur) {
       if (this.cur !== cur || cur.fired) return;
       if (isPro()) { this.stop(); return; }
       cur.fired = true;
       try { const f = document.getElementById('waFrame'); if (f && f.contentWindow) f.contentWindow.postMessage({ type: 'app-pro-timeup', session: cur.session }, '*'); } catch (_) {}
-      toast(`Buổi miễn phí đã đủ ${CFG.freeSessionMin} phút – giáo viên đang tổng kết. Nâng cấp PRO để nói không giới hạn.`, 5000);
+      toast(`Buổi miễn phí đã đủ ${cur.mins} phút – giáo viên đang tổng kết. Nâng cấp PRO để nói không giới hạn.`, 5000);
       setTimeout(() => api.openPaywall({ feature: cur.feature, reason: 'time' }), 2500);
       cur.timers.push(setTimeout(() => {
         if (this.cur === cur) { this.stop(); try { window.AppHost.closeWebApp(); } catch (_) {} }
@@ -484,14 +487,14 @@
       const f = this.ctx.feature && FEATURES[this.ctx.feature] ? this.ctx.feature : '';
       const head = this.ctx.reason === 'limit' && f
         ? `<div class="pw-alert">${ic('i-lock', 'sm')}Bạn đã dùng hết lượt miễn phí ${esc(FEATURES[f].name)} · ${esc(resetText(quotaOf(f)))}</div>`
-        : this.ctx.reason === 'time' ? `<div class="pw-alert">${ic('i-lock', 'sm')}Buổi miễn phí tối đa ${esc(String(CFG.freeSessionMin))} phút đã hết · PRO nói chuyện không giới hạn thời gian</div>` : '';
+        : this.ctx.reason === 'time' ? `<div class="pw-alert">${ic('i-lock', 'sm')}Buổi miễn phí tối đa ${esc(String(freeMin(f || 'teacher') || ''))} phút đã hết · PRO nói chuyện không giới hạn thời gian</div>` : '';
       const top = `<button class="pw-x" type="button" data-pw="close" aria-label="Đóng">${ic('i-close')}</button>
         <section class="pw-hero">
           <span class="pw-kicker">${ic('i-crown', 'sm')}ENGLISH AI TUTOR PRO</span>
           <h1 id="pwTitle">${pro ? 'Bạn đang dùng PRO' : 'Nói tiếng Anh mỗi ngày với cô Lily – không giới hạn'}</h1>
           <p>${pro ? 'Cảm ơn bạn đã đồng hành! Mọi buổi nói chuyện với giáo viên và Hội thoại Live đều không giới hạn.' : 'Mở khóa trọn vẹn hai tính năng được yêu thích nhất: gọi giọng nói với giáo viên AI và Hội thoại Live.'}</p>
           ${head}
-          ${pro ? '' : `<div class="pw-meters">${this.meter('teacher')}${this.meter('voice')}<small>Bản miễn phí: ${CFG.freeLimit} lượt mỗi tính năng${Number(CFG.freeSessionMin) ? `, mỗi buổi tối đa ${CFG.freeSessionMin} phút` : ''}, ${esc(resetText(quotaOf('teacher')))}</small></div>`}
+          ${pro ? '' : `<div class="pw-meters">${this.meter('teacher')}${this.meter('voice')}<small>Bản miễn phí: ${CFG.freeLimit} lượt mỗi tính năng${freeMin('teacher') ? `, mỗi buổi với giáo viên tối đa ${freeMin('teacher')} phút` : ''}${freeMin('voice') ? `, mỗi buổi Hội thoại Live tối đa ${freeMin('voice')} phút` : ''}, ${esc(resetText(quotaOf('teacher')))}</small></div>`}
         </section>
         <ul class="pw-benefits">${BENEFITS.map(([i, t, s]) => `<li><span class="pb-ico">${ic(i)}</span><span><b>${esc(t)}</b><small>${esc(s)}</small></span></li>`).join('')}</ul>`;
       if (pro) {
@@ -518,7 +521,8 @@
         ? `Miễn phí ${ctr} ngày, sau đó ${cpr.text} ${every}, tự động gia hạn cho tới khi bạn hủy. Hủy trong Google Play trước khi hết thời gian dùng thử để không bị trừ tiền.`
         : `${cpr.text} ${every}, tự động gia hạn cho tới khi bạn hủy. Hủy bất cứ lúc nào trong Google Play → Thanh toán và gói thuê bao.`;
       const rows = [['Trò chuyện với giáo viên (cô Lily)', `${CFG.freeLimit} lượt / ${CFG.cycleDays} ngày`, 'Không giới hạn'], ['Hội thoại Live', `${CFG.freeLimit} lượt / ${CFG.cycleDays} ngày`, 'Không giới hạn'],
-        ...(Number(CFG.freeSessionMin) ? [['Thời lượng mỗi buổi', `Tối đa ${CFG.freeSessionMin} phút`, 'Không giới hạn']] : []),
+        ...(freeMin('teacher') ? [['Mỗi buổi với giáo viên (cô Lily)', `Tối đa ${freeMin('teacher')} phút`, 'Không giới hạn – hai bên tự quyết định lúc kết thúc']] : []),
+        ...(freeMin('voice') ? [['Mỗi buổi Hội thoại Live', `Tối đa ${freeMin('voice')} phút`, 'Không giới hạn']] : []),
         ['Bài học, 6000 từ, luyện kỹ năng, Bài học AI', '✓', '✓'], ['Quảng cáo', 'Có', 'Không']];
       this.el.innerHTML = `<div class="pw-scroll">${top}
         <h2 class="pw-h">Chọn lộ trình của bạn</h2>
@@ -601,6 +605,7 @@
       if (Number(p.freeLimit) >= 0 && p.freeLimit !== '' && p.freeLimit != null) CFG.freeLimit = Number(p.freeLimit);
       if (Number(p.cycleDays) > 0) CFG.cycleDays = Number(p.cycleDays);
       if (p.freeSessionMin != null && p.freeSessionMin !== '' && Number(p.freeSessionMin) >= 0) CFG.freeSessionMin = Number(p.freeSessionMin);
+      if (p.freeTeacherMin != null && p.freeTeacherMin !== '' && Number(p.freeTeacherMin) >= 0) CFG.freeTeacherMin = Number(p.freeTeacherMin);
       if (p.quotaUrl && /^https:\/\//.test(String(p.quotaUrl))) CFG.quotaUrl = String(p.quotaUrl).replace(/\/+$/, '');
       if (p.quotaKey) CFG.quotaKey = String(p.quotaKey);
     } catch (_) {}

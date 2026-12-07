@@ -9,6 +9,8 @@ Kiểm (CPython, không cần mạng/key/CSDL – các hàm CSDL được thay b
   • build_live_setup(): speechConfig.voiceName = giọng đã chọn; payload trả teacher/voice.
   • build_system_instruction(): Leo → "Leo, a friendly male English teacher", tự xưng "thầy"; Lily → female, "cô".
   • live_webapp._with_teacher(): đọc header X-App-Teacher (không phân biệt hoa/thường), không đè client_context có sẵn.
+  • (đợt 19) giao diện: hai nút "Trò chuyện với cô Lily theo chủ đề" / "Học ngữ pháp với cô Lily" (Leo → "thầy Leo" do teacher_room.js đặt),
+    nghe thử giọng chào 2 thứ tiếng (en-US + tiếng người học vi-VN), ảnh gốc Thầy Leo tools/brand/leo-bust.png.
 """
 import re
 import sys
@@ -84,6 +86,46 @@ try:
     check(lw._with_teacher(Req({}), None) is None, 'không header, không context → None như cũ')
 except Exception as exc:  # noqa: BLE001
     check(False, f'live_webapp không nạp được: {exc!r}')
+
+print('giao diện chọn giáo viên (đợt 19) – kiểm tĩnh nguồn; hành vi thật do tools/e2e_teacher_voice.py kiểm trên trình duyệt')
+vip = (APP / 'bot' / 'webapp' / 'vip.html').read_text(encoding='utf-8')
+tr = (APP / 'bot' / 'webapp' / 'teacher_room.js').read_text(encoding='utf-8')
+m1 = re.search(r'id="trOpenTopics">.*?<b>(.*?)</b>', vip)
+m2 = re.search(r'id="trOpenGrammar">.*?<b>(.*?)</b>', vip)
+check(m1 and m1.group(1) == 'Trò chuyện với cô Lily theo chủ đề', f'vip.html: nút chủ đề = "{m1 and m1.group(1)}"')
+check(m2 and m2.group(1) == 'Học ngữ pháp với cô Lily', f'vip.html: nút ngữ pháp = "{m2 and m2.group(1)}"')
+check("'Trò chuyện với ' + TEACHER_LOWER + ' theo chủ đề'" in tr and "'Học ngữ pháp với ' + TEACHER_LOWER" in tr and 'renderTeacherLabels();' in tr,
+      'teacher_room.js: tên hai nút lấy từ giáo viên đang chọn (cô Lily / thầy Leo), gọi mỗi lần vẽ trang chính')
+check('LEARNER_GREET' in tr and "flag: '🇬🇧'" in tr and "flag: '🇻🇳'" in tr and 'Hi! I' in tr, 'lời chào nghe thử có đủ tiếng Anh (🇬🇧) và tiếng người học (🇻🇳)')
+check("who === 'leo' ? 'Thầy' : 'Cô'" in tr, 'nghe thử: Leo xưng "Thầy", Lily xưng "Cô"')
+live = (APP / 'bot' / 'webapp' / 'live_teacher.js').read_text(encoding='utf-8')
+check(all(('function %s(' % f) in tr for f in ('ensureVoiceSheet', 'renderVoiceSheet', 'openVoiceSheet', 'closeVoiceSheet', 'previewVoice')), 'teacher_room.js: đủ các hàm của bảng giáo viên & giọng đọc (không bị cắt mất khi sửa)')
+check('liveGreeting(name, greetParts(who))' in tr and 'LiveTeacherClient.speakPreview' in tr, 'nghe thử: dùng Gemini Live (speakPreview)')
+# TUYỆT ĐỐI không dùng TTS khi nghe thử (07/12/2026): mã thực thi của teacher_room.js không được gọi tts()/mergeAudioBlobs()/generateContent
+code_only = re.sub(r'/\*.*?\*/', '', tr, flags=re.S)
+code_only = re.sub(r'(^|[^:])//[^\n]*', r'\1', code_only)
+check(not re.search(r'window\.tts\b|\btts\s*\(|mergeAudioBlobs|generateContent|ttsGreeting|speechConfig\s*:|languageCode', code_only),
+      'nghe thử KHÔNG còn đường dự phòng TTS (không gọi tts()/mergeAudioBlobs/generateContent trong teacher_room.js)')
+check('PREVIEW_SYSTEM' in live and 'previewSpokeText' in live and "'models/' + model" in live and 'prebuiltVoiceConfig' in live,
+      'speakPreview: systemInstruction "chỉ đọc nguyên văn", hàng rào lạc đề, đặt giọng bằng prebuiltVoiceConfig')
+check('/api/vip/teacher/live/setup' not in live[live.index('LiveTeacherClient.speakPreview ='):],
+      'speakPreview không đi qua máy chủ (không tạo buổi học, không ghi hồ sơ)')
+check('syncWakeLock' in live and "wakeLock.request('screen')" in live.replace("nav.wakeLock.request('screen')", "wakeLock.request('screen')"),
+      'buổi Live đang chạy giữ màn hình sáng (Screen Wake Lock) – cần cho buổi PRO không giới hạn thời gian')
+prem = (APP / 'src' / 'premium.js').read_text(encoding='utf-8')
+check("freeTeacherMin: 4" in prem and "feature === 'teacher' ? CFG.freeTeacherMin : CFG.freeSessionMin" in prem and 'if (!mins || isPro()) return;' in prem,
+      'premium.js: buổi miễn phí với giáo viên mặc định 4 phút, riêng Hội thoại Live theo freeSessionMin; PRO không hẹn giờ')
+build = (APP / 'tools' / 'build.py').read_text(encoding='utf-8')
+check("'freeTeacherMin': _int('PRO_FREE_TEACHER_MIN', 4)" in build and "PRO_FREE_TEACHER_MIN: ${{ vars.PRO_FREE_TEACHER_MIN || '4' }}" in (APP / '.github' / 'workflows' / 'android.yml').read_text(encoding='utf-8'),
+      'build.py + android.yml: PRO_FREE_TEACHER_MIN mặc định 4 phút')
+try:
+    from PIL import Image
+    bust = Image.open(APP / 'tools' / 'brand' / 'leo-bust.png')
+    check(bust.size == (1024, 1024) and bust.mode == 'RGBA', f'ảnh gốc Thầy Leo chính diện {bust.size} {bust.mode} (nền trong suốt)')
+    av = Image.open(APP / 'bot' / 'webapp' / 'leo_avatar.webp')
+    check(av.size == (440, 440), f'leo_avatar.webp {av.size}')
+except ImportError:
+    check(True, '(bỏ qua kiểm ảnh: chưa cài Pillow)')
 
 print(f'\n{sum(results)}/{len(results)} kiểm tra đạt')
 sys.exit(0 if all(results) else 1)

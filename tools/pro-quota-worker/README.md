@@ -27,7 +27,8 @@ GitHub → **Settings → Secrets and variables → Actions**:
 |---|---|---|
 | Variable | `PRO_QUOTA_URL` | `https://eat-pro-quota.<tên>.workers.dev` (không có `/` ở cuối) |
 | Secret | `PRO_QUOTA_KEY` | đúng chuỗi đã nhập cho `APP_KEY` |
-| Variable (tùy chọn) | `PRO_FREE_SESSION_MIN` | số phút tối đa mỗi buổi miễn phí, mặc định `15`, `0` = không giới hạn |
+| Variable (tùy chọn) | `PRO_FREE_TEACHER_MIN` | số phút tối đa mỗi buổi miễn phí với giáo viên (cô Lily / thầy Leo), mặc định `4`, `0` = không giới hạn |
+| Variable (tùy chọn) | `PRO_FREE_SESSION_MIN` | số phút tối đa mỗi buổi Hội thoại Live miễn phí, mặc định `15`, `0` = không giới hạn |
 
 `FREE_LIMIT` và `CYCLE_DAYS` trong `wrangler.toml` phải khớp `PRO_FREE_LIMIT` / `PRO_CYCLE_DAYS` của app (mặc định 10 lượt / 14 ngày). Dùng tên miền riêng thay cho `*.workers.dev` cũng được: `tools/build.py` tự thêm tên miền đó vào CSP của app.
 

@@ -7,7 +7,7 @@
 - **Khóa có hạn mức** hai tính năng cốt lõi: **Trò chuyện với giáo viên** (cô Lily, buổi Live kênh `teacher_live`) và **Hội thoại Live** (kênh `voice_live`).
 - **Miễn phí 10 lượt mỗi tính năng, mỗi 2 tuần** (chu kỳ tính từ lượt đầu tiên). Một lượt = một buổi Live bắt đầu thành công; buổi hỏng ngay đầu (người học chưa nói câu nào, dưới 60 giây) được hoàn lượt.
 - **PRO** = không giới hạn hai tính năng trên + **không quảng cáo**. 4 lộ trình đóng phí theo tháng: 1 · 3 · 6 · 12 tháng.
-- Chống lách lượt miễn phí: xem mục 6 (máy chủ đếm lượt tùy chọn `tools/pro-quota-worker`, buổi miễn phí tối đa 15 phút).
+- Chống lách lượt miễn phí: xem mục 6 (máy chủ đếm lượt tùy chọn `tools/pro-quota-worker`, buổi miễn phí với giáo viên tối đa 4 phút, Hội thoại Live 15 phút; PRO không giới hạn thời gian).
 - Thanh toán bắt buộc qua **Google Play Billing** (hàng số trong app phân phối qua CH Play). Mã nguồn dùng **RevenueCat** làm lớp xác minh giao dịch (không cần máy chủ riêng; miễn phí tới 2.500 USD doanh thu theo dõi/tháng, sau đó 1%).
 - Khi chưa cấu hình thanh toán, app vẫn chạy đầy đủ: lượt miễn phí được đếm, trang PRO hiện bình thường, nút đăng ký báo "sắp mở".
 
@@ -82,7 +82,7 @@ Nguyên tắc: **khóa thứ tạo "khoảnh khắc wow" và tốn nhiều lư�
 | 5 | **Chặn tên miền máy chủ** (tường lửa, DNS) rồi cài lại | – | Lần cài này chưa đối chiếu được máy chủ → chưa cho buổi miễn phí. Đã đối chiếu rồi mới mất mạng → vẫn học bằng số trên máy tối đa 2 ngày, gửi bù sau | Có |
 | 6 | **Sửa bộ nhớ app thành "PRO"** (máy root/chỉnh sửa) | Thành PRO vĩnh viễn | Trên Android chỉ tin trạng thái PRO do Google Play/RevenueCat xác nhận trong 3 ngày gần nhất; app chưa bán gói thì không thể có PRO; trạng thái thử nghiệm "dev" bị bỏ qua | Không |
 | 7 | Gói **hết hạn + chỉnh giờ lùi** | Vẫn còn PRO | Hạn gói so với đồng hồ một chiều + RevenueCat xác nhận lại mỗi lần mở app | Không |
-| 8 | **Một lượt nói cả ngày** (không bấm kết thúc) | 1 lượt = không giới hạn thời gian | Buổi miễn phí tối đa 15 phút (`PRO_FREE_SESSION_MIN`): báo trước 1 phút, hết giờ giáo viên tổng kết rồi kết thúc, 20 giây không dừng thì đóng trang. Tính theo giờ thật nên để chạy nền không kéo dài được | Không |
+| 8 | **Một lượt nói cả ngày** (không bấm kết thúc) | 1 lượt = không giới hạn thời gian | Buổi miễn phí với giáo viên tối đa 4 phút (`PRO_FREE_TEACHER_MIN`), Hội thoại Live 15 phút (`PRO_FREE_SESSION_MIN`); gói PRO không giới hạn thời gian: báo trước 1 phút, hết giờ giáo viên tổng kết rồi kết thúc, 20 giây không dừng thì đóng trang. Tính theo giờ thật nên để chạy nền không kéo dài được | Không |
 | 9 | **Bắt đầu rồi thoát ngay liên tục** để được hoàn lượt | Hoàn không giới hạn | Tối đa 3 lần hoàn mỗi chu kỳ, chỉ buổi < 60 giây chưa nói câu nào, trong 10 phút | Không (máy chủ kiểm tra lại) |
 | 10 | **Khôi phục bản sao lưu cũ** để lấy lại số lượt | – | Bản sao lưu không chứa `app_pro_*` (đã có từ trước) | Không |
 | 11 | **Gửi trùng / bấm nhiều buổi cùng lúc** | – | Máy chủ trừ có điều kiện trong một câu lệnh, cùng mã buổi không trừ 2 lần | Có |

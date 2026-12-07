@@ -148,10 +148,14 @@ def play_icon(size=512):
 
 
 # ---- Thầy Leo (07/12/2026 – đợt 18): giáo viên nam người học chọn được ở Gặp giáo viên ----
-# Nguồn: tools/brand/leo-talk.webp (bản gốc "Leo_talking_loop_1024_alpha.webp": 1024x1024 nền trong suốt, 40 khung, có chớp mắt;
-# ~6 MB nên KHÔNG lưu trong repo giống ảnh gốc của Lily – muốn sinh lại thì chép vào đường dẫn này).
-# Sinh: bot/webapp/leo_avatar.webp (tĩnh, khung đầu – miệng khép), leo_idle.webp (chỉ chớp mắt), leo_talk.webp (chớp mắt + mấp máy).
+# Nguồn (giống cặp lily-bust.png / lily-talk.webp của cô Lily):
+#   tools/brand/leo-bust.png  – Thầy Leo chính diện, 1024x1024 nền trong suốt (07/12/2026 đợt 19, có trong repo) → ảnh tĩnh leo_avatar.webp
+#   tools/brand/leo-talk.webp – bản gốc "Leo_talking_loop_1024_alpha.webp": 1024x1024 nền trong suốt, 40 khung, có chớp mắt;
+#                               ~6 MB nên KHÔNG lưu trong repo giống ảnh gốc của Lily – muốn sinh lại ảnh động thì chép vào đường dẫn này.
+# Sinh: bot/webapp/leo_avatar.webp (tĩnh – từ leo-bust.png; thiếu file này thì lấy khung đầu của leo-talk.webp, miệng khép),
+#       leo_idle.webp (chỉ chớp mắt), leo_talk.webp (chớp mắt + mấp máy) – hai ảnh động cần leo-talk.webp, thiếu thì giữ nguyên file đã sinh.
 # Nền xanh ngọc nhạt (Lily nền vàng) để người học phân biệt ngay hai giáo viên.
+LEO_BUST = ROOT / 'tools' / 'brand' / 'leo-bust.png'
 LEO_TALK_SRC = ROOT / 'tools' / 'brand' / 'leo-talk.webp'
 LEO_MOUTH = (440, 470, 600, 560)
 LEO_TRACK = (330, 330, 700, 600)
@@ -177,11 +181,18 @@ def make_teacher_anim(prefix, src_path, pal, view, mouth, track, still_from_firs
 
 
 def make_leo():
-    if not LEO_TALK_SRC.exists():
-        print('bỏ qua leo_*.webp (thiếu', LEO_TALK_SRC.relative_to(ROOT), ')')
-        return
-    make_teacher_anim('leo', LEO_TALK_SRC, MINT, LEO_VIEW, LEO_MOUTH, LEO_TRACK, still_from_first=True)
-    print('Thầy Leo: bot/webapp/leo_avatar.webp, leo_idle.webp, leo_talk.webp')
+    out = ROOT / 'bot' / 'webapp'
+    if LEO_BUST.exists():
+        bust = Image.open(LEO_BUST).convert('RGBA')
+        render(440, LEO_VIEW, MINT, src=bust).convert('RGB').save(out / 'leo_avatar.webp', 'WEBP', quality=90, method=6)
+        print('Thầy Leo: bot/webapp/leo_avatar.webp (từ', LEO_BUST.relative_to(ROOT), ')')
+    else:
+        print('thiếu', LEO_BUST.relative_to(ROOT), '→ ảnh tĩnh lấy từ khung đầu của ảnh động (nếu có)')
+    if LEO_TALK_SRC.exists():
+        make_teacher_anim('leo', LEO_TALK_SRC, MINT, LEO_VIEW, LEO_MOUTH, LEO_TRACK, still_from_first=not LEO_BUST.exists())
+        print('Thầy Leo: bot/webapp/leo_idle.webp, leo_talk.webp')
+    else:
+        print('bỏ qua leo_idle.webp / leo_talk.webp (thiếu', LEO_TALK_SRC.relative_to(ROOT), ')')
 
 
 if __name__ == '__main__':

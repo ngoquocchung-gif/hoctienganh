@@ -330,7 +330,7 @@
     if (/\/vip\.html$/.test(path)) {
       const q = new URLSearchParams(location.search);
       cfg = (q.get('teacher') === '1' || q.get('mode') === 'teacher')
-        ? { name: 'Gặp giáo viên', desc: 'Trò chuyện với giáo viên theo chủ đề, Học ngữ pháp với giáo viên và Buổi học 1–1 đều cần key để cô Lily nghe, trả lời và chấm bài của bạn.' }
+        ? { name: 'Gặp giáo viên', desc: 'Trò chuyện với cô Lily theo chủ đề, Học ngữ pháp với cô Lily và Buổi học 1–1 đều cần key để giáo viên nghe, trả lời và chấm bài của bạn.' }
         : { name: 'Luyện thi IELTS & SAT', desc: 'Tạo đề, chấm bài và chữa bài IELTS/SAT đều do AI làm nên cần key.' };
     } else if (/\/exam\.html$/.test(path)) cfg = { name: 'Luyện thi IELTS & SAT', desc: 'Tạo đề, chấm bài và chữa bài IELTS/SAT đều do AI làm nên cần key (nên nạp đủ 3 key).' };
     else if (/\/grammar\.html$/.test(path)) cfg = { name: 'Ngữ pháp', desc: 'Bài học, luyện tập và ôn tập vẫn dùng bình thường. Phần luyện sâu với AI và AI sửa câu cần key.', compact: true, closable: true };

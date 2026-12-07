@@ -60,6 +60,35 @@
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   var LIVE_CLIENTS = []; // các buổi Live trên trang (để vỏ app kết thúc khi hết thời lượng miễn phí)
 
+  /* 07/12/2026 (đợt 20): GIỮ MÀN HÌNH SÁNG suốt buổi Live đang chạy. Gói PRO không giới hạn thời gian (hai bên tự quyết định lúc kết thúc):
+   * người học chỉ nói chứ không chạm màn hình nên máy tự tắt màn hình sẽ làm đứt cuộc gọi giữa chừng. Dùng Screen Wake Lock (cùng cách
+   * translator.html); không hỗ trợ thì bỏ qua. Hệ điều hành tự nhả khóa khi trang bị ẩn → quay lại trang thì xin lại. */
+  var wakeLock = null, wakePending = false;
+  function anyLiveActive() { for (var i = 0; i < LIVE_CLIENTS.length; i++) if (LIVE_CLIENTS[i] && LIVE_CLIENTS[i].active) return true; return false; }
+  function syncWakeLock() {
+    try {
+      var nav = global.navigator;
+      if (!nav || !nav.wakeLock) return;
+      if (anyLiveActive()) {
+        if (wakeLock || wakePending) return;
+        wakePending = true;
+        nav.wakeLock.request('screen').then(function (lock) {
+          wakePending = false;
+          wakeLock = lock;
+          if (lock.addEventListener) lock.addEventListener('release', function () { if (wakeLock === lock) wakeLock = null; });
+          if (!anyLiveActive()) syncWakeLock();   // buổi đã kết thúc trong lúc chờ xin khóa
+        }, function () { wakePending = false; });
+      } else if (wakeLock) {
+        var old = wakeLock;
+        wakeLock = null;
+        try { var r = old.release(); if (r && r.catch) r.catch(function () {}); } catch (e) {}
+      }
+    } catch (e) {}
+  }
+  try {
+    if (global.document && global.document.addEventListener) global.document.addEventListener('visibilitychange', function () { if (global.document.visibilityState === 'visible') syncWakeLock(); });
+  } catch (e) {}
+
   function parseDurationMs(value) {
     var m = /^([\d.]+)s$/.exec(String(value || '').trim());
     return m ? Math.round(parseFloat(m[1]) * 1000) : 0;
@@ -173,6 +202,7 @@
 
   LiveTeacherClient.prototype.setState = function (state, text) {
     this.state = state;
+    syncWakeLock();
     this.emit('status', state, text || '');
   };
 
@@ -701,6 +731,136 @@
       }, function () { self.pollAnalysis(sessionId, attempt + 1); });
     }, attempt === 0 ? 2500 : ANALYSIS_POLL_MS);
   };
+
+  /* 07/12/2026 (đợt 19): NGHE THỬ GIỌNG BẰNG GEMINI LIVE (Cô Lily / Thầy Leo ở Gặp giáo viên).
+   * Một phiên Live ngắn, mở thẳng từ WebView bằng API key của người học: KHÔNG qua máy chủ, KHÔNG tạo buổi học, KHÔNG ghi gì vào hồ sơ.
+   * Gửi lần lượt từng câu (tiếng Anh rồi tiếng người học) với systemInstruction "chỉ đọc nguyên văn", gom PCM 24 kHz rồi dựng WAV.
+   * Có hàng rào: nếu Live nói khác văn bản (thêm lời, trả lời thay vì đọc) hoặc lỗi/quá hạn thì ném lỗi (nơi gọi báo lý do; KHÔNG dùng TTS thay thế).
+   * opts: { keys:[...], models:[...], voice, texts:[...], timeoutMs, WebSocketImpl } → Promise<{ blob, model, transcripts, bytes }> */
+  var PREVIEW_SYSTEM = 'You are a voice sampler inside a language-learning app. For every user message, read aloud ONLY the text inside the quotation marks, '
+    + 'exactly as written and word for word, in the language it is written in, with a warm, natural, friendly teacher voice. '
+    + 'Never answer, translate, explain, greet back, or add or remove any word.';
+  var PREVIEW_GAP_SEC = 0.28;
+  var PREVIEW_MIN_SEC = 0.35;
+  var PREVIEW_ATTEMPT_MS = 11000;
+
+  function previewWords(s) {
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd')
+      .replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
+  }
+  // Phiên âm của Live có thể sai vài từ; chỉ loại khi nói lệch hẳn (thiếu nhiều từ hoặc thêm nhiều lời). Không có phiên âm → không kết luận được → cho qua.
+  function previewSpokeText(target, heard) {
+    var h = previewWords(heard), t = previewWords(target);
+    if (!h.length || !t.length) return true;
+    var seen = {};
+    h.forEach(function (w) { seen[w] = 1; });
+    var hit = 0;
+    t.forEach(function (w) { if (seen[w]) hit++; });
+    return hit / t.length >= 0.6 && h.length <= Math.ceil(t.length * 1.8);
+  }
+
+  function pcm16ToWavBlob(chunks, rate) {
+    var total = 0;
+    chunks.forEach(function (c) { total += c.length; });
+    var buf = new ArrayBuffer(44 + total), v = new DataView(buf), u8 = new Uint8Array(buf);
+    function wr(o, s) { for (var i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); }
+    wr(0, 'RIFF'); v.setUint32(4, 36 + total, true); wr(8, 'WAVE'); wr(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    wr(36, 'data'); v.setUint32(40, total, true);
+    var off = 44;
+    chunks.forEach(function (c) { u8.set(c, off); off += c.length; });
+    return new Blob([buf], { type: 'audio/wav' });
+  }
+
+  function previewOnce(key, model, voice, texts, deadline, WS) {
+    return new Promise(function (resolve, reject) {
+      var ws = null, done = false, step = 0, q = Promise.resolve();
+      var turnChunks = [], turnBytes = 0, turnText = '', all = [], transcripts = [], bytes = 0;
+      var timer = null;
+      function finish(err, res) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        try { if (ws) ws.close(1000, 'preview done'); } catch (e) {}
+        if (err) reject(err); else resolve(res);
+      }
+      timer = setTimeout(function () { finish(new Error('Live phản hồi quá chậm (' + model + ').')); }, Math.max(3000, Math.min(deadline - Date.now(), PREVIEW_ATTEMPT_MS)));   // 1 model treo không được ăn hết hạn của các model/key còn lại
+      try { ws = new WS(WS_URL + '?key=' + encodeURIComponent(key)); } catch (e) { finish(e); return; }
+      function sendTurn() {
+        turnChunks = []; turnBytes = 0; turnText = '';
+        ws.send(JSON.stringify({ clientContent: { turns: [{ role: 'user', parts: [{ text: 'Read this aloud exactly as written, and say nothing else: "' + texts[step] + '"' }] }], turnComplete: true } }));
+      }
+      function turnDone() {
+        if (turnBytes < OUT_RATE * 2 * PREVIEW_MIN_SEC) { finish(new Error('Live không trả đủ âm thanh (' + model + ').')); return; }
+        if (!previewSpokeText(texts[step], turnText)) { finish(new Error('Live đọc không đúng lời chào (' + model + ').')); return; }
+        if (all.length) all.push(new Uint8Array(Math.round(OUT_RATE * PREVIEW_GAP_SEC) * 2));   // khoảng lặng giữa 2 ngôn ngữ
+        turnChunks.forEach(function (c) { all.push(c); });
+        bytes += turnBytes;
+        transcripts.push(turnText.trim());
+        step++;
+        if (step < texts.length) sendTurn();
+        else finish(null, { blob: pcm16ToWavBlob(all, OUT_RATE), model: model, transcripts: transcripts, bytes: bytes });
+      }
+      function handle(text) {
+        if (done) return;
+        var msg;
+        try { msg = JSON.parse(text); } catch (e) { return; }
+        if (msg.error) { finish(new Error(String((msg.error && msg.error.message) || 'Live báo lỗi').slice(0, 160))); return; }
+        if (msg.setupComplete) { sendTurn(); return; }
+        var sc = msg.serverContent;
+        if (!sc) return;
+        if (sc.outputTranscription && sc.outputTranscription.text) turnText += sc.outputTranscription.text;
+        var parts = (sc.modelTurn && sc.modelTurn.parts) || [];
+        for (var p = 0; p < parts.length; p++) {
+          var inl = parts[p].inlineData;
+          if (inl && inl.data) { var b = b64ToBytes(inl.data); turnChunks.push(b); turnBytes += b.length; }
+        }
+        if (sc.turnComplete) turnDone();
+      }
+      ws.binaryType = 'arraybuffer';
+      ws.onopen = function () {
+        var gen = { responseModalities: ['AUDIO'] };
+        if (voice) gen.speechConfig = { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } };
+        ws.send(JSON.stringify({ setup: { model: 'models/' + model, generationConfig: gen, systemInstruction: { parts: [{ text: PREVIEW_SYSTEM }] }, outputAudioTranscription: {} } }));
+      };
+      ws.onmessage = function (ev) {
+        var raw = ev.data;
+        q = q.then(function () {
+          if (typeof raw === 'string') return raw;
+          if (raw instanceof ArrayBuffer) return new TextDecoder('utf-8').decode(new Uint8Array(raw));
+          return (raw && raw.text) ? raw.text() : '';
+        }).then(handle).catch(function () {});
+      };
+      ws.onerror = function () {};
+      ws.onclose = function (ev) { if (!done) finish(new Error(closeReason(ev) + ' (model: ' + model + ')')); };
+    });
+  }
+
+  LiveTeacherClient.speakPreview = function (opts) {
+    opts = opts || {};
+    var WS = opts.WebSocketImpl || global.WebSocket;
+    var keys = (opts.keys || []).map(function (k) { return String(k || '').trim(); }).filter(Boolean);
+    var models = (opts.models || []).map(function (m) { return String(m || '').replace(/^models\//, '').trim(); }).filter(Boolean);
+    var texts = (opts.texts || []).map(function (t) { return String(t || '').replace(/"/g, "'").trim(); }).filter(Boolean);
+    if (!WS || !keys.length || !models.length || !texts.length) return Promise.reject(new Error('Thiếu API key, model hoặc nội dung để nghe thử bằng Live.'));
+    var deadline = Date.now() + (opts.timeoutMs || 25000);
+    var queue = [];
+    shuffle(keys).slice(0, 3).forEach(function (k) { models.slice(0, 2).forEach(function (m) { queue.push([k, m]); }); });
+    var lastErr = null;
+    return queue.reduce(function (chain, pair) {
+      return chain.then(function (ok) {
+        if (ok) return ok;
+        if (Date.now() >= deadline - 1500) return null;
+        return previewOnce(pair[0], pair[1], opts.voice || '', texts, deadline, WS).catch(function (e) { lastErr = e; return null; });
+      });
+    }, Promise.resolve(null)).then(function (res) {
+      if (res) return res;
+      throw lastErr || new Error('Live chưa phản hồi kịp.');
+    });
+  };
+  LiveTeacherClient._previewInternals = { previewSpokeText: previewSpokeText, pcm16ToWavBlob: pcm16ToWavBlob };
+  LiveTeacherClient._wakeLockInternals = { sync: syncWakeLock, held: function () { return !!wakeLock; }, clients: LIVE_CLIENTS };
 
   LiveTeacherClient.Player = Player;
   LiveTeacherClient.version = 'V11_PERSONAL_TEACHER_20261103';

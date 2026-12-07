@@ -1,0 +1,35 @@
+DANH SÁCH THAY ĐỔI – 07/12/2026 (đợt 20) – NGHE THỬ KHÔNG DÙNG TTS, BUỔI MIỄN PHÍ VỚI GIÁO VIÊN 4 PHÚT, PRO KHÔNG GIỚI HẠN THỜI GIAN
+Giải nén đè vào thư mục gốc dự án hoctienganh (giữ nguyên cấu trúc thư mục). Gói này nằm trên đợt 19 (có sẵn trong gói đợt 19 + 20).
+
+1) Nghe thử giọng: TUYỆT ĐỐI không dùng TTS
+   - ▶ ở bảng "Giáo viên & giọng đọc" chỉ dùng Gemini Live. Đã xóa đường dự phòng TTS (trước đó Live lỗi thì tự đọc bằng TTS và ngốn lượt TTS miễn phí).
+   - Live lỗi / quá hạn / đọc lạc đề / chưa có key: chỉ hiện lý do và cho bấm ▶ thử lại. Mỗi lần thử ≤ 11 giây, tối đa 3 key × 2 model, tổng ≤ 25 giây.
+   SỬA  bot/webapp/teacher_room.js, bot/webapp/live_teacher.js (speakPreview)
+
+2) Giới hạn thời gian buổi học
+   - BẢN MIỄN PHÍ: buổi với cô Lily / thầy Leo (trò chuyện theo chủ đề, học ngữ pháp, buổi 1–1) tối đa 4 PHÚT. Còn 1 phút app nhắc;
+     hết giờ giáo viên tổng kết rồi kết thúc (20 giây không dừng thì đóng trang) – cơ chế cũ, chỉ đổi số phút.
+   - Hội thoại Live (tính năng riêng) GIỮ NGUYÊN 15 phút.
+   - GÓI PRO: không hẹn giờ, không có giờ kết thúc – hai bên (người học và giáo viên) tự quyết định lúc kết thúc.
+   - Cấu hình: biến GitHub Actions PRO_FREE_TEACHER_MIN (mặc định 4, 0 = không giới hạn), PRO_FREE_SESSION_MIN (Hội thoại Live, mặc định 15).
+     LƯU Ý: nếu trong GitHub → Settings → Variables bạn đã đặt PRO_FREE_SESSION_MIN thì nó nay chỉ áp cho Hội thoại Live; muốn đổi số phút
+     của giáo viên thì đặt PRO_FREE_TEACHER_MIN.
+   - Bảng so sánh PRO ghi: "Mỗi buổi với giáo viên (cô Lily): Tối đa 4 phút | Không giới hạn – hai bên tự quyết định lúc kết thúc".
+   SỬA  src/premium.js, tools/build.py, .github/workflows/android.yml, tools/pro-quota-worker/README.md, docs/GOI_PRO_DE_XUAT.md
+
+3) Giữ màn hình sáng suốt buổi Live (cần cho buổi PRO không giới hạn)
+   - Người học chỉ nói, không chạm màn hình → máy tự tắt màn hình sẽ làm đứt cuộc gọi dài. Nay buổi Live đang chạy xin Screen Wake Lock,
+     kết thúc thì nhả; trang quay lại thì xin lại; máy không hỗ trợ thì bỏ qua.
+   SỬA  bot/webapp/live_teacher.js
+
+4) Test, tài liệu
+   MỚI  tools/test_live_wakelock.mjs (7 kiểm tra; đã đăng ký trong tools/test_all.sh)
+   SỬA  tools/test_all.sh, tools/test_teacher_persona.py (30 kiểm tra: không còn TTS, đủ hàm bảng giáo viên, 4 phút, wake lock)
+   SỬA  tools/e2e_teacher_voice.py (28 kiểm tra, tổng 0 yêu cầu TTS), tools/e2e_pro_exploits.py (27 kiểm tra: +6 về 4 phút / PRO không hẹn giờ)
+   SỬA  src/guide.js + docs/HUONG_DAN_SU_DUNG.md (sinh lại), context/AI_CONTEXT_CORE.md (mục 4.3e), context/APP_CODE_MAP.md
+
+KẾT QUẢ KIỂM TRA (Chrome thật; Gemini Live GIẢ LẬP – CHƯA thử với API key thật, CHƯA thử bản build Android)
+   tools/test_all.sh: đạt hết · e2e_pro_exploits 27/27 · e2e_teacher_voice 27/28 (mục lỗi còn lại là /favicon.ico 404 của máy chủ test cục bộ,
+   không phải lỗi app).
+   LƯU Ý: cách Live thật đọc lời chào (có đúng nguyên văn không, tiếng Việt tự nhiên ra sao) và việc màn hình có sáng suốt cuộc gọi trên
+   máy Android thật chỉ kiểm được khi thử trên máy.

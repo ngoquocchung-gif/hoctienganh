@@ -285,15 +285,16 @@ def write_app_config(build):
             return d
     # Chống lách lượt miễn phí (06/12/2026): PRO_QUOTA_URL = địa chỉ Worker đếm lượt (tools/pro-quota-worker),
     # PRO_QUOTA_KEY = khóa app gửi kèm (giống APP_KEY của Worker; nằm trong APK nên chỉ lọc yêu cầu rác, không phải bí mật),
-    # PRO_FREE_SESSION_MIN = số phút tối đa của MỘT buổi Live miễn phí (0 = không giới hạn).
+    # PRO_FREE_TEACHER_MIN = số phút tối đa của MỘT buổi miễn phí với giáo viên (cô Lily/thầy Leo: trò chuyện theo chủ đề, ngữ pháp, 1–1), mặc định 4;
+    # PRO_FREE_SESSION_MIN = số phút tối đa của MỘT buổi Hội thoại Live miễn phí, mặc định 15 (cả hai: 0 = không giới hạn). Gói PRO: không giới hạn thời gian.
     cfg['pro'] = {'rcKey': env('REVENUECAT_ANDROID_KEY'), 'entitlement': env('PRO_ENTITLEMENT') or 'pro',
                   'freeLimit': _int('PRO_FREE_LIMIT', 10), 'cycleDays': _int('PRO_CYCLE_DAYS', 14) or 14,
-                  'freeSessionMin': _int('PRO_FREE_SESSION_MIN', 15),
+                  'freeSessionMin': _int('PRO_FREE_SESSION_MIN', 15), 'freeTeacherMin': _int('PRO_FREE_TEACHER_MIN', 4),
                   'quotaUrl': env('PRO_QUOTA_URL').rstrip('/'), 'quotaKey': env('PRO_QUOTA_KEY')}
     (WWW / 'app.config.json').write_text(json.dumps(cfg, ensure_ascii=False), encoding='utf-8')
     (WWW / 'privacy.html').write_text(render_privacy(env('DEVELOPER_NAME'), env('CONTACT_EMAIL'), cfg['pro']), encoding='utf-8')
     log('gói PRO:', 'thanh toán Google Play qua RevenueCat' if cfg['pro']['rcKey'] else 'CHƯA có REVENUECAT_ANDROID_KEY → chỉ chạy lượt miễn phí',
-        f"| {cfg['pro']['freeLimit']} lượt/{cfg['pro']['cycleDays']} ngày, buổi miễn phí tối đa {cfg['pro']['freeSessionMin'] or '∞'} phút")
+        f"| {cfg['pro']['freeLimit']} lượt/{cfg['pro']['cycleDays']} ngày, buổi miễn phí tối đa {cfg['pro']['freeTeacherMin'] or '∞'} phút với giáo viên / {cfg['pro']['freeSessionMin'] or '∞'} phút Hội thoại Live")
     log('đếm lượt PRO:', ('máy chủ ' + cfg['pro']['quotaUrl']) if cfg['pro']['quotaUrl'] else 'CHỈ trên máy (gỡ/cài lại app sẽ có lượt mới – nên đặt PRO_QUOTA_URL)')
     return cfg
     log('báo cáo AI:', 'gửi vào Google Form' if 'reportForm' in cfg else ('lưu trên máy + email' if cfg['reportEmail'] else 'CHỈ lưu trên máy (nên đặt REPORT_FORM_ID/REPORT_FORM_ENTRY)'))
