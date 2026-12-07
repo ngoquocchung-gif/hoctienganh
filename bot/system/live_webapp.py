@@ -278,6 +278,27 @@ async def vip_teacher_tool(request):
         return web.json_response({'ok':False,'message':str(exc)[:500]}, status=500)
 
 
+def _with_teacher(request, client_context):
+    """07/12/2026 (đợt 18): giáo viên + giọng người học chọn. inpage.js gửi header X-App-Teacher: "<lily|leo>:<giọng>"
+    với mọi yêu cầu /api/ của trang; client_context có sẵn 'teacher'/'voice' (live_teacher.js) thì giữ nguyên.
+    Chỉ chuyển chuỗi thô – live_teacher.persona() mới kiểm tra theo danh sách."""
+    cc = dict(client_context) if isinstance(client_context, dict) else {}
+    raw = ''
+    try:   # tên header không phân biệt hoa/thường (inpage.js gửi chữ thường; shim aiohttp trong Pyodide dùng dict thường)
+        for k, v in (getattr(request, 'headers', None) or {}).items():
+            if str(k).lower() == 'x-app-teacher':
+                raw = str(v or '').strip()[:40]
+                break
+    except Exception:
+        raw = ''
+    if raw and not cc.get('teacher'):
+        key, _, voice = raw.partition(':')
+        cc['teacher'] = key.strip()[:10]
+        if voice and not cc.get('voice'):
+            cc['voice'] = voice.strip()[:24]
+    return cc or None
+
+
 async def vip_teacher_live_setup(request):
     try:
         user = _current_user(request)
@@ -290,7 +311,7 @@ async def vip_teacher_live_setup(request):
             data = {}
         channel = str(data.get('channel') or 'teacher_live').strip()[:30]
         focus = str(data.get('focus') or '').strip()[:20]
-        client_context = data.get('client_context') if isinstance(data.get('client_context'), dict) else None
+        client_context = _with_teacher(request, data.get('client_context') if isinstance(data.get('client_context'), dict) else None)
         model_candidates = data.get('model_candidates') if isinstance(data.get('model_candidates'), list) else []
         model_candidates = [str(item)[:120] for item in model_candidates[:30]]
         payload = await asyncio.to_thread(
@@ -444,7 +465,7 @@ async def vip_teacher_instruction(request):
             data = await _json_body(request, limit=16 * 1024)
         except web.HTTPException:
             data = {}
-        ctx = data.get('client_context') if isinstance(data.get('client_context'), dict) else None
+        ctx = _with_teacher(request, data.get('client_context') if isinstance(data.get('client_context'), dict) else None)
         text = await asyncio.to_thread(live_teacher.text_instruction, user_id, str(user.get('first_name') or ''), ctx)
         return web.json_response({'ok': True, 'instruction': text, 'channel': 'teacher_text'}, headers=_NO_CACHE)
     except web.HTTPException as exc:

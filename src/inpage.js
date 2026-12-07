@@ -115,14 +115,96 @@
     count(feature, model, ok) { try { host && host.usage && host.usage.count(feature, model, ok); } catch (_) {} },
   };
 
+  // ------------------------------------------------------------ giáo viên & giọng đọc (07/12/2026 – đợt 18)
+  // Người học chọn Cô Lily (14 giọng nữ) hoặc Thầy Leo (16 giọng nam) ở Gặp giáo viên. Lựa chọn lưu localStorage
+  // 'english_coach_teacher' = {t:'lily'|'leo', v:{lily:'Aoede', leo:'Charon'}} (dùng chung với vỏ app src/app.js).
+  // Giọng là giọng dựng sẵn của Gemini Live / TTS; mô tả tiếng Việt theo mô tả phong cách của Google.
+  const TEACHER_KEY = 'english_coach_teacher';
+  const TEACHERS = {
+    lily: { id: 'lily', name: 'Lily', title: 'Cô Lily', lower: 'cô Lily', self: 'cô', gender: 'female', defVoice: 'Aoede',
+      img: { still: 'lily_avatar.webp', idle: 'lily_idle.webp', talk: 'lily_talk.webp' } },
+    leo: { id: 'leo', name: 'Leo', title: 'Thầy Leo', lower: 'thầy Leo', self: 'thầy', gender: 'male', defVoice: 'Charon',
+      img: { still: 'leo_avatar.webp', idle: 'leo_idle.webp', talk: 'leo_talk.webp' } },
+  };
+  const TEACHER_VOICES = {
+    lily: [['Aoede', 'Thoải mái, tự nhiên'], ['Achernar', 'Nhẹ nhàng'], ['Autonoe', 'Trong sáng'], ['Callirrhoe', 'Dễ chịu'], ['Despina', 'Mượt mà'],
+      ['Erinome', 'Rõ ràng'], ['Gacrux', 'Chín chắn'], ['Kore', 'Chắc, dứt khoát'], ['Laomedeia', 'Vui tươi'], ['Leda', 'Trẻ trung'],
+      ['Pulcherrima', 'Mạnh dạn'], ['Sulafat', 'Ấm áp'], ['Vindemiatrix', 'Dịu dàng'], ['Zephyr', 'Tươi sáng']],
+    leo: [['Charon', 'Chững chạc, giảng giải'], ['Achird', 'Thân thiện'], ['Algenib', 'Trầm, hơi khàn'], ['Algieba', 'Mượt mà'], ['Alnilam', 'Chắc chắn'],
+      ['Enceladus', 'Nhẹ, có hơi thở'], ['Fenrir', 'Hào hứng'], ['Iapetus', 'Rõ ràng'], ['Orus', 'Vững vàng'], ['Puck', 'Vui vẻ, năng động'],
+      ['Rasalgethi', 'Truyền cảm'], ['Sadachbia', 'Sôi nổi'], ['Sadaltager', 'Hiểu biết'], ['Schedar', 'Đều đặn'], ['Umbriel', 'Dễ chịu'],
+      ['Zubenelgenubi', 'Thoải mái']],
+  };
+  function teacherState() {
+    let s = null; try { s = JSON.parse(localStorage.getItem(TEACHER_KEY) || 'null'); } catch (_) { s = null; }
+    s = s && typeof s === 'object' ? s : {};
+    const id = TEACHERS[s.t] ? s.t : 'lily';
+    const v = (s.v && typeof s.v === 'object') ? s.v : {};
+    return { id, v };
+  }
+  const voiceOk = (id, name) => TEACHER_VOICES[id].some((x) => x[0] === name);
+  const teacherApi = {
+    TEACHERS, VOICES: TEACHER_VOICES,
+    get() {
+      const st = teacherState(), P = TEACHERS[st.id];
+      const voice = voiceOk(st.id, st.v[st.id]) ? st.v[st.id] : P.defVoice;
+      const vi = (TEACHER_VOICES[st.id].find((x) => x[0] === voice) || [voice, ''])[1];
+      return Object.assign({}, P, { voice, voiceVi: vi });
+    },
+    voiceOf(id) { const st = teacherState(); return voiceOk(id, st.v[id]) ? st.v[id] : TEACHERS[id].defVoice; },
+    save(id, voice) {
+      if (!TEACHERS[id]) return;
+      const st = teacherState(); st.v[id] = voiceOk(id, voice) ? voice : (voiceOk(id, st.v[id]) ? st.v[id] : TEACHERS[id].defVoice);
+      try { localStorage.setItem(TEACHER_KEY, JSON.stringify({ t: id, v: st.v })); } catch (_) {}
+      try { if (host && host.teacherChanged) host.teacherChanged(); } catch (_) {}
+      try { window.dispatchEvent(new CustomEvent('app-teacher', { detail: teacherApi.get() })); } catch (_) {}
+    },
+  };
+  window.AppWebView.teacher = teacherApi;
+  // Đang chọn Thầy Leo: đổi chữ "Cô Lily / cô Lily / Lily" thành "Thầy Leo / thầy Leo / Leo" trong trang (chữ tĩnh của trang,
+  // lời AI soạn sẵn, gợi ý ô nhập). Chỉ đổi nút chữ hiển thị và placeholder/title/aria-label, không đụng ảnh hay dữ liệu.
+  const SWAP_ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
+  function swapName(s) {
+    return teacherState().id === 'leo' && /Lily/.test(s) ? s.replace(/(C|c)ô Lily/g, (m, c) => (c === 'C' ? 'Thầy' : 'thầy') + ' Leo').replace(/Lily/g, 'Leo') : s;
+  }
+  // Vùng có [data-no-swap] (vd. bảng chọn giáo viên – phải hiện đúng cả "Cô Lily" lẫn "Thầy Leo") không bị đổi chữ.
+  const noSwap = (n) => { const el = n && (n.nodeType === 1 ? n : n.parentElement); return !!(el && el.closest && el.closest('[data-no-swap]')); };
+  function swapTree(root) {
+    if (teacherState().id !== 'leo' || !root || noSwap(root)) return;
+    if (root.nodeType === 3) { if (/Lily/.test(root.nodeValue)) root.nodeValue = swapName(root.nodeValue); return; }
+    if (root.nodeType !== 1 && root.nodeType !== 9) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement && (/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentElement.tagName) || noSwap(n)) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+    let n; while ((n = w.nextNode())) if (/Lily/.test(n.nodeValue)) n.nodeValue = swapName(n.nodeValue);
+    const els = root.nodeType === 1 ? [root, ...root.querySelectorAll('[placeholder],[title],[aria-label],[alt]')] : root.querySelectorAll('[placeholder],[title],[aria-label],[alt]');
+    for (const el of els) if (!noSwap(el)) for (const a of SWAP_ATTRS) { const v = el.getAttribute && el.getAttribute(a); if (v && /Lily/.test(v)) el.setAttribute(a, swapName(v)); }
+  }
+  window.AppWebView.teacher.swapTree = swapTree;
+  if (typeof document !== 'undefined') {
+    const startSwap = () => {
+      if (teacherState().id !== 'leo') return;
+      swapTree(document.body); if (document.title) document.title = swapName(document.title);
+      new MutationObserver((list) => {
+        for (const m of list) {
+          if (noSwap(m.target)) continue;
+          if (m.type === 'characterData') { if (/Lily/.test(m.target.nodeValue)) m.target.nodeValue = swapName(m.target.nodeValue); }
+          else if (m.type === 'attributes') { const v = m.target.getAttribute(m.attributeName); if (v && /Lily/.test(v)) m.target.setAttribute(m.attributeName, swapName(v)); }
+          else for (const node of m.addedNodes) swapTree(node);
+        }
+      }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: SWAP_ATTRS });
+    };
+    if (document.body) startSwap(); else document.addEventListener('DOMContentLoaded', startSwap);
+  }
+
   // ------------------------------------------------------------ local /api
-  const isApi = (u) => { try { const x = new URL(u, location.href); return x.origin === location.origin && x.pathname.startsWith('/api/'); } catch (_) { return false; } };
+  const isApi =(u) => { try { const x = new URL(u, location.href); return x.origin === location.origin && x.pathname.startsWith('/api/'); } catch (_) { return false; } };
   const realFetch = window.fetch.bind(window);
   async function localFetch(url, init) {
     init = init || {};
     const headers = {};
     const h = init.headers instanceof Headers ? init.headers : new Headers(init.headers || {});
     h.forEach((v, k) => { headers[k] = v; });
+    // đợt 18: giáo viên + giọng đang chọn → máy chủ trong app (live_webapp._with_teacher) dùng cho Live và bài học chữ
+    if (!headers['x-app-teacher']) { try { const P = teacherApi.get(); headers['x-app-teacher'] = P.id + ':' + P.voice; } catch (_) {} }
     let bodyText = null; let bodyBytes = null;
     const b = init.body;
     if (typeof b === 'string') bodyText = b;

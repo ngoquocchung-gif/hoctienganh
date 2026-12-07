@@ -1466,7 +1466,7 @@
       // 07/12/2026: trang Gặp giáo viên hiện ảnh cô Lily thay emoji 👩‍🏫 (tiêu đề chữ giữ nguyên)
       if (/^👩‍🏫\s*/u.test(waT)) {
         const img = document.createElement('img');
-        img.className = 'wa-ava'; img.src = 'webapp/lily_avatar.webp'; img.alt = ''; img.width = img.height = 26;
+        img.className = 'wa-ava'; img.src = `webapp/${Teacher.id()}_avatar.webp`; img.alt = ''; img.width = img.height = 26;   // đợt 18: Lily / Leo
         $('waTitle').replaceChildren(img, document.createTextNode(waT.replace(/^👩‍🏫\s*/u, '')));
       } else $('waTitle').textContent = String(waT || '').replace(/^[\p{Extended_Pictographic}\u{FE0F}\u{200D}\s]+/u, '') || waT;
       // 07/12/2026 (đợt 16): bỏ emoji đầu tiêu đề để thanh trên giống thanh tiêu đề của app (Học tập, Cá nhân…)
@@ -1598,6 +1598,8 @@
     openKeys(opts) { KeySheet.open({ from: String((opts && opts.from) || '').slice(0, 40), reload: true }); return true; },
     // 07/12/2026 (đợt 17): trang WebApp đổi chế độ màu của CẢ app (nút 🌙 / Cài đặt của 6000 từ) – auto|light|dark
     setTheme(m) { if (window.AppTheme) window.AppTheme.set(m); },
+    // 07/12/2026 (đợt 18): trang vừa đổi giáo viên/giọng (AppWebView.teacher.save) → vỏ app đổi ảnh + tên ngay
+    teacherChanged() { Teacher.apply(); },
     theme: () => (window.AppTheme ? { mode: window.AppTheme.mode(), resolved: window.AppTheme.resolved() } : { mode: 'auto', resolved: 'light' }),
     // 07/12/2026: trang WebApp mở một mục chat của gia sư (vd. Ngữ pháp → 'menu:grammar'); chỉ nhận mã menu:<tên>
     openTile(t) { if (!/^menu:[a-z_]+$/.test(String(t || ''))) return; WebApp.close(); Chat.tile(t); },
@@ -2237,6 +2239,44 @@
     try { const w = $('waFrame').contentWindow; if (w && w.__appApplyTheme) w.__appApplyTheme(); } catch (_) {}
     if (UI.view === 'settings' && $('sheet').hidden) renderSettings();
   });
+
+  // Giáo viên người học chọn (07/12/2026 – đợt 18): Cô Lily hoặc Thầy Leo. Chọn ở Gặp giáo viên (bot/webapp/teacher_room.js,
+  // lõi AppWebView.teacher trong src/inpage.js); lưu localStorage 'english_coach_teacher' {t, v}. Vỏ app chỉ đọc để đổi ảnh động
+  // thẻ giáo viên (Trang chủ, Gia sư AI), ảnh trên thanh tiêu đề WebApp và chữ "Cô Lily" → "Thầy Leo" trong giao diện.
+  const Teacher = {
+    id() { try { const s = JSON.parse(localStorage.getItem('english_coach_teacher') || 'null'); return s && s.t === 'leo' ? 'leo' : 'lily'; } catch (_) { return 'lily'; } },
+    applied: '',
+    toLeo(s) { return s.replace(/(C|c)ô Lily/g, (m, c) => (c === 'C' ? 'Thầy' : 'thầy') + ' Leo').replace(/Lily/g, 'Leo'); },
+    toLily(s) { return s.replace(/(T|t)hầy Leo/g, (m, t) => (t === 'T' ? 'Cô' : 'cô') + ' Lily').replace(/\bLeo\b/g, 'Lily'); },
+    swap(root, fn, rx) {
+      if (!root) return;
+      const skip = (n) => { const el = n.nodeType === 1 ? n : n.parentElement; return !!(el && el.closest && el.closest('[data-no-swap]')); };   // vd. Hướng dẫn (nói về cả hai giáo viên)
+      if (skip(root)) return;
+      if (root.nodeType === 3) { if (rx.test(root.nodeValue)) root.nodeValue = fn(root.nodeValue); return; }
+      if (root.nodeType !== 1) return;
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement && (/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentElement.tagName) || skip(n)) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+      let n; while ((n = w.nextNode())) if (rx.test(n.nodeValue)) n.nodeValue = fn(n.nodeValue);
+    },
+    apply() {
+      const id = this.id();
+      document.querySelectorAll('img.t-ava').forEach((el) => { el.src = `webapp/${id}_idle.webp`; });
+      document.querySelectorAll('.t-ava-pic source').forEach((el) => { el.srcset = `webapp/${id}_avatar.webp`; });
+      document.querySelectorAll('img.wa-ava').forEach((el) => { el.src = `webapp/${id}_avatar.webp`; });   // ảnh trên thanh tiêu đề WebApp
+      if (id === 'leo') this.swap(document.body, (s) => this.toLeo(s), /Lily/);
+      else if (this.applied === 'leo') this.swap(document.body, (s) => this.toLily(s), /Leo/);
+      this.applied = id;
+    },
+  };
+  // chữ mới vẽ ra (thẻ PRO, tin nhắn gia sư, Hướng dẫn…) khi đang chọn Thầy Leo
+  new MutationObserver((list) => {
+    if (Teacher.applied !== 'leo') return;
+    for (const m of list) {
+      if (m.type === 'characterData') { const el = m.target.parentElement; if (/Lily/.test(m.target.nodeValue) && !(el && el.closest('[data-no-swap]'))) m.target.nodeValue = Teacher.toLeo(m.target.nodeValue); }
+      else for (const node of m.addedNodes) Teacher.swap(node, (s) => Teacher.toLeo(s), /Lily/);
+    }
+  }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  window.addEventListener('storage', (e) => { if (!e.key || e.key === 'english_coach_teacher') Teacher.apply(); });
+  Teacher.apply();
 
   // Chính sách quyền riêng tư: đọc privacy.html (build đã điền tên nhà phát triển, email, dịch vụ) rồi hiện trong bảng.
   // File vẫn giữ nguyên làm trang công khai cho Google Play; lỗi đọc file → nút mở dạng trang như cũ.

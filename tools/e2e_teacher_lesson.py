@@ -123,11 +123,15 @@ def main():
                    auto: !!box && !!box.querySelector('[data-live-lv=""]'),
                    on: box ? [...box.querySelectorAll('[data-live-lv].on')].map(b => b.dataset.liveLv) : [],
                    user: window.LiveLevel ? LiveLevel.user() : '', prof: (typeof profile !== 'undefined' && profile.level) || '',
-                   src: box && box.querySelector('.tr-lvl-src') ? box.querySelector('.tr-lvl-src').textContent : '' }; })()""")
+                   src: box && box.querySelector('.tr-lvl-src') ? box.querySelector('.tr-lvl-src').textContent : '',
+                   teach: box && box.querySelector('.tr-teach') ? box.querySelector('.tr-teach').textContent : '',
+                   hint: !!(box && box.querySelector('.tr-lvl-hint')) }; })()""")
         check('Chọn chủ đề trò chuyện: "Lựa chọn trình độ khi nói chuyện" ở hàng đầu, 6 nút A1…C2, không còn "Tự động"',
               top['n'] == 6 and not top['auto'] and 'Lựa chọn trình độ khi nói chuyện' in top['title'] and top['first'], json.dumps(top, ensure_ascii=False))
-        check('Mặc định đang chọn đúng trình độ của người dùng trong hồ sơ, có dòng "Theo trình độ hiện tại của bạn"',
-              top['prof'] and top['user'] == top['prof'] and top['on'] == [top['prof']] and 'Theo trình độ hiện tại của bạn' in top['src'], json.dumps(top, ensure_ascii=False))
+        # 07/12/2026 (đợt 18): bỏ 2 dòng mô tả trình độ ("A1 · Mới bắt đầu – …", "Theo trình độ hiện tại…"), thay bằng dòng chọn giáo viên & giọng
+        check('Mặc định đang chọn đúng trình độ của người dùng; khung gọn: không còn dòng mô tả, có dòng "Cô Lily · giọng Aoede · Đổi"',
+              top['prof'] and top['user'] == top['prof'] and top['on'] == [top['prof']] and not top['src'] and not top['hint']
+              and 'Cô Lily' in top['teach'] and 'Aoede' in top['teach'] and 'Đổi' in top['teach'], json.dumps(top, ensure_ascii=False))
         page.wait_for_timeout(500)
         page.screenshot(path=str(e2e.SHOTS / 'teacher_picker_level_top.png'))
         page.keyboard.press('Escape')

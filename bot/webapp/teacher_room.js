@@ -18,7 +18,11 @@
   var T = window.TEACHER_TOPICS;
   if (!T || !document.getElementById('panel-teacher')) return;
 
-  var TEACHER = 'Cô Lily';
+  // 07/12/2026 (đợt 18): giáo viên do người học chọn (Cô Lily / Thầy Leo – AppWebView.teacher trong src/inpage.js).
+  // Đổi giáo viên thì trang tải lại (mọi chữ/ảnh tính một lần lúc tải); đổi giọng thì không cần.
+  var TP = (window.AppWebView && window.AppWebView.teacher) || null;
+  var PERSONA = TP ? TP.get() : { id: 'lily', title: 'Cô Lily', voice: 'Aoede', voiceVi: '', img: { still: 'lily_avatar.webp', idle: 'lily_idle.webp', talk: 'lily_talk.webp' } };
+  var TEACHER = PERSONA.title;
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]; }); };
   var LS = {
@@ -40,7 +44,8 @@
    *   data-ava="live" → màn hình cuộc gọi #trHalo: lily_idle + lily_talk chồng nhau cùng khung; CSS hiện lily_talk khi
    *                     .tr-halo.speaking (setSpeaking()), còn lại là lily_idle
    * Người dùng bật "giảm chuyển động" → ảnh tĩnh lily_avatar.webp. Giữ tên avatarSvg() vì TeacherRoom.avatarSvg là API công khai. */
-  var AVA = { still: 'lily_avatar.webp', idle: 'lily_idle.webp', talk: 'lily_talk.webp' };
+  // đợt 18: Thầy Leo dùng bộ ảnh cùng kiểu leo_avatar / leo_idle (chỉ chớp mắt) / leo_talk (chớp mắt + mấp máy)
+  var AVA = PERSONA.img;
   function reducedMotion() {
     try { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
   }
@@ -105,14 +110,13 @@
     var cur = L.get(), busy = liveActive();
     var info = (L.info ? L.info(cur) : L.LEVELS.filter(function (x) { return x.code === cur; })[0]) || {};
     var named = '<b>' + esc(info.label + ' · ' + (info.name || '')) + '</b>';
-    var src = L.source ? L.source() : '';
     document.querySelectorAll('.tr-lvl').forEach(function (box) {
       box.innerHTML = '<div class="tr-lvl-h">🎯 ' + LVL_TITLE + '</div><div class="tr-lvl-seg" role="radiogroup" aria-label="' + LVL_TITLE + '">'
         + L.LEVELS.map(function (x) {
           return '<button type="button" role="radio" aria-checked="' + (x.code === cur) + '" data-live-lv="' + x.code + '" class="' + (x.code === cur ? 'on' : '') + '"' + (busy ? ' disabled' : '') + ' title="' + esc(x.hint) + '">' + esc(x.label) + '</button>';
         }).join('') + '</div>' + mixHtml(L, cur)
-        + '<div class="tr-lvl-hint">' + named + ' – ' + esc(info.short || L.hint(cur)) + (busy ? ' (Áp dụng từ cuộc gọi sau.)' : '') + '</div>'
-        + (src ? '<div class="tr-lvl-src">' + esc(src) + '</div>' : '');
+        // 07/12/2026 (đợt 18): bỏ 2 dòng mô tả trình độ (tên mức + "Theo trình độ hiện tại…") cho gọn; thay bằng dòng chọn giáo viên & giọng
+        + teacherRowHtml(busy);
     });
     document.querySelectorAll('.tr-lvl-mini').forEach(function (box) {
       box.innerHTML = '<span>🎯 Trình độ khi nói chuyện: ' + named + ' · 🇻🇳 ' + info.vi + '% tiếng Việt' + (L.chosen && !L.chosen() ? ' (trình độ của bạn)' : '') + '</span>'
@@ -132,6 +136,93 @@
     var b = e.target.closest && e.target.closest('[data-live-lv]'); if (!b || b.disabled || !window.LiveLevel) return;
     window.LiveLevel.set(b.dataset.liveLv); renderLevels();
   });
+  /* ---------- giáo viên & giọng đọc (07/12/2026 – đợt 18) ----------
+   * Dòng .tr-teach trong khung trình độ (thay 2 dòng mô tả cũ) → bảng trượt #trVoiceSheet: chọn Cô Lily / Thầy Leo và một
+   * giọng trong danh sách giọng nữ / nam của Gemini Live (AppWebView.teacher.VOICES), chạm ▶ để nghe thử (gọi tts() của
+   * vip.html = 1 lượt đọc của API key, có lưu tạm). Lưu ngay khi chọn (AppWebView.teacher.save); đổi giáo viên → đóng bảng
+   * thì trang tải lại để tên, ảnh và lời dặn AI đổi theo. Đang gọi Live thì chỉ xem, không đổi được. */
+  function curVoice() { return TP ? TP.voiceOf(PERSONA.id) : PERSONA.voice; }
+  function voiceVi(id, v) { var l = (TP && TP.VOICES[id]) || []; for (var i = 0; i < l.length; i++) if (l[i][0] === v) return l[i][1]; return ''; }
+  function teacherRowHtml(busy) {
+    var v = curVoice();
+    return '<button type="button" class="tr-teach" data-teacher-open><span class="tr-teach-ava">' + avaImg(reducedMotion() ? AVA.still : AVA.idle) + '</span>'
+      + '<span class="tr-teach-tx"><b>' + esc(TEACHER) + ' · giọng ' + esc(v) + '</b><small>' + esc(voiceVi(PERSONA.id, v))
+      + (busy ? ' · đổi được sau cuộc gọi' : ' · đổi giáo viên hoặc giọng đọc') + '</small></span><span class="tr-teach-go">Đổi ›</span></button>';
+  }
+  var vsWho = PERSONA.id, previewCache = {}, previewAudio = null, previewBusy = '';
+  function ensureVoiceSheet() {
+    if ($('trVoiceSheet')) return;
+    var el = document.createElement('div');
+    el.className = 'tr-sheet bottom'; el.id = 'trVoiceSheet'; el.hidden = true;
+    el.setAttribute('data-no-swap', '');   // bảng hiện đúng tên cả hai giáo viên (inpage.js không đổi chữ ở đây)
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Giáo viên và giọng đọc');
+    el.innerHTML = '<div class="tr-dsheet" id="trVoiceIn"></div>';
+    document.body.appendChild(el);
+    el.addEventListener('click', function (e) {
+      if (e.target === el || (e.target.closest && e.target.closest('[data-close]'))) { closeVoiceSheet(); return; }
+      var who = e.target.closest && e.target.closest('[data-who]');
+      if (who && !who.disabled) { vsWho = who.dataset.who; if (TP) TP.save(vsWho, TP.voiceOf(vsWho)); renderVoiceSheet(); return; }
+      var play = e.target.closest && e.target.closest('[data-play]');
+      if (play) { previewVoice(play.dataset.play, vsWho, play); return; }
+      var pk = e.target.closest && e.target.closest('[data-voice]');
+      if (pk && !pk.disabled && TP) { TP.save(vsWho, pk.dataset.voice); renderVoiceSheet(); return; }
+    });
+  }
+  function renderVoiceSheet() {
+    var busy = liveActive();
+    var T2 = (TP && TP.TEACHERS) || {}, list = (TP && TP.VOICES[vsWho]) || [], cur = TP ? TP.voiceOf(vsWho) : '';
+    var who = function (id, sub) {
+      var p = T2[id] || {}, on = id === vsWho;
+      return '<button type="button" class="tr-who' + (on ? ' on' : '') + '" data-who="' + id + '" role="radio" aria-checked="' + on + '"' + (busy ? ' disabled' : '') + '>'
+        + '<span class="tr-who-ava"><img src="' + esc((p.img || {}).idle || '') + '" alt="" draggable="false"></span>'
+        + '<span class="tr-who-tx"><b>' + esc(p.title || id) + '</b><small>' + sub + '</small></span><span class="tr-who-ck" aria-hidden="true">✓</span></button>';
+    };
+    $('trVoiceIn').innerHTML = '<div class="tr-grab" data-close></div>'
+      + '<h3>Giáo viên &amp; giọng đọc</h3>'
+      + '<p class="tr-d-desc">Chọn người dạy bạn và giọng nói trong cuộc gọi. Áp dụng cho Gặp giáo viên và Hội thoại Live.</p>'
+      + (busy ? '<div class="tr-d-tip">⏳ Đang trong cuộc gọi – kết thúc cuộc gọi rồi mới đổi được.</div>' : '')
+      + '<div class="tr-whos" role="radiogroup" aria-label="Giáo viên">' + who('lily', (TP ? TP.VOICES.lily.length : 14) + ' giọng nữ') + who('leo', (TP ? TP.VOICES.leo.length : 16) + ' giọng nam') + '</div>'
+      + '<div class="tr-d-sec">🎙️ Giọng của ' + esc((T2[vsWho] || {}).title || '') + ' <small>· chạm ▶ để nghe thử</small></div>'
+      + '<div class="tr-voices" role="radiogroup" aria-label="Giọng đọc">' + list.map(function (x) {
+        var on = x[0] === cur;
+        return '<div class="tr-voice' + (on ? ' on' : '') + '"><button type="button" class="tr-v-pick" data-voice="' + esc(x[0]) + '" role="radio" aria-checked="' + on + '"' + (busy ? ' disabled' : '') + '>'
+          + '<span class="tr-v-dot" aria-hidden="true"></span><span class="tr-v-tx"><b>' + esc(x[0]) + '</b><small>' + esc(x[1]) + '</small></span></button>'
+          + '<button type="button" class="tr-v-play' + (previewBusy === x[0] ? ' busy' : '') + '" data-play="' + esc(x[0]) + '" aria-label="Nghe thử giọng ' + esc(x[0]) + '">' + (previewBusy === x[0] ? '⏳' : '▶') + '</button></div>';
+      }).join('') + '</div>'
+      + '<div class="tr-d-tip" id="trVoiceTip">💡 Nghe thử dùng 1 lượt đọc (TTS) của API key; nghe lại cùng giọng thì không tốn thêm.</div>'
+      + '<button type="button" class="tr-start" data-close>✓ Xong</button>';
+  }
+  function openVoiceSheet() { ensureVoiceSheet(); vsWho = TP ? TP.get().id : PERSONA.id; renderVoiceSheet(); openSheet('trVoiceSheet'); $('trVoiceIn').scrollTop = 0; }
+  function closeVoiceSheet() {
+    try { if (previewAudio) previewAudio.pause(); } catch (e) {}
+    closeSheet('trVoiceSheet');
+    var now = TP ? TP.get() : PERSONA;
+    if (now.id !== PERSONA.id) { try { location.reload(); } catch (e) {} return; }   // đổi giáo viên → tải lại để mọi chữ/ảnh đổi theo
+    renderLevels();
+  }
+  async function previewVoice(name, who, btn) {
+    var tip = $('trVoiceTip');
+    try { if (previewAudio) previewAudio.pause(); } catch (e) {}
+    var key = who + ':' + name;
+    try {
+      var blob = previewCache[key];
+      if (!blob) {
+        if (typeof window.tts !== 'function') throw new Error('Chưa sẵn sàng phát thử giọng.');
+        previewBusy = name; renderVoiceSheet();
+        var nm = who === 'leo' ? 'Leo' : 'Lily';
+        blob = await window.tts("Hi! I'm " + nm + ", your English teacher. Let's practise speaking English together, step by step.", 'en-US', name);
+        previewCache[key] = blob;
+      }
+      previewBusy = ''; renderVoiceSheet();
+      previewAudio = new Audio(URL.createObjectURL(blob));
+      await previewAudio.play();
+    } catch (err) {
+      previewBusy = ''; renderVoiceSheet();
+      var t = $('trVoiceTip'); if (t) t.textContent = '⚠️ Chưa phát thử được: ' + String((err && err.message) || err).replace(/AIza[\w-]+/g, '[key]').slice(0, 140);
+    }
+  }
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-teacher-open]')) openVoiceSheet(); });
+
   function favs() { return LS.get(K_FAV, []); }
   function isFav(id) { return favs().indexOf(id) >= 0; }
   function toggleFav(id) { var f = favs(), i = f.indexOf(id); if (i >= 0) f.splice(i, 1); else f.unshift(id); LS.set(K_FAV, f.slice(0, 60)); return i < 0; }
@@ -400,19 +491,21 @@
     };
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
+      if ($('trVoiceSheet') && !$('trVoiceSheet').hidden) { closeVoiceSheet(); return; }
       ['trLevelSheet', 'trCustom', 'trDetail', 'trGrammar', 'trPicker'].some(function (id) { if ($(id) && !$(id).hidden) { closeSheet(id); return true; } return false; });
     });
   }
   function openSheet(id) { $(id).hidden = false; document.body.classList.add('tr-noscroll'); }
   function closeSheet(id) {
     if ($(id)) $(id).hidden = true;
-    if (!['trPicker', 'trDetail', 'trCustom', 'trGrammar', 'trLevelSheet'].some(function (x) { return $(x) && !$(x).hidden; })) document.body.classList.remove('tr-noscroll');
+    if (!['trPicker', 'trDetail', 'trCustom', 'trGrammar', 'trLevelSheet', 'trVoiceSheet'].some(function (x) { return $(x) && !$(x).hidden; })) document.body.classList.remove('tr-noscroll');
   }
   // 07/12/2026: nút Back của điện thoại (vip.html gọi TeacherRoom.back() trước khi lùi tab) – lùi đúng một bước:
   // bảng trên cùng (giống phím Esc) → cuộc gọi: hỏi trước khi kết thúc / gọi xong thì về màn trước → Buổi học 1–1 → trang chính.
   function back() {
     var panel = $('panel-teacher'); if (!panel || panel.classList.contains('hide')) return false;
-    var top = ['trLevelSheet', 'trCustom', 'trDetail', 'trGrammar', 'trPicker'].filter(function (id) { return $(id) && !$(id).hidden; })[0];
+    var top = ['trVoiceSheet', 'trLevelSheet', 'trCustom', 'trDetail', 'trGrammar', 'trPicker'].filter(function (id) { return $(id) && !$(id).hidden; })[0];
+    if (top === 'trVoiceSheet') { closeVoiceSheet(); return true; }
     if (top) { closeSheet(top); return true; }
     if (view === 'call') {
       if (callState === 'ending') return true;
@@ -428,7 +521,7 @@
     if (view === 'lesson') { show('home'); return true; }
     return false;
   }
-  function closeAllSheets() { ['trCustom', 'trDetail', 'trGrammar', 'trPicker', 'trLevelSheet'].forEach(closeSheet); }
+  function closeAllSheets() { ['trCustom', 'trDetail', 'trGrammar', 'trPicker', 'trLevelSheet', 'trVoiceSheet'].forEach(closeSheet); }
   function renderCats() {
     var chips = [['all', '🌈 Tất cả'], ['fav', '★ Yêu thích'], ['recent', '🕘 Gần đây']].concat(T.cats.map(function (c) { return [c.id, c.i + ' ' + c.vi]; }));
     $('trCats').innerHTML = chips.map(function (c) { return '<button class="tr-cat' + (F.cat === c[0] ? ' on' : '') + '" data-cat="' + c[0] + '">' + esc(c[1]) + '</button>'; }).join('');
@@ -818,6 +911,11 @@
 
   /* ---------- gắn sự kiện ---------- */
   function bind() {
+    // đợt 18: ảnh tĩnh của vip.html (tab "Buổi học", tiêu đề trang) → ảnh của giáo viên đang chọn
+    if (PERSONA.id !== 'lily') document.querySelectorAll('img[src*="lily_"],source[srcset*="lily_"]').forEach(function (el) {
+      if (el.getAttribute('src')) el.setAttribute('src', el.getAttribute('src').replace(/lily_/g, PERSONA.id + '_'));
+      if (el.getAttribute('srcset')) el.setAttribute('srcset', el.getAttribute('srcset').replace(/lily_/g, PERSONA.id + '_'));
+    });
     paintAvatars();
     $('trOpenTopics').onclick = openPicker;
     if ($('trOpenGrammar')) $('trOpenGrammar').onclick = function () { openGrammar(); };

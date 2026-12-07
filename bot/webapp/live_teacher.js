@@ -237,6 +237,11 @@
       // Trình độ người học chọn trong phòng Live (A1…C1; rỗng = Tự động) → live_teacher.level_rule
       var liveLevel = typeof this.opts.liveLevel === 'function' ? this.opts.liveLevel() : (this.opts.liveLevel || '');
       if (liveLevel) ctxBody = Object.assign({}, ctxBody || {}, { live_level: String(liveLevel) });
+      // 07/12/2026 (đợt 18): giáo viên (Cô Lily / Thầy Leo) + giọng người học chọn → live_teacher.persona() → speechConfig
+      try {
+        var TP = global.AppWebView && global.AppWebView.teacher && global.AppWebView.teacher.get();
+        if (TP) ctxBody = Object.assign({}, ctxBody || {}, { teacher: TP.id, voice: TP.voice });
+      } catch (personaErr) {}
       var focus = typeof this.opts.focus === 'function' ? this.opts.focus() : (this.opts.focus || '');
       // The server performs Gemini Search discovery and verifies exact model IDs
       // against the authenticated Models API before returning candidates.

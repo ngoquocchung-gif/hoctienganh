@@ -108,6 +108,17 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 - `bot/webapp/app-ui.css` chèn vào mọi trang: phông `var(--font)`, ẩn tiêu đề trùng thanh trên, hộp thoại trong trang là bảng trượt kiểu `.sheet-card` của app. Hỏi người học trong trang dùng `AppWebView.showConfirm/showPopup` (bảng trượt của app), không dùng `confirm()/prompt()` của trình duyệt.
 - Kiểm tra: `tools/e2e_contrast.py` (mọi trang × sáng/tối, ngưỡng 3:1), `tools/e2e_sheets.py` (chọn chế độ, trang đổi ngay).
 
+### 4.3e Chọn giáo viên (Cô Lily / Thầy Leo) và giọng đọc (07/12/2026 – đợt 18)
+
+- Lưu: `localStorage['english_coach_teacher']` = `{t:'lily'|'leo', v:{lily:'<giọng>', leo:'<giọng>'}}`. API trong trang: `AppWebView.teacher` (`TEACHERS`, `VOICES`, `get()` → `{id,title,img,voice}`, `voiceOf(id)`, `save(id,voice)`) ở `src/inpage.js`; `save()` gọi `AppHost.teacherChanged()` (vỏ app: `Teacher.apply()` trong `src/app.js`) và phát sự kiện `app-teacher`.
+- Giọng Gemini Live: 30 giọng dựng sẵn. Nữ (Lily, 14): Aoede (mặc định, `LIVE_VOICE`), Achernar, Autonoe, Callirrhoe, Despina, Erinome, Gacrux, Kore, Laomedeia, Leda, Pulcherrima, Sulafat, Vindemiatrix, Zephyr. Nam (Leo, 16): Charon (mặc định, `LIVE_TEACHER_VOICE_MALE`), Achird, Algenib, Algieba, Alnilam, Enceladus, Fenrir, Iapetus, Orus, Puck, Rasalgethi, Sadachbia, Sadaltager, Schedar, Umbriel, Zubenelgenubi.
+- Server là nơi quyết định: `bot/system/live_teacher.py` `persona(client_context)` kiểm tra giọng thuộc đúng danh sách của giáo viên (không phân biệt hoa thường), sai thì dùng giọng mặc định của giáo viên đó; `build_system_instruction` dùng tên/giới tính/xưng "cô"/"thầy"; `build_live_setup` đặt `speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName` và trả thêm `teacher`, `voice`.
+- Truyền lựa chọn: Live gửi `client_context.teacher/voice` (`live_teacher.js start()`); bài học bằng chữ gửi header `X-App-Teacher: <id>:<giọng>` (`inpage.js localFetch`), `live_webapp._with_teacher()` chỉ điền khi `client_context` chưa có. Đọc to (`vip.html tts()`) dùng giọng của giáo viên đang chọn.
+- Giao diện (`teacher_room.js`): ở Chọn chủ đề / Ngữ pháp, hai dòng mô tả trình độ đã bỏ, thay bằng hàng `.tr-teach[data-teacher-open]` → bảng `#trVoiceSheet` (2 thẻ giáo viên + danh sách giọng có nút ▶ nghe thử qua `window.tts`, lưu cache). Đổi giáo viên → tải lại trang; chỉ đổi giọng → không tải lại.
+- Đổi chữ "Lily" → "Leo" khi chọn Leo: `inpage.js` và `app.js` duyệt chữ + thuộc tính (placeholder/title/aria-label/alt) và theo dõi bằng MutationObserver; phần tử có `[data-no-swap]` được bỏ qua (`#trVoiceSheet`, `#vGuide`). Ảnh: `lily_*` → `leo_*` (`img`, `source srcset`).
+- Ảnh Leo: `bot/webapp/leo_avatar.webp` (ảnh tĩnh), `leo_idle.webp` (chỉ chớp mắt, miệng khóa – khi nghe), `leo_talk.webp` (miệng mấp máy – khi nói). Sinh bằng `python3 tools/make_icons.py leo` từ `tools/brand/leo-talk.webp` (file nguồn KHÔNG nằm trong repo – cần chép vào trước khi sinh lại).
+- Test: `tools/test_teacher_persona.py` (trong `npm test`), `tools/e2e_teacher_voice.py` (15 kiểm tra); `e2e_teacher_lesson.py`/`e2e_teacher_grammar.py` kiểm hàng `.tr-teach`.
+
 ### 4.4 Route WebApp và build
 
 - `bot/system/live_webapp.py` đăng ký các route `/webapp/...` và `/api/...`; file này còn gọi đăng ký route 6000 từ.

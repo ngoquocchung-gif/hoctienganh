@@ -129,7 +129,7 @@ def main():
               and fr.evaluate("document.querySelector('#trGrammar .tr-lvl [data-live-lv].on').dataset.liveLv") == 'C1')
         fr.click('#trGrammar .tr-lvl [data-live-lv="A1"]')
         check('Chọn lại đúng trình độ của mình (A1) → quay về "theo trình độ", bỏ lựa chọn riêng', fr.evaluate("LiveLevel.get()") == 'A1' and fr.evaluate("LiveLevel.user()") == 'A1'
-              and fr.evaluate("localStorage.getItem('english_coach_live_level')") is None and 'Theo trình độ hiện tại' in fr.evaluate("document.querySelector('#trGrammar .tr-lvl-src').textContent"))
+              and fr.evaluate("localStorage.getItem('english_coach_live_level')") is None and fr.evaluate("!!document.querySelector('#trGrammar .tr-lvl .tr-teach') && !document.querySelector('#trGrammar .tr-lvl-src')"))   # đợt 18: dòng giáo viên thay dòng mô tả
         fr.evaluate("LiveLevel.setUser('B1'); TeacherRoom.renderLevels()")
         check('Trình độ hồ sơ đổi sang B1 (chưa có lựa chọn riêng) → mức nói chuyện tự theo B1', fr.evaluate("LiveLevel.get()") == 'B1'
               and fr.evaluate("document.querySelector('#trGrammar .tr-lvl [data-live-lv].on').dataset.liveLv") == 'B1')

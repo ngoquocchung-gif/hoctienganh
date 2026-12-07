@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""Test trình duyệt: chọn giáo viên & giọng đọc ở Gặp giáo viên (07/12/2026 – đợt 18).
+
+    python3 tools/build.py bot && python3 tools/e2e_teacher_voice.py [port]
+
+- Khung "Lựa chọn trình độ khi nói chuyện" gọn lại: không còn 2 dòng mô tả trình độ, có dòng "Cô Lily · giọng Aoede · Đổi".
+- Bảng trượt Giáo viên & giọng đọc: Cô Lily (14 giọng nữ) / Thầy Leo (16 giọng nam), chọn giọng lưu ngay, ▶ nghe thử (TTS giả lập).
+- Chọn Thầy Leo + Puck → đóng bảng, trang tải lại: ảnh động leo_idle / leo_talk ở mọi chỗ, chữ "Thầy Leo" thay "Cô Lily".
+- Yêu cầu /api/ của trang mang header X-App-Teacher = leo:Puck (máy chủ dùng cho Live + bài học chữ).
+- Vỏ app: thẻ giáo viên Trang chủ đổi ảnh + tên; chọn lại Cô Lily thì đổi về. Không lỗi JS.
+"""
+import re
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import e2e  # noqa: E402
+from playwright.sync_api import sync_playwright  # noqa: E402
+
+e2e.PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8785
+
+
+def main():
+    e2e.serve()
+    results = []
+
+    def check(name, ok, detail=''):
+        results.append((name, bool(ok)))
+        print(('✅' if ok else '❌'), name, detail)
+
+    with sync_playwright() as pw:
+        b = pw.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
+        ctx = b.new_context(viewport={'width': 400, 'height': 860})
+        ctx.route(re.compile(r'https://generativelanguage\.googleapis\.com/.*'), e2e.route_google)
+        page = ctx.new_page()
+        errs = []
+        page.on('pageerror', lambda e: errs.append(str(e)))
+        page.on('console', lambda m: m.type == 'error' and errs.append('console: ' + m.text))
+        page.goto(f'http://127.0.0.1:{e2e.PORT}/index.html')
+        page.wait_for_selector('#boot', state='hidden', timeout=120000)
+        page.wait_for_selector('#oName', timeout=15000)
+        page.fill('#oName', 'Chung'); page.fill('#oKey', 'AIzaSyTEST' + '1' * 30); page.click('#oGo')
+        page.wait_for_selector('#vHome:not([hidden])', timeout=60000)
+        e2e.wait_js(page, '!!(window.AppHost && AppHost.build)', 20000)
+        page.wait_for_timeout(1500)
+
+        def frame():
+            el = page.query_selector('#waFrame')
+            return el.content_frame() if el else None
+
+        def wait_frame(expr, timeout=25000):
+            end = time.time() + timeout / 1000
+            while True:
+                fr = frame()
+                try:
+                    if fr and fr.url != 'about:blank' and fr.evaluate('document.readyState') == 'complete' and fr.evaluate(expr):
+                        return fr
+                except Exception:  # noqa: BLE001
+                    pass
+                if time.time() > end:
+                    raise TimeoutError('wait_frame: ' + expr[:80])
+                page.wait_for_timeout(200)
+
+        page.evaluate("AppHost.openWebApp('/webapp/vip?teacher=1')")
+        fr = wait_frame('!!window.TeacherRoom')
+        page.wait_for_timeout(800)
+        fr.evaluate("TeacherRoom.openGrammar()"); page.wait_for_timeout(600)
+        box = fr.evaluate("""(() => { const b = document.querySelector('#trGrammar .tr-lvl'); return b ? { hint: !!b.querySelector('.tr-lvl-hint'), src: !!b.querySelector('.tr-lvl-src'),
+            teach: (b.querySelector('.tr-teach') || {}).textContent || '', img: (b.querySelector('.tr-teach img') || {}).src || '', h: Math.round(b.getBoundingClientRect().height) } : null; })()""")
+        check('Khung trình độ gọn: bỏ 2 dòng mô tả, thay bằng dòng "Cô Lily · giọng Aoede · Đổi" có ảnh Lily',
+              box and not box['hint'] and not box['src'] and 'Cô Lily · giọng Aoede' in box['teach'] and 'Đổi' in box['teach'] and 'lily_' in box['img'], str(box))
+        page.wait_for_timeout(300); page.screenshot(path=str(e2e.SHOTS / 'teacher_voice_row.png'))
+
+        fr.click('#trGrammar .tr-teach'); page.wait_for_timeout(500)
+        st = fr.evaluate("""(() => ({ open: !document.getElementById('trVoiceSheet').hidden, who: [...document.querySelectorAll('#trVoiceSheet .tr-who')].map(x => x.dataset.who),
+            on: (document.querySelector('#trVoiceSheet .tr-who.on') || {}).dataset?.who, n: document.querySelectorAll('#trVoiceSheet .tr-voice').length,
+            cur: (document.querySelector('#trVoiceSheet .tr-voice.on [data-voice]') || {}).dataset?.voice }))()""")
+        check('Bảng Giáo viên & giọng đọc: Cô Lily / Thầy Leo, đang chọn Lily, 14 giọng nữ, đang dùng Aoede',
+              st['open'] and st['who'] == ['lily', 'leo'] and st['on'] == 'lily' and st['n'] == 14 and st['cur'] == 'Aoede', str(st))
+        page.wait_for_timeout(300); page.screenshot(path=str(e2e.SHOTS / 'teacher_voice_sheet_lily.png'))
+        fr.click('#trVoiceSheet [data-voice="Kore"]'); page.wait_for_timeout(200)
+        saved = fr.evaluate("JSON.parse(localStorage.getItem('english_coach_teacher'))")
+        check('Chọn giọng Kore → lưu ngay', saved == {'t': 'lily', 'v': {'lily': 'Kore'}} and fr.evaluate("document.querySelector('#trVoiceSheet .tr-voice.on [data-voice]').dataset.voice") == 'Kore', str(saved))
+        fr.click('#trVoiceSheet [data-play="Kore"]')
+        end = time.time() + 15
+        while time.time() < end and fr.evaluate("!!document.querySelector('#trVoiceSheet .tr-v-play.busy')"):
+            page.wait_for_timeout(200)
+        page.wait_for_timeout(500)
+        tip = fr.inner_text('#trVoiceTip')
+        tts_calls = [c for c in e2e.CALLS if 'tts' in c]
+        check('▶ Nghe thử: gọi TTS bằng đúng giọng, phát được (không báo lỗi)', tts_calls and '⚠️' not in tip, f'{tip[:80]} | {tts_calls[-1:]}')
+
+        fr.click('#trVoiceSheet [data-who="leo"]'); page.wait_for_timeout(300)
+        st = fr.evaluate("""(() => ({ on: (document.querySelector('#trVoiceSheet .tr-who.on') || {}).dataset?.who, n: document.querySelectorAll('#trVoiceSheet .tr-voice').length,
+            cur: (document.querySelector('#trVoiceSheet .tr-voice.on [data-voice]') || {}).dataset?.voice, names: [...document.querySelectorAll('#trVoiceSheet [data-voice]')].map(x => x.dataset.voice) }))()""")
+        check('Chọn Thầy Leo → 16 giọng nam, mặc định Charon', st['on'] == 'leo' and st['n'] == 16 and st['cur'] == 'Charon' and 'Aoede' not in st['names'] and 'Puck' in st['names'], str(st))
+        fr.click('#trVoiceSheet [data-voice="Puck"]'); page.wait_for_timeout(200)
+        page.wait_for_timeout(300); page.screenshot(path=str(e2e.SHOTS / 'teacher_voice_sheet_leo.png'))
+        fr.click('#trVoiceSheet .tr-start')
+        page.wait_for_timeout(1500)
+        fr = wait_frame('!!window.TeacherRoom')
+        page.wait_for_timeout(1000)
+        info = fr.evaluate("""(() => ({ ava: [...document.querySelectorAll('[data-ava] img')].map(i => i.getAttribute('src')),
+            imgs: [...document.querySelectorAll('img')].map(i => i.getAttribute('src') || '').filter(s => /lily_|leo_/.test(s)),
+            lily: /Lily/.test(document.body.innerText), leo: /Thầy Leo/.test(document.body.innerText), hero: (document.querySelector('#trHome .tr-hero') || {}).innerText || '' }))()""")
+        check('Đóng bảng → trang tải lại với Thầy Leo: ảnh động leo_idle ở mọi chỗ, không còn ảnh Lily',
+              info['ava'] and all(s.startswith('leo_') for s in info['ava']) and info['imgs'] and not any('lily_' in s for s in info['imgs']), str(info['imgs'][:6]))
+        check('Chữ trong phòng giáo viên: "Thầy Leo", không còn "Lily"', info['leo'] and not info['lily'], info['hero'][:80].replace('\n', ' '))
+        page.wait_for_timeout(300); page.screenshot(path=str(e2e.SHOTS / 'teacher_leo_home.png'))
+        fr.evaluate("TeacherRoom.openGrammar()"); page.wait_for_timeout(500)
+        fr.click('#trGrammar .tr-teach'); page.wait_for_timeout(400)
+        names = fr.evaluate("[...document.querySelectorAll('#trVoiceSheet .tr-who b')].map(b => b.textContent)")
+        row = fr.evaluate("(document.querySelector('#trGrammar .tr-teach') || {}).textContent || ''")
+        check('Mở lại bảng khi đang là Leo: vẫn hiện đúng "Cô Lily" và "Thầy Leo" (không bị đổi chữ), dòng ghi "Thầy Leo · giọng Puck"',
+              names == ['Cô Lily', 'Thầy Leo'] and 'Thầy Leo · giọng Puck' in row, f'{names} | {row[:40]}')
+        fr.evaluate("document.querySelector('#trVoiceSheet [data-close]').click()"); page.wait_for_timeout(400)
+        fr.evaluate("document.querySelectorAll('.tr-sheet').forEach(s => s.hidden = true)")
+        fr.evaluate("TeacherRoom.show('call')"); page.wait_for_timeout(500)
+        call = fr.evaluate("[...document.querySelectorAll('#trHalo img')].map(i => i.getAttribute('src'))")
+        check('Màn cuộc gọi: leo_idle (đang nghe) + leo_talk (đang nói) chồng nhau', call == ['leo_idle.webp', 'leo_talk.webp'], str(call))
+        fr.evaluate("document.getElementById('trHalo').classList.add('speaking')"); page.wait_for_timeout(300)
+        op = fr.evaluate("getComputedStyle(document.querySelector('#trHalo .ava-talk')).opacity")
+        check('Khi giáo viên nói (.speaking) → hiện leo_talk (mấp máy môi)', op == '1', op)
+        page.screenshot(path=str(e2e.SHOTS / 'teacher_leo_call.png'))
+        fr.evaluate("document.getElementById('trHalo').classList.remove('speaking'); TeacherRoom.show('home')")
+
+        # header gửi lên máy chủ trong app
+        page.evaluate("""window.__hdr = null; (() => { const f = AppHost.apiFetch; AppHost.apiFetch = (req) => { if (/\\/api\\/vip\\/access/.test(req.url)) window.__hdr = req.headers['x-app-teacher']; return f(req); }; })()""")
+        fr.evaluate("fetch('/api/vip/access').catch(() => {})"); page.wait_for_timeout(800)
+        check('Yêu cầu /api/ của trang mang header X-App-Teacher = leo:Puck', page.evaluate('window.__hdr') == 'leo:Puck', str(page.evaluate('window.__hdr')))
+        title_img = page.evaluate("(document.querySelector('#waTitle img') || {}).getAttribute?.('src') || ''")
+        page.click('#waClose'); page.wait_for_timeout(500)
+        card = page.evaluate("({ src: document.querySelector('.teacher-card img.t-ava').getAttribute('src'), txt: document.querySelector('.teacher-card').innerText })")
+        check('Vỏ app: thẻ giáo viên Trang chủ đổi sang ảnh Leo + "Nói chuyện với thầy Leo"; tiêu đề trang dùng ảnh Leo',
+              'leo_idle' in card['src'] and 'thầy Leo' in card['txt'] and 'leo_avatar' in title_img, f"title_img={title_img!r}")
+        page.screenshot(path=str(e2e.SHOTS / 'teacher_leo_shell.png'))
+        page.evaluate("AppGuide('tutor')"); page.wait_for_timeout(800)
+        g = page.evaluate("document.getElementById('guideBody').textContent")
+        check('Hướng dẫn (nói về cả hai giáo viên) không bị đổi chữ khi đang là Leo', 'Cô Lily (14 giọng nữ) hoặc Thầy Leo (16 giọng nam)' in g, g[g.find('Chọn giáo viên'):][:90].replace('\n', ' '))
+        page.evaluate("AppNav.show('home')"); page.wait_for_timeout(300)
+        page.evaluate("localStorage.setItem('english_coach_teacher', JSON.stringify({ t: 'lily', v: { lily: 'Kore', leo: 'Puck' } })); AppHost.teacherChanged()")
+        page.wait_for_timeout(300)
+        card = page.evaluate("({ src: document.querySelector('.teacher-card img.t-ava').getAttribute('src'), txt: document.querySelector('.teacher-card').innerText })")
+        check('Chọn lại Cô Lily → vỏ app đổi về ảnh + tên Lily (giọng Leo vẫn nhớ Puck)', 'lily_idle' in card['src'] and 'cô Lily' in card['txt'], str(card))
+
+        bad = [e for e in errs if 'favicon' not in e]
+        check('Không lỗi JS', not bad, '; '.join(bad)[:300])
+        b.close()
+
+    ok = sum(1 for _, x in results if x)
+    print(f'\n{ok}/{len(results)} kiểm tra đạt')
+    sys.exit(0 if ok == len(results) else 1)
+
+
+if __name__ == '__main__':
+    main()

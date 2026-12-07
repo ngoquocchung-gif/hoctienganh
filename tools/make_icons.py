@@ -112,8 +112,9 @@ def save_icon(im, path):
         old.unlink()
 
 
-def lock_mouth(frames):
-    """Bản "đang nghe": giữ nguyên mắt/đầu của từng khung, vùng miệng lấy miệng khép của khung đầu (dịch theo độ lệch đầu)."""
+def lock_mouth(frames, MOUTH=MOUTH, TRACK=TRACK):
+    """Bản "đang nghe": giữ nguyên mắt/đầu của từng khung, vùng miệng lấy miệng khép của khung đầu (dịch theo độ lệch đầu).
+    MOUTH/TRACK: vùng miệng / vùng mặt của nhân vật (mặc định của Lily; Thầy Leo truyền LEO_MOUTH/LEO_TRACK)."""
     import numpy as np
 
     def gray(im):
@@ -146,7 +147,48 @@ def play_icon(size=512):
     return render(size, PORTRAIT, YELLOW)
 
 
+# ---- Thầy Leo (07/12/2026 – đợt 18): giáo viên nam người học chọn được ở Gặp giáo viên ----
+# Nguồn: tools/brand/leo-talk.webp (bản gốc "Leo_talking_loop_1024_alpha.webp": 1024x1024 nền trong suốt, 40 khung, có chớp mắt;
+# ~6 MB nên KHÔNG lưu trong repo giống ảnh gốc của Lily – muốn sinh lại thì chép vào đường dẫn này).
+# Sinh: bot/webapp/leo_avatar.webp (tĩnh, khung đầu – miệng khép), leo_idle.webp (chỉ chớp mắt), leo_talk.webp (chớp mắt + mấp máy).
+# Nền xanh ngọc nhạt (Lily nền vàng) để người học phân biệt ngay hai giáo viên.
+LEO_TALK_SRC = ROOT / 'tools' / 'brand' / 'leo-talk.webp'
+LEO_MOUTH = (440, 470, 600, 560)
+LEO_TRACK = (330, 330, 700, 600)
+LEO_VIEW = (512, 440, 800)
+MINT = {'top': (196, 242, 230), 'bottom': (78, 201, 174), 'glow': (240, 255, 250), 'shadow': (0, 96, 84)}
+
+
+def make_teacher_anim(prefix, src_path, pal, view, mouth, track, still_from_first=False):
+    """Ảnh động 440px (avatar tròn 152px ở màn cuộc gọi vẫn nét): <prefix>_talk / <prefix>_idle (+ <prefix>_avatar nếu still_from_first)."""
+    anim = Image.open(src_path)
+    raw, durs = [], []
+    for i in range(getattr(anim, 'n_frames', 1)):
+        anim.seek(i)
+        durs.append(anim.info.get('duration') or 63)
+        raw.append(anim.convert('RGBA').copy())
+    idle = lock_mouth(raw, mouth, track)
+    out = ROOT / 'bot' / 'webapp'
+    if still_from_first:
+        render(440, view, pal, src=idle[0]).convert('RGB').save(out / f'{prefix}_avatar.webp', 'WEBP', quality=90, method=6)
+    for name, seq in ((f'{prefix}_talk.webp', raw), (f'{prefix}_idle.webp', idle)):
+        frames = [render(440, view, pal, src=f).convert('RGB') for f in seq]
+        frames[0].save(out / name, 'WEBP', save_all=True, append_images=frames[1:], duration=durs, loop=0, quality=75, method=6)
+
+
+def make_leo():
+    if not LEO_TALK_SRC.exists():
+        print('bỏ qua leo_*.webp (thiếu', LEO_TALK_SRC.relative_to(ROOT), ')')
+        return
+    make_teacher_anim('leo', LEO_TALK_SRC, MINT, LEO_VIEW, LEO_MOUTH, LEO_TRACK, still_from_first=True)
+    print('Thầy Leo: bot/webapp/leo_avatar.webp, leo_idle.webp, leo_talk.webp')
+
+
 if __name__ == '__main__':
+    import sys
+    if sys.argv[1:] == ['leo']:          # python3 tools/make_icons.py leo → chỉ sinh ảnh Thầy Leo
+        make_leo()
+        sys.exit(0)
     ASSETS.mkdir(parents=True, exist_ok=True)
     render(576, FULL, LIGHT).convert('RGB').save(ASSETS / 'ai-tutor-logo.png', optimize=True)
     render(136, PORTRAIT, YELLOW).convert('RGB').save(ASSETS / 'ai-tutor-mark.png', optimize=True)
@@ -185,5 +227,6 @@ if __name__ == '__main__':
                            duration=durs, loop=0, quality=75, method=6)
     else:
         print('bỏ qua lily_talk.webp / lily_idle.webp (thiếu', TALK_SRC.relative_to(ROOT), ')')
+    make_leo()
 
     print('English AI Tutor icons generated from tools/brand/lily-tutor.png')
