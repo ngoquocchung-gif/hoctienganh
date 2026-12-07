@@ -32,13 +32,15 @@
   var SPECIAL = {};
   T.special.forEach(function (s) { SPECIAL[s.id] = Object.assign({ special: true }, s); });
 
-  /* ---------- avatar: ảnh cô Lily (sinh từ tools/make_icons.py) ----------
-   * 07/12/2026: thay hình vẽ SVG bằng ảnh Lily chính diện. Chọn theo giá trị data-ava:
-   *   data-ava="" / "idle" → ảnh tĩnh lily_avatar.webp (avatar nhỏ, thẻ Cô Lily ở trang chính)
-   *   data-ava="live"      → lily_avatar.webp + lily_talk.webp (miệng mấp máy) chồng nhau, cùng khung hình;
-   *                          CSS chỉ hiện bản nói khi .tr-halo.speaking (màn hình cuộc gọi)
-   * Người dùng bật "giảm chuyển động" → luôn dùng ảnh tĩnh. Giữ tên avatarSvg() vì TeacherRoom.avatarSvg là API công khai. */
-  var AVA = { still: 'lily_avatar.webp', talk: 'lily_talk.webp' };
+  /* ---------- avatar: ảnh động cô Lily (sinh từ tools/make_icons.py) ----------
+   * 07/12/2026: thay hình vẽ SVG cũ ở mọi chỗ [data-ava] bằng ảnh Lily:
+   *   lily_idle.webp – chỉ chớp mắt, miệng yên (đang nghe / đứng chờ)
+   *   lily_talk.webp – chớp mắt + mấp máy (đang nói)
+   *   data-ava=""     → lily_idle (thẻ Cô Lily, thanh buổi học, lời giáo viên, "đang soạn/đang chấm")
+   *   data-ava="live" → màn hình cuộc gọi #trHalo: lily_idle + lily_talk chồng nhau cùng khung; CSS hiện lily_talk khi
+   *                     .tr-halo.speaking (setSpeaking()), còn lại là lily_idle
+   * Người dùng bật "giảm chuyển động" → ảnh tĩnh lily_avatar.webp. Giữ tên avatarSvg() vì TeacherRoom.avatarSvg là API công khai. */
+  var AVA = { still: 'lily_avatar.webp', idle: 'lily_idle.webp', talk: 'lily_talk.webp' };
   function reducedMotion() {
     try { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
   }
@@ -46,8 +48,9 @@
     return '<img class="tr-ava-img' + (cls ? ' ' + cls : '') + '" src="' + src + '" alt="" draggable="false" decoding="async">';
   }
   function avatarSvg(kind) {
-    if (kind === 'live' && !reducedMotion()) return avaImg(AVA.still, 'ava-idle') + avaImg(AVA.talk, 'ava-talk');
-    return avaImg(AVA.still);
+    if (reducedMotion()) return avaImg(AVA.still);
+    if (kind === 'live') return avaImg(AVA.idle, 'ava-idle') + avaImg(AVA.talk, 'ava-talk');
+    return avaImg(AVA.idle);
   }
   function paintAvatars(root) {
     (root || document).querySelectorAll('[data-ava]').forEach(function (el) { if (!el.firstChild) el.innerHTML = avatarSvg(el.getAttribute('data-ava')); });

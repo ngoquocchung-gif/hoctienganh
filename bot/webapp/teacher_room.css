@@ -5,8 +5,8 @@
 .tr-noscroll{overflow:hidden}
 .tr-ava{position:relative;display:block;width:100%;height:100%;border-radius:50%;overflow:hidden;background:#2a2363}
 .tr-ava svg,.tr-ava img{display:block;width:100%;height:100%;object-fit:cover}
-/* 07/12/2026: ảnh cô Lily chính diện – tĩnh (lily_avatar.webp), miệng mấp máy khi nói (lily_talk.webp).
-   data-ava="live" chồng ảnh tĩnh + ảnh nói cùng khung; bản nói chỉ hiện khi .tr-halo.speaking (đổi bằng opacity, chuyển tức thì) */
+/* 07/12/2026: ảnh động cô Lily thay hình vẽ SVG cũ – lily_idle.webp (chỉ chớp mắt) khi nghe/chờ,
+   lily_talk.webp (chớp mắt + mấp máy) chồng lên ở màn cuộc gọi khi .tr-halo.speaking */
 .tr-ava .tr-ava-img{user-select:none;-webkit-user-drag:none}
 .tr-ava .ava-talk{position:absolute;inset:0;opacity:0;transition:opacity .12s}
 .tr-halo.speaking .tr-ava .ava-talk{opacity:1}

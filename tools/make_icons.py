@@ -5,6 +5,14 @@ Sinh ra:
   - src/assets/ai-tutor-mark.png  (logo nhỏ trên app bar: chân dung Lily, nền vàng)
   - mipmap-*/ic_launcher, ic_launcher_round, ic_launcher_foreground (WebP lossless): chân dung Lily, nền vàng
   - docs/play/assets/icon_512.png (biểu tượng CH Play)
+  - bot/webapp/lily_avatar.webp   (ảnh tĩnh cô Lily: icon nhỏ ở tab "Buổi học"/tiêu đề vip.html/tiêu đề WebApp; dự phòng khi bật giảm chuyển động)
+  - bot/webapp/lily_idle.webp     (ảnh động CHỈ chớp mắt, miệng giữ yên: cô Lily đang nghe/đứng chờ – thẻ Trang chủ/Gia sư AI,
+                                   mọi [data-ava] của phòng giáo viên, màn cuộc gọi khi giáo viên không nói)
+  - bot/webapp/lily_talk.webp     (ảnh động gốc chớp mắt + mấp máy: màn cuộc gọi khi giáo viên đang nói, .tr-halo.speaking)
+  lily_idle = chính các khung của lily_talk, vùng miệng thay bằng miệng khép của khung đầu (dò độ lệch đầu từng khung).
+  Avatar lấy từ tools/brand/lily-bust.png (Lily chính diện, 1024x1024); ảnh động lấy từ tools/brand/lily-talk.webp
+  (bản gốc "Lily_talking_loop_1024_alpha.webp": cùng khung hình, 40 khung 16 hình/giây, có chớp mắt; ~9 MB nên KHÔNG lưu
+  trong repo – muốn sinh lại thì chép bản gốc vào đường dẫn trên). Thiếu bản gốc ảnh động thì giữ nguyên file đã sinh.
 Icon chỉ dùng phần đầu: ở cỡ 48dp, hình cả người (sách, bảng tên) chỉ còn là đám chi tiết; khuôn mặt to mới dễ nhận ra.
 GĐ10: icon ghi dạng WebP lossless (giữ nguyên tên resource, xóa .png cùng tên để không trùng resource);
 màn khởi động dùng core-splashscreen (styles.xml: windowSplashScreenBackground = @color/splash_background,
@@ -18,6 +26,12 @@ RES = ROOT / 'android' / 'app' / 'src' / 'main' / 'res'
 SOURCE = ROOT / 'tools' / 'brand' / 'lily-tutor.png'
 ASSETS = ROOT / 'src' / 'assets'
 PLAY_ICON = ROOT / 'docs' / 'play' / 'assets' / 'icon_512.png'
+AVATAR = ROOT / 'bot' / 'webapp' / 'lily_avatar.webp'
+BUST = ROOT / 'tools' / 'brand' / 'lily-bust.png'
+TALK_SRC = ROOT / 'tools' / 'brand' / 'lily-talk.webp'
+MOUTH = (428, 462, 614, 578)     # vùng miệng trên ảnh 1024x1024 (giữ yên ở bản "đang nghe")
+TRACK = (330, 415, 700, 600)     # vùng mặt để dò độ lệch đầu giữa các khung
+AVATAR_VIEW = (512, 440, 800)   # khung chân dung trên ảnh 1024x1024 (lily-bust.png / lily-talk.webp cùng khung)
 SIZES = {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}
 
 # Bảng màu: vàng (icon) và trắng -> xanh nhạt (logo lớn). Hợp với áo xanh + bảng tên vàng của Lily.
@@ -48,13 +62,15 @@ def background(size, pal):
     return im
 
 
-def render(size, view, pal, margin=1.0):
-    """Vẽ Lily theo khung nhìn `view` lên nền `pal`. margin > 1 = khung rộng hơn (vd. canvas 108dp của adaptive icon)."""
+def render(size, view, pal, margin=1.0, src=None):
+    """Vẽ Lily theo khung nhìn `view` lên nền `pal`. margin > 1 = khung rộng hơn (vd. canvas 108dp của adaptive icon).
+    `src`: ảnh RGBA khác (mặc định ảnh nguồn icon) – dùng cho từng khung hình của ảnh động."""
+    src = character if src is None else src
     cx, cy, side = view
     side *= margin
     k = size / side
     out = background(size, pal)
-    ch = character.resize((max(1, round(character.width * k)),) * 2, Image.Resampling.LANCZOS)
+    ch = src.resize((max(1, round(src.width * k)), max(1, round(src.height * k))), Image.Resampling.LANCZOS)
     pos = (round(size / 2 - cx * k), round(size / 2 - cy * k))
     # Bóng đổ mềm để nhân vật tách khỏi nền
     sh = Image.new('RGBA', (size, size), (0, 0, 0, 0))
@@ -96,6 +112,35 @@ def save_icon(im, path):
         old.unlink()
 
 
+def lock_mouth(frames):
+    """Bản "đang nghe": giữ nguyên mắt/đầu của từng khung, vùng miệng lấy miệng khép của khung đầu (dịch theo độ lệch đầu)."""
+    import numpy as np
+
+    def gray(im):
+        g = np.asarray(im.convert('L').crop(TRACK), np.float32)
+        mx0, my0, mx1, my1 = MOUTH[0] - TRACK[0], MOUTH[1] - TRACK[1], MOUTH[2] - TRACK[0], MOUTH[3] - TRACK[1]
+        g[my0:my1, mx0:mx1] = g.mean()      # bỏ miệng khỏi phép dò để môi cử động không làm lệch kết quả
+        return g - g.mean()
+
+    ref = frames[0]
+    A = np.fft.fft2(gray(ref))
+    mask = Image.new('L', ref.size, 0)
+    ImageDraw.Draw(mask).ellipse(MOUTH, fill=255)
+    mask = mask.filter(ImageFilter.GaussianBlur(7))
+    out = []
+    for f in frames:
+        R = A * np.conj(np.fft.fft2(gray(f)))
+        r = np.fft.ifft2(R / (np.abs(R) + 1e-6)).real
+        y, x = np.unravel_index(np.argmax(r), r.shape)
+        y = y - r.shape[0] if y > r.shape[0] // 2 else y
+        x = x - r.shape[1] if x > r.shape[1] // 2 else x
+        moved = Image.new('RGBA', f.size, (0, 0, 0, 0)); moved.paste(ref, (-int(x), -int(y)))
+        m = Image.new('L', f.size, 0); m.paste(mask, (-int(x), -int(y)))
+        g = f.copy(); g.paste(moved, (0, 0), m); g.putalpha(f.split()[3])
+        out.append(g)
+    return out
+
+
 def play_icon(size=512):
     """Biểu tượng CH Play: ô vuông đầy (CH Play tự bo góc)."""
     return render(size, PORTRAIT, YELLOW)
@@ -122,4 +167,23 @@ if __name__ == '__main__':
 
     PLAY_ICON.parent.mkdir(parents=True, exist_ok=True)
     play_icon().convert('RGB').save(PLAY_ICON, optimize=True)
+
+    # Ảnh đại diện cô Lily (vuông, nền vàng như icon; CSS tự cắt tròn)
+    bust = Image.open(BUST).convert('RGBA')
+    render(440, AVATAR_VIEW, YELLOW, src=bust).convert('RGB').save(AVATAR, 'WEBP', quality=90, method=6)
+    # Ảnh động 440px (đủ nét cho vòng tròn 152px của màn hình cuộc gọi), giữ nhịp khung của bản gốc
+    if TALK_SRC.exists():
+        anim = Image.open(TALK_SRC)
+        raw, durs = [], []
+        for i in range(getattr(anim, 'n_frames', 1)):
+            anim.seek(i)
+            durs.append(anim.info.get('duration') or 63)
+            raw.append(anim.convert('RGBA').copy())
+        for name, seq in (('lily_talk.webp', raw), ('lily_idle.webp', lock_mouth(raw))):
+            frames = [render(440, AVATAR_VIEW, YELLOW, src=f).convert('RGB') for f in seq]
+            frames[0].save(ROOT / 'bot' / 'webapp' / name, 'WEBP', save_all=True, append_images=frames[1:],
+                           duration=durs, loop=0, quality=75, method=6)
+    else:
+        print('bỏ qua lily_talk.webp / lily_idle.webp (thiếu', TALK_SRC.relative_to(ROOT), ')')
+
     print('English AI Tutor icons generated from tools/brand/lily-tutor.png')

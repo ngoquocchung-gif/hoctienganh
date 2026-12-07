@@ -59,20 +59,23 @@ Chưa xác minh: build Android (không có SDK). e2e.py / e2e_ux.py có lỗi t�
 DANH SÁCH THAY ĐỔI – 07/12/2026 (đợt 13) – LOGO MỚI & HÌNH CÔ LILY
 
 1) Logo / icon app (chân dung cô Lily, nền vàng)
-   MỚI  tools/brand/lily-tutor.png (icon), lily-bust.png (Lily chính diện), lily-talk.webp (Lily đang nói) – ảnh gốc nền trong suốt
+   MỚI  tools/brand/lily-tutor.png (icon), lily-bust.png (Lily chính diện) – ảnh gốc nền trong suốt
+        (bản gốc ảnh động Lily đang nói ~9 MB không lưu trong repo; cần sinh lại thì chép vào tools/brand/lily-talk.webp)
    SỬA  tools/make_icons.py        – sinh toàn bộ icon, logo, avatar, ảnh động từ ảnh gốc
    SỬA  android/app/src/main/res/mipmap-*/ic_launcher*.webp, values/ic_launcher_background.xml (#FFC23D)
    SỬA  docs/play/assets/icon_512.png – icon CH Play mới (tải lên Play Console → Trang thông tin mặc định → Đồ hoạ)
    SỬA  src/assets/ai-tutor-logo.png  – logo màn khởi động (Lily cả người, nền sáng)
    MỚI  src/assets/ai-tutor-mark.png  – logo nhỏ trên thanh trên cùng
-   SỬA  src/index.html             – app bar dùng ai-tutor-mark.png; thẻ giáo viên Trang chủ/Gia sư AI dùng ảnh Lily
+   SỬA  src/index.html             – app bar dùng ai-tutor-mark.png; thẻ giáo viên Trang chủ/Gia sư AI dùng ảnh động Lily chớp mắt (lily_idle.webp)
    SỬA  tools/make_store_assets.py – icon512() dùng make_icons.play_icon() (trước đây gọi hàm không còn tồn tại)
 
 2) Hình cô Lily trong phòng giáo viên
-   MỚI  bot/webapp/lily_avatar.webp (Lily chính diện, tĩnh), lily_talk.webp (miệng mấp máy khi nói)
-   SỬA  bot/webapp/teacher_room.js – bỏ avatar SVG vẽ tay; avatarSvg(kind) theo data-ava ("" / idle / live)
-   SỬA  bot/webapp/teacher_room.css – màn cuộc gọi đổi sang ảnh "đang nói" khi .tr-halo.speaking
-   SỬA  bot/webapp/vip.html        – tab "Buổi học" + tiêu đề trang dùng ảnh Lily thay emoji 👩‍🏫; màn gọi data-ava="live" (ảnh tĩnh + ảnh nói)
+   MỚI  bot/webapp/lily_avatar.webp (tĩnh), lily_idle.webp (chỉ chớp mắt – đang nghe/chờ), lily_talk.webp (chớp mắt + mấp máy – đang nói)
+   SỬA  bot/webapp/teacher_room.js – bỏ avatar SVG vẽ tay; avatar cô Lily (thẻ Cô Lily, thanh buổi học, lời giáo viên,
+        "đang soạn/đang chấm") dùng lily_idle.webp; màn cuộc gọi: lúc nghe lily_idle (chớp mắt), lúc nói lily_talk
+   SỬA  bot/webapp/teacher_room.css – màn cuộc gọi hiện lily_talk khi .tr-halo.speaking
+   SỬA  bot/webapp/vip.html        – màn cuộc gọi data-ava="live"
+   SỬA  bot/webapp/vip.html        – tab "Buổi học" + tiêu đề trang dùng ảnh Lily thay emoji 👩‍🏫
    SỬA  src/app.js, src/app.css    – tiêu đề WebApp "Gặp giáo viên" hiện ảnh Lily thay emoji
 
 3) Tài liệu: context/APP_CODE_MAP.md (Mục đầu, 7.10, 7.23)
