@@ -119,6 +119,8 @@ check(lt.topic_rule({'conversation_topic': dict(g, kind='GRAMMAR')}).count('GRAM
 check(lt.chosen_live_level(None) == '' and lt.chosen_live_level({'live_level': ''}) == '' and lt.chosen_live_level({'live_level': 'D1'}) == '',
       'chosen_live_level: không chọn / giá trị lạ → rỗng = Tự động')
 check(lt.chosen_live_level({'live_level': 'c2'}) == 'C2' and lt.LIVE_LEVELS == ('A1', 'A2', 'B1', 'B2', 'C1', 'C2'), 'trình độ Live có đủ A1 → C2')
+check(lt.profile_live_level({'profile': {'level': 'b2'}}) == 'B2' and lt.profile_live_level({}) == 'A1' and lt.profile_live_level({'profile': {'level': 'X9'}}) == 'A1',
+      'profile_live_level: không gửi trình độ → dùng trình độ hồ sơ (mặc định A1) – bỏ "Tự động" 07/12/2026')
 check(lt.chosen_live_level({'live_level': 'a1'}) == 'A1' and lt.chosen_live_level({'live_level': 'B2 '}) == 'B2', 'chosen_live_level chuẩn hóa a1 → A1')
 check(lt.level_rule('') == '' and lt.level_rule('A1').startswith('LEVEL AND LANGUAGE') and 'A1' in lt.level_rule('A1'), 'level_rule: rỗng khi Tự động, A1 → khối LEVEL AND LANGUAGE')
 # Thiết kế 06/12/2026: tiếng Việt giảm dần A1 → C2

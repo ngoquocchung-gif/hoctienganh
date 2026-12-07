@@ -3,7 +3,7 @@
 
     python3 tools/build.py bot && python3 tools/e2e_teacher_grammar.py [port]
 
-- Trang chính phòng giáo viên có nút "Học ngữ pháp với giáo viên" + hàng nút trình độ Live (Tự động · A1…C1).
+- Trang chính phòng giáo viên có nút "Học ngữ pháp với giáo viên"; hàng nút trình độ Live A1…C2, mặc định = trình độ của người dùng (07/12/2026 bỏ "Tự động").
 - Danh sách ngữ pháp: 6 tab A1 → C2, mỗi tab đúng số chủ điểm, tìm kiếm không dấu.
 - Thẻ chủ điểm: cấu trúc, mục tiêu, câu ví dụ, lỗi hay gặp, nút trình độ; nổi trên danh sách (bấm được nút Bắt đầu).
 - Bấm "Học chủ điểm này" → TeacherRoom.liveTopic() gửi kind 'grammar' (+ structure, mistakes, level) và live_level đã chọn.
@@ -87,7 +87,7 @@ def main():
                    above: !!box && box.getBoundingClientRect().bottom <= g.querySelector('.tr-search').getBoundingClientRect().top + 1,
                    afterHeader: !!box && !!box.previousElementSibling && box.previousElementSibling.classList.contains('tr-ph') }; })()""")
         check('Ngữ pháp A1 → C2: "Lựa chọn trình độ khi nói chuyện" ở hàng đầu (ngay dưới tiêu đề, trên ô tìm kiếm)',
-              top['lv'] == ['Tự động', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'] and 'Lựa chọn trình độ khi nói chuyện' in top['title'] and top['above'] and top['afterHeader'], json.dumps(top, ensure_ascii=False))
+              top['lv'] == ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] and 'Lựa chọn trình độ khi nói chuyện' in top['title'] and top['above'] and top['afterHeader'], json.dumps(top, ensure_ascii=False))
         tabs = fr.evaluate("[...document.querySelectorAll('#trGLv [data-glv]')].map(b => b.dataset.glv)")
         check('Danh sách ngữ pháp có 6 tab A1 → C2', tabs == ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], str(tabs))
         counts = {}
@@ -124,8 +124,16 @@ def main():
         fr.click('#trDetailIn [data-lvl-change]')
         page.wait_for_timeout(300)
         check('Nút "Đổi trình độ" → đóng thẻ, về đầu danh sách ngữ pháp', fr.evaluate("document.getElementById('trDetail').hidden && !document.getElementById('trGrammar').hidden"))
+        fr.click('#trGrammar .tr-lvl [data-live-lv="C1"]')
+        check('Chọn mức khác trình độ (C1) → dùng lựa chọn riêng C1', fr.evaluate("LiveLevel.get()") == 'C1' and fr.evaluate("localStorage.getItem('english_coach_live_level')") == 'C1'
+              and fr.evaluate("document.querySelector('#trGrammar .tr-lvl [data-live-lv].on').dataset.liveLv") == 'C1')
         fr.click('#trGrammar .tr-lvl [data-live-lv="A1"]')
-        check('Chọn A1 ở đầu trang → LiveLevel lưu A1', fr.evaluate("LiveLevel.get()") == 'A1' and fr.evaluate("localStorage.getItem('english_coach_live_level')") == 'A1')
+        check('Chọn lại đúng trình độ của mình (A1) → quay về "theo trình độ", bỏ lựa chọn riêng', fr.evaluate("LiveLevel.get()") == 'A1' and fr.evaluate("LiveLevel.user()") == 'A1'
+              and fr.evaluate("localStorage.getItem('english_coach_live_level')") is None and 'Theo trình độ hiện tại' in fr.evaluate("document.querySelector('#trGrammar .tr-lvl-src').textContent"))
+        fr.evaluate("LiveLevel.setUser('B1'); TeacherRoom.renderLevels()")
+        check('Trình độ hồ sơ đổi sang B1 (chưa có lựa chọn riêng) → mức nói chuyện tự theo B1', fr.evaluate("LiveLevel.get()") == 'B1'
+              and fr.evaluate("document.querySelector('#trGrammar .tr-lvl [data-live-lv].on').dataset.liveLv") == 'B1')
+        fr.evaluate("LiveLevel.setUser('A1'); TeacherRoom.renderLevels()")
         page.screenshot(path=str(e2e.SHOTS / 'grammar_level_top.png'))
         fr.click('#trGList [data-gid="g-b1-passive"]')
         fr.wait_for_selector('#trDetail:not([hidden])', timeout=5000)
@@ -176,11 +184,15 @@ def main():
         # ------------------------------------------------------------ voice.html: trình độ Live
         fr = open_webapp('/webapp/voice', '/webapp/voice')
         try:
-            wait_js(fr, "document.querySelectorAll('#lvlSeg button, #lvlBox button').length >= 7", 15000)
+            wait_js(fr, "document.querySelectorAll('#lvlSeg button, #lvlBox button').length >= 6", 15000)
             vb = fr.evaluate("[...document.querySelectorAll('#lvlSeg button, #lvlBox button')].map(b => b.textContent.trim())")
         except TimeoutError:
             vb = []
-        check('Hội thoại Live (voice.html) có hàng nút trình độ Tự động · A1…C2', vb == ['Tự động', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'], str(vb))
+        check('Hội thoại Live (voice.html) có hàng nút trình độ A1…C2, không còn "Tự động"', vb == ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], str(vb))
+        if vb:
+            wait_js(fr, "!!window.LiveLevel && LiveLevel.user() === 'A1'", 10000)
+            on = fr.evaluate("[...document.querySelectorAll('#lvlSeg button.on')].map(b => b.textContent.trim())")
+            check('Hội thoại Live: mặc định đang chọn trình độ của người dùng (A1)', on == ['A1'] and 'Theo trình độ hiện tại của bạn: A1' in fr.evaluate("document.getElementById('lvlHint').textContent"), str(on))
         if vb:
             fr.click('#lvlBox button:has-text("B1"), #lvlSeg button:has-text("B1")')
             check('Chọn B1 ở Hội thoại Live → dùng chung lựa chọn với Gặp giáo viên', fr.evaluate("localStorage.getItem('english_coach_live_level')") == 'B1')

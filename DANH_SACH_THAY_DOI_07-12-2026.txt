@@ -83,3 +83,23 @@ DANH SÁCH THAY ĐỔI – 07/12/2026 (đợt 13) – LOGO MỚI & HÌNH CÔ LIL
 Đã chạy: npm test (tools/test_all.sh, bỏ Pyodide) – tất cả đạt; tools/e2e_teacher_lesson.py – 20/20 đạt;
 tools/e2e_teacher_grammar.py – tất cả đạt, không lỗi JS/CSP; chụp màn hình Chrome headless phòng giáo viên + màn cuộc gọi.
 Chưa build APK/AAB trên máy thật.
+
+================================================================================
+DANH SÁCH THAY ĐỔI – 07/12/2026 (đợt 14) – LỰA CHỌN TRÌNH ĐỘ KHI NÓI CHUYỆN: BỎ "TỰ ĐỘNG"
+
+Mặc định luôn đang chọn trình độ hiện tại của người dùng (hồ sơ trên máy, mục "Trình độ" ở Cá nhân).
+Người dùng chọn mức khác → dùng mức đó; chọn lại đúng trình độ của mình → quay về "theo trình độ".
+Áp dụng mọi nơi có "Lựa chọn trình độ khi nói chuyện": Chọn chủ đề trò chuyện, Ngữ pháp A1 → C2, thẻ chủ đề / chủ điểm,
+chủ đề tự nhập (Gặp giáo viên) và Hội thoại AI Live.
+
+   SỬA  bot/webapp/live_teacher.js – LiveLevel: bỏ mức "Tự động"; thêm user/setUser/chosen/source; get() không bao giờ rỗng
+   SỬA  bot/webapp/teacher_room.js, teacher_room.css – hàng nút 6 mức chia đều, dòng "Theo trình độ hiện tại của bạn: …"
+   SỬA  bot/webapp/vip.html        – đọc trình độ hồ sơ (/api/vip/access, tool set_learning_level) → LiveLevel.setUser
+   SỬA  bot/webapp/voice.html      – đọc trình độ hồ sơ khi mở trang; hàng nút 6 mức chia đều
+   SỬA  src/app.js                 – Prof.mirror(): chép trình độ hồ sơ ra máy khi đọc/đổi hồ sơ
+   SỬA  bot/system/live_teacher.py – không nhận được trình độ → dùng trình độ hồ sơ (profile_live_level), không còn "tự đoán"
+   SỬA  tools/e2e_teacher_lesson.py, tools/e2e_teacher_grammar.py, tools/test_teacher_grammar.py – test theo hành vi mới
+   SỬA  context/APP_CODE_MAP.md, context/AI_CONTEXT_CORE.md
+
+Đã chạy: npm test (tools/test_all.sh, bỏ Pyodide) – tất cả đạt; tools/test_pyodide.mjs – 65/65 đạt;
+tools/e2e_teacher_lesson.py – 21/21 đạt; tools/e2e_teacher_grammar.py – 26/26 đạt (gồm trang Hội thoại Live), không lỗi JS/CSP.

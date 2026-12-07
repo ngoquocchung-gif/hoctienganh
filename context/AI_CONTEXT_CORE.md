@@ -114,11 +114,11 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 
 ### 4.6b Trình độ khi nói chuyện với giáo viên Live (05/12/2026, A1 → C2 từ 06/12/2026)
 
-- Hợp đồng: `POST /api/vip/teacher/live/setup` nhận thêm `client_context.live_level` ∈ `A1|A2|B1|B2|C1|C2` (tùy chọn). Giá trị khác/rỗng = Tự động → không có khối LEVEL AND LANGUAGE.
+- Hợp đồng: `POST /api/vip/teacher/live/setup` nhận thêm `client_context.live_level` ∈ `A1|A2|B1|B2|C1|C2` (tùy chọn). 07/12/2026: bỏ "Tự động" – WebApp luôn gửi một mức (lựa chọn riêng hoặc trình độ hồ sơ); giá trị khác/rỗng → `build_live_setup()` dùng trình độ hồ sơ (`profile_live_level`, mặc định A1).
 - Thang ngôn ngữ: tiếng Việt chiếm ≈ A1 85 % → A2 65 → B1 40 → B2 20 → C1 5 → C2 0 % lời giáo viên. Số liệu nằm ở `LIVE_VI_SHARE` (máy chủ) và `LiveLevel.LEVELS[].vi` (WebApp) – sửa một nơi phải sửa nơi kia.
-- Nguồn giá trị: localStorage `english_coach_live_level` qua `window.LiveLevel` trong `bot/webapp/live_teacher.js`; không ghi vào SQLite, không đổi `students.level`, không ảnh hưởng backup/restore.
+- Nguồn giá trị: `window.LiveLevel` trong `bot/webapp/live_teacher.js` – localStorage `english_coach_live_level` (lựa chọn riêng) và `english_coach_user_level` (bản sao `students.level` đọc từ `/api/vip/access` / `profile_settings`); không ghi vào SQLite, không đổi `students.level`, không ảnh hưởng backup/restore.
 - `live_teacher.level_rule()` tạo khối "LEVEL AND LANGUAGE" (tỉ lệ, phân công tiếng Việt/tiếng Anh, độ dài câu, lượt nói mẫu; A1: tiếng Việt là ngôn ngữ dạy chính) đặt ở **cuối** system instruction, ưu tiên hơn mục 4 Master prompt, khối chủ đề/ngữ pháp và tùy chọn hỗ trợ ngôn ngữ đã lưu. `opening_text(level)` thêm lời nhắc tỉ lệ vào câu "[APP] SESSION START". Chỉ áp dụng kênh Live.
-- Master prompt (`bot/system/prompts/live_teacher_master.txt`) mục 4 "Language selection" dùng cùng thang A1 → C2 cho mọi kênh khi không chọn trình độ (Tự động theo trình độ ước lượng). Đây là thay đổi hành vi so với bản 05/12 (trước đó người mới được khuyên dùng "tiếng Anh đơn giản").
+- Master prompt (`bot/system/prompts/live_teacher_master.txt`) mục 4 "Language selection" dùng cùng thang A1 → C2 cho kênh không có khối LEVEL AND LANGUAGE (kênh chữ; từ 07/12/2026 kênh Live luôn có khối này). Đây là thay đổi hành vi so với bản 05/12 (trước đó người mới được khuyên dùng "tiếng Anh đơn giản").
 - `APP_LEVELS` (A1–C1, tool `set_learning_level`, đánh giá) không đổi; C2 chỉ có trong `LIVE_LEVELS` và `GRAMMAR_LEVELS`.
 
 ### 4.6c Học ngữ pháp với giáo viên A1–C2 (06/12/2026)

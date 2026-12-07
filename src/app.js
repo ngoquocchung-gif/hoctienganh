@@ -1712,14 +1712,17 @@
   const pfLabel = (key, stored) => { if (stored == null || stored === '') return '–'; const o = PF[key].opts.find((x) => String(x[1]) === String(stored) || String(x[0]) === String(stored)); return o ? String(o[2]) : String(key === 'support' ? (SUPPORT_VI[stored] || stored) : stored); };
   const Prof = {
     data: null,
+    // 07/12/2026: chép trình độ hồ sơ ra localStorage cho "Lựa chọn trình độ khi nói chuyện" (LiveLevel.USER_KEY trong
+    // bot/webapp/live_teacher.js) – mặc định mức nói chuyện với giáo viên = trình độ hiện tại của người dùng.
+    mirror(p) { try { const lv = String((p && p.level) || '').toUpperCase().slice(0, 2); if (/^[ABC][12]$/.test(lv)) localStorage.setItem('english_coach_user_level', lv); } catch (_) {} },
     async load() {
       if (!Server.ready) return false;
-      try { const { result } = await Server.call('profile_settings'); if (!result || !result.ok) return false; const changed = JSON.stringify(result) !== JSON.stringify(this.data); this.data = result; return changed; }
+      try { const { result } = await Server.call('profile_settings'); if (!result || !result.ok) return false; const changed = JSON.stringify(result) !== JSON.stringify(this.data); this.data = result; this.mirror(result.profile); return changed; }
       catch (_) { return false; }
     },
     async set(arg) {
       const { result } = await Server.call('set_profile', null, arg);
-      if (result && result.ok) { this.data = { ok: true, profile: result.profile, settings: result.settings }; Data.dash = null; Data.ins = null; }
+      if (result && result.ok) { this.data = { ok: true, profile: result.profile, settings: result.settings }; Data.dash = null; Data.ins = null; this.mirror(result.profile); }
       return result;
     },
   };

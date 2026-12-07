@@ -714,12 +714,16 @@
   });
 
   /* Trình độ khi nói chuyện với giáo viên Live (A1 → C2) – dùng chung cho "Hội thoại Live" (voice.html)
-   * và "Gặp giáo viên" (vip.html?teacher=1). Lưu localStorage trên máy; rỗng = Tự động.
+   * và "Gặp giáo viên" (vip.html?teacher=1).
+   * 07/12/2026: bỏ "Tự động". Mặc định LUÔN là trình độ hiện tại của người dùng (hồ sơ trên máy, mục "Trình độ" ở Cá nhân –
+   * trang gọi LiveLevel.setUser(profile.level) sau khi đọc /api/vip/access; app shell cũng ghi khóa USER_KEY khi đọc hồ sơ).
+   * Người dùng chọn mức KHÁC trình độ của mình → lưu LEVEL_KEY và dùng mức đó; chọn lại đúng trình độ của mình → xóa lựa chọn
+   * riêng, lại đi theo trình độ (đổi trình độ trong hồ sơ thì mức nói chuyện đổi theo).
    * Tiếng Việt giảm dần: A1 ≈ 85 % → A2 65 → B1 40 → B2 20 → C1 5 → C2 0 (xem LIVE_VI_SHARE ở máy chủ). */
-  var LEVEL_KEY = 'english_coach_live_level';
+  var LEVEL_KEY = 'english_coach_live_level';      // lựa chọn riêng của người dùng (rỗng = theo trình độ)
+  var USER_KEY = 'english_coach_user_level';       // trình độ hiện tại trong hồ sơ (bản sao trên máy)
   // vi = tỉ lệ (≈ %) lời giáo viên bằng tiếng Việt – phải khớp LIVE_VI_SHARE trong bot/system/live_teacher.py.
   var LEVELS = [
-    { code: '', label: 'Tự động', vi: null, short: 'Theo trình độ trong hồ sơ: càng mới bắt đầu càng nhiều tiếng Việt.', hint: 'Giáo viên dựa vào trình độ trong hồ sơ và cách bạn nói: càng mới bắt đầu càng nhiều tiếng Việt.' },
     { code: 'A1', label: 'A1', vi: 85, name: 'Mới bắt đầu', short: 'Giáo viên nói tiếng Việt là chính, dạy từng từ / cụm tiếng Anh ngắn.', hint: 'Giáo viên nói tiếng Việt là chính; chỉ dạy từng từ / cụm tiếng Anh ngắn (1–5 từ), đọc chậm và giải nghĩa ngay. Bạn trả lời bằng tiếng Việt cũng được.' },
     { code: 'A2', label: 'A2', vi: 65, name: 'Căn bản', short: 'Hướng dẫn bằng tiếng Việt, luyện câu tiếng Anh ngắn có dịch.', hint: 'Hướng dẫn và giải thích bằng tiếng Việt; luyện bằng câu tiếng Anh ngắn, câu hỏi tiếng Anh luôn có dịch và câu trả lời mẫu.' },
     { code: 'B1', label: 'B1', vi: 40, name: 'Giao tiếp', short: 'Trò chuyện tiếng Anh, giải thích ngữ pháp và lỗi bằng tiếng Việt.', hint: 'Trò chuyện bằng tiếng Anh đơn giản; ngữ pháp, từ mới và lỗi sai được giải thích ngắn bằng tiếng Việt.' },
@@ -727,31 +731,54 @@
     { code: 'C1', label: 'C1', vi: 5, name: 'Nâng cao', short: 'Tiếng Anh tự nhiên, tiếng Việt chỉ khi bạn yêu cầu.', hint: 'Tiếng Anh tự nhiên, nhiều sắc thái; chỉ dùng tiếng Việt khi bạn yêu cầu.' },
     { code: 'C2', label: 'C2', vi: 0, name: 'Thành thạo', short: 'Hoàn toàn bằng tiếng Anh.', hint: 'Hoàn toàn bằng tiếng Anh như người bản xứ, kể cả phần giải thích và sửa lỗi.' }
   ];
-  function levelGet() {
-    var v = '';
-    try { v = String(global.localStorage.getItem(LEVEL_KEY) || ''); } catch (e) {}
-    v = v.toUpperCase();
-    return LEVELS.some(function (x) { return x.code && x.code === v; }) ? v : '';
+  function norm(v) {
+    v = String(v || '').trim().toUpperCase().slice(0, 2);
+    return LEVELS.some(function (x) { return x.code === v; }) ? v : '';
   }
-  function levelSet(v) {
-    v = String(v || '').toUpperCase();
-    if (!LEVELS.some(function (x) { return x.code === v; })) v = '';
-    try { if (v) global.localStorage.setItem(LEVEL_KEY, v); else global.localStorage.removeItem(LEVEL_KEY); } catch (e) {}
+  function store(key, v) {
+    try { if (v) global.localStorage.setItem(key, v); else global.localStorage.removeItem(key); } catch (e) {}
+  }
+  function read(key) {
+    try { return norm(global.localStorage.getItem(key)); } catch (e) { return ''; }
+  }
+  // Trình độ hiện tại của người dùng (chưa có hồ sơ → A1)
+  function levelUser() { return read(USER_KEY) || 'A1'; }
+  function levelSetUser(v) {
+    v = norm(v); if (!v) return levelUser();
+    store(USER_KEY, v);
+    if (read(LEVEL_KEY) === v) store(LEVEL_KEY, '');   // lựa chọn riêng trùng trình độ → đi theo trình độ
     return v;
   }
-  function levelHint(v) {
-    for (var i = 0; i < LEVELS.length; i++) if (LEVELS[i].code === (v || '')) return LEVELS[i].hint;
-    return LEVELS[0].hint;
+  // Lựa chọn riêng (khác trình độ) hay rỗng
+  function levelChosen() {
+    var v = read(LEVEL_KEY);
+    return v && v !== levelUser() ? v : '';
+  }
+  // Mức dùng khi nói chuyện: lựa chọn riêng, không có thì trình độ của người dùng (không bao giờ rỗng)
+  function levelGet() { return levelChosen() || levelUser(); }
+  function levelSet(v) {
+    v = norm(v);
+    if (!v) return levelGet();
+    store(LEVEL_KEY, v === levelUser() ? '' : v);
+    return levelGet();
   }
   function levelInfo(v) {
-    for (var i = 0; i < LEVELS.length; i++) if (LEVELS[i].code === (v || '')) return LEVELS[i];
+    v = norm(v) || levelGet();
+    for (var i = 0; i < LEVELS.length; i++) if (LEVELS[i].code === v) return LEVELS[i];
     return LEVELS[0];
   }
+  function levelHint(v) { return levelInfo(v).hint; }
   // Dòng tỉ lệ ngôn ngữ cho giao diện, vd. "🇻🇳 85% tiếng Việt · 🇬🇧 15% tiếng Anh"
   function levelMix(v) {
     var x = levelInfo(v);
-    if (x.vi == null) return 'Tiếng Việt giảm dần theo trình độ: A1 85% → A2 65% → B1 40% → B2 20% → C1 5% → C2 0%';
     return '🇻🇳 ' + x.vi + '% tiếng Việt · 🇬🇧 ' + (100 - x.vi) + '% tiếng Anh';
   }
-  global.LiveLevel = { KEY: LEVEL_KEY, LEVELS: LEVELS, get: levelGet, set: levelSet, hint: levelHint, info: levelInfo, mix: levelMix };
+  // Ghi chú dưới hàng nút: đang theo trình độ hay theo lựa chọn riêng
+  function levelSource() {
+    var u = levelUser(), c = levelChosen();
+    return c ? 'Bạn đang chọn ' + c + ' (trình độ của bạn: ' + u + '). Chạm ' + u + ' để quay về trình độ của bạn.'
+             : 'Theo trình độ hiện tại của bạn: ' + u + '.';
+  }
+  global.LiveLevel = { KEY: LEVEL_KEY, USER_KEY: USER_KEY, LEVELS: LEVELS, get: levelGet, set: levelSet, user: levelUser, setUser: levelSetUser,
+    chosen: levelChosen, source: levelSource, hint: levelHint, info: levelInfo, mix: levelMix };
 })(window);

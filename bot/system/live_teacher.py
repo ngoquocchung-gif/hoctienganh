@@ -296,7 +296,8 @@ _FOCUS_RULES = {
 }
 
 # Trình độ người học tự chọn trong phòng Live ("Hội thoại Live" / "Gặp giáo viên").
-# App gửi client_context['live_level'] = 'A1'…'C2' (rỗng = Tự động → theo mục 4 "Language selection" của Master prompt).
+# App gửi client_context['live_level'] = 'A1'…'C2'. 07/12/2026: bỏ "Tự động" – không gửi thì build_live_setup dùng trình độ
+# trong hồ sơ (profile_live_level); build_system_instruction gọi trực tiếp không có live_level vẫn theo mục 4 của Master prompt.
 # Thiết kế 06/12/2026: tiếng Việt giảm dần theo cấp – A1 ≈ 85 % lời giáo viên bằng tiếng Việt → A2 65 → B1 40 → B2 20 → C1 5 → C2 0.
 LIVE_LEVELS = ('A1', 'A2', 'B1', 'B2', 'C1', 'C2')
 LIVE_LEVEL_LABELS = {'A1': 'mới bắt đầu', 'A2': 'căn bản', 'B1': 'giao tiếp', 'B2': 'khá', 'C1': 'nâng cao', 'C2': 'thành thạo'}
@@ -818,6 +819,11 @@ def vad_config(level: str) -> dict:
     return {'automaticActivityDetection': aad}
 
 
+def profile_live_level(snap: dict) -> str:
+    """Trình độ hiện tại trong hồ sơ người học (A1…C2), mặc định A1 – dùng khi app không gửi live_level."""
+    return chosen_live_level({'live_level': (snap.get('profile') or {}).get('level')}) or 'A1'
+
+
 def _speaking_level(snap: dict) -> str:
     s = (snap.get('skills') or {}).get('speaking_fluency') or {}
     return s.get('level') or (snap.get('profile') or {}).get('level') or 'A1'
@@ -840,6 +846,9 @@ def build_live_setup(chat_id: int, channel: str, *, first_name: str = '', client
         )
     session_id = tm.start_session(chat_id, channel, focus)
     snap = tm.learner_snapshot(chat_id, first_name, exclude_session_id=session_id)
+    # 07/12/2026: bỏ "Tự động" – app chưa gửi trình độ (bản cũ, trang ngoài app…) thì dùng trình độ hiện tại trong hồ sơ.
+    if not chosen_live_level(client_context):
+        client_context = {**(client_context or {}), 'live_level': profile_live_level(snap)}
     instruction = build_system_instruction(chat_id, channel, first_name=first_name, client_context=client_context,
                                            session_id=session_id, snapshot=snap, focus=focus)
     generation = {'responseModalities': ['AUDIO']}

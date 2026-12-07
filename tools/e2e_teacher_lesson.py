@@ -120,9 +120,14 @@ def main():
         top = fr.evaluate("""(() => { const p = document.getElementById('trPicker'); const box = p.querySelector('.tr-lvl.tr-lvl-top');
           return { n: box ? box.querySelectorAll('[data-live-lv]').length : 0, title: box ? box.querySelector('.tr-lvl-h').textContent : '',
                    first: !!box && !!box.previousElementSibling && box.previousElementSibling.classList.contains('tr-ph'),
-                   auto: (() => { const b = box && box.querySelector('[data-live-lv=""]'); return !!b && b.scrollWidth <= b.clientWidth + 1; })() }; })()""")
-        check('Chọn chủ đề trò chuyện: "Lựa chọn trình độ khi nói chuyện" ở hàng đầu, đủ 7 nút, chữ "Tự động" không bị cắt',
-              top['n'] == 7 and 'Lựa chọn trình độ khi nói chuyện' in top['title'] and top['first'] and top['auto'], json.dumps(top, ensure_ascii=False))
+                   auto: !!box && !!box.querySelector('[data-live-lv=""]'),
+                   on: box ? [...box.querySelectorAll('[data-live-lv].on')].map(b => b.dataset.liveLv) : [],
+                   user: window.LiveLevel ? LiveLevel.user() : '', prof: (typeof profile !== 'undefined' && profile.level) || '',
+                   src: box && box.querySelector('.tr-lvl-src') ? box.querySelector('.tr-lvl-src').textContent : '' }; })()""")
+        check('Chọn chủ đề trò chuyện: "Lựa chọn trình độ khi nói chuyện" ở hàng đầu, 6 nút A1…C2, không còn "Tự động"',
+              top['n'] == 6 and not top['auto'] and 'Lựa chọn trình độ khi nói chuyện' in top['title'] and top['first'], json.dumps(top, ensure_ascii=False))
+        check('Mặc định đang chọn đúng trình độ của người dùng trong hồ sơ, có dòng "Theo trình độ hiện tại của bạn"',
+              top['prof'] and top['user'] == top['prof'] and top['on'] == [top['prof']] and 'Theo trình độ hiện tại của bạn' in top['src'], json.dumps(top, ensure_ascii=False))
         page.wait_for_timeout(500)
         page.screenshot(path=str(e2e.SHOTS / 'teacher_picker_level_top.png'))
         page.keyboard.press('Escape')

@@ -95,7 +95,8 @@
         return '<span><i style="height:' + Math.max(4, x.vi) + '%"></i><small>' + esc(x.label) + '</small></span>'; }).join('') + '</div>';
     return bar + '<div class="tr-lvl-mix">' + esc(txt) + '</div>';
   }
-  // "Lựa chọn trình độ khi nói chuyện" (Tự động · A1…C2): bảng đầy đủ .tr-lvl ở HÀNG ĐẦU trang Chọn chủ đề (#trPicker)
+  // "Lựa chọn trình độ khi nói chuyện" (A1…C2, mặc định = trình độ của người dùng – 07/12/2026 bỏ "Tự động"):
+  // bảng đầy đủ .tr-lvl ở HÀNG ĐẦU trang Chọn chủ đề (#trPicker)
   // và trang Ngữ pháp (#trGrammar); thẻ chủ đề / chủ điểm / chủ đề tự nhập chỉ có dòng nhỏ .tr-lvl-mini + nút "Đổi trình độ".
   var LVL_TITLE = 'Lựa chọn trình độ khi nói chuyện';
   var detailFrom = 'topic';
@@ -103,16 +104,18 @@
     var L = window.LiveLevel; if (!L) return;
     var cur = L.get(), busy = liveActive();
     var info = (L.info ? L.info(cur) : L.LEVELS.filter(function (x) { return x.code === cur; })[0]) || {};
-    var named = info.name ? '<b>' + esc(info.label + ' · ' + info.name) + '</b>' : '<b>Tự động</b>';
+    var named = '<b>' + esc(info.label + ' · ' + (info.name || '')) + '</b>';
+    var src = L.source ? L.source() : '';
     document.querySelectorAll('.tr-lvl').forEach(function (box) {
       box.innerHTML = '<div class="tr-lvl-h">🎯 ' + LVL_TITLE + '</div><div class="tr-lvl-seg" role="radiogroup" aria-label="' + LVL_TITLE + '">'
         + L.LEVELS.map(function (x) {
           return '<button type="button" role="radio" aria-checked="' + (x.code === cur) + '" data-live-lv="' + x.code + '" class="' + (x.code === cur ? 'on' : '') + '"' + (busy ? ' disabled' : '') + ' title="' + esc(x.hint) + '">' + esc(x.label) + '</button>';
         }).join('') + '</div>' + mixHtml(L, cur)
-        + '<div class="tr-lvl-hint">' + named + ' – ' + esc(info.short || L.hint(cur)) + (busy ? ' (Áp dụng từ cuộc gọi sau.)' : '') + '</div>';
+        + '<div class="tr-lvl-hint">' + named + ' – ' + esc(info.short || L.hint(cur)) + (busy ? ' (Áp dụng từ cuộc gọi sau.)' : '') + '</div>'
+        + (src ? '<div class="tr-lvl-src">' + esc(src) + '</div>' : '');
     });
     document.querySelectorAll('.tr-lvl-mini').forEach(function (box) {
-      box.innerHTML = '<span>🎯 Trình độ khi nói chuyện: ' + named + (info.vi != null ? ' · 🇻🇳 ' + info.vi + '% tiếng Việt' : ' (theo hồ sơ)') + '</span>'
+      box.innerHTML = '<span>🎯 Trình độ khi nói chuyện: ' + named + ' · 🇻🇳 ' + info.vi + '% tiếng Việt' + (L.chosen && !L.chosen() ? ' (trình độ của bạn)' : '') + '</span>'
         + '<button type="button" data-lvl-change>Đổi trình độ</button>';
     });
   }
@@ -844,7 +847,7 @@
     onButtons: onButtons, onStatus: onStatus, onReady: onReady, onSpeaking: onSpeaking, onLevel: onLevel, onPaused: onPaused,
     onSubtitle: onSubtitle, onTurn: onTurn, onEnded: onEnded, onContext: onContext, onLessonStep: onLessonStep,
     onLessonData: onLessonData, onLessonError: onLessonError,
-    open: openPicker, openTopic: openDetail, openGrammar: openGrammar, openGrammarTopic: openGrammarDetail, show: show, avatarSvg: avatarSvg
+    renderLevels: renderLevels, open: openPicker, openTopic: openDetail, openGrammar: openGrammar, openGrammarTopic: openGrammarDetail, show: show, avatarSvg: avatarSvg
   };
   bind();
 })();
