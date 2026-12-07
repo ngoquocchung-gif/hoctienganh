@@ -118,6 +118,15 @@ check("freeTeacherMin: 4" in prem and "feature === 'teacher' ? CFG.freeTeacherMi
 build = (APP / 'tools' / 'build.py').read_text(encoding='utf-8')
 check("'freeTeacherMin': _int('PRO_FREE_TEACHER_MIN', 4)" in build and "PRO_FREE_TEACHER_MIN: ${{ vars.PRO_FREE_TEACHER_MIN || '4' }}" in (APP / '.github' / 'workflows' / 'android.yml').read_text(encoding='utf-8'),
       'build.py + android.yml: PRO_FREE_TEACHER_MIN mặc định 4 phút')
+# 07/12/2026 (đợt 21): ảnh giáo viên không được phình ra đè bài học (lỗi 440 px) – khung [data-ava] luôn cắt tròn + ép cỡ ảnh, và mọi khung vẽ trong JS/HTML đều có kích thước
+css = (APP / 'bot' / 'webapp' / 'teacher_room.css').read_text(encoding='utf-8')
+check(re.search(r'\[data-ava\]\{[^}]*overflow:hidden[^}]*border-radius:50%', css) and re.search(r'\[data-ava\] img\{[^}]*width:100%[^}]*height:100%[^}]*object-fit:cover', css),
+      'teacher_room.css: luật chung [data-ava] (cắt tròn) + [data-ava] img (100 %, cover) – ảnh không bao giờ giãn theo cỡ gốc')
+vip_html = (APP / 'bot' / 'webapp' / 'vip.html').read_text(encoding='utf-8')
+bad = [m for m in re.findall(r'<span class="([^"]*)" data-ava>', tr + vip_html) if 'tr-ava' not in m]
+check(not bad, 'mọi <span … data-ava> trong teacher_room.js/vip.html đều là .tr-ava (có kích thước CSS rõ ràng): ' + str(bad))
+check(all(x in css for x in ('.tr-say .tr-say-ava{flex:none;width:40px;height:40px', '.tr-typing .tr-mini-ava{flex:none;width:40px;height:40px', '.tr-intro-ava{flex:none;width:56px;height:56px')),
+      'teacher_room.css: bong bóng lời giáo viên 40 px, hàng "đang soạn" 40 px, màn giới thiệu 56 px')
 try:
     from PIL import Image
     bust = Image.open(APP / 'tools' / 'brand' / 'leo-bust.png')

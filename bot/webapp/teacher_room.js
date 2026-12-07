@@ -381,7 +381,10 @@
   function renderSessStats() {
     if ($('trLsStep')) $('trLsStep').textContent = 'Bước ' + Math.max(1, sess.steps);
     var box = $('trLsStats'); if (!box) return;
-    box.innerHTML = sess.answered ? '<span>✅ Đúng <b>' + sess.good + '/' + sess.answered + '</b></span><span>📊 Điểm TB <b>' + Math.round(sess.sum / sess.answered) + '</b></span><span>📝 Đã làm <b>' + sess.answered + '</b> bài</span>' : '';
+    var avg = sess.answered ? Math.round(sess.sum / sess.answered) : 0;
+    box.innerHTML = sess.answered ? '<div class="tr-lst ' + scoreCls(Math.round(100 * sess.good / sess.answered)) + '"><b>' + sess.good + '/' + sess.answered + '</b><small>✅ Đúng</small></div>'
+      + '<div class="tr-lst ' + scoreCls(avg) + '"><b>' + avg + '</b><small>📊 Điểm TB</small></div>'
+      + '<div class="tr-lst"><b>' + sess.answered + '</b><small>📝 Đã làm</small></div>' : '';
   }
   function feedbackHtml(d, input) {
     var c = d.correction || {};
@@ -389,27 +392,41 @@
     var hasScore = isFinite(score) && d.score !== '' && d.score != null;
     if (!d.result && !c.has_error && !hasScore) return '';
     var cls = c.has_error ? (hasScore && score >= 80 ? 'mid' : 'bad') : (hasScore ? scoreCls(score) : 'ok');
+    var verdict = c.has_error ? (cls === 'mid' ? 'Gần đúng – xem chỗ cần sửa' : 'Có lỗi cần sửa – xem bên dưới')
+      : (hasScore && score < 80 ? 'Chưa chắc lắm – luyện thêm một chút' : 'Làm tốt lắm!');
+    var pct = hasScore ? Math.max(0, Math.min(100, Math.round(score))) : 100;
     return '<div class="tr-fb ' + cls + '">'
-      + '<div class="tr-fb-h">' + (hasScore ? '<span class="tr-score">' + Math.round(score) + '<small>/100</small></span>' : '<span class="tr-score">' + (c.has_error ? '✏️' : '✓') + '</span>')
-      + '<span><b>① Nhận xét bài vừa làm</b><small>' + (c.has_error ? 'Có lỗi cần sửa – xem bên dưới' : 'Làm tốt lắm!') + '</small></span></div>'
+      + '<div class="tr-fb-h">' + (hasScore ? '<span class="tr-score" data-p="' + pct + '"><b>' + Math.round(score) + '</b><small>/100</small></span>' : '<span class="tr-score ico" data-p="100"><b>' + (c.has_error ? '✏️' : '✓') + '</b></span>')
+      + '<span class="tr-fb-t"><b><i class="tr-n">1</i>Nhận xét bài vừa làm</b><small>' + verdict + '</small></span></div>'
+      + '<div class="tr-fb-body">'
       + (input ? '<div class="tr-fb-you"><small>Bạn trả lời</small>' + esc(String(input).slice(0, 400)) + '</div>' : '')
       + (d.result ? '<p>' + esc(d.result) + '</p>' : '')
-      + (c.has_error ? '<div class="tr-fix"><div class="w"><i>✗</i>' + esc(c.wrong || '') + '</div><div class="r"><i>✓</i>' + esc(c.correct || '') + '</div>' + (c.explanation ? '<p>' + esc(c.explanation) + '</p>' : '') + '</div>' : '')
-      + '</div>';
+      + (c.has_error ? '<div class="tr-fix"><div class="w"><i>✗</i><span>' + esc(c.wrong || '') + '</span></div><div class="r"><i>✓</i><span>' + esc(c.correct || '') + '</span></div>' + (c.explanation ? '<p>' + esc(c.explanation) + '</p>' : '') + '</div>' : '')
+      + '</div></div>';
   }
   function lessonHtml(d, n) {
     var ex = d.examples || [];
-    return '<div class="tr-say"><span class="tr-say-ava" data-ava></span><div class="tr-bubble"><small>' + TEACHER + '</small>' + esc(d.teacher_message_vi || '') + '</div></div>'
-      + ((d.explanation_vi || d.english_focus || ex.length) ? '<div class="tr-blk"><div class="tr-blk-h">' + n + ' Bài học' + (skillOf(d) ? '<em>' + esc(skillOf(d)) + '</em>' : '') + '</div>'
+    return '<div class="tr-say"><span class="tr-say-ava tr-ava" data-ava></span><div class="tr-bubble"><small>' + TEACHER + '</small>' + esc(d.teacher_message_vi || '') + '</div></div>'
+      + ((d.explanation_vi || d.english_focus || ex.length) ? '<div class="tr-blk"><div class="tr-blk-h"><i class="tr-n">' + n + '</i>Bài học' + (skillOf(d) ? '<em>' + esc(skillOf(d)) + '</em>' : '') + '</div>'
         + (d.explanation_vi ? '<p class="tr-expl">' + esc(d.explanation_vi) + '</p>' : '')
-        + (d.english_focus ? '<button class="tr-focus" data-lsay="f"><span><small>🇬🇧 Trọng tâm</small><b>' + esc(d.english_focus) + '</b></span><i>🔊</i></button>' : '')
-        + (ex.length ? '<div class="tr-sub-h">📌 Ví dụ <small>· chạm để nghe</small></div>' + ex.map(function (x, i) { return '<button class="tr-phrase" data-lsay="' + i + '"><span><b>' + esc(x) + '</b></span><i>🔊</i></button>'; }).join('') : '')
+        + (d.english_focus ? '<button class="tr-focus" data-lsay="f"><span><small>🇬🇧 TRỌNG TÂM</small><b>' + esc(d.english_focus) + '</b></span><i class="tr-spk">🔊</i></button>' : '')
+        + (ex.length ? '<div class="tr-sub-h">📌 Ví dụ <small>· chạm để nghe</small></div>' + ex.map(function (x, i) { return '<button class="tr-phrase" data-lsay="' + i + '"><i class="tr-spk">🔊</i><span><b>' + esc(x) + '</b></span></button>'; }).join('') : '')
         + '</div>' : '');
   }
   function taskHtml(d, n) {
     var tt = TASK[d.task_type] || TASK.text;
-    return '<div class="tr-blk-h">' + n + ' Nhiệm vụ của bạn<em>' + tt[0] + '</em></div>'
-      + '<div class="tr-task-text">' + esc(d.task || '') + '</div><div class="tr-task-hint">💡 ' + esc(tt[1]) + '</div>';
+    return '<div class="tr-blk-h"><i class="tr-n">' + n + '</i>Nhiệm vụ của bạn<em>' + tt[0] + '</em></div>'
+      + '<div class="tr-task-text">' + esc(d.task || '') + '</div><div class="tr-task-hint"><i>💡</i><span>' + esc(tt[1]) + '</span></div>';
+  }
+  // vòng điểm: đặt --p bằng CSSOM (an toàn với CSP), tô phần trăm theo điểm
+  function paintRings(root) {
+    (root || document).querySelectorAll('.tr-score[data-p]').forEach(function (el) { el.style.setProperty('--p', el.getAttribute('data-p')); });
+  }
+  // "Đã lưu vào hồ sơ…" / "➡️ bước tiếp": vip.html nối chuỗi có <br>; tách thành từng dòng cho dễ đọc
+  function tidyProgress() {
+    var p = $('teacherProgress'); if (!p) return;
+    var lines = p.innerHTML.split(/<br\s*\/?>/i).map(function (x) { return x.trim(); }).filter(Boolean);
+    p.innerHTML = lines.map(function (x) { return '<span class="tr-pg">' + x + '</span>'; }).join('');
   }
   function applyAnswerUi(d) {
     var choice = d.task_type === 'choice' && (d.choices || []).length;
@@ -430,12 +447,13 @@
     var fbHtml = answered ? feedbackHtml(d, input) : '';
     if ($('teacherFeedback')) $('teacherFeedback').innerHTML = fbHtml;
     var keepAudio = $('teacherLesson').querySelector('audio');
-    $('teacherLesson').innerHTML = lessonHtml(d, fbHtml ? '②' : '①');
+    $('teacherLesson').innerHTML = lessonHtml(d, fbHtml ? '2' : '1');
     if (keepAudio) $('teacherLesson').appendChild(keepAudio);
-    $('trTask').innerHTML = taskHtml(d, fbHtml ? '③' : '②');
+    $('trTask').innerHTML = taskHtml(d, fbHtml ? '3' : '2');
     $('trTaskBox').classList.remove('hide');
     paintAvatars($('teacherLesson'));
-    var p = $('teacherProgress'); if (p) p.innerHTML = p.innerHTML.replace(/^(\s*<br\s*\/?>)+/i, '');
+    paintRings($('teacherFeedback'));
+    tidyProgress();
     if ($('trLsSub')) $('trLsSub').textContent = [d.topic, skillOf(d).replace(/^\S+\s/, '')].filter(Boolean).join(' · ').slice(0, 80) || (TEACHER + ' dạy · bạn tự làm · sửa ngay');
     applyAnswerUi(d);
     renderSessStats();
@@ -454,7 +472,7 @@
   }
   function onLessonError(kind) {
     if (kind === 'answer') { var a = $('teacherAnswer'); if (a) a.readOnly = false; return; }
-    $('teacherLesson').innerHTML = '<div class="tr-err"><b>😕 Chưa tải được bước học</b><small>Kiểm tra mạng hoặc API key rồi thử lại.</small><button class="primary" id="trLsRetry">🔄 Thử lại</button></div>';
+    $('teacherLesson').innerHTML = '<div class="tr-err"><span class="tr-err-ico">😕</span><b>Chưa tải được bước học</b><small>Kiểm tra mạng hoặc API key rồi thử lại.</small><button class="primary" id="trLsRetry">🔄 Thử lại</button></div>';
     $('trLsRetry').onclick = function () { var l = null; try { l = teacherState.lesson; } catch (e) {} $(l ? 'teacherContinue' : 'teacherStart').click(); };
     if (lessonNow) $('trTaskBox').classList.add('hide');
   }
@@ -469,11 +487,15 @@
     try { renderTeacherChoices(); } catch (e) {}
     renderLesson(d, 'resume', '');
   }
+  function typingHtml(title, sub, skeleton) {
+    return '<div class="tr-typing"><span class="tr-mini-ava tr-ava" data-ava></span><span class="tr-typing-t"><b>' + title + '</b><small>' + sub + '</small></span><span class="tr-dots"><i></i><i></i><i></i></span></div>'
+      + (skeleton ? '<div class="tr-skel"><i></i><i class="m"></i><i class="s"></i></div>' : '');
+  }
   function onLessonStep(kind) {
     if (view !== 'lesson') show('lesson');
     var p = $('teacherProgress'); if (p) p.innerHTML = '';
     if (kind === 'answer') {
-      $('teacherFeedback').innerHTML = '<div class="tr-typing"><span class="tr-mini-ava" data-ava></span><span>' + TEACHER + ' đang chấm bài của bạn</span><i></i><i></i><i></i></div>';
+      $('teacherFeedback').innerHTML = typingHtml(TEACHER + ' đang chấm bài của bạn', 'Chờ một chút nhé…', false);
       paintAvatars($('teacherFeedback'));
       var a = $('teacherAnswer'); if (a) a.readOnly = true;
       try { $('teacherFeedback').scrollIntoView({ block: 'start' }); } catch (e) {}
@@ -481,7 +503,7 @@
     }
     $('teacherFeedback').innerHTML = '';
     $('trTaskBox').classList.add('hide');
-    $('teacherLesson').innerHTML = '<div class="tr-typing"><span class="tr-mini-ava" data-ava></span><span>' + TEACHER + ' đang soạn bước học cho bạn</span><i></i><i></i><i></i></div>';
+    $('teacherLesson').innerHTML = typingHtml(TEACHER + ' đang soạn bước học cho bạn', 'Chọn bài vừa sức dựa trên trình độ và lỗi cũ của bạn', true);
     paintAvatars($('teacherLesson'));
   }
   function lessonSay(e) {
@@ -990,6 +1012,7 @@
     ['teacherStart', 'teacherReview', 'teacherReset', 'teacherUpgrade'].forEach(function (id) { var b = $(id); if (b) b.addEventListener('click', function () { closeSheet('trLevelSheet'); show('lesson'); }); });
     document.querySelectorAll('[data-teacher-level]').forEach(function (b) { b.addEventListener('click', function () { closeSheet('trLevelSheet'); show('lesson'); }); });
     $('teacherLesson').addEventListener('click', lessonSay);
+    $('teacherLesson').addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#trIntroGo') && $('teacherStart')) $('teacherStart').click(); });   // nút "Bắt đầu buổi học" ở màn giới thiệu
     $('teacherChoices').addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
       this.querySelectorAll('button').forEach(function (x) { x.classList.toggle('picked', x === b); });

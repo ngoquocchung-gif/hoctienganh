@@ -8,6 +8,8 @@
 - Buổi học 1–1 (Gemini giả): lời giáo viên, khối Bài học (trọng tâm + ví dụ chạm để nghe), khối Nhiệm vụ + ô trả lời.
 - Gửi câu trả lời → khối "Nhận xét bài vừa làm" ĐỨNG TRƯỚC bài mới, có điểm, sai → đúng; số liệu buổi (đúng x/y, điểm TB).
 - Bài dạng chọn đáp án: ẩn ô viết/nút gửi, chỉ còn các lựa chọn. "Bước N" tăng dần. Không lỗi JS/CSP.
+- 07/12/2026 (đợt 21, thiết kế lại): ảnh giáo viên luôn nằm trong khung tròn ≤ 64 px (lỗi ảnh 440 px đè lên bài học), lời giáo viên
+  là bong bóng chat không bị ảnh che, vòng điểm, ô số liệu, đáp án có chữ A/B, màn giới thiệu có nút "Bắt đầu buổi học", không tràn ngang.
 """
 import json
 import re
@@ -69,6 +71,20 @@ def shot(page, fr, name):
     page.wait_for_timeout(400)
     page.screenshot(path=str(e2e.SHOTS / name))
     page.set_viewport_size({'width': 400, 'height': 860})
+
+
+LAYOUT_JS = """(() => {
+  const L = document.getElementById('trLesson');
+  const imgs = [...L.querySelectorAll('img')].filter(i => i.offsetParent !== null).map(i => { const r = i.getBoundingClientRect(); return Math.round(Math.max(r.width, r.height)); });
+  const ava = L.querySelector('.tr-say .tr-say-ava'), bub = L.querySelector('.tr-say .tr-bubble');
+  let overlap = false;
+  if (ava && bub) { const a = ava.getBoundingClientRect(), b = bub.getBoundingClientRect();
+    overlap = a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top; }
+  const sa = ava ? ava.getBoundingClientRect() : { width: 0, height: 0 };
+  const de = document.documentElement;
+  return { maxImg: imgs.length ? Math.max(...imgs) : 0, nImg: imgs.length, avaW: Math.round(sa.width), avaH: Math.round(sa.height), overlap,
+           overflowX: de.scrollWidth > de.clientWidth + 1 };
+})()"""
 
 
 def main():
@@ -147,7 +163,12 @@ def main():
         check('Esc đóng bảng chọn mức', fr.evaluate("document.getElementById('trLevelSheet').hidden"))
 
         # ------------------------------------------------------------ buổi học 1–1
-        fr.click('#teacherStart')
+        fr.evaluate("TeacherRoom.show('lesson')")
+        page.wait_for_timeout(200)
+        check('Màn giới thiệu: có nút "Bắt đầu buổi học" + 4 bước chu trình', fr.is_visible('#trIntroGo') and fr.evaluate("document.querySelectorAll('#teacherLesson .tr-cycle li').length") == 4)
+        check('Màn giới thiệu: ảnh giáo viên nằm trong khung tròn nhỏ', fr.evaluate(LAYOUT_JS.replace("L.querySelector('.tr-say .tr-say-ava')", "L.querySelector('.tr-intro-ava')"))['maxImg'] <= 64)
+        shot(page, fr, 'teacher_lesson_intro.png')
+        fr.click('#trIntroGo')
         wait_js(fr, "!document.getElementById('trTaskBox').classList.contains('hide')", 20000)
         page.wait_for_timeout(300)
         v = fr.evaluate("""(() => { const L = document.getElementById('teacherLesson');
@@ -158,6 +179,10 @@ def main():
         check('Bước 1: lời giáo viên + Bài học (trọng tâm, 2 ví dụ) + Nhiệm vụ + ô viết', v['say'] and v['focus'] and v['ex'] == 2 and 'Nhiệm vụ' in v['task'] and v['ta'] and not v['oldTask'], json.dumps(v, ensure_ascii=False)[:300])
         check('Bước 1 chưa có nhận xét, thanh trên hiện "Bước 1" + chủ đề', v['fb'] == '' and v['step'] == 'Bước 1' and 'Giới thiệu' in v['sub'])
         shot(page, fr, 'teacher_lesson_step1.png')
+        lay = fr.evaluate(LAYOUT_JS)
+        check('Bước 1: ảnh giáo viên là khung tròn 40 px (không phình ra đè bài học)', lay['nImg'] >= 1 and lay['maxImg'] <= 64 and lay['avaW'] == 40 and lay['avaH'] == 40, json.dumps(lay))
+        check('Bước 1: bong bóng lời giáo viên không bị ảnh đè, trang không tràn ngang', not lay['overlap'] and not lay['overflowX'], json.dumps(lay))
+        check('Bước 1: chưa có dải số liệu; thanh đầu không còn ảnh thứ hai', fr.evaluate("document.getElementById('trLsStats').children.length === 0 && !document.querySelector('#trLesson .tr-bar [data-ava]')"))
 
         fr.fill('#teacherAnswer', 'I is Chung from Hue.')
         fr.click('#teacherSubmit')
@@ -175,6 +200,15 @@ def main():
         check('Bước 2 + số liệu buổi (Đúng 0/1, Điểm TB 60)', v['step'] == 'Bước 2' and '0/1' in v['stats'] and '60' in v['stats'], v['stats'])
         check('Dòng "bước tiếp" không bắt đầu bằng dòng trống', not v['prog'].lower().startswith('<br'), v['prog'])
         shot(page, fr, 'teacher_lesson_feedback.png')
+        lay = fr.evaluate(LAYOUT_JS)
+        check('Sau khi gửi: ảnh vẫn nhỏ, không đè, không tràn ngang', lay['maxImg'] <= 64 and not lay['overlap'] and not lay['overflowX'], json.dumps(lay))
+        v = fr.evaluate("""(() => ({ tiles: document.querySelectorAll('#trLsStats .tr-lst').length,
+          ring: getComputedStyle(document.querySelector('.tr-fb .tr-score')).getPropertyValue('--p').trim(),
+          badges: [...document.querySelectorAll('#teacherChoices .tr-opt-k')].map(x => x.textContent).join(''),
+          nums: [...document.querySelectorAll('#trLesson .tr-n')].map(x => x.textContent).join(''),
+          pg: document.querySelectorAll('#teacherProgress .tr-pg').length }))()""")
+        check('Số liệu buổi là 3 ô; vòng điểm tô theo 60 %; đáp án có chữ A, B', v['tiles'] == 3 and v['ring'] == '60' and v['badges'] == 'AB', json.dumps(v))
+        check('Đánh số mục: 1 nhận xét → 2 bài học → 3 nhiệm vụ; ghi chú lưu hồ sơ tách từng dòng', v['nums'] == '123' and v['pg'] >= 1, json.dumps(v))
 
         check('Màn buổi học tập trung: ẩn thanh tab, thanh buổi học dính trên cùng', not fr.is_visible('#teacherNav') and fr.evaluate("getComputedStyle(document.querySelector('#trLesson .tr-bar')).position") == 'sticky')
         fr.click('[data-tr-home]')
@@ -184,6 +218,19 @@ def main():
         fr.click('#trResume')
         page.wait_for_timeout(300)
         check('Tiếp tục → mở lại đúng nhiệm vụ đang làm', 'Chọn câu đúng' in fr.evaluate("document.getElementById('trTask').innerText") and fr.evaluate("document.querySelectorAll('#teacherChoices button').length") == 2)
+        # trạng thái tạm (gọi thẳng để không phụ thuộc tốc độ Gemini giả): đang soạn, đang chấm, lỗi tải
+        fr.evaluate("TeacherRoom.onLessonStep('start')")
+        page.wait_for_timeout(200)
+        lay = fr.evaluate(LAYOUT_JS)
+        check('Đang soạn bài: ảnh giáo viên ≤ 64 px, có khung chờ (skeleton), không tràn ngang', lay['maxImg'] <= 64 and lay['nImg'] >= 1 and not lay['overflowX']
+              and fr.evaluate("!!document.querySelector('#teacherLesson .tr-typing .tr-dots') && !!document.querySelector('#teacherLesson .tr-skel')"), json.dumps(lay))
+        fr.evaluate("TeacherRoom.onLessonStep('answer')")
+        page.wait_for_timeout(200)
+        check('Đang chấm bài: có hàng "đang chấm" với ảnh nhỏ', fr.evaluate("!!document.querySelector('#teacherFeedback .tr-typing') && document.querySelector('#teacherFeedback .tr-mini-ava').getBoundingClientRect().width <= 64"))
+        fr.evaluate("TeacherRoom.onLessonError('start')")
+        page.wait_for_timeout(200)
+        check('Lỗi tải bước học: thẻ lỗi có biểu tượng + nút "Thử lại" bấm được', fr.evaluate("!!document.querySelector('#teacherLesson .tr-err .tr-err-ico') && document.getElementById('trLsRetry').getBoundingClientRect().height >= 44"))
+        shot(page, fr, 'teacher_lesson_error.png')
         check('Không có lỗi JS/CSP', not errs, '; '.join(errs)[:300])
         b.close()
 
