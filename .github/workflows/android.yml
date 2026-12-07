@@ -37,10 +37,11 @@ jobs:
       PRO_ENTITLEMENT: ${{ vars.PRO_ENTITLEMENT || 'pro' }}
       PRO_FREE_LIMIT: ${{ vars.PRO_FREE_LIMIT || '10' }}
       PRO_CYCLE_DAYS: ${{ vars.PRO_CYCLE_DAYS || '14' }}
-      # Chống lách lượt miễn phí (tools/pro-quota-worker/README.md): địa chỉ Worker đếm lượt + khóa app, phút tối đa/buổi miễn phí.
+      # Chống lách lượt miễn phí (tools/pro-quota-worker/README.md): địa chỉ Worker đếm lượt + khóa app, phút tối đa/buổi miễn phí (PRO_FREE_TEACHER_MIN = buổi với giáo viên, mặc định 4; PRO_FREE_SESSION_MIN = Hội thoại Live, mặc định 15).
       PRO_QUOTA_URL: ${{ vars.PRO_QUOTA_URL }}
       PRO_QUOTA_KEY: ${{ secrets.PRO_QUOTA_KEY }}
       PRO_FREE_SESSION_MIN: ${{ vars.PRO_FREE_SESSION_MIN || '15' }}
+      PRO_FREE_TEACHER_MIN: ${{ vars.PRO_FREE_TEACHER_MIN || '4' }}
       APP_VERSION_NAME: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('1.0.{0}', github.run_number) }}
     steps:
       - uses: actions/checkout@v5
