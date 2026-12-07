@@ -63,7 +63,7 @@
             { t: 'Mở app lần đầu', d: 'Nhập tên bạn muốn giáo viên gọi và dán API key (chưa có thì để trống, thêm sau ở tab [[Cá nhân]]), bấm [[Bắt đầu học]]. Lần mở đầu tiên app cần **10–40 giây** để nạp "bộ não" gia sư; những lần sau nhanh hơn.' },
             { t: 'Đặt trình độ và mục tiêu', d: 'Tab [[Cá nhân]] → [[Thay đổi hồ sơ học]] → [[🇬🇧 Trình độ]] và [[🎯 Mục tiêu]]. Gia sư dựa vào đây để chọn độ khó của bài.' },
             { t: 'Học bài đầu tiên', d: 'Trang chủ → [[BẮT ĐẦU HỌC]]: gia sư soạn bài theo trình độ. Muốn bài có ảnh và audio theo chủ đề riêng: tab [[Học tập]] → **Bài học AI**.' },
-            { t: 'Bắt đầu lộ trình 6000 từ', d: 'Tab [[Học tập]] → thẻ **Từ vựng mỗi ngày** → [[Học 20 từ mới]]. Khi có từ đến hạn, nút đổi thành [[Ôn … từ trước]]: ôn xong rồi mới học từ mới để nhớ lâu hơn.' },
+            { t: 'Bắt đầu lộ trình 6000 từ', d: 'Ở [[Trang chủ]] bấm ô **Từ vựng** → [[Học từ mới]]. Khi có từ đến hạn, hãy bấm [[Ôn từ đến hạn]] trước: ôn xong rồi mới học từ mới để nhớ lâu hơn.' },
             { t: 'Hẹn giờ học mỗi ngày', d: 'Tab [[Cá nhân]] → **Học tập & nhắc học** → [[Giờ nhận từ mới mỗi ngày]] → chọn giờ (app bật lịch ngay). Khi điện thoại hỏi quyền thông báo, chọn **Cho phép**.' },
           ],
         },
@@ -76,9 +76,9 @@
         { p: 'Thanh dưới cùng có 5 khu vực. Màn Bài học, Kho bài đã học và Hướng dẫn mở ra từ các khu vực này; nút ← ở góc trên quay lại đúng chỗ bạn vừa ở.' },
         {
           list: [
-            '🏠 **Trang chủ** – gọn trong một màn: khối màu trên cùng có lời chào, trình độ, chuỗi ngày học, số từ đã học và nút [[BẮT ĐẦU HỌC]]. Chỉ khi cần mới hiện [[Tiếp tục học]] (bài dở), [[Ôn tập ngay]] (mục đến hạn) và tin gia sư gửi. Bên dưới: 4 ô **Luyện nhanh**, thẻ giáo viên AI và 2 bài học gần đây.',
-            '📘 **Học tập** – 4 nhóm đánh số, có thanh chuyển nhanh ở trên: **1 Lộ trình mỗi ngày** (bài theo trình độ + thẻ **Từ vựng mỗi ngày**, nút [[Tất cả]] mở bảng Từ vựng: ôn từ đến hạn, học từ mới, dùng từ cùng gia sư, Mindmap, 30 chủ đề…), **2 Luyện kỹ năng** (Ngữ pháp, Nghe, Nói, Viết, Kiểm tra), **3 Bài học AI** (Thư viện bài · Bài của tôi · Tạo bài mới · Xưởng tạo bài) và **4 Kho bài đã học**. Chấm đỏ trên tab = gia sư vừa gửi nội dung mới.',
-            '💬 **Gia sư AI** – nói chuyện với AI: **Gặp giáo viên** (cô Lily), nhóm **Trò chuyện với AI** (Hội thoại Live, Chat với gia sư, Đóng vai, Phiên dịch Live) và **Luyện thi IELTS & SAT**. Tạo bài bằng AI nằm ở Học tập → Bài học AI.',
+            '🏠 **Trang chủ** – gọn trong một màn: khối màu trên cùng có lời chào, trình độ, chuỗi ngày học, số từ đã học và nút [[BẮT ĐẦU HỌC]]. Chỉ khi cần mới hiện [[Tiếp tục học]] (bài dở), [[Ôn tập ngay]] (mục đến hạn) và tin gia sư gửi. Bên dưới: 4 ô **Luyện nhanh** (Từ vựng, Luyện nói, Luyện nghe, Bài học AI), thẻ giáo viên AI và 2 bài học gần đây.',
+            '📘 **Học tập** – 3 nhóm đánh số, có thanh chuyển nhanh ở trên: **1 Luyện kỹ năng** (Ngữ pháp, Nghe, Nói, Viết, Kiểm tra), **2 Bài học AI** (Thư viện bài · Bài của tôi · Tạo bài mới · Xưởng tạo bài) và **3 Kho bài đã học**. Bài học theo trình độ, Kế hoạch hôm nay và Ôn tập tổng hợp nằm ở [[Trang chủ]] và [[Tiến độ]]; Từ vựng nằm ở ô **Từ vựng** của Trang chủ. Chấm đỏ trên tab = gia sư vừa gửi nội dung mới.',
+            '💬 **Gia sư AI** – nói chuyện với AI: **Gặp giáo viên** (cô Lily), nhóm **Nói chuyện với AI** (Hội thoại Live, Phiên dịch Live) và **Luyện thi IELTS & SAT**. Tạo bài bằng AI nằm ở Học tập → Bài học AI.',
             '📈 **Tiến độ** – tổng quan (chuỗi ngày, từ đã học, mục cần ôn, trình độ → mục tiêu), 7 ngày qua so với tuần trước, điểm từng kỹ năng, **điểm cần cải thiện** (lỗi hay lặp, từ hay quên, ngữ pháp thường sai) và lộ trình 6000 từ. Chỉ hiện số liệu thật đã ghi nhận.',
             '👤 **Cá nhân** – thanh chuyển nhanh tới 6 nhóm: **Hồ sơ**, **Học tập & nhắc học**, **Giao diện** (chế độ Sáng / Tối / Tự động theo máy – áp dụng cho mọi trang), **Dịch vụ AI** (API key, ảnh minh họa), **Dữ liệu** (sao lưu – khôi phục, báo cáo, quyền riêng tư) và **Trợ giúp**; mục Quảng cáo khi bật.',
           ],
@@ -124,7 +124,7 @@
     {
       id: 'v6', ic: '🗺️', c: '#7c3aed', t: 'Lộ trình 6000 từ vựng', s: '300 ngày · 30 chủ đề · trình độ A1–C1',
       blocks: [
-        { p: 'Tab [[Học tập]] → **Lộ trình mỗi ngày** → thẻ **Từ vựng mỗi ngày** → nút học ngay; hoặc bấm [[Tất cả]] để mở bảng Từ vựng (Ôn từ đến hạn · Học từ mới · Dùng từ cùng gia sư · Mindmap · 30 chủ đề · Công cụ luyện · Từ hôm nay). Ô [[Từ vựng]] ở Trang chủ mở cùng bảng này. Thanh dưới của trang này có 5 tab: **Hôm nay · Chủ đề · Mindmap · Luyện tập · Tiến độ**.' },
+        { p: 'Ở [[Trang chủ]] bấm ô **Từ vựng** để mở bảng Từ vựng (Ôn từ đến hạn · Học từ mới · Dùng từ cùng gia sư · Mindmap · 30 chủ đề · Công cụ luyện · Từ hôm nay). Thanh dưới của trang này có 5 tab: **Hôm nay · Chủ đề · Mindmap · Luyện tập · Tiến độ**.' },
         {
           steps: [
             { t: 'Hôm nay', d: 'Vòng tròn cho biết số từ mới đã học so với mục tiêu ngày. Bấm [[▶ Bắt đầu học]] để học lần lượt: từ cần ôn trước, từ mới sau. [[🔁 Ôn tập]] và [[✨ Từ mới]] để học riêng từng loại.' },
@@ -150,12 +150,13 @@
       blocks: [
         {
           list: [
-            '🧠 **Từ vựng** (Học tập → **Từ vựng mỗi ngày** → [[Tất cả]] → **Dùng từ cùng gia sư**, hoặc ô [[Từ vựng]] ở Trang chủ): gia sư chọn từ mới theo tình huống, đọc phát âm, cho bạn đặt câu và sửa lỗi; có ôn từ đã học và luyện riêng những từ hay quên.',
+            '🧠 **Từ vựng** (ô [[Từ vựng]] ở Trang chủ → **Dùng từ cùng gia sư**): gia sư chọn từ mới theo tình huống, đọc phát âm, cho bạn đặt câu và sửa lỗi; có ôn từ đã học và luyện riêng những từ hay quên.',
             '📖 **Ngữ pháp**: chọn nhóm (cơ bản, các thì, câu hỏi, câu điều kiện, giới từ…). Mỗi chủ điểm có cấu trúc, ví dụ có audio, lỗi thường gặp và câu tự kiểm tra.',
-            '🎧 **Luyện nghe**: bấm [[▶️ Bài nghe mới]], nghe ít nhất một lần, rồi [[📝 Bắt đầu câu hỏi]]. Có thể xem transcript sau khi làm.',
-            '🎤 **Luyện nói**: nhận đề nói, giữ 🎙️ để trả lời. Gia sư chấm phát âm, độ trôi chảy, ngữ pháp và gợi ý câu tự nhiên hơn.',
-            '✍️ **Luyện viết**: chọn dạng bài (đoạn văn, email, nêu quan điểm…), viết trong bảng trả lời, gửi để nhận điểm và bài sửa.',
-            '📝 **Kiểm tra**: quiz từ vựng, ngữ pháp, nghe hiểu, nhìn hình đoán từ, nói hoặc tổng hợp.',
+            '🎧 **Luyện nghe** (trang riêng): chọn trình độ A1 → C2, nghe bài (có tua lại 5 giây, tốc độ 0,75× / 1× / 1,25×), rồi trả lời từng câu – đáp án đúng và giải thích hiện ngay sau mỗi câu. Cuối bài có điểm %, xem lại từng câu, transcript và từ vựng (chạm để nghe đọc).',
+            '🎤 **Luyện nói** (trang riêng, 3 bước **Chuẩn bị → Nói → Nhận xét**): chọn [[Bài nói mới]] (đề nói theo trình độ) hoặc [[Mô tả hình ảnh]] (nhìn tranh rồi nói). Có thời gian chuẩn bị, bấm 🎙️ để ghi, nghe lại bản ghi của mình rồi mới gửi. Kết quả: điểm và CEFR, so với lần trước, 5 tiêu chí, tốc độ nói (từ/phút), lỗi đánh dấu ngay trong lời bạn nói, bản sửa, bản tự nhiên hơn và việc nên luyện tiếp. Muốn nói chuyện trực tiếp thì vào **Gặp giáo viên**.',
+            '✍️ **Luyện viết** (trang riêng): chọn dạng bài (đoạn văn, email, nêu quan điểm, kể chuyện, tình huống thực tế), tick các yêu cầu, viết với bộ đếm từ và gợi ý từ vựng; bản nháp tự lưu. Gửi bài để nhận điểm, CEFR, 5 tiêu chí, so sánh bài của bạn với bản sửa, danh sách lỗi (tự lưu vào mục ôn lỗi) và bài mẫu; có thể [[Sửa lại bài]] để so điểm.',
+            '📝 **Kiểm tra** (trang riêng): chọn số câu (5 / 10 / 15) và chủ đề (từ vựng, ngữ pháp, nghe hiểu, tổng hợp). Mỗi lần một câu, có giải thích ngay; cuối bài xem lại câu sai và [[Làm lại câu sai]] (không tính điểm).',
+            '↩️ **Nút Back** trong các trang kỹ năng lùi từng bước (ví dụ Nhận xét → Nói → Chọn bài → Học tập). Đang ghi âm hoặc đang làm dở thì app hỏi lại trước khi bỏ.',
           ],
         },
       ],
@@ -170,8 +171,7 @@
             '🎙️ **Hội thoại Live**: trò chuyện tự nhiên bằng giọng nói. Trước khi gọi, chọn **trình độ A1 → C2** (mặc định luôn là trình độ trong hồ sơ của bạn – chọn mức khác nếu muốn; chạm lại trình độ của mình để quay về) và chọn **giáo viên + giọng đọc** (Cô Lily hoặc Thầy Leo, cùng lựa chọn với Gặp giáo viên): tiếng Việt của giáo viên giảm dần theo cấp – A1 khoảng 85% tiếng Việt (chỉ dạy từng từ, cụm tiếng Anh ngắn và giải nghĩa ngay), A2 65%, B1 40%, B2 20%, C1 5%, C2 hoàn toàn tiếng Anh; Gặp giáo viên dùng chung lựa chọn trình độ này. Giáo viên nhớ lỗi bạn hay gặp và từ bạn đã học; có thể bật phụ đề Anh ⇄ Việt, cuối buổi có tổng kết lỗi và từ mới. Bản miễn phí: mỗi buổi tối đa 4 phút; PRO không giới hạn.',
             '🌐 **Phiên dịch**: chọn hai ngôn ngữ (ví dụ Việt ⇄ Anh) rồi bấm [[🎙️ Bắt đầu phiên dịch]]; mỗi người nói ngôn ngữ của mình, app đọc bản dịch ngay. Nên dùng tai nghe. Bản miễn phí có **2 lượt mỗi tháng**, PRO không giới hạn.',
             '🎓 **Luyện thi IELTS & SAT** (tab Gia sư AI → Luyện thi): chọn IELTS hoặc Digital SAT, luyện từng kỹ năng hoặc thi thử, có chấm điểm ước tính. Đây là tính năng **chỉ dành cho gói PRO**, không có lượt dùng thử – bản miễn phí sẽ thấy màn hình mời nâng cấp.',
-            '🎭 **Đóng vai tình huống**: chọn địa điểm (nhà hàng, sân bay, phỏng vấn…) rồi hội thoại theo vai.',
-            '💬 **Chat với gia sư**: nhắn tin tự do bằng tiếng Anh, gia sư sửa lỗi vừa đủ.',
+            '🎭 **Đóng vai, Hỏi gia sư và Chat chữ**: nằm trong **Gặp giáo viên** (thanh trên cùng: Hỏi gia sư, Tình huống, Chat). Không còn ô riêng ở Trang chủ hay tab Gia sư AI để tránh trùng lặp.',
             '✨ **Tạo bài học bằng AI**: tab Học tập → Bài học AI → Tạo bài mới (bài có ảnh minh họa và audio).',
           ],
         },
@@ -195,7 +195,7 @@
             'Tab [[Tiến độ]]: tổng quan, điểm từng kỹ năng (nói, nghe, ngữ pháp, từ vựng, viết), hoạt động 7 ngày qua, lộ trình 6000 từ và điểm cần cải thiện.',
             '[[Báo cáo tuần chi tiết]] (trong tab Tiến độ): bản tổng kết đầy đủ của gia sư.',
             'Tab [[Cá nhân]] → **Hồ sơ học viên**: trình độ, mục tiêu, chế độ sửa lỗi, giọng đọc, ngôn ngữ giải thích, phong cách giáo viên, mục tiêu mỗi ngày.',
-            '[[Từ hôm nay]] (Học tập → Từ vựng mỗi ngày → Tất cả): danh sách từ mới của ngày.',
+            '[[Từ hôm nay]] (Trang chủ → Từ vựng): danh sách từ mới của ngày.',
           ],
         },
       ],

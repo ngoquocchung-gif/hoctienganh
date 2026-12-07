@@ -139,7 +139,7 @@
   const KEY_BANNER_TEXT = {
     home: 'Bài học, chat, luyện nói, giáo viên AI… đều cần key để hoạt động.',
     learn: 'Bài học theo trình độ, luyện kỹ năng và Bài học AI cần key để soạn và chấm bài. Học 6000 từ và Kho bài đã học vẫn dùng được.',
-    tutor: 'Gặp giáo viên, Hội thoại Live, Chat, Đóng vai, Phiên dịch và Luyện thi đều cần key để hoạt động.',
+    tutor: 'Gặp giáo viên (gồm Hỏi gia sư, Tình huống, Chat), Hội thoại Live, Phiên dịch và Luyện thi đều cần key để hoạt động.',
     lesson: 'Phần này dùng AI để soạn bài, trả lời và chấm bài nên sẽ chưa chạy được cho tới khi bạn nạp key.',
   };
   function keyBannerHtml(scope) {
@@ -409,6 +409,12 @@
   // an interstitial must never interrupt them.
   // "Học hôm nay" mở thẳng Bài học AI (trước đây phải qua màn trung gian 👑 VIP).
   const LESSON_URL = '/webapp/hoc-homnay?tab=today';
+  // 07/12/2026 (đợt 24): bốn kỹ năng mở TRANG RIÊNG (WebApp) thay vì menu chat → nút Back lùi từng bước đúng mục trước.
+  // Mọi đường vào (thẻ Học tập, Trang chủ, kế hoạch hôm nay `tile:menu:*`, nút trong tin cũ ở Kho bài) đều đi qua Chat.tile / Chat.press / AppHost.openTile.
+  const SKILL_PAGES = { 'menu:speaking': ['/webapp/speaking', '🎤 Luyện nói'], 'menu:listening': ['/webapp/listening', '🎧 Luyện nghe'],
+    'menu:writing': ['/webapp/writing', '✍️ Luyện viết'], 'menu:quiz': ['/webapp/quiz', '📝 Kiểm tra'],
+    // Đã bỏ mục "Chat với gia sư" và "Đóng vai" riêng: "Gặp giáo viên" có sẵn tab Hỏi gia sư / Tình huống / Chat → lối cũ dẫn về đó
+    'menu:chat': ['/webapp/vip?teacher=1&tab=chat', '👩‍🏫 Gặp giáo viên'], 'menu:roleplay': ['/webapp/vip?teacher=1&tab=roleplay', '👩‍🏫 Gặp giáo viên'] };
   const IN_ACTIVITY = /^(quizanswer:|listening:(ans|question|replay|transcript):|rv:(show|ok|hint|no):|vocab:(answer|audio):|grammar:(answer|audio):|v6:(g|show|audio|listaudio|pt|pc)\b|speak:(retry|voicehelp)|chat:tts)/;
   const ads = () => window.Ads;
 
@@ -527,6 +533,7 @@
     async tile(data) {
       if (ads()) await ads().beforeAction('nav');
       if (data === 'menu:lesson') { WebApp.open(LESSON_URL, '📚 Bài học AI'); return; }
+      if (SKILL_PAGES[data]) { WebApp.open(SKILL_PAGES[data][0], SKILL_PAGES[data][1]); return; }
       this.screen = []; this.save(); UI.show('lesson');
       await this.run({ kind: 'tile', data, cb_id: 'cb' + Date.now() });
     },
@@ -541,6 +548,7 @@
       if (b.callback_data == null) return;
       if (ads()) await ads().beforeAction(IN_ACTIVITY.test(b.callback_data) ? 'answer' : 'nav');
       if (b.callback_data === 'menu:lesson') { WebApp.open(LESSON_URL, '📚 Bài học AI'); return; }
+      if (SKILL_PAGES[b.callback_data]) { WebApp.open(SKILL_PAGES[b.callback_data][0], SKILL_PAGES[b.callback_data][1]); return; }
       if (b.callback_data === 'menu:home') { UI.show('home'); }
       else {
         const at = this.screen.indexOf(m.id);
@@ -670,9 +678,9 @@
       const speak = focus && focus.dataset.theme === 'pink';
       const d = document.createElement('div'); d.className = 'perr info';
       d.innerHTML = `<div class="pe-ico">💡</div><b>Gia sư không chấm câu trả lời ở bước này</b>
-        <p>${speak && !err.voice ? 'Bài nói được chấm bằng giọng: bấm ✍️ rồi giữ nút 🎙️ để ghi âm câu trả lời.' : 'Hãy chọn một nút trong bài. Muốn trò chuyện tự do bằng tiếng Anh, mở Chat với gia sư hoặc Hội thoại Live.'}</p>
-        <div class="pe-act"><button class="pbtn primary pe-chat"><span class="bi">💬</span><span>Chat với gia sư</span></button><button class="pbtn pe-live"><span class="bi">🎙️</span><span class="bl">Hội thoại Live</span></button></div>`;
-      d.querySelector('.pe-chat').onclick = () => { this.error = null; Chat.tile('menu:chat'); };
+        <p>${speak && !err.voice ? 'Bài nói được chấm bằng giọng: bấm ✍️ rồi giữ nút 🎙️ để ghi âm câu trả lời.' : 'Hãy chọn một nút trong bài. Muốn trò chuyện tự do bằng tiếng Anh, mở Gặp giáo viên hoặc Hội thoại Live.'}</p>
+        <div class="pe-act"><button class="pbtn primary pe-chat"><span class="bi">💬</span><span>Gặp giáo viên</span></button><button class="pbtn pe-live"><span class="bi">🎙️</span><span class="bl">Hội thoại Live</span></button></div>`;
+      d.querySelector('.pe-chat').onclick = () => { this.error = null; WebApp.open(SKILL_PAGES['menu:chat'][0], SKILL_PAGES['menu:chat'][1]); };
       d.querySelector('.pe-live').onclick = () => { this.error = null; WebApp.open('/webapp/voice', 'Hội thoại Live'); };
       return d;
     },
@@ -735,7 +743,7 @@
       $('hello').textContent = `${h < 11 ? 'Chào buổi sáng' : h < 18 ? 'Chào buổi chiều' : 'Chào buổi tối'}, ${name}`;
       $('avatarInitial').textContent = firstLetter(name);
       $('today').textContent = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' });
-      this.renderInbox(); this.renderResume(); this.renderRecent();
+      this.renderInbox(); this.renderResume();
       renderKeyBanners();
       if (!Server.ready) return;
       try {
@@ -753,12 +761,6 @@
         $('ctaToday').querySelector('span').textContent = !tl ? 'BẮT ĐẦU HỌC' : tl.status === 'completed' ? 'HỌC THÊM' : 'TIẾP TỤC HỌC';
       } catch (e) { console.warn('dashboard', e); }
       LearnHub.refreshEntries().catch((e) => console.warn('learning hub', e));   // CTA theo Kế hoạch hôm nay + ôn tập tổng hợp
-    },
-    renderRecent() {
-      const list = $('recentList'); list.innerHTML = '';
-      const items = Library.items({ limit: 2 });
-      $('recentHead').hidden = !items.length;
-      for (const it of items) list.appendChild(Library.row(it));
     },
     renderInbox() {
       const box = $('inbox');
@@ -791,27 +793,13 @@
       Home.renderResume();
       const n = Library.items({ limit: 9999 }).length;
       $('libCountSub').textContent = n ? `${nf(n)} màn học đã lưu · tìm, lọc theo kỹ năng và ngày` : 'Mọi màn học đã qua sẽ được lưu ở đây để học lại';
-      if (!Server.ready) return;
-      await Data.load(); const d = Data.dash; if (!d) return;
-      this.renderVocabCard(d.v6 || {});
-      LearnHub.refreshEntries().catch((e) => console.warn('learning hub', e));
       if (window.AppPro) window.AppPro.paintBadges();
     },
-    // Thẻ "Từ vựng mỗi ngày" (06/12/2026) – lối vào duy nhất cho từ vựng ở Học tập.
-    // Khoa học ghi nhớ: ôn từ đến hạn TRƯỚC rồi mới học từ mới → nút chính đổi theo trạng thái.
+    // Số liệu Từ vựng cho bảng Từ vựng (mở từ Trang chủ → Luyện nhanh → Từ vựng).
+    // 07/12/2026 (đợt 23): Học tập không còn thẻ "Từ vựng mỗi ngày" / "Lộ trình mỗi ngày".
     vocabStat(v6) {
       const quota = v6.quota || v6.goal || 20, learned = Math.min(v6.learned_today || 0, quota), due = v6.due || 0, day = v6.plan_day || 1;
       return { quota, learned, due, day, done: learned >= quota };
-    },
-    renderVocabCard(v6) {
-      const s = this.vocabStat(v6);
-      $('lvSub').textContent = `Ngày ${s.day} · ${s.learned}/${s.quota} từ mới hôm nay`;
-      $('lvBar').style.width = Math.round(s.learned / s.quota * 100) + '%';
-      const due = $('lvDue'); due.hidden = !s.due; due.textContent = s.due ? `${nf(s.due)} cần ôn` : '';
-      const go = $('lvGo');
-      if (s.due) { go.dataset.webapp = '/webapp/tu6000/#/review'; $('lvGoTx').textContent = `Ôn ${nf(s.due)} từ trước`; }
-      else if (s.done) { go.dataset.webapp = '/webapp/tu6000/#/flashcards'; $('lvGoTx').textContent = 'Đủ rồi · luyện thêm'; }
-      else { go.dataset.webapp = '/webapp/tu6000/#/learn'; $('lvGoTx').textContent = s.learned ? `Học tiếp ${s.quota - s.learned} từ` : `Học ${s.quota} từ mới`; } // nhãn ngắn: vừa 1 dòng ở màn 360px
     },
     // Bảng "Từ vựng": một chỗ cho mọi thứ về từ vựng (thay thẻ 6000 từ + ô Từ vựng ở Luyện kỹ năng + ô Từ vựng ở Trang chủ).
     async vocabSheet() {
@@ -1111,10 +1099,6 @@
       let p = null, q = null;
       try { p = await this.ensurePlan(); } catch (e) { console.warn('plan', e); }
       try { q = await this.api('GET', '/api/learning/review?limit=5'); } catch (e) { console.warn('review', e); }
-      const tot = p && p.totals;
-      const set = (id, tx) => { const el = $(id); if (el) el.textContent = tx; };
-      set('lPlanSub', !p ? 'Chạm để lập kế hoạch' : !tot || !tot.tasks ? 'Hôm nay đã đủ · học tự do' : tot.pending ? `${tot.completed}/${tot.tasks} xong · ~${tot.minutes} phút` : `Đã xong ${tot.completed}/${tot.tasks} 🎉`);
-      set('lReviewSub', !q ? 'Chạm để xem' : q.total_due ? `${nf(q.total_due)} mục đến hạn` : 'Không có mục đến hạn');
       const rv = $('ctaReview');
       if (rv && q) { rv.hidden = !q.total_due; delete rv.dataset.cmd; rv.dataset.lp = 'review'; $('reviewTitle').textContent = `Ôn tập ngay · ${nf(q.total_due)} mục đến hạn`; }
       if (p) this.paintHomeCta(p);
@@ -1155,7 +1139,7 @@
       box.innerHTML = html;
     },
   };
-  // Nút có data-lp / data-lp-task ở mọi màn (Học tập, Trang chủ, Tiến độ). Listener riêng: không đụng bộ delegation chính.
+  // Nút có data-lp / data-lp-task ở mọi màn (Trang chủ, Tiến độ). Listener riêng: không đụng bộ delegation chính.
   document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-lp-task]');
     if (t && t.closest('#views')) {
@@ -1439,6 +1423,11 @@
     [/^\/webapp\/hoc-homnay\/?$/, '/webapp/hoc_homnay.html', '📚 Bài học AI'],
     [/^\/webapp\/exam(\.html)?\/?$/, '/webapp/exam.html', '🎓 Luyện thi IELTS & SAT'],
     [/^\/webapp\/grammar(\.html)?\/?$/, '/webapp/grammar.html', '📖 Ngữ pháp A1 → C2'],
+    // 07/12/2026 (đợt 24): Luyện nói / nghe / viết / Kiểm tra là trang riêng (nút Back lùi từng bước trong trang), không còn menu chat
+    [/^\/webapp\/speaking(\.html)?\/?$/, '/webapp/speaking.html', '🎤 Luyện nói'],
+    [/^\/webapp\/listening(\.html)?\/?$/, '/webapp/listening.html', '🎧 Luyện nghe'],
+    [/^\/webapp\/writing(\.html)?\/?$/, '/webapp/writing.html', '✍️ Luyện viết'],
+    [/^\/webapp\/quiz(\.html)?\/?$/, '/webapp/quiz.html', '📝 Kiểm tra'],
     [/^\/webapp\/vip(-content)?\/?$/, '/webapp/vip.html', (u) => (u.searchParams.get('teacher') === '1' || u.searchParams.get('mode') === 'teacher') ? '👩‍🏫 Gặp giáo viên' : '🎓 Luyện thi IELTS & SAT'],
     [/^\/webapp\/tu6000\/?(index\.html)?$/, '/webapp/vocab6000/index.html', '📚 Học 6000 từ'],
     [/^\/webapp\/taobai\.html$/, '/webapp/taobai.html', '🖼️ Xưởng tạo bài từng bước'],
@@ -1610,7 +1599,11 @@
     teacherChanged() { Teacher.apply(); },
     theme: () => (window.AppTheme ? { mode: window.AppTheme.mode(), resolved: window.AppTheme.resolved() } : { mode: 'auto', resolved: 'light' }),
     // 07/12/2026: trang WebApp mở một mục chat của gia sư (vd. Ngữ pháp → 'menu:grammar'); chỉ nhận mã menu:<tên>
-    openTile(t) { if (!/^menu:[a-z_]+$/.test(String(t || ''))) return; WebApp.close(); Chat.tile(t); },
+    openTile(t) {
+      if (!/^menu:[a-z_]+$/.test(String(t || ''))) return;
+      if (SKILL_PAGES[t]) { WebApp.open(SKILL_PAGES[t][0], SKILL_PAGES[t][1]); return; }   // đợt 24: sang trang kỹ năng khác ngay trong khung (Back quay lại trang trước)
+      WebApp.close(); Chat.tile(t);
+    },
     // Nút "bật ảnh minh họa" trong trang Tạo bài / Học hôm nay
     cloudflareHelp(where) {
       if (WebApp.isOpen()) WebApp.close();
@@ -2270,11 +2263,13 @@
       document.querySelectorAll('img.t-ava').forEach((el) => { el.src = `webapp/${id}_idle.webp`; });
       document.querySelectorAll('.t-ava-pic source').forEach((el) => { el.srcset = `webapp/${id}_avatar.webp`; });
       document.querySelectorAll('img.wa-ava').forEach((el) => { el.src = `webapp/${id}_avatar.webp`; });   // ảnh trên thanh tiêu đề WebApp
+      document.querySelectorAll('img.t-ico').forEach((el) => { el.src = `webapp/${id}_avatar.webp`; });   // đợt 23: ô "Gặp giáo viên" trong menu Luyện nói / Menu chính (pretty.js)
       if (id === 'leo') this.swap(document.body, (s) => this.toLeo(s), /Lily/);
       else if (this.applied === 'leo') this.swap(document.body, (s) => this.toLily(s), /Leo/);
       this.applied = id;
     },
   };
+  window.AppTeacher = { id: () => Teacher.id() };   // pretty.js đọc để vẽ ảnh giáo viên ở nút "Gặp giáo viên"
   // chữ mới vẽ ra (thẻ PRO, tin nhắn gia sư, Hướng dẫn…) khi đang chọn Thầy Leo
   new MutationObserver((list) => {
     if (Teacher.applied !== 'leo') return;

@@ -54,6 +54,7 @@ step "test_pro_worker (máy chủ đếm lượt PRO, chống lách)"; run node 
 step "test_live_wakelock (buổi Live giữ màn hình sáng)"; run node tools/test_live_wakelock.mjs
 step "test_learning_hub (AI Learning Brain: event, ôn tập tổng hợp, kế hoạch hôm nay)"; run python3 tools/test_learning_hub.py
 step "test_teacher_persona (Cô Lily / Thầy Leo + giọng đọc Live)"; run python3 tools/test_teacher_persona.py
+step "test_practice_web (đợt 24: API trang Luyện nói / nghe / viết / Kiểm tra)"; run python3 tools/test_practice_web.py
 if [ "${RUN_PYODIDE_TESTS:-1}" != "0" ]; then
   step "test_pyodide (runtime thật trong Pyodide/Node)"; run node tools/test_pyodide.mjs
 fi

@@ -131,7 +131,7 @@
     <div class="quick">
       <button class="tile" data-vhub="1" style="--k:var(--k-vocab)"><i><svg class="ic"><use href="#i-brain"/></svg></i><span>Từ vựng</span></button>
       <button class="tile" data-tile="menu:speaking" style="--k:var(--k-speak)"><i><svg class="ic"><use href="#i-mic"/></svg></i><span>Luyện nói</span></button>
-      <button class="tile" data-tile="menu:chat" style="--k:var(--k-ai)"><i><svg class="ic"><use href="#i-chat"/></svg></i><span>Chat gia sư</span></button>
+      <button class="tile" data-tile="menu:listening" style="--k:var(--k-listen)"><i><svg class="ic"><use href="#i-headphones"/></svg></i><span>Luyện nghe</span></button>
       <button class="tile" data-webapp="/webapp/hoc-homnay?tab=today" style="--k:var(--k-write)"><i><svg class="ic"><use href="#i-sparkle"/></svg></i><span>Bài học AI</span></button>
     </div>
 
@@ -142,19 +142,16 @@
       <span class="t-go" aria-hidden="true"><svg class="ic"><use href="#i-mic"/></svg></span>
     </button>
 
-    <!-- Học gần đây -->
-    <div class="sec-head" id="recentHead" hidden><h3 class="sec">Học gần đây</h3><button class="link" data-view="library">Kho bài</button></div>
-    <div id="recentList" class="list"></div>
-
     <div id="nativeSlot" class="native-slot" hidden><div class="native-lbl">Quảng cáo</div><div class="native-box"></div></div>
     <div class="foot muted small"><svg class="ic xs"><use href="#i-lock"/></svg> Mọi dữ liệu học tập lưu trên máy của bạn.</div>
   </section>
 
   <!-- ============================== HỌC TẬP ==============================
-       4 nhóm cố định, có thanh nhảy mục ở trên: Lộ trình · Kỹ năng · Bài học AI · Kho bài -->
+       3 nhóm cố định, có thanh nhảy mục ở trên: Kỹ năng · Bài học AI · Kho bài
+       (07/12/2026 – đợt 23: bỏ nhóm "Lộ trình mỗi ngày" cho đỡ rối mắt. Bài theo trình độ / Kế hoạch hôm nay / Ôn tập tổng hợp
+       vẫn ở Trang chủ + Tiến độ, Từ vựng vẫn ở Trang chủ → Luyện nhanh → Từ vựng) -->
   <section id="vLearn" class="view" hidden aria-label="Học tập">
     <nav class="jump" aria-label="Đi tới nhóm">
-      <button data-jump="lPath"><svg class="ic sm"><use href="#i-map"/></svg>Lộ trình</button>
       <button data-jump="lSkills"><svg class="ic sm"><use href="#i-grid"/></svg>Kỹ năng</button>
       <button data-jump="lAi"><svg class="ic sm"><use href="#i-sparkle"/></svg>Bài học AI</button>
       <button data-jump="lLib"><svg class="ic sm"><use href="#i-archive"/></svg>Kho bài</button>
@@ -168,38 +165,9 @@
       <span class="btn btn-soft btn-sm" aria-hidden="true">Tiếp tục</span>
     </button>
 
-    <!-- 1. Lộ trình mỗi ngày (06/12/2026): 2 việc cố định mỗi ngày – bài theo trình độ + từ vựng.
-         Từ vựng chỉ còn MỘT lối vào (#lVocab): nút chính học ngay, "Tất cả" mở bảng Từ vựng (Hubs.vocabSheet)
-         gồm chu trình Học từ mới → Ôn đúng lúc sắp quên → Dùng từ cùng gia sư + công cụ (Mindmap, chủ đề…). -->
-    <section class="block" id="lPath">
-      <div class="sec-head"><h3 class="sec"><span class="sec-no">1</span>Lộ trình mỗi ngày</h3><span class="sec-note">làm đều mỗi ngày</span></div>
-      <!-- AI Learning Brain (07/12/2026): lối vào Kế hoạch hôm nay + Ôn tập tổng hợp (LearnHub trong app.js, mở dạng sheet) -->
-      <div class="lp-duo">
-        <button class="lp-mini" id="lPlan" data-lp="plan"><span class="ri" style="--k:var(--k-ai)"><svg class="ic"><use href="#i-calendar"/></svg></span><span class="rt"><b>Kế hoạch hôm nay</b><small id="lPlanSub">Chạm để lập kế hoạch</small></span></button>
-        <button class="lp-mini" id="lReview" data-lp="review"><span class="ri" style="--k:var(--c-warning)"><svg class="ic"><use href="#i-review"/></svg></span><span class="rt"><b>Ôn tập tổng hợp</b><small id="lReviewSub">Mọi phần học</small></span></button>
-      </div>
-      <button class="feature" data-tile="menu:lesson">
-        <span class="ri lg" style="--k:var(--k-ai)"><svg class="ic"><use href="#i-learn"/></svg></span>
-        <span class="rt"><b>Bài học theo trình độ</b><small>Gia sư soạn bài mới mỗi ngày theo trình độ và mục tiêu của bạn</small></span>
-        <span class="go" aria-hidden="true"><svg class="ic"><use href="#i-arrow"/></svg></span>
-      </button>
-      <section class="vocab-card" id="lVocab" aria-labelledby="lvTitle">
-        <div class="vc-top">
-          <span class="ri lg" style="--k:var(--k-vocab)"><svg class="ic"><use href="#i-brain"/></svg></span>
-          <span class="rt"><b id="lvTitle">Từ vựng mỗi ngày</b><small id="lvSub">Từ mới mỗi ngày · ôn đúng lúc sắp quên</small></span>
-          <span class="vc-due" id="lvDue" hidden></span>
-        </div>
-        <i class="prog" aria-hidden="true"><i id="lvBar"></i></i>
-        <div class="vc-act">
-          <button class="btn btn-primary" id="lvGo" data-webapp="/webapp/tu6000/#/learn"><svg class="ic"><use href="#i-play"/></svg><span id="lvGoTx">Học từ hôm nay</span></button>
-          <button class="btn btn-soft" data-vhub="1"><svg class="ic"><use href="#i-grid"/></svg><span>Tất cả</span></button>
-        </div>
-      </section>
-    </section>
-
-    <!-- 2. Luyện từng kỹ năng (Từ vựng đã gộp vào Lộ trình mỗi ngày → còn 5 kỹ năng) -->
+    <!-- 1. Luyện từng kỹ năng (5 kỹ năng; Từ vựng mở từ Trang chủ) -->
     <section class="block" id="lSkills">
-      <div class="sec-head"><h3 class="sec"><span class="sec-no">2</span>Luyện kỹ năng</h3><span class="sec-note">chọn kỹ năng cần luyện</span></div>
+      <div class="sec-head"><h3 class="sec"><span class="sec-no">1</span>Luyện kỹ năng</h3><span class="sec-note">chọn kỹ năng cần luyện</span></div>
       <div class="skills five">
         <button class="skill tile" data-webapp="/webapp/grammar" style="--k:var(--k-grammar)"><i><svg class="ic"><use href="#i-grammar"/></svg></i><span>Ngữ pháp</span><small>Lộ trình A1 → C2</small></button>
         <button class="skill tile" data-tile="menu:listening" style="--k:var(--k-listen)"><i><svg class="ic"><use href="#i-headphones"/></svg></i><span>Luyện nghe</span><small>Nghe + câu hỏi</small></button>
@@ -209,9 +177,9 @@
       </div>
     </section>
 
-    <!-- 3. Bài học AI (có ảnh + audio) -->
+    <!-- 2. Bài học AI (có ảnh + audio) -->
     <section class="block" id="lAi">
-      <div class="sec-head"><h3 class="sec"><span class="sec-no">3</span>Bài học AI</h3><span class="sec-note">có ảnh và audio Anh – Việt</span></div>
+      <div class="sec-head"><h3 class="sec"><span class="sec-no">2</span>Bài học AI</h3><span class="sec-note">có ảnh và audio Anh – Việt</span></div>
       <div class="ai-grid">
         <button class="ai-tile" data-webapp="/webapp/hoc-homnay?tab=today" style="--k:var(--k-grammar)"><span class="ri"><svg class="ic"><use href="#i-book-ab"/></svg></span><b>Thư viện bài</b><small>Bài dựng sẵn theo tình huống + bài bạn tạo</small></button>
         <button class="ai-tile" data-webapp="/webapp/hoc-homnay?tab=mine" style="--k:var(--k-listen)"><span class="ri"><svg class="ic"><use href="#i-archive"/></svg></span><b>Bài học của tôi</b><small>Mở lại bài AI đã tạo</small></button>
@@ -220,9 +188,9 @@
       </div>
     </section>
 
-    <!-- 4. Kho bài đã học -->
+    <!-- 3. Kho bài đã học -->
     <section class="block" id="lLib">
-      <div class="sec-head"><h3 class="sec"><span class="sec-no">4</span>Kho bài đã học</h3></div>
+      <div class="sec-head"><h3 class="sec"><span class="sec-no">3</span>Kho bài đã học</h3></div>
       <button class="feature soft" data-view="library">
         <span class="ri lg" style="--k:var(--k-grammar)"><svg class="ic"><use href="#i-archive"/></svg></span>
         <span class="rt"><b>Mở kho bài</b><small id="libCountSub">Mọi màn học đã qua · tìm, lọc theo kỹ năng và ngày</small></span>
@@ -246,11 +214,9 @@
     <!-- Gói PRO (06/12/2026): dải nâng cấp, src/premium.js vẽ nội dung; ẩn khi đã là PRO -->
     <button class="pro-strip" type="button" data-pro="tutor-strip" data-pro-strip hidden></button>
 
-    <div class="sec-head"><h3 class="sec">Trò chuyện với AI</h3><span class="sec-note">nói hoặc gõ</span></div>
+    <div class="sec-head"><h3 class="sec">Nói chuyện với AI</h3><span class="sec-note">giọng nói trực tiếp</span></div>
     <div class="bento">
-      <button class="bento-tile big" data-webapp="/webapp/voice" style="--k:var(--k-live)"><span class="ri"><svg class="ic"><use href="#i-wave"/></svg></span><span class="wave-deco" aria-hidden="true"><i style="height:30%"></i><i style="height:65%"></i><i style="height:100%"></i><i style="height:55%"></i><i style="height:80%"></i><i style="height:40%"></i><i style="height:70%"></i><i style="height:35%"></i></span><b>Hội thoại Live</b><small>Nói trực tiếp, AI trả lời bằng giọng, có phụ đề và tổng kết</small><span data-pro-badge="voice" data-pro="tutor-voice" hidden></span></button>
-      <button class="bento-tile" data-tile="menu:chat" style="--k:var(--k-ai)"><span class="ri"><svg class="ic"><use href="#i-chat"/></svg></span><b>Chat với gia sư</b><small>Hỏi bằng chữ hoặc giọng nói</small></button>
-      <button class="bento-tile" data-tile="menu:roleplay" style="--k:var(--k-speak)"><span class="ri"><svg class="ic"><use href="#i-people"/></svg></span><b>Đóng vai</b><small>Nhà hàng, sân bay, phỏng vấn…</small></button>
+      <button class="bento-tile wide" data-webapp="/webapp/voice" style="--k:var(--k-live)"><span class="ri"><svg class="ic"><use href="#i-wave"/></svg></span><span class="tx"><b>Hội thoại Live</b><small>Nói trực tiếp, AI trả lời bằng giọng, có phụ đề và tổng kết</small><span data-pro-badge="voice" data-pro="tutor-voice" hidden></span></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
       <button class="bento-tile wide" data-webapp="/webapp/translator" style="--k:var(--k-listen)"><span class="ri"><svg class="ic"><use href="#i-globe"/></svg></span><span class="tx"><b>Phiên dịch Live</b><small>Dịch giọng nói hai chiều, phụ đề song ngữ, có lịch sử</small><span data-pro-badge="interp" data-pro="tutor-interp" hidden></span></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
     </div>
 

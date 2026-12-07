@@ -1228,3 +1228,6 @@ def add_routes(app):
     # AI Learning Brain (07/12/2026): /api/learning/* cho mọi người học – KHÔNG qua kiểm tra VIP
     from system import learning_hub_web
     learning_hub_web.add_routes(app)
+    # 07/12/2026 (đợt 24): trang riêng Luyện nói · Luyện nghe · Luyện viết · Kiểm tra gọi /api/practice/* (không qua kiểm tra VIP)
+    from system import practice_web
+    practice_web.add_routes(app)

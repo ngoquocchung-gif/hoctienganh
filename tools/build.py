@@ -38,6 +38,7 @@ ROUTE_MAP = {
     'live-teacher.js': 'live_teacher.js', 'vip-lesson-core.js': 'vip_lesson_core.js',
     'lesson-view.js': 'lesson_view.js', 'lesson-view.css': 'lesson_view.css',
     'exam': 'exam.html', 'grammar': 'grammar.html',  # 07/12/2026: trang Luyện thi + Ngữ pháp mới
+    'speaking': 'speaking.html', 'listening': 'listening.html', 'writing': 'writing.html', 'quiz': 'quiz.html',  # đợt 24: trang riêng 4 kỹ năng
 }
 ROUTE_RX = re.compile(r"(['\"`])/webapp/(" + '|'.join(sorted((re.escape(k) for k in ROUTE_MAP), key=len, reverse=True)) + r")(?=['\"`?#])")
 
