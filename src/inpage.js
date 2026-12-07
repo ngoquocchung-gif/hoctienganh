@@ -17,6 +17,25 @@
 
   const noop = () => {};
   const btn = () => { const b = { isVisible: false, text: '', show() { b.isVisible = true; return b; }, hide() { b.isVisible = false; return b; }, onClick: noop, offClick: noop, setText(t) { b.text = t; return b; }, enable: noop, disable: noop, showProgress: noop, hideProgress: noop, setParams: noop }; return b; };
+  // 07/12/2026: nút Back của Android. Vỏ app gọi window.AppBack.handle() TRƯỚC khi đóng trang: trang tự lùi về màn trước
+  // (đóng bảng trượt, thoát bài làm, về màn cha…) và trả true; trả false = đang ở màn đầu → vỏ app lùi về trang trước
+  // trong khung (nếu có) hoặc đóng hẳn. Trang đăng ký bằng AppWebView.onBack(fn) – fn trả true nếu đã xử lý.
+  // Hàm đăng ký sau được hỏi trước (lớp trên cùng). Giữ tương thích BackButton kiểu Telegram (show + onClick).
+  const backHandlers = [];
+  const tgBack = btn(); const tgBackFns = [];
+  tgBack.onClick = (fn) => { if (typeof fn === 'function' && !tgBackFns.includes(fn)) tgBackFns.push(fn); return tgBack; };
+  tgBack.offClick = (fn) => { const i = tgBackFns.indexOf(fn); if (i >= 0) tgBackFns.splice(i, 1); return tgBack; };
+  const shown = (el) => { if (!el || el.hidden) return false; if (el.closest('[hidden], .hide')) return false; const r = el.getClientRects(); return !!(r && r.length); };
+  window.AppBack = {
+    handle() {
+      for (let i = backHandlers.length - 1; i >= 0; i--) { try { if (backHandlers[i]() === true) return true; } catch (e) { console.warn('[back]', e); } }
+      if (tgBack.isVisible && tgBackFns.length) { tgBackFns.slice().forEach((f) => { try { f(); } catch (_) {} }); return true; }
+      return false;
+    },
+    // Bấm phần tử đầu tiên đang hiển thị trong danh sách selector (nút ‹ / ✕ của chính trang). Trả true nếu đã bấm.
+    click(...selectors) { for (const s of selectors) { const el = typeof s === 'string' ? document.querySelector(s) : s; if (shown(el)) { el.click(); return true; } } return false; },
+    shown,
+  };
   const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   window.AppWebView = {
     initData, user,
@@ -25,7 +44,7 @@
     themeParams: dark ? { bg_color: '#17212b', text_color: '#f5f7fa', hint_color: '#8a9aa9', link_color: '#6ab3f3', button_color: '#5eb5f7', button_text_color: '#ffffff', secondary_bg_color: '#0e1621' }
       : { bg_color: '#ffffff', text_color: '#0f1419', hint_color: '#6b7b8a', link_color: '#1b77c5', button_color: '#2a8bd6', button_text_color: '#ffffff', secondary_bg_color: '#f1f4f7' },
     ready: noop, expand: noop, close() { host && host.closeWebApp(); },
-    BackButton: btn(), MainButton: btn(), SecondaryButton: btn(), SettingsButton: btn(),
+    BackButton: tgBack, MainButton: btn(), SecondaryButton: btn(), SettingsButton: btn(),
     HapticFeedback: { impactOccurred: noop, notificationOccurred: noop, selectionChanged: noop },
     CloudStorage: { setItem: (k, v, cb) => { try { localStorage.setItem('tgcs_' + k, v); cb && cb(null, true); } catch (e) { cb && cb(e); } }, getItem: (k, cb) => cb && cb(null, localStorage.getItem('tgcs_' + k) || ''), removeItem: (k, cb) => { localStorage.removeItem('tgcs_' + k); cb && cb(null, true); } },
     onEvent: noop, offEvent: noop, sendData: noop, setHeaderColor: noop, setBackgroundColor: noop, setBottomBarColor: noop,
@@ -39,6 +58,7 @@
     friendlyError(status, body) { return host && host.friendlyGeminiError ? host.friendlyGeminiError(status, body) : ('Lỗi AI HTTP ' + (status || 'mạng')); },
     openLink(url) { host ? host.openExternal(url) : window.open(url, '_blank'); },
     isVersionAtLeast: () => true,
+    onBack(fn) { if (typeof fn === 'function') backHandlers.push(fn); return () => { const i = backHandlers.indexOf(fn); if (i >= 0) backHandlers.splice(i, 1); }; },
   };
 
   // Bộ chọn model Gemini của app (model_registry qua vỏ app). pick(loại, hồ sơ) → mảng ID mới nhất trước, hoặc null khi

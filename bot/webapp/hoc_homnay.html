@@ -220,7 +220,10 @@ const drafts = {
 };
 
 // ------------------------------------------------------------------ chuyển màn
+// 07/12/2026: nút Back của điện thoại – nhớ các tab đã đi qua (sau lần mở trang) để lùi về tab trước
+let viewStack = [], viewInit = false, viewBack = false;
 function setView(v) {
+  if (viewInit && !viewBack && currentView && currentView !== v) { viewStack.push(currentView); if (viewStack.length > 20) viewStack.shift(); }
   currentView = v;
   $('lessonCard').classList.add('hide'); $('lessonCard').classList.remove('show'); $('shell').classList.remove('hide');
   document.querySelectorAll('.view').forEach(x => x.classList.add('hide'));
@@ -538,6 +541,13 @@ document.querySelectorAll('[data-app-open]').forEach(b => b.onclick = () => { co
   if (!Core || !View) { $('libraryMeta').textContent = '❌ Không tải được mã nguồn trang. Hãy đóng và mở lại.'; return; }
   const t0 = urlParams.get('tab');
   setView(['today', 'mine', 'create'].includes(t0) ? t0 : 'today');
+  viewInit = true;
+  // Back: đang đọc bài → "‹ Danh sách bài"; không thì quay về tab trước; ở tab đầu tiên → đóng trang
+  if (window.AppWebView && AppWebView.onBack) AppWebView.onBack(() => {
+    if (!$('lessonCard').classList.contains('hide')) { $('readerBack').click(); return true; }
+    if (viewStack.length) { viewBack = true; try { setView(viewStack.pop()); } finally { viewBack = false; } return true; }
+    return false;
+  });
   if (!readKeys().length) setStatus('🔑 Bạn chưa thêm API key. Hãy thêm key trước khi tạo bài.', 'warn');
   await Promise.all([loadWarehouse(), loadOwn()]);
   if (currentView === 'today') { renderWarehouse(); renderResume(); }

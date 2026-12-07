@@ -97,6 +97,23 @@ let view, titleEl, backBtn;
 
 function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
 
+// 07/12/2026: lịch sử màn trong trang (không dùng history.back() vì lịch sử trình duyệt dùng chung với cả app).
+// Nút ‹ và nút Back của điện thoại lùi về màn trước đã mở; hết lịch sử thì nút ‹ về "Hôm nay", nút Back đóng trang.
+const navStack = []; let navBack = false;
+function trackNav() {
+  const cur = location.hash || '#/dashboard';
+  if (navBack) { navBack = false; return; }
+  if (navStack[navStack.length - 1] === cur) return;
+  if (navStack.length >= 2 && navStack[navStack.length - 2] === cur) navStack.pop();   // A → B → A: coi như quay lại
+  else { navStack.push(cur); if (navStack.length > 40) navStack.shift(); }
+}
+function navBackStep() {
+  if (navStack.length < 2) return false;
+  navStack.pop(); navBack = true;
+  location.replace(navStack[navStack.length - 1]);
+  return true;
+}
+
 function applyTheme() {
   const pref = Store.prefs.theme || 'auto';
   let theme = pref;
@@ -108,7 +125,7 @@ function shell() {
   const input = h('input', { type: 'search', placeholder: 'Tìm từ tiếng Anh hoặc nghĩa tiếng Việt…', 'aria-label': 'Tìm kiếm', enterkeyhint: 'search' });
   const results = h('div', { class: 'results', hidden: true });
   titleEl = h('h1', {}, '');
-  backBtn = h('button', { class: 'icon-btn', 'aria-label': 'Quay lại', hidden: true, onclick: () => { if (history.length > 1) history.back(); else go('#/dashboard'); } }, ico('back'));
+  backBtn = h('button', { class: 'icon-btn', 'aria-label': 'Quay lại', hidden: true, onclick: () => { if (!navBackStep()) go('#/dashboard'); } }, ico('back'));
   const searchBtn = h('button', { class: 'icon-btn', 'aria-label': 'Tìm từ', onclick: () => { const on = document.body.classList.toggle('searching'); if (on) setTimeout(() => input.focus(), 30); else { input.value = ''; results.hidden = true; } } }, ico('search'));
   const themeBtn = h('button', { class: 'icon-btn', 'aria-label': 'Đổi sáng/tối', onclick: () => { const cur = document.documentElement.dataset.theme; Store.setPref('theme', cur === 'dark' ? 'light' : 'dark'); applyTheme(); } }, ico('theme'));
   const top = h('header', { class: 'top' }, backBtn, titleEl, searchBtn, themeBtn);
@@ -127,6 +144,7 @@ function parse() {
 }
 
 async function route() {
+  trackNav();
   const { name, arg, params } = parse();
   Pron.stop();
   leaveLearn();
@@ -445,6 +463,14 @@ async function boot() {
   await Store.init({ initData });
   shell();
   window.addEventListener('hashchange', route);
+  // Nút Back của điện thoại (AppBack trong inpage.js): hộp thoại → ô tìm kiếm → chế độ tập trung → màn trước → đóng trang
+  if (wv && wv.onBack) wv.onBack(() => {
+    const bgs = document.querySelectorAll('.modal-bg');
+    if (bgs.length) { const bg = bgs[bgs.length - 1]; if (bg.dataset.closable !== '0') bg.remove(); return true; }
+    if (document.body.classList.contains('searching')) { const sb = document.querySelector('.top [aria-label="Tìm từ"]'); if (sb) sb.click(); else document.body.classList.remove('searching'); return true; }
+    const fx = document.querySelector('.focus-exit'); if (fx) { fx.click(); return true; }
+    return navBackStep();
+  });
   setInterval(() => { if (document.visibilityState === 'visible') Store.addSeconds(30); }, 30000);
   await route();
   if (Store.serverError) toast('Không kết nối được dữ liệu – đang lưu trên thiết bị.');

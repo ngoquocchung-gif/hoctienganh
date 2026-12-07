@@ -204,7 +204,9 @@ def main():
         st = fr.evaluate("document.getElementById('status').textContent")
         check('Trang Gemini API Key (WebApp): kiểm tra key hiện lý do tiếng Việt từ bảng lỗi chung', '✅ dùng được' in st and 'key không đúng' in st and GOOD not in st and BAD not in st, st.replace('\n', ' | ')[:240])
         fe = fr.evaluate("AppWebView.friendlyError(429, '{\"error\":{\"status\":\"RESOURCE_EXHAUSTED\"}}')")
-        check('AppWebView.friendlyError(429) → câu tiếng Việt từ bảng lỗi chung', 'hết lượt' in fe, fe)
+        # 07/12/2026: câu 429 viết lại theo bảng lỗi chung (src/app.js friendlyGeminiError) – "Key đang chạm giới hạn tốc độ",
+        # bỏ cách nói "hết lượt"; kiểm tra ý chính: mã 429 + giới hạn + lời khuyên đợi / nạp thêm key.
+        check('AppWebView.friendlyError(429) → câu tiếng Việt từ bảng lỗi chung', '429' in fe and 'giới hạn' in fe and 'Đợi' in fe and 'key' in fe.lower(), fe)
         check('Không có hộp thoại alert/confirm gốc của WebView', not native, str(native))
         bad_errs = [e for e in errs if 'net::ERR_INTERNET_DISCONNECTED' not in e and 'Failed to load resource' not in e]
         check('Không có lỗi JS/CSP trên trang', not bad_errs, ' | '.join(bad_errs)[:400])

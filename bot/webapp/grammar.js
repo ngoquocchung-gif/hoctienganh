@@ -380,6 +380,12 @@
     return home();
   }
   window.addEventListener('hashchange', route);
+  // 07/12/2026: nút Back của điện thoại – bảng trượt → ✕ của bài học / ôn tập / xác định trình độ → nút ‹ → đóng trang.
+  if (window.AppWebView && AppWebView.onBack) AppWebView.onBack(() => {
+    if (EX.backSheet()) return true;
+    if (document.querySelector('.ex-busy')) return true;
+    return AppBack.click('#gView [data-x]', '.ls-bar [data-x]', '#gBack');
+  });
   const qs = new URLSearchParams(location.search);
   if (!location.hash) {
     if (byId[qs.get('topic')]) location.replace('#/t/' + qs.get('topic'));

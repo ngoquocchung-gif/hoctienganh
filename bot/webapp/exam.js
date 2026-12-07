@@ -335,6 +335,13 @@
     return hub();
   }
   window.addEventListener('hashchange', route);
+  // 07/12/2026: nút Back của điện thoại (AppBack trong inpage.js) – lùi đúng một bước như nút ‹ / ✕ của trang:
+  // bảng trượt → thoát bài đang làm (bài được lưu) / hủy tải đề → màn cha (vd. Digital SAT → Luyện thi). Ở Luyện thi → đóng trang.
+  if (window.AppWebView && AppWebView.onBack) AppWebView.onBack(() => {
+    if (EX.backSheet()) return true;
+    if (document.querySelector('.ex-busy')) return true;   // đang chờ AI chấm bài: giữ nguyên, tránh mất kết quả
+    return AppBack.click('#exView [data-exit]', '#exView [data-cancel]', '#exBack');
+  });
   EX.loadProfile();
   const qs = new URLSearchParams(location.search);
   if (!location.hash && /^(ielts|sat)$/.test(qs.get('exam') || '')) location.replace('#/' + qs.get('exam'));

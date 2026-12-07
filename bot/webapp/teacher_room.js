@@ -408,6 +408,26 @@
     if ($(id)) $(id).hidden = true;
     if (!['trPicker', 'trDetail', 'trCustom', 'trGrammar', 'trLevelSheet'].some(function (x) { return $(x) && !$(x).hidden; })) document.body.classList.remove('tr-noscroll');
   }
+  // 07/12/2026: nút Back của điện thoại (vip.html gọi TeacherRoom.back() trước khi lùi tab) – lùi đúng một bước:
+  // bảng trên cùng (giống phím Esc) → cuộc gọi: hỏi trước khi kết thúc / gọi xong thì về màn trước → Buổi học 1–1 → trang chính.
+  function back() {
+    var panel = $('panel-teacher'); if (!panel || panel.classList.contains('hide')) return false;
+    var top = ['trLevelSheet', 'trCustom', 'trDetail', 'trGrammar', 'trPicker'].filter(function (id) { return $(id) && !$(id).hidden; })[0];
+    if (top) { closeSheet(top); return true; }
+    if (view === 'call') {
+      if (callState === 'ending') return true;
+      if (['connecting', 'live', 'reconnecting'].indexOf(callState) >= 0) {
+        var ask = window.AppWebView && AppWebView.showConfirm;
+        if (ask) AppWebView.showConfirm('Kết thúc cuộc gọi với ' + TEACHER + '?', function (ok) { if (ok) $('trCtlEnd').click(); });
+        else if (window.confirm('Kết thúc cuộc gọi với ' + TEACHER + '?')) $('trCtlEnd').click();
+        return true;
+      }
+      if ($('trCallBack') && !$('trCallBack').classList.contains('hide')) { $('trCallBack').click(); return true; }
+      callState = 'idle'; show('home'); return true;
+    }
+    if (view === 'lesson') { show('home'); return true; }
+    return false;
+  }
   function closeAllSheets() { ['trCustom', 'trDetail', 'trGrammar', 'trPicker', 'trLevelSheet'].forEach(closeSheet); }
   function renderCats() {
     var chips = [['all', '🌈 Tất cả'], ['fav', '★ Yêu thích'], ['recent', '🕘 Gần đây']].concat(T.cats.map(function (c) { return [c.id, c.i + ' ' + c.vi]; }));
@@ -847,7 +867,7 @@
     onButtons: onButtons, onStatus: onStatus, onReady: onReady, onSpeaking: onSpeaking, onLevel: onLevel, onPaused: onPaused,
     onSubtitle: onSubtitle, onTurn: onTurn, onEnded: onEnded, onContext: onContext, onLessonStep: onLessonStep,
     onLessonData: onLessonData, onLessonError: onLessonError,
-    renderLevels: renderLevels, open: openPicker, openTopic: openDetail, openGrammar: openGrammar, openGrammarTopic: openGrammarDetail, show: show, avatarSvg: avatarSvg
+    back: back, renderLevels: renderLevels, open: openPicker, openTopic: openDetail, openGrammar: openGrammar, openGrammarTopic: openGrammarDetail, show: show, avatarSvg: avatarSvg
   };
   bind();
 })();

@@ -1436,16 +1436,30 @@
     for (const [rx, file, title] of ROUTES) if (rx.test(u.pathname)) return { src: file + u.search + u.hash, title: typeof title === 'function' ? title(u) : title };
     return { src: u.pathname + u.search + u.hash, title: 'WebApp' };
   }
+  // Tiêu đề thanh trên theo trang đang mở trong khung (kể cả khi trang tự chuyển sang trang khác: voice → translator…)
+  function frameTitle(href) {
+    let u; try { u = new URL(href, location.href); } catch (_) { return ''; }
+    for (const [rx, file, title] of ROUTES) if (u.pathname === file || rx.test(u.pathname)) return typeof title === 'function' ? title(u) : title;
+    return '';
+  }
+  const frameKey = (h) => { try { const u = new URL(h, location.href); u.searchParams.delete('v'); return u.pathname + u.search; } catch (_) { return String(h || ''); } };
   const WebApp = {
-    open(url, label) {
-      const { src, title } = mapWebAppUrl(url);
-      const waT = title !== 'WebApp' ? title : (label || title);
+    // 07/12/2026: nút Back. hist = các trang đã mở trong khung từ lúc mở WebApp (mỗi mục { href, title }); trang chuyển
+    // sang trang khác (location.href, AppHost.openWebApp) thì thêm mục, quay lại trang ngay trước thì bỏ mục cuối.
+    hist: [], goingBack: false, pendingTitle: '',
+    setTitle(waT) {
       // 07/12/2026: trang Gặp giáo viên hiện ảnh cô Lily thay emoji 👩‍🏫 (tiêu đề chữ giữ nguyên)
       if (/^👩‍🏫\s*/u.test(waT)) {
         const img = document.createElement('img');
         img.className = 'wa-ava'; img.src = 'webapp/lily_avatar.webp'; img.alt = ''; img.width = img.height = 26;
         $('waTitle').replaceChildren(img, document.createTextNode(waT.replace(/^👩‍🏫\s*/u, '')));
       } else $('waTitle').textContent = waT;
+    },
+    open(url, label) {
+      if (!this.isOpen()) { this.hist = []; this.goingBack = false; }
+      const { src, title } = mapWebAppUrl(url);
+      const waT = title !== 'WebApp' ? title : (label || title);
+      this.setTitle(waT); this.pendingTitle = waT;
       $('webapp').hidden = false;
       $('waReport').hidden = /privacy|api-key/.test(src);
       if (ads()) ads().onWebApp(true);
@@ -1453,8 +1467,36 @@
       const hi = src.indexOf('#'); const base = hi >= 0 ? src.slice(0, hi) : src; const hash = hi >= 0 ? src.slice(hi) : '';
       $('waFrame').src = base + (base.includes('?') ? '&' : '?') + 'v=' + BUILD + hash;
     },
+    // Khung tải xong một trang: ghi vào hist (hoặc nhận ra đây là quay lại / tải lại)
+    onLoad() {
+      if (!this.isOpen()) return;
+      let w, href; try { w = $('waFrame').contentWindow; href = w.location.href; } catch (_) { return; }
+      if (!href || href === 'about:blank') return;
+      const H = this.hist, top = H[H.length - 1], k = frameKey(href);
+      const title = this.pendingTitle || frameTitle(href) || (top && top.title) || $('waTitle').textContent || 'WebApp';
+      if (this.goingBack && top) { top.href = href; this.setTitle(top.title); }
+      else if (H.length >= 2 && frameKey(H[H.length - 2].href) === k) { H.pop(); H[H.length - 1].href = href; this.setTitle(H[H.length - 1].title); }
+      else if (top && frameKey(top.href) === k) top.href = href;   // tải lại cùng trang
+      else { H.push({ href, title }); this.setTitle(title); }
+      this.goingBack = false; this.pendingTitle = '';
+      $('waReport').hidden = /privacy|api-key/.test(href);
+      // nhớ cả #hash hiện tại để quay lại đúng màn (vd. exam.html#/sat)
+      try { w.addEventListener('hashchange', () => { const cur = this.hist[this.hist.length - 1]; try { if (cur && frameKey(cur.href) === frameKey(w.location.href)) cur.href = w.location.href; } catch (_) {} }); } catch (_) {}
+    },
+    // Nút Back khi đang mở WebApp: trang tự lùi (AppBack trong inpage.js) → trang trước trong khung → đóng hẳn
+    back() {
+      try { const w = $('waFrame').contentWindow; if (w && w.AppBack && w.AppBack.handle()) return 'page'; } catch (_) {}
+      if (this.hist.length > 1) {
+        this.hist.pop(); const prev = this.hist[this.hist.length - 1];
+        this.goingBack = true; this.setTitle(prev.title);
+        try { $('waFrame').contentWindow.location.replace(prev.href); } catch (_) { $('waFrame').src = prev.href; }
+        return 'prev';
+      }
+      this.close();
+      return 'close';
+    },
     close() {
-      $('webapp').hidden = true; $('waFrame').src = 'about:blank';
+      $('webapp').hidden = true; $('waFrame').src = 'about:blank'; this.hist = []; this.goingBack = false; this.pendingTitle = '';
       pushKeys();
       if (ads()) ads().onWebApp(false);
       if (UI.view === 'home') Home.refresh();
@@ -1468,6 +1510,7 @@
     isOpen() { return !$('webapp').hidden; },
   };
   $('waClose').onclick = () => WebApp.close();
+  $('waFrame').addEventListener('load', () => WebApp.onLoad());
   $('waReload').onclick = () => { try { $('waFrame').contentWindow.location.reload(); } catch (_) {} };
 
   // ----------------------------------------------------- local api for iframes
@@ -2132,17 +2175,21 @@
     if (!onboarding() && !Chat.msgs.length) Server.update({ kind: 'message', text: '/start' }).then(() => Home.refresh()).catch(() => {});
     if (window.Ads) window.Ads.start({ toast }).catch((e) => console.warn('ads', e));
     const App = plugin('App');
+    // Nút Back của Android (tách hàm 07/12/2026 – test trình duyệt gọi window.__appHardwareBack để giả lập)
+    const hardwareBack = () => {
+      if (window.AppPro && window.AppPro.paywallOpen) { window.AppPro.closePaywall(); return 'paywall'; } // trang PRO nằm trên cùng
+      if (!$('sheet').hidden) { closeSheet(); return 'sheet'; }
+      if (!$('recBar').hidden) { Recorder.stop(true); return 'rec'; }
+      if (!$('composer').hidden && UI.view === 'lesson' && !WebApp.isOpen()) { Answer.hide(); return 'answer'; }
+      if (document.querySelector('.zoom')) { document.querySelector('.zoom').remove(); return 'zoom'; }
+      if (WebApp.isOpen()) return 'webapp:' + WebApp.back();   // 07/12/2026: trang tự lùi → trang trước trong khung → mới đóng
+      if (UI.view !== 'home') { UI.back(); return 'view'; }
+      if (App) App.minimizeApp ? App.minimizeApp() : App.exitApp();
+      return 'exit';
+    };
+    window.__appHardwareBack = hardwareBack;
     if (App && App.addListener) {
-      App.addListener('backButton', () => {
-        if (window.AppPro && window.AppPro.paywallOpen) { window.AppPro.closePaywall(); return; } // trang PRO nằm trên cùng
-        if (!$('sheet').hidden) { closeSheet(); return; }
-        if (!$('recBar').hidden) { Recorder.stop(true); return; }
-        if (!$('composer').hidden && UI.view === 'lesson' && !WebApp.isOpen()) { Answer.hide(); return; }
-        if (document.querySelector('.zoom')) { document.querySelector('.zoom').remove(); return; }
-        if (WebApp.isOpen()) { WebApp.close(); return; }
-        if (UI.view !== 'home') { UI.back(); return; }
-        App.minimizeApp ? App.minimizeApp() : App.exitApp();
-      });
+      App.addListener('backButton', hardwareBack);
       App.addListener('pause', () => Server.call('flush').catch(() => {}));
       App.addListener('resume', () => { pushKeys(); if (UI.view === 'home') Home.refresh(); else if (UI.view === 'progress') Progress.render(); });
     }

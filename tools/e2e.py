@@ -259,14 +259,24 @@ def main():
         check('6000 từ: màn Học từ ghi nhận từ mới vào DB trên máy', isinstance(n, int) and n >= 1, f'từ đã ôn trong DB={n}')
         page.click('#waClose')
 
-        # VIP area (IELTS/SAT, teacher) uses /api/vip/* on device
+        # Luyện thi IELTS & SAT: từ 07/12/2026 là trang riêng /webapp/exam (exam.html), không còn nằm trong vip.html.
+        # Trang dùng /api/vip/* trên máy (hồ sơ, lịch sử); mở được và có đủ 2 lối vào IELTS / Digital SAT.
         page.click('#tabbar [data-view=tutor]')
-        page.locator('#vTutor [data-webapp*="/webapp/vip"]', has_text='IELTS & SAT').first.click()
-        page.wait_for_timeout(5000)
-        fr = page.frame(url=re.compile(r'vip\.html'))
-        page.screenshot(path=str(SHOTS / '05_vip.png'))
+        page.locator('#vTutor .exam-card[data-webapp="/webapp/exam"]').first.click()
+        fr = None
+        for _ in range(50):
+            fr = page.frame(url=re.compile(r'exam\.html'))
+            if fr:
+                try:
+                    if fr.evaluate("!!document.querySelector('[data-go=\"#/sat\"]')"):
+                        break
+                except Exception:  # noqa: BLE001 – khung đang nạp
+                    pass
+            page.wait_for_timeout(200)
+        page.screenshot(path=str(SHOTS / '05_exam.png'))
         txt = fr.inner_text('body') if fr else ''
-        check('Khu VIP IELTS & SAT mở được, xác thực VIP trên máy', fr is not None and 'không thể' not in txt.lower()[:400], txt[:120].replace('\n', ' '))
+        has_both = bool(fr) and fr.evaluate("!!document.querySelector('[data-go=\"#/ielts\"]') && !!document.querySelector('[data-go=\"#/sat\"]')")
+        check('Luyện thi IELTS & SAT (exam.html) mở được, có lối vào IELTS và Digital SAT', has_both and 'không thể' not in txt.lower()[:400], txt[:120].replace('\n', ' '))
         page.click('#waClose')
 
         # Voice message -> bot speaking coach (Gemini audio feedback; Live reply optional)

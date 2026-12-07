@@ -103,3 +103,36 @@ chủ đề tự nhập (Gặp giáo viên) và Hội thoại AI Live.
 
 Đã chạy: npm test (tools/test_all.sh, bỏ Pyodide) – tất cả đạt; tools/test_pyodide.mjs – 65/65 đạt;
 tools/e2e_teacher_lesson.py – 21/21 đạt; tools/e2e_teacher_grammar.py – 26/26 đạt (gồm trang Hội thoại Live), không lỗi JS/CSP.
+
+================================================================================
+DANH SÁCH THAY ĐỔI – 07/12/2026 (đợt 15) – NÚT BACK CỦA ĐIỆN THOẠI TRONG CÁC TRANG
+
+Trước: đang ở trang con của một trang (vd. Luyện thi → Digital SAT) bấm Back là đóng hẳn, về màn hình chính.
+Nay: mỗi lần Back lùi đúng một bước (đóng bảng trượt → màn con → màn cha → trang trước trong khung), chỉ ở màn đầu
+của trang mở từ app mới đóng. Đang gọi giáo viên / Hội thoại Live thì hỏi trước khi kết thúc.
+
+   SỬA  src/app.js                 – hardwareBack() (window.__appHardwareBack), WebApp.back()/onLoad()/hist, tiêu đề đổi theo trang
+   SỬA  src/inpage.js              – window.AppBack, AppWebView.onBack(fn), BackButton kiểu Telegram hoạt động thật
+   SỬA  bot/webapp/exam_core.js, exam.js – Luyện thi IELTS & SAT (bảng, thoát bài làm, màn cha)
+   SỬA  bot/webapp/grammar.js      – Ngữ pháp A1 → C2
+   SỬA  bot/webapp/hoc_homnay.html – Bài học AI (màn đọc bài, quay về tab trước)
+   SỬA  bot/webapp/translator.html – Phiên dịch (bảng chọn ngôn ngữ / cài đặt / lịch sử)
+   SỬA  bot/webapp/voice.html      – Hội thoại Live (hỏi trước khi kết thúc)
+   SỬA  bot/webapp/teacher_room.js, vip.html – Gặp giáo viên (bảng, cuộc gọi, Buổi học 1–1, quay về tab trước)
+   SỬA  bot/webapp/vocab6000/modules/app.js, util.js – 6000 từ (lịch sử màn riêng, hộp thoại, tìm kiếm)
+   MỚI  tools/e2e_back_button.py    – test nút Back (25 kiểm tra)
+   SỬA  context/APP_CODE_MAP.md, context/AI_CONTEXT_CORE.md (mục 4.3b)
+
+Đã chạy: tools/e2e_back_button.py 25/25 đạt; npm test (bỏ Pyodide) đạt; e2e_teacher_lesson 21/21, e2e_teacher_grammar 26/26,
+e2e_ads_open 17/17, e2e_pro_exploits 21/21, e2e_learning_hub 29/29, e2e_warehouse_audio 8/8, e2e_lesson đạt.
+Hai test cũ lỗi từ trước (không do đợt này) – đã sửa ở đợt 16 bên dưới.
+
+================================================================================
+DANH SÁCH THAY ĐỔI – 07/12/2026 (đợt 16) – CẬP NHẬT 2 TEST CŨ BỊ LỖI SẴN
+
+   SỬA  tools/e2e.py    – bước "Luyện thi IELTS & SAT": bấm thẻ .exam-card (/webapp/exam) ở tab Gia sư AI, chờ exam.html
+                          và kiểm tra có lối vào IELTS + Digital SAT (trước tìm nút trỏ /webapp/vip – đã đổi từ đợt 11)
+   SỬA  tools/e2e_ux.py – AppWebView.friendlyError(429): kiểm tra ý chính (mã 429, "giới hạn", lời khuyên đợi / nạp key)
+                          thay vì cụm "hết lượt" của câu cũ (câu 429 đã viết lại khi giới hạn 3 key)
+
+Đã chạy: tools/e2e.py chạy trọn, tất cả đạt; tools/e2e_ux.py 19/19 đạt.

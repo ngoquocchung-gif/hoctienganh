@@ -325,6 +325,15 @@
     return wrap.querySelector('.ex-sheet-b');
   };
   EX.closeSheet = function () { const w = EX.$('exSheet'); if (w) w.remove(); };
+  // 07/12/2026: nút Back của điện thoại khi đang mở bảng trượt – hộp xác nhận = bấm "Hủy", bảng thường = chạm ra ngoài
+  // (giữ lời gọi onClose của bảng). Trả true nếu có bảng để đóng.
+  EX.backSheet = function () {
+    const w = EX.$('exSheet'); if (!w) return false;
+    const no = w.querySelector('[data-no]');
+    if (no) no.click(); else w.click();
+    if (EX.$('exSheet') === w) EX.closeSheet();
+    return true;
+  };
   EX.confirm = function (title, msg, okText, danger) {
     return new Promise((res) => {
       const b = EX.sheet('<p class="ex-p">' + EX.nl(msg) + '</p><div class="ex-row end"><button class="ex-btn ghost" data-no>Hủy</button><button class="ex-btn ' + (danger ? 'danger' : 'pri') + '" data-yes>' + EX.esc(okText || 'Đồng ý') + '</button></div>', { title, onClose: () => res(false) });

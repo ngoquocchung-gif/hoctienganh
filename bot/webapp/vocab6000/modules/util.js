@@ -71,6 +71,7 @@ export function toast(msg, ms = 2400) {
 
 export function modal(content, { closable = true } = {}) {
   const bg = h('div', { class: 'modal-bg' });
+  bg.dataset.closable = closable ? '1' : '0';   // nút Back của điện thoại chỉ đóng hộp thoại cho phép đóng
   const box = h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true' }, content);
   bg.append(box);
   const close = () => bg.remove();
