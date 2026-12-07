@@ -10,8 +10,8 @@ import make_icons, e2e, e2e_lesson
 
 OUT = Path(__file__).resolve().parent.parent / 'docs' / 'play' / 'assets'
 OUT.mkdir(parents=True, exist_ok=True)
-F_BOLD = (glob.glob('/usr/share/fonts/**/Inter-Bold.otf', recursive=True) or [make_icons.FONT])[0]
-F_REG = (glob.glob('/usr/share/fonts/**/Inter-Medium.otf', recursive=True) or [make_icons.FONT])[0]
+F_BOLD = (glob.glob('/usr/share/fonts/**/Inter-Bold.otf', recursive=True) or ['/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'])[0]
+F_REG = (glob.glob('/usr/share/fonts/**/Inter-Medium.otf', recursive=True) or ['/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'])[0]
 C1, C2 = (79, 70, 229), (124, 58, 237)
 
 
@@ -24,8 +24,7 @@ def grad(w, h, a=C1, b=C2):
 
 
 def icon512():
-    im = make_icons.gradient(512).convert('RGBA')
-    im.alpha_composite(make_icons.glyph(512, 1.0))
+    im = make_icons.play_icon(512)
     im.convert('RGB').save(OUT / 'icon_512.png')
     return im
 
