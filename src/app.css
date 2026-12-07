@@ -316,6 +316,40 @@ body.answering #vLesson{padding-bottom:180px}
 .pg-empty{display:flex;gap:12px;align-items:center;padding:4px 0;color:var(--c-muted);font-size:var(--fs-sm)}
 .pg-empty .ic{color:var(--c-muted);flex:none}
 
+/* ---- AI Learning Brain (07/12/2026): Kế hoạch hôm nay, Ôn tập tổng hợp, Hồ sơ năng lực – chỉ dùng token sẵn có */
+.lp-duo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
+.lp-mini{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;border:1px solid var(--c-border);background:var(--c-surface);border-radius:var(--card-r);padding:12px;text-align:left;color:var(--c-text);box-shadow:var(--sh-soft);min-height:var(--tap)}
+.lp-mini .ri{width:38px;height:38px;border-radius:12px}
+.lp-mini .rt{display:flex;flex-direction:column;min-width:0;width:100%}
+.lp-mini b{font-size:14.5px;line-height:1.25}.lp-mini small{font-size:12.5px;color:var(--c-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lp-mini:active{transform:scale(.985)}
+.lp-list{display:flex;flex-direction:column}
+.lp-task,.lp-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--c-border)}
+.lp-task:first-child,.lp-item:first-child{border-top:0}
+.lp-task .ri,.lp-item .ri{width:38px;height:38px;border-radius:12px}
+.lp-task .rt,.lp-item .rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.lp-task b,.lp-item b{font-size:14.5px;line-height:1.3}
+.lp-task small,.lp-item small{font-size:12.5px;color:var(--c-muted);line-height:1.35}
+.lp-item .lp-sub{font-size:12px}
+.lp-task.completed .rt,.lp-task.skipped .rt{opacity:.72}
+.lp-acts{flex:none;display:flex;align-items:center;gap:4px}
+.lp-acts .btn{margin:0}
+.lp-more{font-size:20px;line-height:1;min-width:36px;min-height:36px;color:var(--c-text-2)}
+.lp-prog{font-size:13px;color:var(--c-text-2);margin:2px 0 6px}
+.lp-prog .prog{margin-top:6px}
+.lp-sum{font-size:13.5px;color:var(--c-text-2);line-height:1.5;margin:8px 0 4px}
+.lp-why{margin:8px 0 0;font-size:13.5px;line-height:1.5}
+.lp-why p{margin:0;background:var(--c-surface-2);border-radius:12px;padding:10px 12px}
+.lp-why .link{display:inline-flex;align-items:center;gap:6px}
+.lp-filter{padding-top:2px}
+.lp-chips{display:flex;flex-wrap:wrap;gap:6px}.lp-chips .tagx{margin-left:0}
+.lp-skill{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:2px 10px;padding:8px 0;border-top:1px solid var(--c-border)}
+.lp-skill:first-of-type{border-top:0}
+.lp-skill .nm{font-size:var(--fs-sm);font-weight:var(--fw-bold)}
+.lp-skill .vl b{font-size:16px;font-variant-numeric:tabular-nums}.lp-skill .vl small{font-size:12px;color:var(--c-muted)}
+.lp-skill .lp-meta{grid-column:1/-1;font-size:12px;color:var(--c-muted);line-height:1.35}
+.lp-next{margin:0;padding-left:18px;font-size:13.5px;line-height:1.55}
+
 /* ========================================================= 4e. KHO BÀI */
 .lib-top{position:sticky;top:0;z-index:2;background:linear-gradient(var(--c-bg) 86%,transparent);padding:4px 0 6px;margin:0 -2px}
 .searchbox{position:relative}

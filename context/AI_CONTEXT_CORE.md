@@ -6,6 +6,7 @@
 > Cập nhật 06/12/2026 (đợt 5): thông báo "Chưa có API key" ở vỏ app và WebApp (mục 4.3, 4.5, 4.9); Gặp giáo viên đổi thứ tự/tên mục (4.6d); bỏ chữ "Gemini" khỏi giao diện (4.15).
 > Cập nhật 06/12/2026 (đợt 7): Học tập gộp từ vựng thành thẻ "Từ vựng mỗi ngày" + bảng Từ vựng (4.5); gói PRO ở vỏ app – `src/premium.js`, chặn Live tại `AppHost.apiFetch` (4.3, 4.16); `app.config.json → pro` (4.1/4.16).
 > Cập nhật 07/12/2026 (đợt 11): API key tối đa 3 (4.3, 4.9); trang Luyện thi `exam.html` và trang Ngữ pháp `grammar.html` mới (4.4, 4.5, 4.17); IndexedDB `english_coach_exam` (2, 4.9).
+> Cập nhật 07/12/2026 (đợt 12 – AI Learning Brain): thêm Learning Hub (mục 4.18), bảng mới (4.12), vùng lưu `learning_events_pending_v1` (2), route `/api/learning/*` (4.3).
 > Mục tiêu: khi sửa một tính năng, đọc tài liệu này + đúng các file phụ thuộc; không nạp toàn bộ repository vào context.
 
 ## 1. Quy tắc sử dụng tài liệu này
@@ -45,6 +46,7 @@ Build:
 - SQLite của gia sư: nằm trong `/app/bot/data` bên Pyodide; worker mount IDBFS để lưu qua lần mở app.
 - Lịch sử tin nhắn/kho bài của vỏ app: IndexedDB `english_ai_tutor_chat`, object store `msgs` trong `src/app.js`.
 - Luyện thi (07/12/2026): IndexedDB `english_coach_exam` (store `reviews`) + localStorage `exam_*`; Ngữ pháp: localStorage `grammar_*`.
+- Learning Hub (07/12/2026): bảng SQLite `learning_*` (event học chung, ảnh chụp tiến độ WebApp, kế hoạch hôm nay); hàng chờ gửi lại event của WebApp: localStorage `learning_events_pending_v1` (không chứa key/audio/transcript).
 - Bài học AI của WebApp: IndexedDB `english_coach_vip_audio` (v3; store `audio` và `lessons`, keyPath `jobId`; audio bài một file `audioBlob` + `audioTimeline`, bài cũ `viBlob/enBlob`). Dữ liệu 6000 từ phía WebApp: IndexedDB `vocab6000` (store `kv`).
 - Cài đặt và API key trên máy: localStorage do `src/app.js` quản lý (ví dụ các key Gemini, Cloudflare, tên người học; `app_models_snapshot`, `app_ai_usage_js`).
 - Dữ liệu 6000 từ: các JSON trong `bot/webapp/vocab6000/data/`; không phải source logic Python. Trong app chúng nằm ở `www/webapp/vocab6000/data/` (không trong bot.zip) và Python đọc qua HTTP.
@@ -81,6 +83,7 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 - Worker gọi `app_runtime.handle_http(...)`; route được dựng từ `live_webapp.add_routes(app)` (trong đó có tích hợp route 6000 từ).
 - Cầu nối có thêm `AppHost.keyCount()` → `AppWebView.keys.count()/has()` (chỉ số lượng key, không bao giờ trả key) – dùng cho banner "Chưa có API key" (`keyBanner()` trong `src/inpage.js`, chọn nội dung theo đường dẫn trang).
 - `AppHost.apiFetch` gọi `AppPro.beforeApi(req, ctx)` trước khi chuyển request (06/12/2026): `POST /api/vip/teacher/live/setup` khi hết lượt miễn phí và chưa PRO → trả **402** JSON `{ok:false, pro_required:true, feature, message}` ngay ở vỏ app (không tới Python) và mở trang PRO; sau response 200 có `session_id` → `AppPro.afterApi` trừ một lượt. `POST /api/vip/teacher/live/end` chỉ được đọc (hoàn lượt khi `learner_turns` = 0 và `duration_sec` < 60), vẫn đi tiếp tới Python. Xem 4.16.
+- `/api/learning/*` (07/12/2026, `learning_hub_web.py`) dùng cho mọi người học – KHÔNG qua `billing.is_vip`. Vỏ app gọi trực tiếp bằng `Server.http` (không thêm RPC worker); WebApp gọi bằng `fetch` qua inpage.
 - Khi thêm/sửa API, kiểm tra đủ: JS/HTML gọi API → inpage bridge → AppHost/Server → worker → app_runtime → handler Python → định dạng response.
 
 ### 4.4 Route WebApp và build
@@ -168,6 +171,7 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 
 - Bảng mới: `app_model_registry`, `app_ai_usage` (`CREATE TABLE IF NOT EXISTS`).
 - `shared_lessons` thêm cột nullable `audio_main_path`, `audio_timeline_json`, `audio_format` (`ALTER TABLE … ADD COLUMN` có kiểm tra `PRAGMA table_info`). Bài kho hợp lệ khi có ảnh + (audio en+vi **hoặc** `lesson_main.wav`). Timeline do WebApp căn rồi lưu qua `POST /api/lesson/{id}/timeline`.
+- 07/12/2026 (Learning Hub): `learning_activity_events` (UNIQUE(chat_id,event_id) + chỉ mục duy nhất từng phần (chat_id,source_module,source_ref) khi source_ref ≠ ''), `learning_module_state`, `learning_plans` (UNIQUE(chat_id,plan_date)), `learning_plan_tasks` (UNIQUE(plan_id,task_key)), `learning_plan_settings`. Tạo trong `learner.init_db()` qua `learning_hub.ensure_schema(c)`; cờ `_SCHEMA_READY` được `app_runtime._reset_schema_flags()` đặt lại khi nhập DB.
 - Không đổi tên/xóa bảng, cột, enum, object store, key localStorage nào.
 
 ### 4.13 Bảo mật vỏ app
@@ -403,3 +407,15 @@ Dán nguyên chỉ thị sau vào đầu yêu cầu sửa app:
 - `AppHost.openTile('menu:<tên>')` (mới): WebApp mở một mục chat của gia sư (đóng WebApp rồi `Chat.tile`). Chỉ nhận mã khớp `^menu:[a-z_]+$`.
 - Chi tiết file/khóa lưu trữ: `context/APP_CODE_MAP.md` Mục 5.4–5.5.
 
+### 4.18 AI Learning Brain – Learning Hub (07/12/2026)
+
+- Lõi: `bot/system/learning_hub.py` (không import UI, không gọi AI) + `bot/system/learning_hub_web.py` (route `/api/learning/{activity,state,overview,review,report,plan,plan/task,plan/explain,settings}`, đăng ký cuối `live_webapp.add_routes`). Người học luôn là `config.LOCAL_USER_ID`; `chat_id`/`user_id` client gửi bị bỏ qua (trả `ignored_fields`).
+- Event chung (`record_activity`): whitelist `source_module/activity_type/skill/outcome/target_type`, điểm giữ thang gốc (`score` bắt buộc kèm `max_score`), `occurred_at` giây (mili giây tự đổi, chỉ nhận 30 ngày qua), metadata whitelist ≤ 2 KB (bỏ khóa audio/token/transcript…). Trùng `event_id` hoặc `(source_module, source_ref)` → `ok + duplicate`, không ghi thêm. Lỗi dữ liệu → 400 `{ok:false,error,message,field}`.
+- Nguồn event: chỉ module KHÔNG có bảng SQLite riêng – Ngữ pháp WebApp (`grammar.js record()` + placement, ảnh chụp `grammar_progress_v1` qua `/api/learning/state`), Luyện thi (`exam.js finishExam()` → `EX.learning()` trong `exam_core.js`, sau khi history + review đã lưu; SAT R&W = skill `reading`, Math = skill `math` không phải kỹ năng tiếng Anh). Các module có bảng kết quả sẵn (vocab/grammar chat, nghe, nói, viết, bài học, Teacher Live, 6000 từ `v6_daily`/`v6_progress`) được đọc bằng ADAPTER – không phát event thêm để tránh đếm đôi; không ghi `skill_evidence`/`skill_profile`.
+- Client: `bot/webapp/learning_events.js` (`window.LearningEvents`: lưu hàng chờ trước rồi gửi, retry cùng event_id, tối đa 8 lần, 400 → bỏ). Nạp trong `grammar.html`, `exam.html` trước `exam_core.js`.
+- Ôn tập tổng hợp (`get_review_queue`): `review_coach.due_counts` (/ontap), `v6_progress` đến hạn, ảnh chụp Ngữ pháp, lỗi/khái niệm teacher_memory mà /ontap không xử lý (→ Gặp giáo viên), `lesson_review_queue` 14 ngày, kỹ năng yếu (`skill_profile` ≥ 3 lần chấm, < 55), IELTS phần band thấp nhất (đề xuất). Mỗi nguồn cô lập lỗi; không đổi lịch SRS/FSRS; deep link chỉ là route đã xác minh: `/webapp/...`, `cmd:/ontap`, `tile:menu:<x>`.
+- Kế hoạch hôm nay (`build_daily_plan`): xác định, không cần Gemini; trọng số `PLANNER_WEIGHTS` review 40/weak 30/goal 20/new 10; 3–5 task, dung sai max(2 phút, 10 %); một plan/ngày; gọi lại không trùng; mục mới đến hạn được thêm nếu còn thời lượng, nếu không trả `missing_due`; "Tạo lại" giữ task completed/skipped; task completed không bị đặt lại. Hoàn thành = event của module, bằng chứng adapter (lượt nói/nghe/viết/bài học/ôn 6000 từ/phiên /ontap sau khi tạo task) hoặc người dùng tự đánh dấu (`completed_event_id='manual'`). Mở task chỉ chuyển `in_progress`. Thời lượng/ngày lưu ở `learning_plan_settings` (mặc định đọc `students.daily_minutes` nếu thuộc 10/15/20/30/45/60) – không ghi `students.daily_minutes` hay `user_settings.daily_goal`.
+- "Vì sao kế hoạch này?" (`POST /api/learning/plan/explain`): tùy chọn, `ai.generate` với dữ liệu kế hoạch; câu trả lời chứa mã CEFR/con số không có trong dữ liệu → bỏ, dùng câu xác định. Thiếu key/hết quota/offline → câu xác định.
+- Hồ sơ năng lực: `skill_profile.score` (0–100, trung bình trượt outcome 85/60/30) – không phải CEFR; confidence `insufficient <2 · low 2–3 · medium ≥4 & ≥2 ngày · high ≥8 & ≥3 ngày`; ẩn điểm khi insufficient; `assessed_level` luôn null (app chưa có placement tổng thể), kết quả kiểm tra ngữ pháp ghi riêng ở `assessments` (phạm vi ngữ pháp).
+- Tương thích: `dashboard()` không đổi; `insights()` thêm field `learning` (chỉ đọc). Vỏ app: `LearnHub` trong `src/app.js` (sheet Kế hoạch/Ôn tập/Báo cáo, `#pgHub` ở Tiến độ, `#lPlan/#lReview` ở Học tập, `#ctaToday` mở hoạt động tiếp theo của kế hoạch – không có kế hoạch thì vẫn `menu:lesson`; `#ctaReview` mở Ôn tập tổng hợp). Listener `data-lp`/`data-lp-task` riêng (capture), không đổi bộ delegation chính.
+- Test: `tools/test_learning_hub.py` (trong `npm test`), mục cuối `tools/test_pyodide.mjs`, `tools/e2e_learning_hub.py` (trình duyệt). Chi tiết triển khai: `docs/AI_LEARNING_BRAIN_IMPLEMENTATION.md`; audit: `docs/AI_LEARNING_BRAIN_AUDIT.md`; đặc tả: `docs/specs/01_SPEC_AI_LEARNING_BRAIN.md`.

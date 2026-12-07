@@ -306,5 +306,65 @@ lt.build_system_instruction(1, ${JSON.stringify(channel)}, first_name='Chung', c
   check(tk.includes('TOPIC CONVERSATION') && !tk.includes('GRAMMAR LESSON'), 'runtime thật: chủ đề trò chuyện vẫn dùng khối TOPIC CONVERSATION');
 }
 
+// ---------------------------------------------------------------- AI Learning Brain: Learning Hub trong runtime thật (07/12/2026)
+{
+  const { py, rt, info } = await bootQuiet({});
+  const req = async (method, url, body) => {
+    const out = await rt.handle_http(JSON.stringify({ method, url, headers: { 'Content-Type': 'application/json' } }), body ? new TextEncoder().encode(JSON.stringify(body)) : null);
+    const [meta, data] = out.toJs ? out.toJs() : out;
+    const m = JSON.parse(meta);
+    let j = null; try { j = JSON.parse(new TextDecoder().decode(data)); } catch (_) {}
+    return { status: m.status, json: j };
+  };
+  const tables = py.runPython("from system import learner\nc=learner.db()\nr=[x[0] for x in c.execute(\"SELECT name FROM sqlite_master WHERE type='table'\")]\nc.close()\n','.join(r)").split(',');
+  check(['learning_activity_events', 'learning_plans', 'learning_plan_tasks', 'learning_module_state', 'learning_plan_settings'].every((t) => tables.includes(t)),
+    'boot(): learner.init_db() tạo 5 bảng Learning Hub (migration chỉ thêm)');
+  // người học miễn phí: route VIP từ chối, route Learning Hub vẫn ghi được
+  py.runPython('from system import billing\nbilling.is_vip = lambda uid: False');
+  const vip = await req('POST', '/api/vip/teacher/progress', { skill: 'grammar', score: 80 });
+  const ev = { event_id: 'grammar:g-a1-be:1796600000', source_module: 'grammar', source_ref: 'g-a1-be:1796600000', activity_type: 'topic_practice_complete', skill: 'grammar',
+    target_type: 'grammar_topic', target_key: 'g-a1-be', score: 80, max_score: 100, occurred_at: Math.floor(Date.now() / 1000), chat_id: 42 };
+  const a1 = await req('POST', '/api/learning/activity', ev);
+  const a2 = await req('POST', '/api/learning/activity', ev);
+  check(vip.status === 403 && a1.status === 200 && a1.json.saved && a1.json.ignored_fields.includes('chat_id'),
+    'không VIP: /api/vip/teacher/progress 403 nhưng POST /api/learning/activity 200 (chat_id client gửi bị bỏ qua)');
+  check(a2.status === 200 && a2.json.duplicate && !a2.json.saved, 'gửi lại cùng event_id → 200 duplicate, không ghi thêm');
+  const bad = await req('POST', '/api/learning/activity', Object.assign({}, ev, { event_id: 'grammar:bad-1', source_ref: '', skill: 'cooking' }));
+  check(bad.status === 400 && bad.json.ok === false && bad.json.error === 'invalid_skill' && bad.json.field === 'skill', 'payload sai → 400 có cấu trúc {error, message, field}');
+  const st = await req('POST', '/api/learning/state', { module: 'grammar', items: [{ id: 'g-a1-be', title: 'To be', level: 'A1', m: 60, next: Math.floor(Date.now() / 1000) - 3600, last: Math.floor(Date.now() / 1000) - 86400, n: 2 }], total: 64 });
+  const rv = await req('GET', '/api/learning/review');
+  check(st.status === 200 && rv.status === 200 && rv.json.items.some((i) => i.item_id === 'grammar:g-a1-be' && i.reason === 'due'), 'ảnh chụp Ngữ pháp → Ôn tập tổng hợp có chủ điểm đến hạn');
+  const p1 = await req('POST', '/api/learning/plan', { action: 'ensure' });
+  const p2 = await req('POST', '/api/learning/plan', { action: 'ensure' });
+  check(p1.status === 200 && p1.json.plan && p2.json.plan.id === p1.json.plan.id && p2.json.tasks.length === p1.json.tasks.length && p1.json.tasks.length >= 1,
+    `kế hoạch hôm nay lập trong runtime thật, gọi lại không trùng (${p1.json.tasks.map((t) => t.task_key).join(', ')})`);
+  check(p1.json.tasks[0].task_key === 'review:grammar', 'chủ điểm đến hạn được xếp đầu kế hoạch');
+  const t0 = p1.json.tasks[0];
+  const ts = await req('POST', '/api/learning/plan/task', { task_id: t0.id, status: 'in_progress' });
+  const g1 = await req('GET', '/api/learning/plan');
+  check(ts.status === 200 && g1.json.tasks.find((t) => t.id === t0.id).status === 'in_progress', 'mở hoạt động → chỉ "đang học", chưa hoàn thành');
+  const done = await req('POST', '/api/learning/activity', { event_id: 'grammar:g-a1-be:review-77', source_module: 'grammar', activity_type: 'grammar_review_complete', skill: 'grammar', target_key: 'g-a1-be', score: 100, max_score: 100 });
+  const g2 = await req('GET', '/api/learning/plan');
+  check(done.json.linked_task_id === t0.id && g2.json.tasks.find((t) => t.id === t0.id).status === 'completed', 'module gửi event hoàn thành → task completed');
+  const ex = await req('POST', '/api/learning/plan/explain', {});
+  check(ex.status === 200 && ex.json.source === 'template' && ex.json.text.length > 10, 'không có API key: "Vì sao kế hoạch này?" trả lời bằng câu xác định (không lỗi)');
+  const ov = await req('GET', '/api/learning/overview');
+  const rp = await req('GET', '/api/learning/report?days=30');
+  check(ov.status === 200 && ov.json.activity.by_module.grammar >= 2 && rp.status === 200 && rp.json.days === 30, 'overview + báo cáo 30 ngày trả về số liệu thật');
+  const d = JSON.parse(rt.dashboard());
+  const ins = JSON.parse(rt.insights());
+  check(['name', 'level', 'target_level', 'streak', 'due', 'v6'].every((k) => k in d) && typeof d.due.total === 'number',
+    'dashboard(): giữ nguyên các field cũ');
+  check(['profile', 'week', 'weak', 'today_lesson'].every((k) => k in ins) && ins.learning && typeof ins.learning.review_due === 'number',
+    'insights(): field cũ giữ nguyên + field mới "learning"');
+  // sao lưu → nhập lại (import_db an toàn) giữ bản ghi Learning Hub
+  const bytes = rt.export_db(); const u8 = bytes.toJs ? bytes.toJs() : bytes;
+  py.runPython("from system import learner\nc=learner.db()\nc.execute('DELETE FROM learning_activity_events')\nc.commit()\nc.close()");
+  rt.import_db(u8);
+  const n = Number(py.runPython("from system import learner\nc=learner.db()\nn=c.execute('SELECT COUNT(*) FROM learning_activity_events').fetchone()[0]\nc.close()\nstr(n)"));
+  const np = Number(py.runPython("from system import learner\nc=learner.db()\nn=c.execute('SELECT COUNT(*) FROM learning_plan_tasks').fetchone()[0]\nc.close()\nstr(n)"));
+  check(n === 2 && np >= 1, `export_db → import_db: khôi phục ${n} event + ${np} task của kế hoạch`);
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

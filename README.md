@@ -34,6 +34,7 @@ Toàn bộ mã gia sư viết bằng Python (thư mục `bot/`: `system/` và `c
 |---|---|
 | Màn học dạng hội thoại (tin nhắn, nút bấm, lệnh /) | `commands/` viết theo kiểu Router/handler; `pyshims/appchat` là lớp hội thoại nội bộ (Router, Dispatcher, bộ lọc F, đối tượng tin nhắn) |
 | API cho các trang WebApp `/api/vip/*`, `/api/v6/*` | `app_runtime.handle_http` gọi thẳng handler của `live_webapp.py`, `vocab6000_web.py`, `vocab6000_smart_web.py` (`pyshims/aiohttp/web.py` cung cấp phần API aiohttp.web cần thiết) |
+| AI Learning Brain `/api/learning/*` (07/12/2026) | `bot/system/learning_hub.py` (event học chung, Ôn tập tổng hợp, Kế hoạch hôm nay, hồ sơ năng lực, báo cáo) + `learning_hub_web.py` (route, không qua VIP). WebApp gửi event bằng `bot/webapp/learning_events.js`; vỏ app hiển thị ở Học tập/Tiến độ/Trang chủ. Chi tiết: `docs/AI_LEARNING_BRAIN_IMPLEMENTATION.md` |
 | CSDL SQLite `data/englishbot.db` | SQLite trong Pyodide, lưu bền trong bộ nhớ app (IDBFS) |
 | Người học | Một người học trên máy (`config.LOCAL_USER_ID`), không có tài khoản, không cần xác thực |
 | ffmpeg (chuyển ogg/mp3, chỉnh tốc độ) | Âm thanh giữ dạng WAV; ghi âm webm được giải mã bằng WebAudio |
@@ -134,7 +135,7 @@ Lớp cũ dưới đây vẫn giữ làm dự phòng khi chưa có danh sách t�
 ```bash
 npm test          # = bash tools/test_all.sh
 ```
-Gồm: kiểm tra cú pháp toàn bộ Python/JS, runtime Python thật trong Pyodide (Node), bộ chọn model, quota/429, timeout RPC, sao lưu `.eatbackup`, audio bài học một request, bảo mật vỏ app (che key, CSP), UX (lỗi tiếng Việt, kiểm tra key, offline), đóng gói (gói Pyodide, tài nguyên Android), Học ngữ pháp A1–C2 + trình độ Live (`test_teacher_grammar.py`).
+Gồm: kiểm tra cú pháp toàn bộ Python/JS, runtime Python thật trong Pyodide (Node), bộ chọn model, quota/429, timeout RPC, sao lưu `.eatbackup`, audio bài học một request, bảo mật vỏ app (che key, CSP), UX (lỗi tiếng Việt, kiểm tra key, offline), đóng gói (gói Pyodide, tài nguyên Android), Học ngữ pháp A1–C2 + trình độ Live (`test_teacher_grammar.py`), AI Learning Brain (`test_learning_hub.py`: migration, event chống trùng, Ôn tập tổng hợp, Kế hoạch hôm nay, sao lưu/khôi phục).
 
 Kiểm thử trình duyệt — Chromium headless, Gemini được giả lập (`PLAYWRIGHT_BROWSERS_PATH` trỏ tới Chromium của Playwright):
 
@@ -152,6 +153,7 @@ Kiểm thử trình duyệt — Chromium headless, Gemini được giả lập (
 | `python3 tools/e2e_backup.py` | Xuất "Sao lưu đầy đủ" → nhập trên máy mới → đủ dữ liệu; `.db` kiểu cũ; file hỏng |
 | `python3 tools/e2e_warehouse_audio.py` | Bài kho một file audio + căn thời gian, không gọi TTS khi mở |
 | `python3 tools/e2e_ux.py` | Dung lượng & dọn audio cũ, kiểm tra key, offline, hộp thoại WebApp |
+| `python3 tools/e2e_learning_hub.py` | Kế hoạch hôm nay, Ôn tập tổng hợp, Tiến độ (hồ sơ năng lực, báo cáo), nút chính Trang chủ, WebApp → sự kiện học; màn 360 px sáng/tối |
 | `python3 tools/measure.py`, `measure_boot.py` | Đo kích thước build / thời gian khởi động |
 
 ### Sao lưu dữ liệu

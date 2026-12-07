@@ -23,3 +23,34 @@ Giải nén đè vào thư mục gốc dự án hoctienganh (giữ nguyên cấu
 
 Đã chạy: npm test (tools/test_all.sh) – tất cả đạt; thử giao diện trên Chrome headless với AI giả lập
 (IELTS 4 kỹ năng + thi thử, SAT đầy đủ 4 module + luyện nhanh, Ngữ pháp: bài học, AI, ôn tập, xác định trình độ).
+
+================================================================================
+DANH SÁCH THAY ĐỔI – 07/12/2026 (đợt 12) – AI LEARNING BRAIN
+(Learning Hub · Unified Learning Record · Ôn tập tổng hợp · Kế hoạch hôm nay · Hồ sơ năng lực)
+
+1) Lõi Learning Hub (Python, chạy trên máy, không cần API key)
+   MỚI  bot/system/learning_hub.py      – 5 bảng mới (chỉ thêm), event học chung chống ghi trùng, adapter đọc các module,
+                                         Ôn tập tổng hợp, Kế hoạch hôm nay (thuật toán cố định), hồ sơ năng lực, báo cáo tuần/tháng
+   MỚI  bot/system/learning_hub_web.py  – API /api/learning/* (KHÔNG qua kiểm tra VIP)
+   SỬA  bot/system/learner.py           – tạo bảng mới trong init_db()
+   SỬA  bot/system/live_webapp.py       – đăng ký route mới
+   SỬA  pyshims/app_runtime.py          – insights() thêm field "learning" (field cũ giữ nguyên)
+
+2) Ghi nhận hoạt động từ WebApp
+   MỚI  bot/webapp/learning_events.js   – gửi sự kiện, hàng chờ khi mất mạng, gửi lại cùng mã
+   SỬA  bot/webapp/grammar.js, grammar.html – sự kiện sau mỗi lượt luyện/ôn/xác định trình độ + ảnh chụp tiến độ
+   SỬA  bot/webapp/exam_core.js, exam.js, exam.html – sự kiện khi hoàn thành bài IELTS/SAT (SAT tách R&W và Math)
+
+3) Giao diện (giữ nguyên 5 tab)
+   SỬA  src/index.html, src/app.js, src/app.css – Học tập: "Kế hoạch hôm nay" + "Ôn tập tổng hợp";
+        Tiến độ: thẻ Kế hoạch, Ôn tập tổng hợp, Hồ sơ năng lực (theo bằng chứng), Báo cáo tuần/tháng;
+        Trang chủ: nút chính mở hoạt động tiếp theo của kế hoạch, thẻ ôn tập đếm mọi phần học
+
+4) Test, tài liệu
+   MỚI  tools/test_learning_hub.py (trong npm test), tools/e2e_learning_hub.py
+   SỬA  tools/test_all.sh, tools/test_pyodide.mjs
+   MỚI  docs/AI_LEARNING_BRAIN_AUDIT.md, docs/AI_LEARNING_BRAIN_IMPLEMENTATION.md, docs/specs/01_SPEC_AI_LEARNING_BRAIN.md
+   SỬA  README.md, context/AI_CONTEXT_CORE.md, context/APP_CODE_MAP.md
+
+Đã chạy: npm test – tất cả đạt; build web; e2e_learning_hub (29/29), e2e_contrast, e2e_backup, webcheck đạt.
+Chưa xác minh: build Android (không có SDK). e2e.py / e2e_ux.py có lỗi từ trước (bản gốc cũng lỗi y hệt).

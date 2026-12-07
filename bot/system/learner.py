@@ -316,6 +316,8 @@ def init_db():
         _migrate_legacy_lesson_history(c)
         from system import teacher_memory
         teacher_memory.ensure_schema(c)
+        from system import learning_hub   # AI Learning Brain (07/12/2026): bảng mới, chỉ CREATE IF NOT EXISTS
+        learning_hub.ensure_schema(c)
         c.commit(); c.close()
 
 

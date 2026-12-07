@@ -454,6 +454,43 @@
     EX.LS.set(HIST, out.slice(0, 120)); EX.LS.set('exam_migrated_v1', true);
   })();
 
+  /** Learning Hub (07/12/2026): ghi kết quả bài đã HOÀN THÀNH (gọi từ finishExam sau khi history + review đã lưu).
+   *  Mỗi phần có điểm = một event, event_id = exam:<id bài>:<phần> → gọi lại/mở lại không ghi trùng (máy chủ chống trùng).
+   *  Điểm giữ thang gốc: IELTS band /9 (mô phỏng), SAT section 200–800, drill = số câu đúng/tổng.
+   *  SAT: R&W ghi skill 'reading', Math ghi skill 'math' (không tính là kỹ năng tiếng Anh). Không gửi bài làm/ghi âm. */
+  EX.learning = function (A, rec) {
+    try {
+      const LE = window.LearningEvents;
+      if (!LE || !A || !A.id || !rec) return 0;
+      const at = rec.at || Date.now();
+      const module = A.exam === 'sat' ? 'exam_sat' : 'exam_ielts';
+      const evs = [];
+      const add = (part, o) => evs.push(Object.assign({ event_id: 'exam:' + A.id + ':' + part, source_module: module, source_ref: A.id + ':' + part,
+        target_type: 'exam_section', target_key: String(A.kind || A.exam) + ':' + part, outcome: 'completed', occurred_at: at }, o));
+      const num = (v) => (typeof v === 'number' && isFinite(v) ? v : null);
+      if (A.exam === 'sat') {
+        const r = A.result || {};
+        const sec = r.sections || {};
+        if (sec.rw && num(sec.rw.score) != null) add('rw', { activity_type: 'exam_section_complete', skill: 'reading', score: sec.rw.score, max_score: 800, metadata: { exam: 'sat', section: 'rw', kind: A.kind } });
+        if (sec.math && num(sec.math.score) != null) add('math', { activity_type: 'exam_section_complete', skill: 'math', score: sec.math.score, max_score: 800, metadata: { exam: 'sat', section: 'math', kind: A.kind } });
+        if (r.drill && num(r.drill.total)) {
+          const dm = (A.modules || []).find((m) => m.drill); const part = dm && dm.section === 'math' ? 'math' : 'rw';
+          add('drill', { activity_type: 'drill_complete', skill: part === 'math' ? 'math' : 'reading', score: r.drill.correct || 0, max_score: r.drill.total, metadata: { exam: 'sat', section: part, domain: String(r.drill.domain || ''), kind: A.kind } });
+        }
+      } else {
+        (A.sections || []).forEach((s) => {
+          const r = s && s.result; if (!r || num(r.band) == null || !['listening', 'reading', 'writing', 'speaking'].includes(s.kind)) return;
+          const meta = { exam: 'ielts', section: s.kind, kind: A.kind, band: r.band };
+          if (num(r.correct) != null && num(r.total)) { meta.correct_count = r.correct; meta.question_count = r.total; }
+          add(s.kind, { activity_type: 'exam_section_complete', skill: s.kind, score: r.band, max_score: 9, metadata: meta });
+        });
+        if (A.kind === 'mock' && num(rec.band) != null) add('overall', { activity_type: 'exam_complete', skill: 'general', score: rec.band, max_score: 9, metadata: { exam: 'ielts', kind: 'mock', bands: rec.bands || {} } });
+      }
+      evs.forEach((e) => LE.record(e));
+      return evs.length;
+    } catch (_) { return 0; }
+  };
+
   // bài đang làm dở (một bài một lúc)
   const ACTIVE = 'exam_active_v1';
   EX.active = {

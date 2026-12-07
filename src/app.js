@@ -737,6 +737,7 @@
         const tl = Data.ins && Data.ins.today_lesson;
         $('ctaToday').querySelector('span').textContent = !tl ? 'BẮT ĐẦU HỌC' : tl.status === 'completed' ? 'HỌC THÊM' : 'TIẾP TỤC HỌC';
       } catch (e) { console.warn('dashboard', e); }
+      LearnHub.refreshEntries().catch((e) => console.warn('learning hub', e));   // CTA theo Kế hoạch hôm nay + ôn tập tổng hợp
     },
     renderRecent() {
       const list = $('recentList'); list.innerHTML = '';
@@ -778,6 +779,7 @@
       if (!Server.ready) return;
       await Data.load(); const d = Data.dash; if (!d) return;
       this.renderVocabCard(d.v6 || {});
+      LearnHub.refreshEntries().catch((e) => console.warn('learning hub', e));
       if (window.AppPro) window.AppPro.paintBadges();
     },
     // Thẻ "Từ vựng mỗi ngày" (06/12/2026) – lối vào duy nhất cho từ vựng ở Học tập.
@@ -855,7 +857,8 @@
           <div><b>${nf(d.sessions)}</b><span>buổi học</span></div>
           <div><b>${nf(ins.week && ins.week.active_days)}</b><span>ngày học / 7 ngày</span></div>
           <div><b>${nf(d.mistakes)}</b><span>lỗi AI ghi nhớ</span></div>
-        </div></section>`;
+        </div></section>
+      <div id="pgHub" class="pg-hub" aria-live="polite"><section class="pg-card"><div class="pg-empty">${ico('i-clock')}<span>Đang tải kế hoạch, ôn tập và hồ sơ năng lực…</span></div></section></div>`;
       // B. Năng lực theo kỹ năng (thang 0–10 của gia sư)
       const scored = SKILLS.filter(([k]) => Number(d[k]) > 0);
       let skHtml = `<section class="pg-card"><h3>${ico('i-target')}Năng lực theo kỹ năng</h3>`;
@@ -895,8 +898,267 @@
       html += `<section class="pg-card"><h3>${ico('i-alert')}Điểm cần cải thiện</h3>${parts.length ? parts.join('') + `<div class="pg-acts"><button class="btn btn-primary" data-cmd="/ontap">${ico('i-review', 'sm')}Ôn lỗi và từ đến hạn</button></div>` : `<div class="pg-empty">${ico('i-check')}<span>Chưa có điểm yếu nào được ghi nhận. Gia sư sẽ ghi lại khi bạn làm bài nói, viết, quiz và ôn từ.</span></div>`}</section>`;
       html += v6Html;
       box.innerHTML = html;
+      LearnHub.fillProgress($('pgHub'));   // AI Learning Brain: lỗi ở đây không làm trắng màn Tiến độ (phần cũ đã vẽ xong)
     },
   };
+
+  // -------------------------------------------------------------- AI Learning Brain (07/12/2026)
+  // Kế hoạch hôm nay · Ôn tập tổng hợp · Hồ sơ năng lực · Báo cáo tuần/tháng. Dữ liệu từ Learning Hub (bot/system/learning_hub.py)
+  // qua route /api/learning/* (Server.http, không đổi protocol worker). Không gọi AI để tính toán; chỉ nút "Vì sao…" tùy chọn.
+  const LH_MODULE = { review: 'Ôn với gia sư', vocab6000: '6000 từ', grammar: 'Ngữ pháp', grammar_chat: 'Ngữ pháp (chat)', teacher_live: 'Giáo viên Live',
+    lesson: 'Bài học', exam_ielts: 'IELTS', exam_sat: 'SAT', vocabulary: 'Từ vựng (chat)', listening: 'Luyện nghe', speaking: 'Luyện nói', writing: 'Luyện viết' };
+  const LH_REASON = { due: 'Đến hạn', weak_area: 'Cần cải thiện', recent_error: 'Sai gần đây', recommended: 'Đề xuất' };
+  const LH_STATUS = { pending: 'Chưa làm', in_progress: 'Đang học', completed: 'Đã xong', skipped: 'Bỏ qua' };
+  const LH_CONF = { insufficient: 'Chưa đủ dữ liệu', low: 'Tin cậy thấp', medium: 'Tin cậy vừa', high: 'Tin cậy cao' };
+  const LH_FILTERS = [['all', 'Tất cả'], ['vocabulary', 'Từ vựng'], ['grammar', 'Ngữ pháp'], ['listening', 'Nghe'], ['speaking', 'Nói'], ['writing', 'Viết'], ['mistakes', 'Lỗi sai'], ['exam', 'Luyện thi']];
+  const LH_GROUPS = [['due', 'Đến hạn'], ['improve', 'Cần cải thiện'], ['recommended', 'Đề xuất']];
+  const LH_SKILL_ICON = { vocabulary: 'i-brain', grammar: 'i-grammar', listening: 'i-headphones', speaking: 'i-mic', pronunciation: 'i-mic', writing: 'i-pen', reading: 'i-book-ab', general: 'i-sparkle', math: 'i-quiz' };
+  const LearnHub = {
+    plan: null, review: null, overview: null, explain: {}, filter: 'all', lastGrammarSync: '',
+    async api(method, url, body) {
+      await waitReady();
+      const res = await Server.http({ method, url, headers: { 'content-type': 'application/json', accept: 'application/json' } }, body ? new TextEncoder().encode(JSON.stringify(body)) : null);
+      let j = null;
+      try { j = JSON.parse(new TextDecoder().decode(res.body instanceof ArrayBuffer ? new Uint8Array(res.body) : res.body)); } catch (_) { /* không phải JSON */ }
+      if (!res.meta || res.meta.status !== 200 || !j || j.ok === false) throw new Error((j && j.message) || `Lỗi ${res.meta ? res.meta.status : ''}`);
+      return j;
+    },
+    // Ngữ pháp WebApp lưu tiến độ ở localStorage (cùng origin với vỏ app) → gửi ảnh chụp để Python biết chủ điểm đến hạn.
+    async syncGrammar() {
+      let raw = ''; try { raw = localStorage.getItem('grammar_progress_v1') || ''; } catch (_) { return; }
+      const cfgRaw = (() => { try { return localStorage.getItem('grammar_cfg_v1') || ''; } catch (_) { return ''; } })();
+      if (!raw || raw + cfgRaw === this.lastGrammarSync) return;
+      let P = {}, cfg = {}; try { P = JSON.parse(raw) || {}; cfg = JSON.parse(cfgRaw || '{}') || {}; } catch (_) { return; }
+      const sec = (v) => (Number(v) > 0 ? Math.round(Number(v) / 1000) : null);
+      const G = await this.grammarMeta();   // tên chủ điểm (cùng nguồn với trang Ngữ pháp) để danh sách ôn dễ đọc
+      const byId = {}; ((G && G.topics) || []).forEach((t) => { byId[t.id] = t; });
+      const items = Object.keys(P).slice(0, 200).map((id) => ({ id, title: (byId[id] && byId[id].vi) || '', level: (byId[id] && byId[id].lv) || '', m: Number(P[id] && P[id].m) || 0, next: sec(P[id] && P[id].next), last: sec(P[id] && P[id].last), n: Number(P[id] && P[id].n) || 0 }));
+      await this.api('POST', '/api/learning/state', Object.assign({ module: 'grammar', items, cfg: { level: cfg.level || '', placed: !!cfg.placed } }, G && G.topics ? { total: G.topics.length } : {}));
+      this.lastGrammarSync = raw + cfgRaw;
+    },
+    grammarMeta() {
+      if (window.TEACHER_GRAMMAR) return Promise.resolve(window.TEACHER_GRAMMAR);
+      if (!this._gm) this._gm = new Promise((res) => { const sc = document.createElement('script'); sc.src = 'webapp/teacher_grammar.js?v=' + BUILD; sc.onload = () => res(window.TEACHER_GRAMMAR || null); sc.onerror = () => { this._gm = null; res(null); }; document.head.appendChild(sc); });
+      return this._gm;
+    },
+    async ensurePlan(extra) {
+      try { await this.syncGrammar(); } catch (e) { console.warn('grammar sync', e); }
+      this.plan = await this.api('POST', '/api/learning/plan', Object.assign({ action: 'ensure' }, extra || {}));
+      return this.plan;
+    },
+    async loadReview() { try { await this.syncGrammar(); } catch (_) {} this.review = await this.api('GET', '/api/learning/review?limit=80'); return this.review; },
+    async loadOverview() { this.overview = await this.api('GET', '/api/learning/overview?days=7'); return this.overview; },
+    open(link, label) {
+      if (!link) return;
+      if (link.startsWith('cmd:')) Chat.command(link.slice(4));
+      else if (link.startsWith('tile:')) Chat.tile(link.slice(5));
+      else if (link.startsWith('/webapp/')) (async () => { if (ads()) await ads().beforeAction('nav'); WebApp.open(link, label); })();
+    },
+    // Bắt đầu task: mở đúng module và chỉ đánh dấu "đang học" – hoàn thành do module gốc xác nhận (event/dữ liệu thật).
+    startTask(t) {
+      if (!t) return;
+      if (t.status === 'pending') this.api('POST', '/api/learning/plan/task', { task_id: t.id, status: 'in_progress' }).catch(() => {});
+      closeSheet(); this.open(t.deep_link, t.title);
+    },
+    taskRow(t, actions) {
+      const done = t.status === 'completed', skip = t.status === 'skipped';
+      return `<div class="lp-task ${t.status}"><span class="ri" style="--k:${done ? 'var(--c-success)' : 'var(--c-primary)'}">${ico(done ? 'i-check' : (LH_SKILL_ICON[t.skill] || 'i-sparkle'))}</span>
+        <span class="rt"><b>${esc(t.title)}</b><small>${esc(LH_STATUS[t.status] || t.status)} · ~${nf(t.estimated_minutes)} phút${t.target && t.target.why ? ' · ' + esc(t.target.why) : ''}</small></span>
+        ${actions && !done ? `<span class="lp-acts">${skip ? `<button class="btn btn-sm" data-lpt="pending" data-id="${t.id}">Làm lại</button>` : `<button class="btn btn-sm btn-primary" data-lpt="start" data-id="${t.id}">Bắt đầu</button><button class="link lp-more" data-lpt="menu" data-id="${t.id}" aria-label="Tùy chọn">⋯</button>`}</span>` : ''}</div>`;
+    },
+    planHead(p) {
+      const tot = p.totals || {};
+      const pct = tot.minutes ? Math.round(tot.completed_minutes / tot.minutes * 100) : 0;
+      return `<div class="lp-prog"><span><b>${nf(tot.completed)}/${nf(tot.tasks)}</b> hoạt động xong · <b>${nf(tot.completed_minutes)}/${nf(tot.minutes)}</b> phút</span><i class="prog" aria-hidden="true"><i style="width:${pct}%"></i></i></div>`;
+    },
+    async planSheet() {
+      sheet(`<div class="vh-head"><span class="ri lg" style="--k:var(--k-ai)">${ico('i-calendar')}</span><span class="rt"><h2>Kế hoạch hôm nay</h2><small>Đang lập kế hoạch…</small></span></div><div class="pg-empty">${ico('i-clock')}<span>Đang đọc dữ liệu học của bạn…</span></div>`);
+      let p;
+      try { p = await this.ensurePlan(); } catch (e) { return this.errorSheet('Chưa lập được kế hoạch hôm nay', e, () => this.planSheet()); }
+      this.renderPlanSheet(p);
+    },
+    renderPlanSheet(p) {
+      const tasks = p.tasks || [];
+      const mins = (p.settings && p.settings.daily_minutes) || 20;
+      const choices = (p.settings && p.settings.choices) || [10, 15, 20, 30, 45, 60];
+      const ex = this.explain[p.plan && p.plan.id];
+      sheet(`<div class="vh-head"><span class="ri lg" style="--k:var(--k-ai)">${ico('i-calendar')}</span><span class="rt"><h2>Kế hoạch hôm nay</h2><small>${esc(new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' }))}${p.provisional ? ' · kế hoạch tạm thời' : ''}</small></span></div>
+        ${this.planHead(p)}
+        <p class="lp-sum">${esc((p.plan && p.plan.summary) || '')}</p>
+        ${(p.missing_due || []).length ? `<p class="pg-note">${ico('i-info', 'sm')} Mới đến hạn nhưng kế hoạch đã đủ thời lượng: ${esc(p.missing_due.join(', '))}. Bấm “Tạo lại” để cập nhật (hoạt động đã xong được giữ).</p>` : ''}
+        <div class="lp-list">${tasks.length ? tasks.map((t) => this.taskRow(t, true)).join('') : `<div class="pg-empty">${ico('i-check')}<span>Hôm nay chưa có hoạt động nào cần làm. Tăng thời lượng hoặc học tự do.</span></div>`}</div>
+        <div class="lp-why">${ex ? `<p><b>${ex.source === 'ai' ? 'Lời khuyên của AI' : 'Vì sao kế hoạch này'}:</b> ${esc(ex.text)}</p>` : `<button class="link" id="lpWhy">${ico('i-help', 'sm')} Vì sao kế hoạch này?</button>`}</div>
+        <div class="vh-cap">Thời lượng mỗi ngày</div>
+        <div class="chips lp-min">${choices.map((m) => `<button data-lpm="${m}" class="${m === mins ? 'on' : ''}" aria-pressed="${m === mins}">${m} phút</button>`).join('')}</div>
+        <p class="pg-note">Kế hoạch được lập bằng quy tắc cố định từ dữ liệu học thật (đến hạn ôn → điểm yếu có bằng chứng → mục tiêu), không cần API key. Hoạt động chỉ được tính xong khi module gốc ghi nhận kết quả, hoặc khi bạn tự đánh dấu.</p>
+        <div class="btnrow"><button class="btn" id="lpRebuild">${ico('i-reload', 'sm')} Tạo lại</button><button class="btn pri" id="lpClose">Đóng</button></div>`, (c) => {
+        c.querySelector('#lpClose').onclick = closeSheet;
+        const byId = (id) => tasks.find((t) => String(t.id) === String(id));
+        c.querySelectorAll('[data-lpt]').forEach((b) => { b.onclick = async () => {
+          const t = byId(b.dataset.id); if (!t) return;
+          if (b.dataset.lpt === 'start') return this.startTask(t);
+          if (b.dataset.lpt === 'pending') { await this.setTask(t, 'pending'); return; }
+          const id = await dialog({ title: t.title, message: 'Đánh dấu hoạt động này?', buttons: [{ id: 'completed', text: '✓ Đã làm xong' }, { id: 'skipped', text: 'Bỏ qua hôm nay', type: 'cancel' }, { id: 'cancel', type: 'close' }] });
+          if (id === 'completed' || id === 'skipped') await this.setTask(t, id); else this.renderPlanSheet(this.plan || p);
+        }; });
+        c.querySelectorAll('[data-lpm]').forEach((b) => { b.onclick = async () => {
+          const m = Number(b.dataset.lpm); if (m === mins) return;
+          try { this.renderPlanSheet(await this.ensurePlan({ daily_minutes: m })); toast(`Đã đổi thành ${m} phút/ngày · hoạt động đã xong được giữ nguyên`); } catch (e) { toast('Chưa đổi được: ' + e.message); }
+        }; });
+        c.querySelector('#lpRebuild').onclick = async () => {
+          const ok = await dialog({ title: 'Tạo lại kế hoạch?', message: 'Các hoạt động chưa làm sẽ được chọn lại từ dữ liệu mới nhất. Hoạt động đã xong hoặc đã bỏ qua được giữ nguyên.', buttons: [{ id: 'cancel', type: 'cancel' }, { id: 'ok', text: 'Tạo lại' }] });
+          if (ok !== 'ok') { this.renderPlanSheet(this.plan || p); return; }
+          try { this.renderPlanSheet(await this.ensurePlan({ action: 'rebuild' })); } catch (e) { this.errorSheet('Chưa tạo lại được kế hoạch', e, () => this.planSheet()); }
+        };
+        const why = c.querySelector('#lpWhy');
+        if (why) why.onclick = async () => {
+          why.disabled = true; why.textContent = 'Đang soạn…';
+          try { const r = await this.api('POST', '/api/learning/plan/explain', {}); if (p.plan) this.explain[p.plan.id] = r; } catch (_) { if (p.plan) this.explain[p.plan.id] = { source: 'template', text: (p.plan.summary || '') }; }
+          this.renderPlanSheet(this.plan || p);
+        };
+      });
+    },
+    async setTask(t, status) {
+      try { await this.api('POST', '/api/learning/plan/task', { task_id: t.id, status }); this.plan = await this.api('GET', '/api/learning/plan'); this.renderPlanSheet(this.plan); this.refreshEntries(); }
+      catch (e) { toast('Chưa cập nhật được: ' + e.message); }
+    },
+    async reviewSheet() {
+      sheet(`<div class="vh-head"><span class="ri lg" style="--k:var(--c-warning)">${ico('i-review')}</span><span class="rt"><h2>Ôn tập tổng hợp</h2><small>Đang gom nội dung cần ôn…</small></span></div><div class="pg-empty">${ico('i-clock')}<span>Đang đọc lịch ôn của từng phần học…</span></div>`);
+      try { await this.loadReview(); } catch (e) { return this.errorSheet('Chưa đọc được danh sách ôn tập', e, () => this.reviewSheet()); }
+      this.renderReviewSheet();
+    },
+    renderReviewSheet() {
+      const q = this.review || { items: [] };
+      const f = this.filter;
+      const items = q.items.filter((i) => f === 'all' || i.category === f || (f === 'speaking' && i.skill === 'pronunciation'));
+      const bad = Object.keys(q.errors || {});
+      const groups = LH_GROUPS.map(([g, label]) => {
+        const list = items.filter((i) => i.group === g); if (!list.length) return '';
+        return `<div class="vh-cap">${label} · ${nf(list.length)}</div><div class="lp-list">${list.map((i) => `<div class="lp-item"><span class="ri" style="--k:${g === 'due' ? 'var(--c-warning)' : g === 'improve' ? 'var(--c-danger)' : 'var(--c-primary)'}">${ico(LH_SKILL_ICON[i.skill] || 'i-review')}</span>
+          <span class="rt"><b>${esc(i.title)}</b><small>${esc(LH_REASON[i.reason] || i.reason)} · ${esc(LH_MODULE[i.source_module] || i.source_module)}${i.estimated_minutes ? ' · ~' + nf(i.estimated_minutes) + ' phút' : ''}</small>${i.subtitle ? `<small class="lp-sub">${esc(i.subtitle)}</small>` : ''}</span>
+          ${i.deep_link ? `<button class="btn btn-sm btn-primary" data-lri="${esc(i.item_id)}">Bắt đầu</button>` : ''}</div>`).join('')}</div>`;
+      }).join('');
+      sheet(`<div class="vh-head"><span class="ri lg" style="--k:var(--c-warning)">${ico('i-review')}</span><span class="rt"><h2>Ôn tập tổng hợp</h2><small>${q.total_due ? `${nf(q.total_due)} mục đến hạn từ mọi phần học` : 'Không có mục nào đến hạn'}</small></span></div>
+        <div class="chips lp-filter" role="tablist">${LH_FILTERS.map(([k, l]) => `<button data-lrf="${k}" class="${k === f ? 'on' : ''}" aria-pressed="${k === f}">${l}${k !== 'all' && (q.by_category || {})[k] ? ' · ' + nf(q.by_category[k]) : ''}</button>`).join('')}</div>
+        ${groups || `<div class="pg-empty">${ico('i-check')}<span>${f === 'all' ? 'Chưa có nội dung cần ôn. Học thêm bài mới, app sẽ nhắc bạn ôn đúng lúc.' : 'Không có mục nào trong nhóm này.'}</span></div>`}
+        ${bad.length ? `<p class="pg-note">${ico('i-info', 'sm')} Chưa đọc được: ${esc(bad.join(', '))}. Các phần khác vẫn hiển thị bình thường.</p>` : ''}
+        <p class="pg-note">Mỗi mục mở đúng phần học gốc; lịch ôn vẫn do phần đó quản lý. Mở mục không có nghĩa là đã thuộc.</p>
+        <button class="btn wide" id="lrClose">Đóng</button>`, (c) => {
+        c.querySelector('#lrClose').onclick = closeSheet;
+        c.querySelectorAll('[data-lrf]').forEach((b) => { b.onclick = () => { this.filter = b.dataset.lrf; this.renderReviewSheet(); }; });
+        c.querySelectorAll('[data-lri]').forEach((b) => { b.onclick = () => { const it = q.items.find((x) => x.item_id === b.dataset.lri); if (it) { closeSheet(); this.open(it.deep_link, it.title); } }; });
+      });
+    },
+    async reportSheet(days) {
+      days = days === 30 ? 30 : 7;
+      sheet(`<div class="vh-head"><span class="ri lg" style="--k:var(--k-ai)">${ico('i-trend')}</span><span class="rt"><h2>Báo cáo ${days === 30 ? '30 ngày' : '7 ngày'}</h2><small>Đang tổng hợp…</small></span></div>`);
+      let r; try { r = await this.api('GET', `/api/learning/report?days=${days}`); } catch (e) { return this.errorSheet('Chưa tạo được báo cáo', e, () => this.reportSheet(days)); }
+      const a = r.activity || {}; const prev = r.previous_by_module || {};
+      const mods = Object.entries(a.by_module || {}).sort((x, y) => y[1] - x[1]);
+      const trendTx = { up: 'tăng', down: 'giảm', flat: 'ổn định' };
+      sheet(`<div class="vh-head"><span class="ri lg" style="--k:var(--k-ai)">${ico('i-trend')}</span><span class="rt"><h2>Báo cáo học tập</h2><small>Số liệu thật trên máy · không suy đoán</small></span></div>
+        <div class="chips">${[7, 30].map((d) => `<button data-lrd="${d}" class="${d === days ? 'on' : ''}" aria-pressed="${d === days}">${d} ngày</button>`).join('')}</div>
+        <div class="vh-stats"><div><b>${nf(a.active_days)}</b><span>ngày có học / ${days}</span></div><div><b>${nf(r.reviews && r.reviews.done_in_period)}</b><span>lượt ôn đã làm</span></div><div><b>${nf(r.reviews && r.reviews.due_now)}</b><span>mục đang đến hạn</span></div></div>
+        <div class="vh-cap">Hoạt động theo phần học (so với kỳ trước)</div>
+        ${mods.length ? mods.map(([m, n]) => { const d = n - (prev[m] || 0); return `<div class="wk-row"><span class="nm">${esc(LH_MODULE[m] || m)}</span><b>${nf(n)}</b><span class="delta ${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '+' : ''}${d || '='}</span></div>`; }).join('') : `<div class="pg-empty">${ico('i-info')}<span>Chưa có hoạt động nào trong kỳ này.</span></div>`}
+        ${a.tracked_minutes ? `<p class="pg-note">Thời lượng ghi nhận được: <b>${nf(a.tracked_minutes)} phút</b> (chỉ từ ${esc((a.tracked_minutes_sources || []).map((m) => LH_MODULE[m] || m).join(', '))}).</p>` : `<p class="pg-note">${esc(r.tracked_minutes_note || '')}</p>`}
+        <div class="vh-cap">Tiến bộ (cần ≥ 2 mốc cùng thang đo)</div>
+        ${(r.progress || []).length ? r.progress.map((p) => `<div class="wk-row"><span class="nm">${esc(p.label)}<small class="muted"> · ${esc(p.scale)}</small></span><b>${esc(String(p.previous))} → ${esc(String(p.current))}</b><span class="delta ${p.trend === 'up' ? 'up' : p.trend === 'down' ? 'down' : ''}">${trendTx[p.trend] || ''}</span></div>`).join('') : `<div class="pg-empty">${ico('i-info')}<span>Chưa đủ dữ liệu để so sánh tiến bộ. Cần ít nhất 2 lần đánh giá cùng loại ở mỗi kỳ.</span></div>`}
+        ${(r.recurring_mistakes || []).length ? `<div class="vh-cap">Lỗi hay lặp lại</div>` + r.recurring_mistakes.map((m) => `<div class="weak-item"><b>${esc(m.label || m.pattern || '')}</b><span class="tagx">${nf(m.occurrences)} lần</span></div>`).join('') : ''}
+        ${(r.recently_mastered || []).length ? `<p class="pg-note">Đã khắc phục gần đây: ${esc(r.recently_mastered.map((m) => m.label || m.pattern || '').filter(Boolean).join(', '))}.</p>` : ''}
+        <div class="vh-cap">Kế hoạch học</div>
+        <p class="pg-note" style="margin-top:0">${r.plans && r.plans.tasks ? `${nf(r.plans.completed)}/${nf(r.plans.tasks)} hoạt động đã xong · ${nf(r.plans.skipped)} bỏ qua · ${nf(r.plans.plans)} ngày có kế hoạch` : 'Chưa có kế hoạch nào trong kỳ này.'}</p>
+        ${(r.next_steps || []).length ? `<div class="vh-cap">Gợi ý kỳ tới</div><ul class="lp-next">${r.next_steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+        <button class="btn wide" id="lrpClose">Đóng</button>`, (c) => {
+        c.querySelector('#lrpClose').onclick = closeSheet;
+        c.querySelectorAll('[data-lrd]').forEach((b) => { b.onclick = () => this.reportSheet(Number(b.dataset.lrd)); });
+      });
+    },
+    errorSheet(title, e, retry) {
+      sheet(`<h2>${esc(title)}</h2><div class="note">${esc((e && e.message) || 'Gia sư chưa sẵn sàng.')}</div><div class="note muted">Dữ liệu học của bạn vẫn an toàn. Thử lại sau giây lát.</div>
+        <div class="btnrow"><button class="btn" id="lhErrClose">Đóng</button><button class="btn pri" id="lhErrRetry">Thử lại</button></div>`, (c) => {
+        c.querySelector('#lhErrClose').onclick = closeSheet; c.querySelector('#lhErrRetry').onclick = retry;
+      });
+    },
+    // Nút chính Trang chủ (#ctaToday): bắt đầu hoạt động đầu tiên chưa làm của kế hoạch; không có kế hoạch → hành vi cũ (bài học).
+    paintHomeCta(p) {
+      const btn = $('ctaToday'); if (!btn) return;
+      const nxt = p && p.next_task;
+      ['tile', 'cmd', 'webapp', 'lpTask'].forEach((k) => delete btn.dataset[k]);
+      if (nxt && nxt.deep_link) {
+        btn.dataset.lpTask = String(nxt.id);
+        btn.querySelector('span').textContent = `HỌC THEO KẾ HOẠCH · ${(p.totals && p.totals.completed) || 0}/${(p.totals && p.totals.tasks) || 0}`;
+        btn.setAttribute('aria-label', 'Bắt đầu: ' + nxt.title);
+      } else { btn.dataset.tile = 'menu:lesson'; btn.removeAttribute('aria-label'); }
+      return !!(nxt && nxt.deep_link);
+    },
+    async refreshEntries() {
+      let p = null, q = null;
+      try { p = await this.ensurePlan(); } catch (e) { console.warn('plan', e); }
+      try { q = await this.api('GET', '/api/learning/review?limit=5'); } catch (e) { console.warn('review', e); }
+      const tot = p && p.totals;
+      const set = (id, tx) => { const el = $(id); if (el) el.textContent = tx; };
+      set('lPlanSub', !p ? 'Chạm để lập kế hoạch' : !tot || !tot.tasks ? 'Hôm nay đã đủ · học tự do' : tot.pending ? `${tot.completed}/${tot.tasks} xong · ~${tot.minutes} phút` : `Đã xong ${tot.completed}/${tot.tasks} 🎉`);
+      set('lReviewSub', !q ? 'Chạm để xem' : q.total_due ? `${nf(q.total_due)} mục đến hạn` : 'Không có mục đến hạn');
+      const rv = $('ctaReview');
+      if (rv && q) { rv.hidden = !q.total_due; delete rv.dataset.cmd; rv.dataset.lp = 'review'; $('reviewTitle').textContent = `Ôn tập ngay · ${nf(q.total_due)} mục đến hạn`; }
+      if (p) this.paintHomeCta(p);
+      return { p, q };
+    },
+    async fillProgress(box) {
+      if (!box) return;
+      let p = null, ov = null, err = null;
+      [p, ov] = await Promise.all([this.ensurePlan().catch((e) => { err = e; return null; }), this.loadOverview().catch((e) => { err = err || e; return null; })]);
+      if (!document.body.contains(box)) return;
+      if (!ov && !p) { box.innerHTML = `<section class="pg-card"><div class="pg-empty">${ico('i-alert')}<span>Chưa tải được kế hoạch và hồ sơ năng lực (${esc((err && err.message) || 'lỗi')}). Các số liệu khác vẫn đúng.</span></div><div class="pg-acts"><button class="btn" id="pgHubRetry">${ico('i-reload', 'sm')}Thử lại</button></div></section>`; const r = $('pgHubRetry'); if (r) r.onclick = () => this.fillProgress(box); return; }
+      let html = '';
+      // 1. Kế hoạch hôm nay
+      const tasks = (p && p.tasks) || [];
+      html += `<section class="pg-card"><h3>${ico('i-calendar')}Kế hoạch hôm nay${p && p.provisional ? '<span class="tagx">tạm thời</span>' : ''}</h3>`;
+      if (p) {
+        html += tasks.length ? this.planHead(p) + `<div class="lp-list">${tasks.slice(0, 5).map((t) => this.taskRow(t, false)).join('')}</div>` : `<div class="pg-empty">${ico('i-check')}<span>Hôm nay chưa có hoạt động nào cần làm.</span></div>`;
+        html += `<div class="pg-acts">${p.next_task ? `<button class="btn btn-primary" data-lp-task="${p.next_task.id}">${ico('i-play', 'sm')}Học tiếp</button>` : ''}<button class="btn" data-lp="plan">${ico('i-calendar', 'sm')}Xem & chỉnh kế hoạch</button></div>`;
+      } else html += `<div class="pg-empty">${ico('i-alert')}<span>Chưa lập được kế hoạch. <button class="link" data-lp="plan">Thử lại</button></span></div>`;
+      html += '</section>';
+      if (ov) {
+        // 2. Ôn tập tổng hợp
+        const rv = ov.review || {}; const bm = Object.entries(rv.by_module || {});
+        html += `<section class="pg-card"><h3>${ico('i-review')}Ôn tập tổng hợp</h3>${rv.total_due ? `<div class="lp-chips">${bm.map(([m, n]) => `<span class="tagx">${esc(LH_MODULE[m] || m)} · ${nf(n)}</span>`).join('')}</div><p class="pg-note">${nf(rv.total_due)} mục đến hạn từ ${nf(bm.length)} phần học, ưu tiên mục quá hạn lâu và lỗi lặp lại.</p>` : `<div class="pg-empty">${ico('i-check')}<span>Không có mục nào đến hạn ôn.${(rv.groups && rv.groups.improve) ? ` Có ${nf(rv.groups.improve)} mục nên củng cố.` : ''}</span></div>`}
+          <div class="pg-acts"><button class="btn${rv.total_due ? ' btn-primary' : ''}" data-lp="review">${ico('i-review', 'sm')}Mở Ôn tập tổng hợp</button></div></section>`;
+        // 3. Hồ sơ năng lực theo bằng chứng (skill_profile – không phải CEFR)
+        const sk = Object.entries(ov.skills || {});
+        html += `<section class="pg-card"><h3>${ico('i-target')}Hồ sơ năng lực (theo bằng chứng)</h3>`;
+        if (sk.length) {
+          html += sk.map(([k, s]) => `<div class="lp-skill"><span class="nm">${esc(s.label)}</span><span class="vl">${s.score == null ? '<span class="muted">chưa đủ dữ liệu</span>' : `<b>${nf(s.score)}</b><small>/100</small>`}</span>
+            <small class="lp-meta">${esc(LH_CONF[s.confidence] || s.confidence)} · ${nf(s.scored_count)} lần chấm · ${nf(s.active_days)} ngày${s.sources && s.sources.length ? ' · ' + esc(s.sources.join(', ')) : ''}${s.updated_at ? ' · ' + esc(new Date(s.updated_at * 1000).toLocaleDateString('vi-VN')) : ''}${s.estimated_level ? ' · ước lượng ' + esc(s.estimated_level) : ''}</small></div>`).join('');
+          html += `<p class="pg-note">Điểm 0–100 tổng hợp từ các lần gia sư/giáo viên chấm (độc lập · có gợi ý · còn khó). Đây là ước lượng nội bộ, không phải chứng chỉ CEFR/IELTS. Độ tin cậy: ${esc(ov.confidence_rule || '')}.</p>`;
+        } else html += `<div class="pg-empty">${ico('i-info')}<span>Chưa có bằng chứng kỹ năng. Học với giáo viên Live, Luyện nói/viết hoặc trang Ngữ pháp để hệ thống bắt đầu ghi nhận.</span></div>`;
+        const pf = ov.profile || {};
+        html += `<p class="pg-note">Trình độ bạn chọn: <b>${esc(pf.current_level || '–')}</b> → mục tiêu <b>${esc(pf.target_level || '–')}</b>${(pf.assessments || []).map((a) => ` · ${esc(a.source)}: <b>${esc(a.level)}</b> (${esc(a.note)})`).join('')}.</p>`;
+        html += `<div class="pg-acts"><button class="btn" data-lp="report">${ico('i-trend', 'sm')}Báo cáo tuần / tháng</button></div></section>`;
+      }
+      box.innerHTML = html;
+    },
+  };
+  // Nút có data-lp / data-lp-task ở mọi màn (Học tập, Trang chủ, Tiến độ). Listener riêng: không đụng bộ delegation chính.
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-lp-task]');
+    if (t && t.closest('#views')) {
+      e.preventDefault(); e.stopPropagation();
+      const id = t.dataset.lpTask;
+      (async () => {
+        let p = LearnHub.plan; if (!p) { try { p = await LearnHub.ensurePlan(); } catch (_) { Chat.tile('menu:lesson'); return; } }
+        const task = (p.tasks || []).find((x) => String(x.id) === String(id));
+        if (task) LearnHub.startTask(task); else Chat.tile('menu:lesson');
+      })();
+      return;
+    }
+    const b = e.target.closest('[data-lp]');
+    if (!b || !b.closest('#views')) return;
+    e.preventDefault(); e.stopPropagation();
+    const k = b.dataset.lp;
+    if (k === 'plan') LearnHub.planSheet(); else if (k === 'review') LearnHub.reviewSheet(); else if (k === 'report') LearnHub.reportSheet(7);
+  }, true);
 
   // -------------------------------------------------------------- library view
   const CHIPS = [

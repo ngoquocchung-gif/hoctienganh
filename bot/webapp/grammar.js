@@ -8,6 +8,8 @@
  *   → ⑤ Lỗi hay gặp (đối chiếu sai/đúng) → ⑥ Luyện tập xen kẽ có phản hồi ngay → ⑦ Tổng kết + lịch ôn giãn cách.
  * Tiến độ: localStorage 'grammar_progress_v1' { id: {m: mastery 0-100, step, next, last, n} }; ôn lại sau 1-3-7-14-30 ngày.
  * Điểm luyện tập được ghi vào hồ sơ học tập qua POST /api/vip/teacher/progress (skill 'grammar').
+ * Learning Hub (07/12/2026): mỗi lượt hoàn thành → LearningEvents.record (POST /api/learning/activity, không VIP);
+ * ảnh chụp tiến độ → LearningEvents.snapshot('grammar') (POST /api/learning/state).
  *
  * Định tuyến: #/ (lộ trình) · #/t/<id> (bài học) · #/review (ôn tập đến hạn) · #/placement (xác định trình độ)
  * Mở thẳng: grammar.html?topic=<id> hoặc ?level=B1
@@ -45,7 +47,33 @@
     try {
       fetch('/api/vip/teacher/progress', { method: 'POST', headers: { 'X-App-Session': EX.session, 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ skill: 'grammar', score, topic: ('Grammar: ' + (t ? t.en : id) + (label ? ' · ' + label : '')).slice(0, 170), source: 'grammar_page', answered: true, correction: {} }) }).catch(() => {});
     } catch (_) {}
+    // AI Learning Brain (07/12/2026): một sự kiện hoàn thành cho Learning Hub (route thường, không qua VIP).
+    // event_id = chủ điểm + thời điểm lưu (p.last) → gửi lại/mở lại trang không ghi trùng; lỗi mạng → hàng chờ của LearningEvents.
+    try {
+      if (window.LearningEvents) {
+        const ref = id + ':' + p.last;
+        window.LearningEvents.record({ event_id: 'grammar:' + ref, source_module: 'grammar', source_ref: ref,
+          activity_type: label === 'Ôn tập' ? 'grammar_review_complete' : 'topic_practice_complete', skill: 'grammar',
+          target_type: 'grammar_topic', target_key: id, outcome: score >= 80 ? 'correct' : score >= 50 ? 'partial' : 'struggled',
+          score: Math.round(score), max_score: 100, level: t ? t.lv : '', occurred_at: p.last,
+          metadata: { mastery: p.m, step: p.step, next_review_days: DAYS[Math.max(0, p.step)], label: label || '', topic_level: t ? t.lv : '' } });
+      }
+    } catch (_) {}
+    syncHub();
     return p;
+  }
+  /** Ảnh chụp tiến độ (chủ điểm, mức nắm vững, ngày ôn) gửi sang Learning Hub để Ôn tập tổng hợp / Kế hoạch hôm nay biết chủ điểm đến hạn.
+   *  Không thay localStorage – grammar_progress_v1 vẫn là nguồn gốc của trang này. */
+  let hubTimer = 0;
+  function syncHub() {
+    if (!window.LearningEvents) return;
+    clearTimeout(hubTimer);
+    hubTimer = setTimeout(() => {
+      const P = prog(), c = cfg();
+      const items = Object.keys(P).filter((k) => byId[k]).slice(0, 200).map((k) => ({ id: k, title: byId[k].vi, level: byId[k].lv, m: P[k].m || 0,
+        next: P[k].next ? Math.round(P[k].next / 1000) : null, last: P[k].last ? Math.round(P[k].last / 1000) : null, n: P[k].n || 0 }));
+      window.LearningEvents.snapshot('grammar', { items, cfg: { level: c.level || '', placed: !!c.placed }, total: G.topics.length });
+    }, 400);
   }
   const dueList = () => { const P = prog(); return G.topics.filter((t) => P[t.id] && P[t.id].next && P[t.id].next <= Date.now()); };
   function nextTopic() {
@@ -330,6 +358,10 @@
         let rec = 'A1'; for (const lv of LV) { if ((per[lv] || 0) === 2) rec = LV[Math.min(LV.length - 1, LV.indexOf(lv) + 1)]; else break; }
         if ((per.C2 || 0) === 2 && LV.every((lv) => per[lv] === 2)) rec = 'C2';
         setCfg({ level: rec, placed: true }); tabLv = rec;
+        try {
+          if (window.LearningEvents) { const at = Date.now(); window.LearningEvents.record({ event_id: 'grammar:placement:' + at, source_module: 'grammar', source_ref: 'placement:' + at, activity_type: 'placement_complete', skill: 'grammar', target_type: 'topic', target_key: 'placement', outcome: 'completed', score: res.filter((x) => x.ok).length, max_score: res.length, level: rec, occurred_at: at, metadata: { label: 'Xác định trình độ ngữ pháp' } }); }
+        } catch (_) {}
+        syncHub();
         body.innerHTML = '<div class="card-s center"><div class="big">🧭</div><h2>Gợi ý bắt đầu từ ' + rec + '</h2><p class="muted">' + esc(lvInfo(rec).vi) + ' · ' + res.filter((x) => x.ok).length + '/' + res.length + ' câu đúng</p>' + LV.map((lv) => '<div class="sumrow"><span>' + lv + '</span>' + EX.bar((per[lv] || 0) / 2, per[lv] === 2 ? 'ok' : per[lv] ? 'mid' : 'bad') + '<b>' + (per[lv] || 0) + '/2</b></div>').join('') + '<p class="muted small">Các chủ điểm ở trình độ thấp hơn vẫn mở để bạn ôn bất cứ lúc nào.</p><button class="ex-btn pri wide" data-h>Xem lộ trình ' + rec + '</button></div>';
         body.querySelector('[data-h]').onclick = () => { location.hash = '#/'; };
       });
@@ -353,6 +385,7 @@
     if (byId[qs.get('topic')]) location.replace('#/t/' + qs.get('topic'));
     else if (LV.includes(String(qs.get('level') || '').toUpperCase())) tabLv = String(qs.get('level')).toUpperCase();
   }
+  syncHub();   // lần mở trang: đồng bộ tiến độ sẵn có (kể cả từ trước khi có Learning Hub)
   EX.loadProfile().then(() => { if (!location.hash || location.hash === '#/') { const c = cfg(); if (!c.level && !Object.keys(prog()).length) { tabLv = ''; home(); } } });
   route();
 })();

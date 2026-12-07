@@ -1409,6 +1409,7 @@ def dashboard():
 
 def insights():
     """Số liệu cho màn Tiến độ / Cá nhân của app (CHỈ ĐỌC các bảng sẵn có của bot, không ghi, không đổi schema).
+    07/12/2026: thêm khối 'learning' (Learning Hub: số mục đến hạn mọi module + tóm tắt kế hoạch hôm nay).
     Mỗi khối có try riêng: bảng nào chưa có (người mới) thì khối đó rỗng, màn hình tự ẩn phần tương ứng."""
     from system import learner
     uid = LOCAL_USER_ID
@@ -1458,6 +1459,12 @@ def insights():
             out['today_lesson'] = dict(r[0]) if r else None
         finally:
             c.close()
+    # AI Learning Brain (07/12/2026): field MỚI, các field cũ giữ nguyên kiểu. Chỉ đọc (không tạo kế hoạch ở đây).
+    try:
+        from system import learning_hub
+        out['learning'] = learning_hub.dashboard_summary(uid)
+    except Exception as exc:
+        out['learning'] = {'error': str(exc)[:200]}
     return _json(out)
 
 

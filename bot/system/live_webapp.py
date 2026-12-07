@@ -1173,3 +1173,6 @@ def add_routes(app):
     app.router.add_post('/api/vip/lesson/delete', vip_lesson_delete)
     from system import vocab6000_web
     vocab6000_web.add_routes(app)
+    # AI Learning Brain (07/12/2026): /api/learning/* cho mọi người học – KHÔNG qua kiểm tra VIP
+    from system import learning_hub_web
+    learning_hub_web.add_routes(app)

@@ -224,6 +224,7 @@
         EX.history.add(rec);
         await EX.reviews.put({ id: A.id, at: rec.at, attempt: A, summary: rec });
         A.finished = true; EX.active.clear(); EX.haptic('success');
+        EX.learning(A, rec);   // Learning Hub: chỉ khi bài đã hoàn thành và đã lưu (autosave/thoát tạm/đổi phần không gửi)
         location.hash = '#/review/' + A.id;
       },
       start(exam, opt) { start(exam, opt); },
