@@ -32,15 +32,25 @@
   var SPECIAL = {};
   T.special.forEach(function (s) { SPECIAL[s.id] = Object.assign({ special: true }, s); });
 
-  /* ---------- avatar (SVG vẽ riêng, mỗi chỗ một bộ id để gradient không đè nhau) ---------- */
-  var AVA_SRC = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 240 240\"><defs><radialGradient id=\"tvBg\" cx=\"50%\" cy=\"38%\" r=\"70%\"><stop offset=\"0\" stop-color=\"#ffe4ef\"/><stop offset=\".55\" stop-color=\"#f5c2e7\"/><stop offset=\"1\" stop-color=\"#a78bfa\"/></radialGradient><linearGradient id=\"tvHair\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#5a3428\"/><stop offset=\"1\" stop-color=\"#2e1a17\"/></linearGradient><linearGradient id=\"tvSkin\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ffe0cc\"/><stop offset=\"1\" stop-color=\"#f6c7a8\"/></linearGradient><linearGradient id=\"tvCoat\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#6366f1\"/><stop offset=\"1\" stop-color=\"#7c3aed\"/></linearGradient><clipPath id=\"tvClip\"><circle cx=\"120\" cy=\"120\" r=\"120\"/></clipPath></defs><g clip-path=\"url(#tvClip)\"><rect width=\"240\" height=\"240\" fill=\"url(#tvBg)\"/><circle cx=\"38\" cy=\"58\" r=\"4\" fill=\"#fff\" opacity=\".7\"/><circle cx=\"200\" cy=\"44\" r=\"3\" fill=\"#fff\" opacity=\".8\"/><circle cx=\"210\" cy=\"96\" r=\"2.4\" fill=\"#fff\" opacity=\".6\"/><path d=\"M60 70 l3 7 7 3-7 3-3 7-3-7-7-3 7-3z\" fill=\"#fff\" opacity=\".75\"/><g transform=\"translate(120 132) scale(1.07) translate(-120 -132)\"><path d=\"M70 118 C62 64 92 38 122 38 C156 38 182 62 174 118 C172 142 180 166 186 186 C170 196 150 192 142 176 L100 176 C90 192 70 196 54 186 C62 166 70 142 70 118 Z\" fill=\"url(#tvHair)\"/><path d=\"M106 146 L134 146 L135 176 C128 184 112 184 105 176 Z\" fill=\"#efb896\"/><path d=\"M28 250 C32 208 52 190 96 178 C104 190 136 190 144 178 C188 190 208 208 212 250 Z\" fill=\"url(#tvCoat)\"/><path d=\"M98 178 L120 214 L142 178 C134 186 106 186 98 178 Z\" fill=\"#fff\"/><path d=\"M96 178 L120 230 L104 236 L84 184 Z\" fill=\"#4f46e5\"/><path d=\"M144 178 L120 230 L136 236 L156 184 Z\" fill=\"#4f46e5\"/><circle cx=\"150\" cy=\"214\" r=\"6.5\" fill=\"#fbbf24\"/><path d=\"M150 209.5 l1.4 3 3.2.3-2.4 2.1.7 3.2-2.9-1.7-2.9 1.7.7-3.2-2.4-2.1 3.2-.3z\" fill=\"#fff\"/><ellipse cx=\"80\" cy=\"114\" rx=\"7\" ry=\"10\" fill=\"#f6c3a2\"/><ellipse cx=\"160\" cy=\"114\" rx=\"7\" ry=\"10\" fill=\"#f6c3a2\"/><circle cx=\"79\" cy=\"128\" r=\"3.6\" fill=\"#fcd34d\"/><circle cx=\"161\" cy=\"128\" r=\"3.6\" fill=\"#fcd34d\"/><ellipse cx=\"120\" cy=\"110\" rx=\"40\" ry=\"45\" fill=\"url(#tvSkin)\"/><path d=\"M79 106 C74 70 99 49 127 50 C155 51 170 73 163 106 C160 92 152 81 140 74 C131 87 114 95 97 97 C90 98 84 101 79 106 Z\" fill=\"url(#tvHair)\"/><path d=\"M140 74 C146 84 150 94 151 104 C156 96 160 92 163 106 C162 90 154 80 140 74 Z\" fill=\"#3a221d\"/><path d=\"M96 66 C108 56 126 54 140 58\" stroke=\"#fff\" stroke-width=\"3\" fill=\"none\" opacity=\".18\" stroke-linecap=\"round\"/><path d=\"M136 56 C128 72 116 82 100 88\" stroke=\"#7a4a3a\" stroke-width=\"1.8\" fill=\"none\" opacity=\".55\" stroke-linecap=\"round\"/><ellipse cx=\"97\" cy=\"128\" rx=\"8\" ry=\"5\" fill=\"#ff8fab\" opacity=\".45\"/><ellipse cx=\"143\" cy=\"128\" rx=\"8\" ry=\"5\" fill=\"#ff8fab\" opacity=\".45\"/><path d=\"M95 97 Q104 92 112 96\" stroke=\"#3b2420\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M128 96 Q136 92 145 97\" stroke=\"#3b2420\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/><g class=\"tv-eyes\"><ellipse cx=\"104\" cy=\"112\" rx=\"5.2\" ry=\"6.6\" fill=\"#2b1b1a\"/><ellipse cx=\"136\" cy=\"112\" rx=\"5.2\" ry=\"6.6\" fill=\"#2b1b1a\"/><circle cx=\"105.8\" cy=\"109.6\" r=\"1.9\" fill=\"#fff\"/><circle cx=\"137.8\" cy=\"109.6\" r=\"1.9\" fill=\"#fff\"/><path d=\"M98 107 L95 104.5 M142 107 L145 104.5\" stroke=\"#2b1b1a\" stroke-width=\"2\" stroke-linecap=\"round\"/></g><path d=\"M95 105 Q99 101 104 102 M127 105 Q131 101 136 102\" stroke=\"#fff\" stroke-width=\"1.6\" fill=\"none\" opacity=\".55\" stroke-linecap=\"round\"/><g fill=\"none\" stroke=\"#4c1d95\" stroke-width=\"2.4\" opacity=\".9\"><circle cx=\"104\" cy=\"112\" r=\"13\"/><circle cx=\"136\" cy=\"112\" r=\"13\"/><path d=\"M117 111 Q120 108 123 111\"/><path d=\"M91 110 L82 107 M149 110 L158 107\"/></g><path d=\"M120 118 Q117 126 121 128\" stroke=\"#d99a7a\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><g class=\"tv-mouth\"><path class=\"m-smile\" d=\"M107 136 Q120 149 133 136 Q120 141 107 136 Z\" fill=\"#e2557a\"/><path class=\"m-smile\" d=\"M110 137.6 Q120 141 130 137.6 L129 139.5 Q120 142.5 111 139.5 Z\" fill=\"#fff\"/><ellipse class=\"m-talk\" cx=\"120\" cy=\"140\" rx=\"8\" ry=\"6\" fill=\"#c2385f\" style=\"display:none\"/></g></g></g></svg>";
-  var avaN = 0;
-  function avatarSvg() {
-    var u = 'tv' + (++avaN) + '_';
-    return AVA_SRC.replace(/tv(Bg|Hair|Skin|Coat|Clip)/g, function (m, a) { return u + a; });
+  /* ---------- avatar: ảnh cô Lily (sinh từ tools/make_icons.py) ----------
+   * 07/12/2026: thay hình vẽ SVG bằng ảnh Lily chính diện. Chọn theo giá trị data-ava:
+   *   data-ava="" / "idle" → ảnh tĩnh lily_avatar.webp (avatar nhỏ, thẻ Cô Lily ở trang chính)
+   *   data-ava="live"      → lily_avatar.webp + lily_talk.webp (miệng mấp máy) chồng nhau, cùng khung hình;
+   *                          CSS chỉ hiện bản nói khi .tr-halo.speaking (màn hình cuộc gọi)
+   * Người dùng bật "giảm chuyển động" → luôn dùng ảnh tĩnh. Giữ tên avatarSvg() vì TeacherRoom.avatarSvg là API công khai. */
+  var AVA = { still: 'lily_avatar.webp', talk: 'lily_talk.webp' };
+  function reducedMotion() {
+    try { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
+  }
+  function avaImg(src, cls) {
+    return '<img class="tr-ava-img' + (cls ? ' ' + cls : '') + '" src="' + src + '" alt="" draggable="false" decoding="async">';
+  }
+  function avatarSvg(kind) {
+    if (kind === 'live' && !reducedMotion()) return avaImg(AVA.still, 'ava-idle') + avaImg(AVA.talk, 'ava-talk');
+    return avaImg(AVA.still);
   }
   function paintAvatars(root) {
-    (root || document).querySelectorAll('[data-ava]').forEach(function (el) { if (!el.firstChild) el.innerHTML = avatarSvg(); });
+    (root || document).querySelectorAll('[data-ava]').forEach(function (el) { if (!el.firstChild) el.innerHTML = avatarSvg(el.getAttribute('data-ava')); });
   }
 
   /* ---------- tiện ích ---------- */

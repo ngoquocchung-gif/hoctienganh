@@ -1439,7 +1439,13 @@
   const WebApp = {
     open(url, label) {
       const { src, title } = mapWebAppUrl(url);
-      $('waTitle').textContent = title !== 'WebApp' ? title : (label || title);
+      const waT = title !== 'WebApp' ? title : (label || title);
+      // 07/12/2026: trang Gặp giáo viên hiện ảnh cô Lily thay emoji 👩‍🏫 (tiêu đề chữ giữ nguyên)
+      if (/^👩‍🏫\s*/u.test(waT)) {
+        const img = document.createElement('img');
+        img.className = 'wa-ava'; img.src = 'webapp/lily_avatar.webp'; img.alt = ''; img.width = img.height = 26;
+        $('waTitle').replaceChildren(img, document.createTextNode(waT.replace(/^👩‍🏫\s*/u, '')));
+      } else $('waTitle').textContent = waT;
       $('webapp').hidden = false;
       $('waReport').hidden = /privacy|api-key/.test(src);
       if (ads()) ads().onWebApp(true);

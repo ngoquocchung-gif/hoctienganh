@@ -54,3 +54,29 @@ DANH SÁCH THAY ĐỔI – 07/12/2026 (đợt 12) – AI LEARNING BRAIN
 
 Đã chạy: npm test – tất cả đạt; build web; e2e_learning_hub (29/29), e2e_contrast, e2e_backup, webcheck đạt.
 Chưa xác minh: build Android (không có SDK). e2e.py / e2e_ux.py có lỗi từ trước (bản gốc cũng lỗi y hệt).
+
+================================================================================
+DANH SÁCH THAY ĐỔI – 07/12/2026 (đợt 13) – LOGO MỚI & HÌNH CÔ LILY
+
+1) Logo / icon app (chân dung cô Lily, nền vàng)
+   MỚI  tools/brand/lily-tutor.png (icon), lily-bust.png (Lily chính diện), lily-talk.webp (Lily đang nói) – ảnh gốc nền trong suốt
+   SỬA  tools/make_icons.py        – sinh toàn bộ icon, logo, avatar, ảnh động từ ảnh gốc
+   SỬA  android/app/src/main/res/mipmap-*/ic_launcher*.webp, values/ic_launcher_background.xml (#FFC23D)
+   SỬA  docs/play/assets/icon_512.png – icon CH Play mới (tải lên Play Console → Trang thông tin mặc định → Đồ hoạ)
+   SỬA  src/assets/ai-tutor-logo.png  – logo màn khởi động (Lily cả người, nền sáng)
+   MỚI  src/assets/ai-tutor-mark.png  – logo nhỏ trên thanh trên cùng
+   SỬA  src/index.html             – app bar dùng ai-tutor-mark.png; thẻ giáo viên Trang chủ/Gia sư AI dùng ảnh Lily
+   SỬA  tools/make_store_assets.py – icon512() dùng make_icons.play_icon() (trước đây gọi hàm không còn tồn tại)
+
+2) Hình cô Lily trong phòng giáo viên
+   MỚI  bot/webapp/lily_avatar.webp (Lily chính diện, tĩnh), lily_talk.webp (miệng mấp máy khi nói)
+   SỬA  bot/webapp/teacher_room.js – bỏ avatar SVG vẽ tay; avatarSvg(kind) theo data-ava ("" / idle / live)
+   SỬA  bot/webapp/teacher_room.css – màn cuộc gọi đổi sang ảnh "đang nói" khi .tr-halo.speaking
+   SỬA  bot/webapp/vip.html        – tab "Buổi học" + tiêu đề trang dùng ảnh Lily thay emoji 👩‍🏫; màn gọi data-ava="live" (ảnh tĩnh + ảnh nói)
+   SỬA  src/app.js, src/app.css    – tiêu đề WebApp "Gặp giáo viên" hiện ảnh Lily thay emoji
+
+3) Tài liệu: context/APP_CODE_MAP.md (Mục đầu, 7.10, 7.23)
+
+Đã chạy: npm test (tools/test_all.sh, bỏ Pyodide) – tất cả đạt; tools/e2e_teacher_lesson.py – 20/20 đạt;
+tools/e2e_teacher_grammar.py – tất cả đạt, không lỗi JS/CSP; chụp màn hình Chrome headless phòng giáo viên + màn cuộc gọi.
+Chưa build APK/AAB trên máy thật.

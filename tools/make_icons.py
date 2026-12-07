@@ -5,6 +5,10 @@ Sinh ra:
   - src/assets/ai-tutor-mark.png  (logo nhỏ trên app bar: chân dung Lily, nền vàng)
   - mipmap-*/ic_launcher, ic_launcher_round, ic_launcher_foreground (WebP lossless): chân dung Lily, nền vàng
   - docs/play/assets/icon_512.png (biểu tượng CH Play)
+  - bot/webapp/lily_avatar.webp   (ảnh đại diện tĩnh cô Lily: avatar nhỏ trong vip.html, tiêu đề WebApp, thẻ giáo viên ở Trang chủ/Gia sư AI)
+  - bot/webapp/lily_talk.webp     (ảnh động miệng mấp máy: màn hình cuộc gọi khi giáo viên đang nói, .tr-halo.speaking)
+  Avatar lấy từ tools/brand/lily-bust.png (Lily chính diện, 1024x1024); ảnh động lấy từ tools/brand/lily-talk.webp
+  (bản gốc cùng khung hình, 30 khung ~12 hình/giây). Thiếu bản gốc ảnh động thì giữ nguyên file đã sinh.
 Icon chỉ dùng phần đầu: ở cỡ 48dp, hình cả người (sách, bảng tên) chỉ còn là đám chi tiết; khuôn mặt to mới dễ nhận ra.
 GĐ10: icon ghi dạng WebP lossless (giữ nguyên tên resource, xóa .png cùng tên để không trùng resource);
 màn khởi động dùng core-splashscreen (styles.xml: windowSplashScreenBackground = @color/splash_background,
@@ -18,6 +22,10 @@ RES = ROOT / 'android' / 'app' / 'src' / 'main' / 'res'
 SOURCE = ROOT / 'tools' / 'brand' / 'lily-tutor.png'
 ASSETS = ROOT / 'src' / 'assets'
 PLAY_ICON = ROOT / 'docs' / 'play' / 'assets' / 'icon_512.png'
+AVATAR = ROOT / 'bot' / 'webapp' / 'lily_avatar.webp'
+BUST = ROOT / 'tools' / 'brand' / 'lily-bust.png'
+ANIMS = {'lily_talk.webp': ROOT / 'tools' / 'brand' / 'lily-talk.webp'}
+AVATAR_VIEW = (512, 440, 800)   # khung chân dung trên ảnh 1024x1024 (lily-bust.png / lily-talk.webp cùng khung)
 SIZES = {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}
 
 # Bảng màu: vàng (icon) và trắng -> xanh nhạt (logo lớn). Hợp với áo xanh + bảng tên vàng của Lily.
@@ -48,13 +56,15 @@ def background(size, pal):
     return im
 
 
-def render(size, view, pal, margin=1.0):
-    """Vẽ Lily theo khung nhìn `view` lên nền `pal`. margin > 1 = khung rộng hơn (vd. canvas 108dp của adaptive icon)."""
+def render(size, view, pal, margin=1.0, src=None):
+    """Vẽ Lily theo khung nhìn `view` lên nền `pal`. margin > 1 = khung rộng hơn (vd. canvas 108dp của adaptive icon).
+    `src`: ảnh RGBA khác (mặc định ảnh nguồn icon) – dùng cho từng khung hình của ảnh động."""
+    src = character if src is None else src
     cx, cy, side = view
     side *= margin
     k = size / side
     out = background(size, pal)
-    ch = character.resize((max(1, round(character.width * k)),) * 2, Image.Resampling.LANCZOS)
+    ch = src.resize((max(1, round(src.width * k)), max(1, round(src.height * k))), Image.Resampling.LANCZOS)
     pos = (round(size / 2 - cx * k), round(size / 2 - cy * k))
     # Bóng đổ mềm để nhân vật tách khỏi nền
     sh = Image.new('RGBA', (size, size), (0, 0, 0, 0))
@@ -122,4 +132,21 @@ if __name__ == '__main__':
 
     PLAY_ICON.parent.mkdir(parents=True, exist_ok=True)
     play_icon().convert('RGB').save(PLAY_ICON, optimize=True)
+
+    # Ảnh đại diện cô Lily (vuông, nền vàng như icon; CSS tự cắt tròn)
+    bust = Image.open(BUST).convert('RGBA')
+    render(440, AVATAR_VIEW, YELLOW, src=bust).convert('RGB').save(AVATAR, 'WEBP', quality=90, method=6)
+    # Ảnh động 440px (đủ nét cho vòng tròn 152px của màn hình cuộc gọi), giữ nhịp khung của bản gốc
+    for name, path in ANIMS.items():
+        if not path.exists():
+            print('bỏ qua', name, '(thiếu', path.relative_to(ROOT), ')')
+            continue
+        anim = Image.open(path)
+        frames, durs = [], []
+        for i in range(getattr(anim, 'n_frames', 1)):
+            anim.seek(i)
+            durs.append(anim.info.get('duration') or 83)
+            frames.append(render(440, AVATAR_VIEW, YELLOW, src=anim.convert('RGBA')).convert('RGB'))
+        frames[0].save(ROOT / 'bot' / 'webapp' / name, 'WEBP', save_all=True, append_images=frames[1:],
+                       duration=durs, loop=0, quality=75, method=6)
     print('English AI Tutor icons generated from tools/brand/lily-tutor.png')
