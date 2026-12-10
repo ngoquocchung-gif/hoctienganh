@@ -1,7 +1,0 @@
-<?xml version='1.0' encoding='utf-8'?>
-<resources>
-    <string name="app_name">English AI Tutor</string>
-    <string name="title_activity_main">English AI Tutor</string>
-    <string name="package_name">vn.englishcoach.aitutor</string>
-    <string name="custom_url_scheme">vn.englishcoach.aitutor</string>
-</resources>

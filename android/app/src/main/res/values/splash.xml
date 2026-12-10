@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- GĐ10: nền màn khởi động (core-splashscreen) = màu nền của ic_launcher_foreground -->
-    <color name="splash_background">#2B6CB0</color>
-</resources>
