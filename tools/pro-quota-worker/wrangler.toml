@@ -1,0 +1,14 @@
+name = "eat-pro-quota"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+FREE_LIMIT = "10"
+FREE_INTERP = "2"
+CYCLE_DAYS = "30"
+MAX_REFUNDS = "3"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "eat-pro-quota"
+database_id = "DIEN_DATABASE_ID_SAU_KHI_TAO"
