@@ -31,7 +31,7 @@ jobs:
       REVENUECAT_ANDROID_KEY: ${{ vars.REVENUECAT_ANDROID_KEY }}
       PRO_ENTITLEMENT: ${{ vars.PRO_ENTITLEMENT || 'pro' }}
       PRO_FREE_LIMIT: ${{ vars.PRO_FREE_LIMIT || '10' }}
-      PRO_CYCLE_DAYS: '30'
+      PRO_CYCLE_DAYS: ${{ vars.PRO_CYCLE_DAYS || '30' }}
       PRO_QUOTA_URL: ${{ vars.PRO_QUOTA_URL }}
       PRO_QUOTA_KEY: ${{ secrets.PRO_QUOTA_KEY }}
       PRO_FREE_SESSION_MIN: ${{ vars.PRO_FREE_SESSION_MIN || '4' }}
@@ -140,8 +140,6 @@ jobs:
       - uses: actions/upload-artifact@v5
         with:
           name: EnglishAITutor-apk-${{ env.APP_VERSION_NAME }}
-          retention-days: 3
-          compression-level: 0
           path: |
             dist/*.apk
             dist/*.aab
