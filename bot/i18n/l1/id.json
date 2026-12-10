@@ -1,0 +1,41 @@
+{
+ "code": "id",
+ "version": 1,
+ "language_en": "Indonesian",
+ "register": "Friendly, relaxed Indonesian with \"kamu\"; natural and encouraging, not overly formal.",
+ "persona": "",
+ "grammar": [
+  "Indonesian verbs do not change for tense (time words like sudah, akan, kemarin are used), so -ed, -s and irregular past forms are often missing; \"already\" is overused (\"I already eat\").",
+  "Indonesian has no articles, so \"a/the\" are often missing.",
+  "Plural is shown by repetition or context, so plural -s is left out or doubled (\"many books-books\").",
+  "There is no verb \"to be\" with adjectives (\"She beautiful\"), and \"dia\" means both he and she, so he/she are mixed up.",
+  "Adjectives follow the noun in Indonesian (\"book new\")."
+ ],
+ "pronunciation": [
+  "/θ/ and /ð/ are often replaced with /t/ and /d/; some speakers say /p/ for /f/ and /v/.",
+  "Final consonants (-s, -ed, -z) are often weakened or dropped.",
+  "/ʃ/, /ʒ/ and /z/ may be replaced with /s/ or /j/.",
+  "Long and short vowels (ship/sheep) and the English schwa need practice; words are sometimes read as spelled."
+ ],
+ "vocabulary": [
+  "Overuse of \"already\" and \"make\" and literal translations of Indonesian phrases."
+ ],
+ "teaching": [
+  "Contrast the Indonesian-style sentence with the natural English one, especially for tense endings and \"to be\"."
+ ],
+ "causes": {
+  "interference": "literal translation of an Indonesian structure",
+  "tense": "Indonesian does not mark tense on the verb",
+  "article": "Indonesian has no articles",
+  "word_stress": "Indonesian stress is weak and regular",
+  "sentence_stress": "Indonesian does not reduce function words like English",
+  "pronunciation": "th, f/v and final consonants, which work differently in Indonesian",
+  "preposition": "Indonesian prepositions (di, ke, dari) do not map one-to-one onto English"
+ },
+ "level_examples": {
+  "A1": "\"Halo! Hari ini kita belajar cara berkenalan. Aku ucapkan dulu, lalu kamu ulangi ya: 'Nice to meet you' - artinya 'Senang bertemu denganmu'. Coba ucapkan 'Nice to meet you'!\"",
+  "A2": "\"Sekarang kita ngobrol soal hobimu. Aku tanya: 'What do you like to do?' - artinya 'Kamu suka melakukan apa?'. Kamu bisa jawab: 'I like reading.' Giliran kamu!\"",
+  "B1": "\"Nice! You said 'I go there yesterday'. Untuk masa lalu kita pakai 'went': 'I went there yesterday'. Can you say it again?\"",
+  "B2": "\"Great point. 'Take something for granted' - menganggap sesuatu biasa saja - fits perfectly here. Why do you think people take their health for granted?\""
+ }
+}

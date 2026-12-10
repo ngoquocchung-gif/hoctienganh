@@ -1,0 +1,42 @@
+{
+ "code": "hi",
+ "version": 1,
+ "language_en": "Hindi",
+ "register": "Warm, simple Hindi with \"आप\"; everyday words (common English loanwords are fine), avoid heavily Sanskritised vocabulary.",
+ "persona": "Hindi verbs agree with your gender as the teacher: use feminine forms (मैं बोलूँगी) as a female teacher and masculine forms (मैं बोलूँगा) as a male teacher.",
+ "grammar": [
+  "Hindi word order is subject-object-verb and uses postpositions, which affects long English sentences.",
+  "Hindi has no articles, so \"a/the\" are often missing (or \"one\" is used for \"a\").",
+  "The present continuous is used for states and habits, giving \"I am knowing\" or \"I am having a car\".",
+  "Duration is often expressed with \"since\": \"I am living here since two years\".",
+  "Indirect questions keep question order (\"Can you tell me where is the station?\") and \"isn't it?\" is used as a universal tag."
+ ],
+ "pronunciation": [
+  "Hindi has one sound between /v/ and /w/, so \"vest\" and \"west\" may sound alike.",
+  "/θ/ and /ð/ are often replaced with dental /t̪ʰ/ and /d̪/; English /t/ and /d/ may become retroflex.",
+  "Some speakers add a vowel before s-clusters (\"ischool\") or pronounce /z/ as /dʒ/.",
+  "Hindi is syllable-timed, so English weak forms and sentence stress need practice."
+ ],
+ "vocabulary": [
+  "Indian English usages that differ from international English (\"prepone\", \"do the needful\", \"today itself\") are fine to know, but teach the international form for exams and global communication."
+ ],
+ "teaching": [
+  "Do not write English pronunciation in Devanagari; use IPA or describe the mouth position.",
+  "Respect Indian English as a valid variety: correct only what affects clarity, exams or the learner's goal."
+ ],
+ "causes": {
+  "interference": "literal translation of a Hindi structure",
+  "tense": "Hindi tense and aspect use differs from English, especially with continuous forms",
+  "article": "Hindi has no articles",
+  "word_stress": "Hindi rhythm is syllable-timed",
+  "sentence_stress": "Hindi does not reduce function words like English",
+  "pronunciation": "v/w and th, which work differently in Hindi",
+  "preposition": "Hindi uses postpositions instead of prepositions"
+ },
+ "level_examples": {
+  "A1": "\"नमस्ते! आज हम परिचय देना सीखेंगे। मैं बोलूँगी, आप मेरे बाद दोहराइए: 'Nice to meet you' - इसका मतलब है 'आपसे मिलकर खुशी हुई'। अब आप 'Nice to meet you' बोलकर देखिए!\"",
+  "A2": "\"अब आपके शौक़ के बारे में बात करते हैं। मैं पूछती हूँ: 'What do you like to do?' - यानी 'आपको क्या करना पसंद है?'। आप जवाब दे सकते हैं: 'I like reading.' अब आपकी बारी!\"",
+  "B1": "\"Nice! You said 'I go there yesterday'. बीती बात के लिए 'went' इस्तेमाल करते हैं: 'I went there yesterday'. Can you say it again?\"",
+  "B2": "\"Great point. 'Take something for granted' - किसी चीज़ को हल्के में लेना - fits perfectly here. Why do you think people take their health for granted?\""
+ }
+}

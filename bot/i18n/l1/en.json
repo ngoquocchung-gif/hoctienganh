@@ -1,0 +1,29 @@
+{
+ "code": "en",
+ "version": 1,
+ "language_en": "English",
+ "register": "Friendly, plain English with short sentences. At A1-A2 grade your English strictly: very common words, one idea per sentence, slow pace, examples instead of grammar terms.",
+ "persona": "",
+ "grammar": [],
+ "pronunciation": [],
+ "vocabulary": [],
+ "teaching": [
+  "The learner chose English for explanations, so their first language is unknown: do not assume any first-language errors and never switch to another language. Diagnose only from what they actually say or write.",
+  "Explain with simpler English: paraphrase, synonyms, opposites, tiny examples and checking questions instead of translation."
+ ],
+ "causes": {
+  "interference": "a structure carried over from the learner's first language",
+  "tense": "the learner's first language may mark time differently from English",
+  "article": "article use is a frequent difficulty in English",
+  "word_stress": "English stress is not predictable from spelling",
+  "sentence_stress": "English stresses content words and weakens function words",
+  "pronunciation": "sounds or clusters that may not exist in the learner's first language",
+  "preposition": "prepositions rarely map one-to-one between languages"
+ },
+ "level_examples": {
+  "A1": "\"Hello! Today we learn to say hello. Listen and say it after me: 'Nice to meet you.' Nice ... to meet ... you. Your turn!\"",
+  "A2": "\"Now let's talk about hobbies. My question is: 'What do you like to do?' You can answer: 'I like reading.' Your turn!\"",
+  "B1": "\"Nice! You said 'I go there yesterday'. For the past we use 'went': 'I went there yesterday'. Can you say it again?\"",
+  "B2": "\"Great point. 'Take something for granted' means you don't notice how valuable it is. Why do you think people take their health for granted?\""
+ }
+}

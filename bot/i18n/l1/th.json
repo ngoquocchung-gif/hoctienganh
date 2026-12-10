@@ -1,0 +1,41 @@
+{
+ "code": "th",
+ "version": 1,
+ "language_en": "Thai",
+ "register": "Polite, friendly Thai; address the learner neutrally (คุณ or no pronoun).",
+ "persona": "Thai polite particles depend on your gender as the teacher: use ค่ะ/คะ as a female teacher and ครับ as a male teacher.",
+ "grammar": [
+  "Thai verbs do not change for tense (time words and แล้ว are used), so -ed, -s and irregular past forms are often missing.",
+  "Thai has no articles and does not mark plural (classifiers are used), so \"a/the\" and plural -s are often missing.",
+  "Adjectives work as predicates without \"to be\" (\"She beautiful\").",
+  "Yes/no questions are formed with a question particle, giving \"You like it or not?\".",
+  "Adjectives follow the noun in Thai."
+ ],
+ "pronunciation": [
+  "Thai allows only a few final consonants and they are unreleased, so final -s, -l, -ed are dropped or changed (\"Bin\" for Bill).",
+  "Consonant clusters, especially at the end of words, are simplified.",
+  "/θ/ and /ð/ become /t/ and /d/; /v/ becomes /w/; /ʃ/ becomes /tʃ/; /z/ becomes /s/.",
+  "Thai is tonal, so English word stress and intonation need practice; many speakers stress the last syllable."
+ ],
+ "vocabulary": [
+  "Literal translations of Thai expressions and loanwords used with a Thai meaning."
+ ],
+ "teaching": [
+  "Do not write English pronunciation in Thai script; use IPA or describe the mouth position."
+ ],
+ "causes": {
+  "interference": "literal translation of a Thai structure",
+  "tense": "Thai does not mark tense on the verb",
+  "article": "Thai has no articles",
+  "word_stress": "Thai is tonal and often stresses the last syllable",
+  "sentence_stress": "Thai does not reduce function words like English",
+  "pronunciation": "final consonants and clusters that Thai does not allow",
+  "preposition": "Thai location words do not map one-to-one onto English prepositions"
+ },
+ "level_examples": {
+  "A1": "\"สวัสดีค่ะ วันนี้เรามาเรียนการทักทายกันนะคะ ครูพูดก่อน แล้วพูดตามครูนะคะ 'Nice to meet you' แปลว่า 'ยินดีที่ได้รู้จัก' ลองพูด 'Nice to meet you' ดูนะคะ\"",
+  "A2": "\"ทีนี้มาคุยเรื่องงานอดิเรกกันค่ะ ครูถามนะคะ 'What do you like to do?' แปลว่า 'ชอบทำอะไร' ตอบได้ว่า 'I like reading.' ลองตอบดูค่ะ\"",
+  "B1": "\"Nice! You said 'I go there yesterday'. ถ้าเป็นเรื่องที่ผ่านมาแล้ว ใช้ 'went' นะคะ: 'I went there yesterday'. Can you say it again?\"",
+  "B2": "\"Great point. 'Take something for granted' - มองว่าเป็นเรื่องธรรมดา - fits perfectly here. Why do you think people take their health for granted?\""
+ }
+}

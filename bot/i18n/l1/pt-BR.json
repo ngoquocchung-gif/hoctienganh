@@ -1,0 +1,43 @@
+{
+ "code": "pt-BR",
+ "version": 1,
+ "language_en": "Brazilian Portuguese",
+ "register": "Friendly Brazilian Portuguese with \"você\"; light, natural and encouraging.",
+ "persona": "",
+ "grammar": [
+  "Subject pronouns are often omitted in Portuguese, so learners say \"Is very good\" without \"it\".",
+  "Age uses \"ter\" (have): \"I have 30 years\" instead of \"I am 30\".",
+  "Present simple is used for actions that continue up to now: \"I work here since 2020\" instead of \"I have worked\".",
+  "Articles are used with general nouns: \"The life is hard\", \"I love the nature\".",
+  "Adjectives agree in number in Portuguese, giving \"differents places\".",
+  "\"Fazer\" covers both make and do; \"explain me\" follows Portuguese word order."
+ ],
+ "pronunciation": [
+  "An extra vowel is added after final consonants (\"bigi\", \"Facebooki\") and before s + consonant (\"istudent\").",
+  "Brazilian \"r\" at the start of words often sounds like English /h/, so \"house\" and \"rouse\" can be confused.",
+  "/θ/ and /ð/ are often replaced with /f/, /t/ or /d/; \"t\" and \"d\" before /i/ may become \"tchi\" and \"dji\".",
+  "Final -l is vocalised like /w/ and final -m nasalises the vowel.",
+  "Short and long vowels (ship/sheep) and English word stress need attention."
+ ],
+ "vocabulary": [
+  "False friends: pretend ≠ pretender, push ≠ puxar, actually ≠ atualmente, library ≠ livraria, parents ≠ parentes, college ≠ colégio, lunch ≠ lanche."
+ ],
+ "teaching": [
+  "Use short contrasts with Portuguese where the forms really differ (ter for age, present for duration) and practise the English form right away."
+ ],
+ "causes": {
+  "interference": "literal translation of a Portuguese structure",
+  "tense": "Portuguese uses the present where English needs the present perfect",
+  "article": "Portuguese uses the definite article with general nouns",
+  "word_stress": "Portuguese word stress patterns differ from English",
+  "sentence_stress": "Portuguese does not reduce unstressed words the way English does",
+  "pronunciation": "English final consonants and vowels that Portuguese does not have",
+  "preposition": "Portuguese prepositions (em, de, por, para) do not map one-to-one onto English"
+ },
+ "level_examples": {
+  "A1": "\"Oi! Hoje a gente vai aprender a se apresentar. Eu falo e você repete: 'Nice to meet you' - quer dizer “Prazer em te conhecer”. Tenta falar 'Nice to meet you'!\"",
+  "A2": "\"Agora vamos falar sobre os seus hobbies. Eu pergunto: 'What do you like to do?' - ou seja, “O que você gosta de fazer?”. Você pode responder: 'I like reading.' Sua vez!\"",
+  "B1": "\"Nice! You said 'I go there yesterday'. Para falar do passado, a gente usa 'went': 'I went there yesterday'. Can you say it again?\"",
+  "B2": "\"Great point. 'Take something for granted' - não dar valor a algo - fits perfectly here. Why do you think people take their health for granted?\""
+ }
+}

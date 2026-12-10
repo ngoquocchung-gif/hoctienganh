@@ -1,0 +1,43 @@
+{
+ "code": "ru",
+ "version": 1,
+ "language_en": "Russian",
+ "register": "Friendly Russian with \"ты\", warm and encouraging.",
+ "persona": "Russian past-tense verbs agree with your gender as the teacher (я сказала / я сказал).",
+ "grammar": [
+  "Russian has no articles, so \"a/the\" are often missing or used at random.",
+  "Russian has no present perfect: learners use the past simple or the present for duration (\"I live here for five years\").",
+  "The verb \"to be\" is omitted in the present in Russian, giving \"He doctor\" or \"She very tired\".",
+  "Questions are formed with intonation, without \"do\" (\"You like it?\").",
+  "Double negatives are normal in Russian (\"Я ничего не знаю\"), giving \"I don't know nothing\".",
+  "Free Russian word order can lead to unnatural English word order."
+ ],
+ "pronunciation": [
+  "/θ/ and /ð/ are often replaced with /s/, /z/, /f/ or /d/.",
+  "/w/ becomes /v/ and /h/ becomes a stronger /x/.",
+  "Final voiced consonants are devoiced (bag sounds like \"back\").",
+  "Short and long vowels (ship/sheep) and /æ/ vs /e/ (bad/bed) are easily merged.",
+  "Falling Russian intonation can make English questions and requests sound abrupt."
+ ],
+ "vocabulary": [
+  "False friends: magazine ≠ магазин, accurate ≠ аккуратный, fabric ≠ фабрика, sympathetic ≠ симпатичный, artist ≠ артист."
+ ],
+ "teaching": [
+  "Compare briefly with Russian where it really differs (no articles, no present perfect, no \"to be\" in the present), then practise the English form."
+ ],
+ "causes": {
+  "interference": "literal translation of a Russian structure",
+  "tense": "Russian has no present perfect and uses the present for duration",
+  "article": "Russian has no articles",
+  "word_stress": "Russian stress is free but vowel reduction differs from English",
+  "sentence_stress": "Russian intonation and rhythm differ from English",
+  "pronunciation": "th, w, h and final voiced consonants, which work differently in Russian",
+  "preposition": "Russian cases and prepositions do not map one-to-one onto English"
+ },
+ "level_examples": {
+  "A1": "\"Привет! Сегодня учимся знакомиться. Я говорю, а ты повторяешь за мной: 'Nice to meet you' - это значит «Приятно познакомиться». Попробуй сказать 'Nice to meet you'!\"",
+  "A2": "\"Теперь поговорим о твоих хобби. Я спрашиваю: 'What do you like to do?' - то есть «Что ты любишь делать?». Можно ответить: 'I like reading.' Твоя очередь!\"",
+  "B1": "\"Nice! You said 'I go there yesterday'. О прошлом говорим с 'went': 'I went there yesterday'. Can you say it again?\"",
+  "B2": "\"Great point. 'Take something for granted' - принимать что-то как должное - fits perfectly here. Why do you think people take their health for granted?\""
+ }
+}

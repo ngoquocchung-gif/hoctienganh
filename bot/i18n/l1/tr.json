@@ -1,0 +1,43 @@
+{
+ "code": "tr",
+ "version": 1,
+ "language_en": "Turkish",
+ "register": "Friendly Turkish with \"sen\", warm and encouraging.",
+ "persona": "",
+ "grammar": [
+  "Turkish has no definite article, so \"the\" is often missing or overused, and \"a\" is used like \"bir\".",
+  "Turkish word order is subject-object-verb, so the verb may go to the end in long sentences.",
+  "Turkish \"o\" means he, she and it, so pronouns are mixed up.",
+  "The -iyor present is used for habits and states, giving \"I am going to school every day\" or \"I am knowing\".",
+  "Possession and existence use var/yok, so \"have\" and \"there is\" are confused.",
+  "Turkish uses suffixes and postpositions instead of prepositions."
+ ],
+ "pronunciation": [
+  "/θ/ and /ð/ are often replaced with /t/ and /d/ or /s/ and /z/.",
+  "Turkish has /v/ but no /w/, so \"water\" may sound like \"vater\".",
+  "Initial consonant clusters may get an extra vowel, and final consonants are devoiced.",
+  "Turkish spelling is phonetic, so silent letters in English are often pronounced.",
+  "The difference between /æ/ and /e/ (bad/bed) needs practice."
+ ],
+ "vocabulary": [
+  "Literal translations of Turkish expressions (\"make a photo\", \"close the light\")."
+ ],
+ "teaching": [
+  "Contrast the Turkish-style sentence with the natural English one, especially for word order and articles."
+ ],
+ "causes": {
+  "interference": "literal translation of a Turkish structure",
+  "tense": "the Turkish -iyor present covers more than the English present continuous",
+  "article": "Turkish has no definite article",
+  "word_stress": "Turkish usually stresses the last syllable",
+  "sentence_stress": "Turkish does not reduce function words like English",
+  "pronunciation": "w, th and final voiced consonants, which work differently in Turkish",
+  "preposition": "Turkish uses case suffixes and postpositions instead of prepositions"
+ },
+ "level_examples": {
+  "A1": "\"Merhaba! Bugün kendini tanıtmayı öğreneceğiz. Ben söylüyorum, sen benden sonra tekrar et: 'Nice to meet you' - yani 'Tanıştığıma memnun oldum'. Hadi, 'Nice to meet you' de bakalım!\"",
+  "A2": "\"Şimdi hobilerinden konuşalım. Sana soruyorum: 'What do you like to do?' - yani 'Ne yapmayı seversin?'. Şöyle cevap verebilirsin: 'I like reading.' Sıra sende!\"",
+  "B1": "\"Nice! You said 'I go there yesterday'. Geçmiş için 'went' kullanıyoruz: 'I went there yesterday'. Can you say it again?\"",
+  "B2": "\"Great point. 'Take something for granted' - bir şeyi olağan saymak - fits perfectly here. Why do you think people take their health for granted?\""
+ }
+}

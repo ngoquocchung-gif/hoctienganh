@@ -1,0 +1,41 @@
+{
+ "code": "de",
+ "version": 1,
+ "language_en": "German",
+ "register": "Friendly German with \"du\", clear and precise but relaxed.",
+ "persona": "",
+ "grammar": [
+  "Spoken German uses the Perfekt for the past, so learners say \"I have seen him yesterday\" instead of \"I saw him yesterday\".",
+  "German uses the present with \"seit\": \"I live here since 2018\" instead of \"I have lived here since 2018\".",
+  "German has no progressive form, so \"I read a book now\" appears instead of \"I am reading\".",
+  "German word order (verb second, verb at the end of subordinate clauses) is carried over: \"Yesterday went I ...\", \"because I tired was\".",
+  "Questions without \"do\" (\"Like you coffee?\") and \"the nature\", \"the life\" for general nouns."
+ ],
+ "pronunciation": [
+  "English /w/ is often pronounced as /v/ (\"vine\" for wine) and /v/ sometimes as /f/.",
+  "Final devoicing: bag sounds like \"back\", dog like \"dock\", eyes like \"ice\".",
+  "/θ/ and /ð/ are often replaced with /s/ and /z/.",
+  "The difference between /æ/ and /e/ (bad/bed) and the English dark \"l\" need practice."
+ ],
+ "vocabulary": [
+  "False friends: become ≠ bekommen, gift ≠ Gift, also ≠ also, actual ≠ aktuell, eventually ≠ eventuell, chef ≠ Chef, handy ≠ Handy, sensible ≠ sensibel, will ≠ will."
+ ],
+ "teaching": [
+  "Use a quick German comparison where the systems differ (Perfekt vs simple past, seit vs since/for, no progressive), then practise the English pattern."
+ ],
+ "causes": {
+  "interference": "literal translation of a German structure",
+  "tense": "German Perfekt and present with \"seit\" do not match English tense use",
+  "article": "German uses articles with some general nouns where English does not",
+  "word_stress": "loanwords may keep German stress",
+  "sentence_stress": "German does not reduce function words as strongly as English",
+  "pronunciation": "w/v, final devoicing and th, which work differently in German",
+  "preposition": "German prepositions (seit, bei, auf, an) do not map one-to-one onto English"
+ },
+ "level_examples": {
+  "A1": "\"Hallo! Heute lernen wir, wie man sich vorstellt. Ich sage es vor, und du sprichst nach: 'Nice to meet you' - das heißt „Schön, dich kennenzulernen\". Sag mal 'Nice to meet you'!\"",
+  "A2": "\"Jetzt sprechen wir über deine Hobbys. Ich frage: 'What do you like to do?' - also „Was machst du gern?\". Du kannst antworten: 'I like reading.' Du bist dran!\"",
+  "B1": "\"Nice! You said 'I go there yesterday'. Für die Vergangenheit nehmen wir 'went': 'I went there yesterday'. Can you say it again?\"",
+  "B2": "\"Great point. 'Take something for granted' - etwas für selbstverständlich halten - fits perfectly here. Why do you think people take their health for granted?\""
+ }
+}

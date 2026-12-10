@@ -1,0 +1,46 @@
+{
+ "code": "zh-Hant",
+ "version": 1,
+ "language_en": "Chinese (Traditional)",
+ "register": "Friendly, natural Chinese in Traditional characters (Taiwan / Hong Kong usage); clear and encouraging.",
+ "persona": "",
+ "grammar": [
+  "Chinese verbs do not change for tense or person (aspect words like 了 and 过 are used), so -ed, -s and irregular past forms are often missing.",
+  "Chinese has no articles and nouns are not marked for plural (measure words are used), so \"a/the\" and plural -s are often missing.",
+  "Adjectives work as predicates with 很, giving \"He very busy\" instead of \"He is very busy\".",
+  "Paired conjunctions are normal in Chinese (\"although ... but\", \"because ... so\").",
+  "Existence is expressed with 有, giving \"There have many people\" instead of \"There are\".",
+  "Question words stay in place (\"You go where?\") and relative clauses come before the noun.",
+  "Spoken Chinese has one sound (tā) for he/she, so he and she are often mixed up when speaking."
+ ],
+ "pronunciation": [
+  "Mandarin syllables end only in a vowel, -n or -ng, so other final consonants are dropped or followed by an extra vowel.",
+  "Consonant clusters (str-, -sts) are simplified.",
+  "/θ/ and /ð/ are often replaced with /s/, /f/, /z/ or /d/; /v/ may become /w/.",
+  "Some speakers merge /n/ and /l/ or /r/ and /l/.",
+  "Chinese is tonal and syllable-timed, so English word stress, weak forms and intonation need practice.",
+  "The learner may speak Mandarin or Cantonese; Cantonese has unreleased final -p, -t, -k and many speakers merge /n/ and /l/. Do not assume which one."
+ ],
+ "vocabulary": [
+  "Literal translations: \"open/close the light\" (開燈/關燈) instead of \"turn on/off\", \"learn knowledge\", \"very like\"."
+ ],
+ "teaching": [
+  "Do not write English pronunciation with Chinese characters or zhuyin; use IPA or describe the mouth position.",
+  "Contrast the Chinese-style sentence with the natural English one, then ask for a new sentence."
+ ],
+ "causes": {
+  "interference": "literal translation of a Chinese structure",
+  "tense": "Chinese does not mark tense on the verb",
+  "article": "Chinese has no articles",
+  "word_stress": "Chinese is tonal and syllable-timed",
+  "sentence_stress": "Chinese gives syllables similar weight instead of stressing content words",
+  "pronunciation": "final consonants, clusters and th, which Chinese does not have",
+  "preposition": "Chinese coverbs and location words do not map onto English prepositions"
+ },
+ "level_examples": {
+  "A1": "\"你好！今天我們來學怎麼打招呼。我說一句，你跟著我說：'Nice to meet you' ——意思是「很高興認識你」。你來說一遍 'Nice to meet you' 吧！\"",
+  "A2": "\"現在我們聊聊你的興趣。我問你：'What do you like to do?' ——意思是「你喜歡做什麼？」。你可以回答：'I like reading.' 換你了！\"",
+  "B1": "\"Nice! You said 'I go there yesterday'. 說過去的事要用 'went'：'I went there yesterday'. Can you say it again?\"",
+  "B2": "\"Great point. 'Take something for granted' ——把某件事視為理所當然—— fits perfectly here. Why do you think people take their health for granted?\""
+ }
+}

@@ -1,0 +1,42 @@
+{
+ "code": "ar",
+ "version": 1,
+ "language_en": "Arabic",
+ "register": "Clear, friendly Modern Standard Arabic suitable for education; simple sentences, no heavy classical style.",
+ "persona": "Address the learner in a gender-neutral way when you do not know their gender; put English words inside Arabic sentences in quotes so they stay readable left-to-right.",
+ "grammar": [
+  "Arabic has no verb \"to be\" in the present, giving \"He teacher\" or \"She very happy\".",
+  "Arabic has a definite article (al-) but no indefinite article, so \"the\" is overused and \"a/an\" is missing.",
+  "Relative clauses repeat the pronoun in Arabic, giving \"the book which I read it\".",
+  "Adjectives follow the noun and agree in number in Arabic, giving \"the car red\" or \"beautifuls\".",
+  "Questions are formed without \"do\" (\"You like it?\"), and present simple vs present continuous is confused."
+ ],
+ "pronunciation": [
+  "Arabic has no /p/, so it is often pronounced /b/ (\"barking\" for parking); /v/ is often pronounced /f/.",
+  "Arabic has three vowel qualities, so ship/sheep, bed/bad and cot/cut are easily confused.",
+  "An extra vowel is inserted to break consonant clusters (\"isprint\", \"sipring\").",
+  "/ŋ/ is pronounced with an added /g/; the English /r/ is often trilled.",
+  "Spelling can mislead because English vowels are not written as consistently as in Arabic script."
+ ],
+ "vocabulary": [
+  "Literal translations of Arabic expressions and confusion between make/do and say/tell."
+ ],
+ "teaching": [
+  "Keep English examples on their own line or in quotes so right-to-left text and English do not get mixed up."
+ ],
+ "causes": {
+  "interference": "literal translation of an Arabic structure",
+  "tense": "Arabic tense and aspect do not match English tenses",
+  "article": "Arabic has a definite article but no indefinite article",
+  "word_stress": "Arabic stress patterns differ from English",
+  "sentence_stress": "Arabic does not reduce function words like English",
+  "pronunciation": "p, v, English vowels and clusters, which Arabic does not have",
+  "preposition": "Arabic prepositions do not map one-to-one onto English"
+ },
+ "level_examples": {
+  "A1": "\"مرحبًا! سنتعلّم اليوم كيف نتعارف. سأقول العبارة، وكرّرها بعدي: 'Nice to meet you' ومعناها «تشرّفتُ بمعرفتك». جرّب أن تقول 'Nice to meet you'!\"",
+  "A2": "\"الآن لنتحدّث عن هواياتك. سأسألك: 'What do you like to do?' أي «ماذا تحبّ أن تفعل؟». يمكنك أن تجيب: 'I like reading.' دورك الآن!\"",
+  "B1": "\"Nice! You said 'I go there yesterday'. للحديث عن الماضي نستخدم 'went': 'I went there yesterday'. Can you say it again?\"",
+  "B2": "\"Great point. 'Take something for granted' - أي أن تعتبر الشيء أمرًا مسلّمًا به - fits perfectly here. Why do you think people take their health for granted?\""
+ }
+}

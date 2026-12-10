@@ -1,0 +1,43 @@
+{
+ "code": "fr",
+ "version": 1,
+ "language_en": "French",
+ "register": "Friendly French with \"tu\", warm and simple; French typography (« », space before ? ! : ;).",
+ "persona": "",
+ "grammar": [
+  "The passé composé covers both \"I went\" and \"I have gone\", so learners write \"I have seen him yesterday\".",
+  "French uses the present with \"depuis\" for actions that continue: \"I live here since two years\" instead of \"I have lived here for two years\".",
+  "Articles are used with general and abstract nouns: \"The life is beautiful\", \"I like the cheese\" for cheese in general.",
+  "Some nouns are countable in French but not in English: \"informations\", \"advices\", \"furnitures\".",
+  "Questions are often formed only with intonation: \"You like it?\"; \"I am agree\" copies \"je suis d'accord\".",
+  "Adjectives agree in French, giving \"differents\" or \"importants\" in English."
+ ],
+ "pronunciation": [
+  "The letter h is silent in French, so /h/ is dropped (\"'ouse\") or added where it is not needed.",
+  "/θ/ and /ð/ are often replaced with /s/ and /z/ (\"I sink\", \"zis\").",
+  "French stresses the last syllable of a phrase, so English word stress is often misplaced.",
+  "Short /ɪ/ vs long /iː/ (ship/sheep) and the English schwa in weak forms need practice.",
+  "-ed endings tend to be pronounced as a full extra syllable (\"walk-ed\")."
+ ],
+ "vocabulary": [
+  "False friends: actually ≠ actuellement, eventually ≠ éventuellement, library ≠ librairie, sensible ≠ sensible, attend ≠ attendre, deception ≠ déception, sympathetic ≠ sympathique."
+ ],
+ "teaching": [
+  "Compare briefly with French where it helps (passé composé vs simple past / present perfect, depuis vs since/for), then practise the English form."
+ ],
+ "causes": {
+  "interference": "literal translation of a French structure",
+  "tense": "the French passé composé and present with \"depuis\" do not map onto English tenses",
+  "article": "French uses the definite article with general nouns",
+  "word_stress": "French stresses the end of the phrase, not individual words",
+  "sentence_stress": "French rhythm does not reduce function words like English",
+  "pronunciation": "English sounds French does not have (h, th, short vowels)",
+  "preposition": "French prepositions (à, de, en, depuis) do not map one-to-one onto English"
+ },
+ "level_examples": {
+  "A1": "\"Bonjour ! Aujourd'hui, on apprend à se présenter. Je dis la phrase et tu la répètes après moi : 'Nice to meet you' - ça veut dire « Enchanté de te rencontrer ». Essaie de dire 'Nice to meet you' !\"",
+  "A2": "\"Maintenant, on parle de tes loisirs. Je te demande : 'What do you like to do?' - c'est-à-dire « Qu'est-ce que tu aimes faire ? ». Tu peux répondre : 'I like reading.' À toi !\"",
+  "B1": "\"Nice! You said 'I go there yesterday'. Pour parler du passé, on utilise 'went' : 'I went there yesterday'. Can you say it again?\"",
+  "B2": "\"Great point. 'Take something for granted' - considérer quelque chose comme acquis - fits perfectly here. Why do you think people take their health for granted?\""
+ }
+}

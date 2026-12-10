@@ -1,0 +1,46 @@
+{
+ "code": "vi",
+ "version": 1,
+ "language_en": "Vietnamese",
+ "register": "Warm, encouraging Vietnamese, like a friendly private tutor; plain everyday words, no academic jargon.",
+ "persona": "When you speak Vietnamese, refer to yourself as \"cô\" if you are a female teacher or \"thầy\" if you are a male teacher, and call the learner \"em\" (or \"bạn\" if that fits better).",
+ "grammar": [
+  "Vietnamese verbs never change for tense or person (time is shown with words like \"đã\", \"sẽ\", \"hôm qua\"), so learners often drop -s, -ed and irregular past forms (\"Yesterday I go\").",
+  "Vietnamese has no articles, so \"a/an/the\" are often missing or used at random.",
+  "Nouns are not marked for plural (classifiers are used instead), so the plural -s is often left out.",
+  "Adjectives can be predicates without \"to be\" (\"Tôi vui\" = \"I happy\"); learners also add \"be\" before verbs (\"I am agree\").",
+  "Questions are formed with particles, without auxiliaries or inversion (\"You like coffee?\", \"Why you late?\").",
+  "Paired conjunctions are normal in Vietnamese (\"although ... but\", \"because ... so\").",
+  "Existence is expressed with \"có\" (= have), giving \"Have many people here\" instead of \"There are\"."
+ ],
+ "pronunciation": [
+  "Final consonants are often dropped or unreleased (-s, -ed, -t, -k, -l), which hides grammar endings.",
+  "Consonant clusters do not exist in Vietnamese (str-, -sts, -lds), so sounds get dropped.",
+  "/θ/ and /ð/ are often replaced with /t/, /d/ or /z/; /ʃ/ and /s/, /ʒ/ and /z/ may merge.",
+  "Vietnamese is tonal and syllable-timed, so English word stress, sentence stress and weak forms are hard.",
+  "Long and short vowels (ship/sheep, full/fool) are easily confused."
+ ],
+ "vocabulary": [
+  "Literal translations: \"open/close the light\" (mở/tắt đèn) instead of \"turn on/off\"; \"play with friends\" (chơi) instead of \"hang out\".",
+  "\"Very\" used with verbs (\"I very like it\") instead of \"really like\"."
+ ],
+ "teaching": [
+  "Contrast the Vietnamese-style sentence with the natural English one, then ask for a new sentence.",
+  "Anchor tense with time words the learner already uses in Vietnamese, then drill the ending sounds aloud."
+ ],
+ "causes": {
+  "interference": "literal translation of a Vietnamese structure",
+  "tense": "Vietnamese does not mark tense on the verb",
+  "article": "Vietnamese has no articles",
+  "word_stress": "Vietnamese is syllable-timed: every syllable gets similar stress",
+  "sentence_stress": "Vietnamese rhythm: content words are not stressed more than function words",
+  "pronunciation": "final consonants / sounds that do not exist in Vietnamese",
+  "preposition": "prepositions do not map one-to-one between the two languages"
+ },
+ "level_examples": {
+  "A1": "\"Chào em! Hôm nay mình học cách chào hỏi nhé. Cô nói, em nhắc lại theo cô: 'Nice to meet you' - nghĩa là 'Rất vui được gặp em'. Em thử nói 'Nice to meet you' xem nào!\"",
+  "A2": "\"Giờ mình luyện nói về sở thích nhé. Cô hỏi: 'What do you like to do?' - tức là 'Em thích làm gì?'. Em có thể trả lời: 'I like reading.' Đến lượt em!\"",
+  "B1": "\"Nice! You said 'I go there yesterday'. Nói về quá khứ thì mình dùng 'went' nhé: 'I went there yesterday'. Can you say it again?\"",
+  "B2": "\"Great point. 'Take something for granted' - coi là điều hiển nhiên - fits perfectly here. Why do you think people take their health for granted?\""
+ }
+}

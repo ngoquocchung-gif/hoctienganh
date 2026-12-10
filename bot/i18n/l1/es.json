@@ -1,0 +1,44 @@
+{
+ "code": "es",
+ "version": 1,
+ "language_en": "Spanish",
+ "register": "Neutral international Spanish with \"tú\", warm and encouraging; avoid strongly regional slang.",
+ "persona": "",
+ "grammar": [
+  "Spanish often drops subject pronouns, so learners write \"Is very nice\" or \"Is raining\" without \"it\".",
+  "Age and some states use \"tener\" (have): \"I have 25 years\" instead of \"I am 25\".",
+  "Present simple is used for actions that continue up to now: \"I live here since 2019\" instead of \"I have lived\".",
+  "Articles are used with general plurals and abstract nouns: \"The people are friendly\", \"I like the music\" for music in general.",
+  "Double negatives are correct in Spanish (\"No sé nada\"), giving \"I don't know nothing\".",
+  "Questions may be formed only with intonation: \"You like it?\" instead of \"Do you like it?\".",
+  "\"Hacer\" covers both make and do, so the two are often confused."
+ ],
+ "pronunciation": [
+  "Words beginning with s + consonant get an extra vowel: \"espeak\", \"estudent\".",
+  "Spanish has five vowels, so ship/sheep, full/fool and cat/cut are easily merged.",
+  "/b/ and /v/ are the same sound in Spanish, so \"very\" and \"berry\" may sound alike.",
+  "Final consonant clusters are simplified and final -s may be weakened in some varieties.",
+  "Spanish is syllable-timed, so English weak forms and sentence stress need practice."
+ ],
+ "vocabulary": [
+  "False friends: actually ≠ actualmente, embarrassed ≠ embarazada, sensible ≠ sensible, library ≠ librería, realize ≠ realizar, assist ≠ asistir."
+ ],
+ "teaching": [
+  "Compare with Spanish only where the structures really differ (pronoun dropping, tener for age, present for duration) and then practise the English form."
+ ],
+ "causes": {
+  "interference": "literal translation of a Spanish structure",
+  "tense": "Spanish uses the present where English needs the present perfect",
+  "article": "Spanish uses the definite article with general nouns",
+  "word_stress": "Spanish rhythm is syllable-timed",
+  "sentence_stress": "Spanish does not reduce unstressed words the way English does",
+  "pronunciation": "English vowels and clusters that Spanish does not have",
+  "preposition": "Spanish prepositions (en, de, por, para) do not map one-to-one onto English"
+ },
+ "level_examples": {
+  "A1": "\"¡Hola! Hoy vamos a aprender a saludar. Yo lo digo y tú lo repites: 'Nice to meet you', que significa «Encantado de conocerte». ¡Prueba a decir 'Nice to meet you'!\"",
+  "A2": "\"Ahora vamos a hablar de tus aficiones. Te pregunto: 'What do you like to do?', es decir, «¿Qué te gusta hacer?». Puedes responder: 'I like reading.' ¡Te toca!\"",
+  "B1": "\"Nice! You said 'I go there yesterday'. Para hablar del pasado usamos 'went': 'I went there yesterday'. Can you say it again?\"",
+  "B2": "\"Great point. 'Take something for granted' - dar algo por sentado - fits perfectly here. Why do you think people take their health for granted?\""
+ }
+}

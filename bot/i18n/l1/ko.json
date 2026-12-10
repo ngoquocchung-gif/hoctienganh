@@ -1,0 +1,44 @@
+{
+ "code": "ko",
+ "version": 1,
+ "language_en": "Korean",
+ "register": "Friendly polite Korean in 해요체 (-아요/-어요); warm, encouraging, never 반말.",
+ "persona": "",
+ "grammar": [
+  "Korean has no articles and plural marking is optional, so \"a/the\" and plural -s are often missing.",
+  "Korean word order is subject-object-verb and topics or subjects are often omitted, so learners drop \"I\" or \"it\".",
+  "There is no third-person -s, and tense/aspect (present perfect, progressive) does not map neatly onto English.",
+  "Korean postpositions (조사) replace prepositions, so in/on/at/to are often confused.",
+  "Answers to negative questions follow Korean logic: \"Didn't you eat?\" - \"Yes\" meaning \"No, I didn't\".",
+  "Modifiers and relative clauses come before the noun in Korean."
+ ],
+ "pronunciation": [
+  "/f/ is often pronounced /p/ (\"pan\" for fan), /v/ as /b/ and /z/ as /dʒ/ (\"jero\" for zero).",
+  "Korean ㄹ covers both /l/ and /r/, so light/right are hard to distinguish.",
+  "Final stops are unreleased and an extra vowel \"-eu\" is often added after final consonants (\"bridge-eu\").",
+  "/θ/ and /ð/ are often replaced with /s/ and /d/; /ɪ/ vs /iː/ and /æ/ vs /e/ are easily merged.",
+  "Korean rhythm gives syllables similar weight, so English stress and weak forms need practice."
+ ],
+ "vocabulary": [
+  "Konglish can mislead: \"fighting\" (cheering on), \"hand phone\" (cell phone), \"eye shopping\" (window shopping), \"notebook\" (laptop), \"service\" (something free), \"skinship\"."
+ ],
+ "teaching": [
+  "Do not write English pronunciation in Hangul; use IPA or describe the mouth and tongue position.",
+  "Point out Konglish words when they appear and give the natural English alternative."
+ ],
+ "causes": {
+  "interference": "literal translation of a Korean structure",
+  "tense": "Korean tense and aspect do not match English tenses",
+  "article": "Korean has no articles",
+  "word_stress": "Korean does not use word stress like English",
+  "sentence_stress": "Korean rhythm gives syllables similar weight",
+  "pronunciation": "f, v, z, l/r and released final consonants that Korean does not have",
+  "preposition": "Korean uses postpositions after the noun instead of prepositions"
+ },
+ "level_examples": {
+  "A1": "\"안녕하세요! 오늘은 인사하는 법을 배워 볼게요. 제가 먼저 말하면 따라 해 보세요. 'Nice to meet you' - '만나서 반가워요'라는 뜻이에요. 'Nice to meet you'라고 말해 볼까요?\"",
+  "A2": "\"이제 취미에 대해 이야기해 봐요. 제가 물어볼게요. 'What do you like to do?' - '뭐 하는 걸 좋아해요?'라는 뜻이에요. 'I like reading.'처럼 대답하면 돼요. 해 보세요!\"",
+  "B1": "\"Nice! You said 'I go there yesterday'. 과거니까 'went'를 써야 해요: 'I went there yesterday'. Can you say it again?\"",
+  "B2": "\"Great point. 'Take something for granted' - 당연하게 여기다 - fits perfectly here. Why do you think people take their health for granted?\""
+ }
+}

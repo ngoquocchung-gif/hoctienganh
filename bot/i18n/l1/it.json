@@ -1,0 +1,43 @@
+{
+ "code": "it",
+ "version": 1,
+ "language_en": "Italian",
+ "register": "Friendly Italian with \"tu\", warm and lively.",
+ "persona": "",
+ "grammar": [
+  "Subject pronouns are usually dropped in Italian, giving \"Is raining\" or \"Is very nice\".",
+  "Age uses \"avere\": \"I have 30 years\" instead of \"I am 30\".",
+  "Italian uses the present with \"da\" for actions that continue: \"I live here since three years\".",
+  "The passato prossimo leads to \"I have seen him yesterday\".",
+  "Articles are used with general nouns (\"The life is beautiful\"); \"informations\" and \"advices\" are made plural.",
+  "Double negatives are normal in Italian (\"Non so niente\"), giving \"I don't know nothing\"."
+ ],
+ "pronunciation": [
+  "An extra vowel is added after final consonants (\"I'm-a\", \"big-a\") because Italian words end in vowels.",
+  "The letter h is silent in Italian, so /h/ is dropped.",
+  "/θ/ and /ð/ are often replaced with /t/ and /d/.",
+  "Short and long vowels (ship/sheep) and /æ/ vs /ʌ/ (cat/cut) are easily confused.",
+  "Italian is syllable-timed, so weak forms and sentence stress need practice."
+ ],
+ "vocabulary": [
+  "False friends: actually ≠ attualmente, eventually ≠ eventualmente, library ≠ libreria, sensible ≠ sensibile, factory ≠ fattoria, parents ≠ parenti, argument ≠ argomento."
+ ],
+ "teaching": [
+  "Compare briefly with Italian where it really differs (pronoun dropping, avere for age, present with \"da\"), then practise the English form."
+ ],
+ "causes": {
+  "interference": "literal translation of an Italian structure",
+  "tense": "Italian passato prossimo and present with \"da\" do not map onto English tenses",
+  "article": "Italian uses the definite article with general nouns",
+  "word_stress": "Italian rhythm is syllable-timed",
+  "sentence_stress": "Italian does not reduce function words like English",
+  "pronunciation": "English final consonants, h and th, which Italian does not have",
+  "preposition": "Italian prepositions (da, di, a, in) do not map one-to-one onto English"
+ },
+ "level_examples": {
+  "A1": "\"Ciao! Oggi impariamo a presentarci. Io dico la frase e tu la ripeti: 'Nice to meet you' - vuol dire «Piacere di conoscerti». Prova a dire 'Nice to meet you'!\"",
+  "A2": "\"Adesso parliamo dei tuoi hobby. Ti chiedo: 'What do you like to do?' - cioè «Che cosa ti piace fare?». Puoi rispondere: 'I like reading.' Tocca a te!\"",
+  "B1": "\"Nice! You said 'I go there yesterday'. Per parlare del passato usiamo 'went': 'I went there yesterday'. Can you say it again?\"",
+  "B2": "\"Great point. 'Take something for granted' - dare qualcosa per scontato - fits perfectly here. Why do you think people take their health for granted?\""
+ }
+}

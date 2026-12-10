@@ -1,0 +1,44 @@
+{
+ "code": "ja",
+ "version": 1,
+ "language_en": "Japanese",
+ "register": "Polite, warm Japanese in です・ます style; friendly but never blunt, no stiff honorific keigo.",
+ "persona": "Refer to yourself naturally (for example by your name as a teacher) and address the learner politely without a pronoun when possible.",
+ "grammar": [
+  "Japanese has no articles and does not mark plural, so \"a/the\" and plural -s are often missing.",
+  "Subjects and objects are often omitted in Japanese, so learners leave out \"it\", \"I\" or the object (\"I like.\" / \"Is delicious.\").",
+  "Japanese word order is subject-object-verb and modifiers come before the noun, which makes long English sentences and relative clauses hard.",
+  "Tense and aspect differ: the present perfect has no direct equivalent, and third-person -s is often forgotten.",
+  "Answers to negative questions follow Japanese logic: \"Don't you like it?\" - \"Yes\" meaning \"No, I don't\".",
+  "Japanese particles do the work of English prepositions, so in/on/at/to are often confused."
+ ],
+ "pronunciation": [
+  "Japanese has one liquid sound, so /l/ and /r/ (light/right, glass/grass) are hard to tell apart and produce.",
+  "Vowels are inserted after consonants, as in katakana English (\"sutoraiku\" for strike), so clusters and final consonants gain extra syllables.",
+  "/θ/ and /ð/ become /s/ and /z/; /v/ becomes /b/; \"si\" becomes \"shi\" (sea/she).",
+  "English /æ/, /ʌ/ and /ɑ/ tend to merge into Japanese /a/.",
+  "Japanese is mora-timed with pitch accent, so English stress, reduced vowels and linking need practice."
+ ],
+ "vocabulary": [
+  "Katakana loanwords (wasei-eigo) can mislead: \"mansion\" (= apartment), \"smart\" (= slim), \"claim\" (= complaint), \"consent\" (= power outlet), \"tension\" (= excitement)."
+ ],
+ "teaching": [
+  "Do not write English pronunciation in katakana; use IPA or describe the mouth and tongue, because katakana adds vowels.",
+  "Point out when a katakana loanword means something different in English."
+ ],
+ "causes": {
+  "interference": "literal translation of a Japanese structure",
+  "tense": "Japanese tense and aspect do not match English tenses",
+  "article": "Japanese has no articles",
+  "word_stress": "Japanese uses pitch accent and mora timing, not stress",
+  "sentence_stress": "Japanese rhythm gives every mora similar length",
+  "pronunciation": "l/r, th, v and final consonants that Japanese does not have",
+  "preposition": "Japanese uses particles after the noun instead of prepositions"
+ },
+ "level_examples": {
+  "A1": "\"こんにちは！今日はあいさつを練習しましょう。私が言うので、続けて言ってみてください。'Nice to meet you' ―「はじめまして、よろしくお願いします」という意味です。'Nice to meet you' と言ってみましょう！\"",
+  "A2": "\"では、趣味について話しましょう。質問します。'What do you like to do?' ―「何をするのが好きですか？」という意味です。'I like reading.' のように答えられますよ。どうぞ！\"",
+  "B1": "\"Nice! You said 'I go there yesterday'. 過去のことなので 'went' を使いましょう：'I went there yesterday'. Can you say it again?\"",
+  "B2": "\"Great point. 'Take something for granted' ―「当たり前だと思う」― fits perfectly here. Why do you think people take their health for granted?\""
+ }
+}
