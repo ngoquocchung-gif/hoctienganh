@@ -330,9 +330,12 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 
 Đọc:
 - `.github/workflows/android.yml`, `.github/workflows/keystore.yml`
-- `android/app/build.gradle`, `android/gradle.properties`, `android/variables.gradle`
+- `android/app/build.gradle`, `android/app/proguard-rules.pro`, `android/gradle.properties`, `android/variables.gradle`
+- Bản release bật R8 (`minifyEnabled true`); plugin/lớp native mới gọi bằng tên (reflection) phải thêm luật giữ vào `proguard-rules.pro`; không bật `shrinkResources` nếu chưa kiểm tra tài nguyên chỉ gọi bằng tên (`ic_stat_notify`)
 - `package.json`, `package-lock.json`, `capacitor.config.json`, `tools/build.py`
 - `docs/play/HUONG_DAN_CH_PLAY.md`.
+
+Hợp đồng CI (`android.yml`): có khóa ký thì chỉ build `assembleRelease bundleRelease` (APK + AAB), không có khóa ký thì chỉ build `assembleDebug`. Không dùng Actions artifact: mỗi lần build tạo GitHub Release kèm file trong `dist/`, tag `v<phiên bản>` (build theo tag `v*` thì dùng chính tag đó, phiên bản bỏ chữ `v`). Bước `Set version` đặt `APP_VERSION_NAME` = `VERSION_SERIES` + (số lớn nhất trong tag/Release cùng dải + 1, bắt đầu từ 0); `APP_VERSION_CODE` = `github.run_number`. Các lần build cùng nhánh chạy lần lượt (`concurrency`). `keystore.yml` vẫn dùng artifact vì file chứa khóa ký, không được đưa lên Release.
 
 ### L. Hướng dẫn người dùng / chính sách / nội dung Play Store
 

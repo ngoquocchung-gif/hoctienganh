@@ -38,7 +38,11 @@ android {
             if (System.getenv("ANDROID_KEYSTORE_PATH")) {
                 signingConfig signingConfigs.release
             }
-            minifyEnabled false
+            // R8: rút gọn + làm rối mã DEX (Play Console cảnh báo "mức độ tối ưu hoá mã DEX").
+            // Luật giữ lớp nằm ở proguard-rules.pro. Chưa bật shrinkResources vì icon thông báo
+            // `ic_stat_notify` chỉ được gọi bằng tên từ capacitor.config.json nên có thể bị xóa nhầm.
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 }

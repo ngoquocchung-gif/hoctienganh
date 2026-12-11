@@ -28,9 +28,9 @@ CH Play chỉ nhận file **`.aab`** đã ký. Repo đã có sẵn 2 workflow:
 | `REPORT_FORM_ID`, `REPORT_FORM_ENTRY` | xem mục C |
 | `ADMOB_APP_ID`, `ADMOB_BANNER_ID`, `ADMOB_INTERSTITIAL_ID`, `ADMOB_REWARDED_ID`, `ADMOB_APP_OPEN_ID`, `ADMOB_NATIVE_ID` | mã AdMob thật (xem `docs/PRO_VA_QUANG_CAO.md`) |
 
-6. **Actions → Build Android APK + AAB (Google Play) → Run workflow**. Artifact sẽ có `EnglishAITutor-1.0.N-versionCodeN.aab` (để tải lên CH Play) và file `.apk` (để cài thử).
+6. **Actions → Build Android APK + AAB (Google Play) → Run workflow**. Chạy xong, mục **Releases** của repo (phần **Assets**) sẽ có `EnglishAITutor-1.1.x-versionCodeN.aab` (để tải lên CH Play) và file `.apk` (để cài thử).
 
-Mỗi lần build, số `versionCode` tự tăng theo số lần chạy, nên mỗi file `.aab` mới đều tải lên được. Muốn đặt tên phiên bản đẹp (ví dụ 1.0.0), tạo tag `v1.0.0` trên GitHub.
+Mỗi lần build, số `versionCode` tự tăng theo số lần chạy, nên mỗi file `.aab` mới đều tải lên được. Tên phiên bản tự tăng sau mỗi lần build thành công (1.1.0, 1.1.1, …); muốn sang 1.2.0 thì đổi `VERSION_SERIES` trong `.github/workflows/android.yml` thành `1.2`.
 
 > App phát hành công khai thì ai cũng giải nén được file APK. Bản build tự **xóa mọi token và key** (Gemini, Groq, Cloudflare…) khỏi `bot/env.example` trước khi đóng gói. Dù vậy, đừng để key thật trong file đó.
 
@@ -152,3 +152,9 @@ Cảm ơn bạn nhiều!
 - [ ] `CONTACT_EMAIL`, `REPORT_FORM_*` đã đặt (log build có dòng "báo cáo AI: gửi vào Google Form")
 - [ ] Đã cài thử `.apk` release: nhập key → tạo bài → luyện nói → bấm 🚩 gửi thử → dòng báo cáo xuất hiện trong Google Sheets
 - [ ] Link chính sách mở được trên điện thoại
+- [ ] Bản release đã bật R8 (`minifyEnabled true`): cài bản ký khóa lên máy thật và thử đủ nói/đọc giọng, thông báo nhắc học (có icon), quảng cáo, chia sẻ, đổi ngôn ngữ trước khi gửi duyệt. Nếu app đóng đột ngột hoặc một tính năng native mất tác dụng chỉ ở bản release thì thiếu luật giữ lớp trong `android/app/proguard-rules.pro`
+
+### Cảnh báo thường gặp trong Play Console
+
+- **"Mức độ tối ưu hoá mã DEX thấp hơn ngưỡng"** (cần ≥ 25%): do bản release không làm rối mã. Đã xử lý bằng R8 trong `build.gradle`. Điểm chỉ cập nhật sau khi tải bản `.aab` mới lên; nếu Play báo thiếu tệp giải mã (deobfuscation), tệp ánh xạ nằm trong `.aab` và cũng có thể tải lên thủ công ở mục Tối ưu hoá/Gỡ lỗi.
+- **"Màn hình tràn viền" / "API lỗi thời cho chế độ tràn viền"**: là khuyến nghị, không chặn phát hành. Giao diện đã chừa vùng thanh trạng thái bằng `env(safe-area-inset-*)`. Phần API lỗi thời thường đến từ thư viện biên dịch sẵn (Google Ads, Material…), nên được xử lý khi cập nhật thư viện đó; bấm "Đọc thêm" trong cảnh báo để xem lớp nào gọi.
