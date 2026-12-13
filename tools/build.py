@@ -227,6 +227,19 @@ def build_bot_zip():
     return hashlib.sha1(data).hexdigest()[:10]
 
 
+ADS_FREQ = (
+    ('interstitialMinGapSec', 'ADS_INTERSTITIAL_GAP_SEC', int, 480),
+    ('firstInterstitialAfterSec', 'ADS_INTERSTITIAL_FIRST_SEC', int, 300),
+    ('maxInterstitialsPerDay', 'ADS_MAX_PER_DAY', int, 4),
+    ('quizEvery', 'ADS_QUIZ_EVERY', int, 15),
+    ('appOpenAwaySec', 'ADS_APP_OPEN_AWAY_SEC', int, 600),
+    ('appOpenMaxPerDay', 'ADS_APP_OPEN_MAX_PER_DAY', int, 1),
+    ('appOpenMinGapSec', 'ADS_APP_OPEN_GAP_SEC', int, 600),
+    ('rewardAdFreeHours', 'ADS_REWARD_HOURS', float, 2),
+    ('bannerDelaySec', 'ADS_BANNER_DELAY_SEC', int, 20),
+)
+
+
 def write_ads_config():
     import json
     env = os.environ.get
@@ -245,16 +258,23 @@ def write_ads_config():
     for flag, key in (('ADS_APP_OPEN', 'appOpen'), ('ADS_NATIVE', 'nativeHome')):
         if env(flag, '').strip().lower() in ('0', 'false', 'off', 'no'):
             cfg[key] = '' if key == 'appOpen' else False
-    for key, name, cast in (('interstitialMinGapSec', 'ADS_INTERSTITIAL_GAP_SEC', int), ('maxInterstitialsPerDay', 'ADS_MAX_PER_DAY', int),
-                            ('rewardAdFreeHours', 'ADS_REWARD_HOURS', float), ('maxAdContentRating', 'ADS_MAX_RATING', str)):
-        if env(name):
-            cfg[key] = cast(env(name))
+    for key, name, cast, default in ADS_FREQ:
+        raw = env(name, '').strip()
+        try:
+            cfg[key] = cast(raw) if raw else default
+        except ValueError:
+            log(f'CẢNH BÁO: {name}={raw!r} không hợp lệ → dùng {default}')
+            cfg[key] = default
+    if env('ADS_MAX_RATING', '').strip():
+        cfg['maxAdContentRating'] = env('ADS_MAX_RATING').strip()
     devices = [d.strip() for d in env('ADMOB_TEST_DEVICES', '').split(',') if d.strip()]
     if devices:
         cfg['testDevices'] = devices
     (WWW / 'ads.config.json').write_text(json.dumps(cfg, ensure_ascii=False, indent=1), encoding='utf-8')
     log('ads:', 'REAL ad units' if real else 'Google TEST ad units', '| enabled' if cfg['enabled'] else '| disabled',
         '| formats:', ', '.join(k for k in ('banner', 'interstitial', 'rewarded', 'appOpen', 'native') if (cfg.get(k) if real else True)))
+    log('ads tần suất:', f"xen kẽ ≤{cfg['maxInterstitialsPerDay']}/ngày, cách {cfg['interstitialMinGapSec']}s, lần đầu sau {cfg['firstInterstitialAfterSec']}s, quiz mỗi {cfg['quizEvery']} câu",
+        f"| mở app ≤{cfg['appOpenMaxPerDay']}/ngày, rời app ≥{cfg['appOpenAwaySec']}s, cách {cfg['appOpenMinGapSec']}s | banner sau {cfg['bannerDelaySec']}s | video thưởng {cfg['rewardAdFreeHours']} giờ")
 
 
 def write_app_config(build):
@@ -270,14 +290,14 @@ def write_app_config(build):
         except ValueError:
             return d
     cfg['pro'] = {'rcKey': env('REVENUECAT_ANDROID_KEY'), 'entitlement': env('PRO_ENTITLEMENT') or 'pro',
-                  'freeLimit': _int('PRO_FREE_LIMIT', 10), 'freeInterp': _int('PRO_FREE_INTERP', 2), 'cycleDays': _int('PRO_CYCLE_DAYS', 30) or 30,
-                  'freeSessionMin': _int('PRO_FREE_SESSION_MIN', 4), 'freeTeacherMin': _int('PRO_FREE_TEACHER_MIN', 4), 'freeInterpMin': _int('PRO_FREE_INTERP_MIN', 0),
+                  'freeLimit': _int('PRO_FREE_LIMIT', 5), 'freeInterp': _int('PRO_FREE_INTERP', 2), 'cycleDays': _int('PRO_CYCLE_DAYS', 30) or 30,
+                  'freeSessionMin': _int('PRO_FREE_SESSION_MIN', 3), 'freeTeacherMin': _int('PRO_FREE_TEACHER_MIN', 3), 'freeInterpMin': _int('PRO_FREE_INTERP_MIN', 3),
                   'lockExam': env('PRO_LOCK_EXAM').strip().lower() not in ('0', 'false', 'no', 'off'),
                   'quotaUrl': env('PRO_QUOTA_URL').rstrip('/'), 'quotaKey': env('PRO_QUOTA_KEY')}
     (WWW / 'app.config.json').write_text(json.dumps(cfg, ensure_ascii=False), encoding='utf-8')
     (WWW / 'privacy.html').write_text(render_privacy(env('DEVELOPER_NAME'), env('CONTACT_EMAIL'), cfg['pro']), encoding='utf-8')
     log('gói PRO:', 'thanh toán Google Play qua RevenueCat' if cfg['pro']['rcKey'] else 'CHƯA có REVENUECAT_ANDROID_KEY → chỉ chạy lượt miễn phí',
-        f"| mỗi {cfg['pro']['cycleDays']} ngày: {cfg['pro']['freeLimit']} lượt giáo viên + {cfg['pro']['freeLimit']} lượt Hội thoại Live + {cfg['pro']['freeInterp']} lượt Phiên dịch Live, buổi miễn phí tối đa {cfg['pro']['freeTeacherMin'] or '∞'} phút với giáo viên / {cfg['pro']['freeSessionMin'] or '∞'} phút Hội thoại Live",
+        f"| mỗi {cfg['pro']['cycleDays']} ngày: {cfg['pro']['freeLimit']} lượt giáo viên + {cfg['pro']['freeLimit']} lượt Hội thoại Live + {cfg['pro']['freeInterp']} lượt Phiên dịch Live, buổi miễn phí tối đa {cfg['pro']['freeTeacherMin'] or '∞'} phút với giáo viên / {cfg['pro']['freeSessionMin'] or '∞'} phút Hội thoại Live / {cfg['pro']['freeInterpMin'] or '∞'} phút Phiên dịch Live",
         '| Luyện thi IELTS/SAT: ' + ('CHỈ PRO (không dùng thử)' if cfg['pro']['lockExam'] else 'mở cho mọi người (PRO_LOCK_EXAM=0)'))
     log('đếm lượt PRO:', ('máy chủ ' + cfg['pro']['quotaUrl']) if cfg['pro']['quotaUrl'] else 'CHỈ trên máy + sao lưu Google (không chặn hẳn gỡ/cài lại khi tắt sao lưu hoặc xóa dữ liệu – nên đặt PRO_QUOTA_URL)')
     log('báo cáo AI:', 'gửi vào Google Form' if 'reportForm' in cfg else ('lưu trên máy + email' if cfg['reportEmail'] else 'CHỈ lưu trên máy (nên đặt REPORT_FORM_ID/REPORT_FORM_ENTRY)'))

@@ -15,7 +15,7 @@
   const ic = (id, cls) => `<svg class="ic${cls ? ' ' + cls : ''}"><use href="#${id}"/></svg>`;
   const toast = (t, ms) => { try { window.AppHost && window.AppHost.toast ? window.AppHost.toast(t, ms) : null; } catch (_) {} };
 
-  const CFG = { freeLimit: 10, freeInterp: 2, cycleDays: 30, entitlement: 'pro', rcKey: '', freeSessionMin: 4, freeTeacherMin: 4, freeInterpMin: 0, lockExam: true, quotaUrl: '', quotaKey: '' };
+  const CFG = { freeLimit: 5, freeInterp: 2, cycleDays: 30, entitlement: 'pro', rcKey: '', freeSessionMin: 3, freeTeacherMin: 3, freeInterpMin: 3, lockExam: true, quotaUrl: '', quotaKey: '' };
   const freeMin = (feature) => Math.max(0, Number(feature === 'teacher' ? CFG.freeTeacherMin : feature === 'interp' ? CFG.freeInterpMin : CFG.freeSessionMin) || 0);
   const limitOf = (feature) => Math.max(0, Number(feature === 'interp' ? CFG.freeInterp : CFG.freeLimit) || 0);
   const emptyUsed = () => ({ teacher: 0, voice: 0, interp: 0 });
@@ -27,19 +27,19 @@
   const LOCKED = Lx.map({ exam: { name: '@@premium.locked.luyen_thi_ielts_sat', short: '@@premium.locked.luyen_thi', icon: 'i-cap' } });
   const CHANNEL_FEATURE = { teacher_live: 'teacher', voice_live: 'voice' };
   const PLANS = Lx.map([
-    { id: 'm12', months: 12, name: '@@premium.plans.12_thang', tag: '@@premium.plans.thanh_thao', price: 599000, rcPackage: '$rc_annual', badge: '@@premium.plans.tiet_kiem_nhat', trialDays: 7,
+    { id: 'm12', months: 12, name: '@@premium.plans.12_thang', tag: '@@premium.plans.thanh_thao', price: 599000, rcPackage: '$rc_annual', badge: '@@premium.plans.tiet_kiem_nhat',
       goal: '@@premium.plans.ca_nam_luyen_noi_deu_dan' },
-    { id: 'm6', months: 6, name: '@@premium.plans.6_thang', tag: '@@premium.plans.but_pha', price: 349000, rcPackage: '$rc_six_month',
-      goal: '@@premium.plans.du_thoi_gian_tao_thoi_quen' },
-    { id: 'm3', months: 3, name: '@@premium.plans.3_thang', tag: '@@premium.plans.tang_toc', price: 199000, rcPackage: '$rc_three_month', badge: '@@premium.plans.pho_bien',
+    { id: 'm3', months: 3, name: '@@premium.plans.3_thang', tag: '@@premium.plans.tang_toc', price: 199000, rcPackage: '$rc_three_month',
       goal: '@@premium.plans.mot_khoa_ngan_de_tu_tin' },
-    { id: 'm1', months: 1, name: '@@premium.plans.1_thang', tag: '@@premium.plans.khoi_dong', price: 79000, rcPackage: '$rc_monthly',
-      goal: '@@premium.plans.trai_nghiem_tron_ven_huy_bat' },
+    { id: 'life', months: 0, lifetime: true, name: '@@premium.plans.tron_doi', tag: '@@premium.plans.mot_lan_duy_nhat', price: 1490000, rcPackage: '$rc_lifetime',
+      goal: '@@premium.plans.tron_doi_goal' },
   ]);
-  const PRODUCT_NAMES = Lx.map({ monthly: '@@premium.product_names.1_thang', three_month: '@@premium.product_names.3_thang', six_month: '@@premium.product_names.6_thang', yearly: '@@premium.product_names.12_thang', annual: '@@premium.product_names.12_thang', dev: '@@premium.product_names.thu_nghiem' });
-  function planLabel(id) {
+  const PRODUCT_NAMES = Lx.map({ monthly: '@@premium.product_names.1_thang', three_month: '@@premium.product_names.3_thang', six_month: '@@premium.product_names.6_thang', yearly: '@@premium.product_names.12_thang', annual: '@@premium.product_names.12_thang', lifetime: '@@premium.product_names.tron_doi', pro_lifetime: '@@premium.product_names.tron_doi', dev: '@@premium.product_names.thu_nghiem' });
+  function planLabel(id, lifetime) {
     const k = String(id || '').split(':')[0].toLowerCase();
-    return PRODUCT_NAMES[k] ? 'PRO ' + PRODUCT_NAMES[k] : (k ? 'PRO' : '');
+    if (PRODUCT_NAMES[k]) return 'PRO ' + PRODUCT_NAMES[k];
+    if (lifetime) return 'PRO ' + PRODUCT_NAMES.lifetime;
+    return k ? 'PRO' : '';
   }
   function fmtWhen(ms) {
     const d = new Date(ms);
@@ -47,6 +47,7 @@
     return ms - Date.now() < 2 * 86400000 ? window.AppI18n.fmt.time(d) + ' ' + date : date;
   }
   function statusLine(st) {
+    if (st.lifetime) return Lx('premium.status_line.tron_doi');
     if (!st.expires) return Lx('premium.status_line.khong_gioi_han_thoi_gian');
     const w = fmtWhen(st.expires);
     if (st.trial) return (st.willRenew ? Lx('premium.status_line.dung_thu_mien_phi_den_sau', { w: w }) : Lx('premium.status_line.dung_thu_mien_phi_den_da', { w: w }));
@@ -61,14 +62,18 @@
     ['i-shield', Lx('premium.benefits.khong_quang_cao'), Lx('premium.benefits.khong_banner_khong_quang_cao_xen')],
   ];
 
+  const LIMIT_MSG = { teacher: 'premium.wall.het_luot_teacher', voice: 'premium.wall.het_luot_voice', interp: 'premium.wall.het_luot_interp' };
   const MAX_REFUNDS = 3;
   const TRUST_DAYS = 3;
   const OFFLINE_GRACE = 2 * DAY;
   const TRUSTED_SRC = ['refresh', 'purchase', 'restore', 'listener'];
-  let state = Object.assign({ active: false, plan: '', expires: 0, willRenew: false, trial: false, manageUrl: '', source: '', checkedAt: 0 }, LS.get('app_pro_state_v1', {}));
+  let state = Object.assign({ active: false, plan: '', expires: 0, willRenew: false, trial: false, lifetime: false, manageUrl: '', source: '', checkedAt: 0 }, LS.get('app_pro_state_v1', {}));
   let quota = Object.assign({ start: 0, used: emptyUsed(), refunds: 0, lastSeen: 0 }, LS.get('app_pro_quota_v1', {}));
   quota.used = (quota.used && typeof quota.used === 'object') ? Object.assign(emptyUsed(), quota.used) : emptyUsed();
   let skew = 0;
+  let ready = false;
+  let expiryTimer = 0;
+  let lastRecheck = 0;
   const sessions = new Map();
   const listeners = new Set();
   const saveQuota = () => { LS.set('app_pro_quota_v1', quota); if (window.AppPersist) window.AppPersist.saveQuota(); };
@@ -104,8 +109,28 @@
   function isLocked(feature) { return feature === 'exam' && !!CFG.lockExam && !isPro(); }
   function emit() {
     try { if (window.Ads && window.Ads.setPremium && window.Ads.premium !== isPro()) window.Ads.setPremium(isPro()); } catch (_) {}
+    scheduleExpiry();
     paintBadges();
     listeners.forEach((f) => { try { f(api.status()); } catch (_) {} });
+  }
+  function scheduleExpiry() {
+    clearTimeout(expiryTimer); expiryTimer = 0;
+    if (!state.active || !state.expires) return;
+    const left = state.expires - clock();
+    if (left <= 0) return;
+    expiryTimer = setTimeout(onExpiry, Math.min(2147483000, left + 1500));
+  }
+  async function onExpiry() {
+    expiryTimer = 0;
+    if (state.active && state.expires && state.expires > clock()) { scheduleExpiry(); return; }
+    try { if (Billing.ready) await Billing.refresh(); } catch (_) {}
+    emit();
+  }
+  function recheck() {
+    emit();
+    if (Date.now() - lastRecheck < 5000) return;
+    lastRecheck = Date.now();
+    if (Billing.ready) Billing.refresh(); else Billing.init().catch(() => {});
   }
   function consume(feature, sessionId) {
     rollCycle();
@@ -274,7 +299,7 @@
         const o = await this.P.getOfferings();
         const cur = (o && (o.current || (o.all && Object.values(o.all)[0]))) || null;
         const pk = (cur && cur.availablePackages) || [];
-        for (const p of PLANS) p.store = pk.find((x) => x && x.identifier === p.rcPackage) || null;
+        for (const p of PLANS) p.store = pk.find((x) => x && x.identifier === p.rcPackage) || (p.lifetime ? pk.find((x) => x && String(x.packageType || '').toUpperCase() === 'LIFETIME') : null) || null;
         this.offeringsLoaded = true;
         if (Wall.open) Wall.render();
       } catch (e) { this.error = String((e && e.message) || e); }
@@ -296,10 +321,12 @@
     const act = (ci.entitlements && ci.entitlements.active) || {};
     const e = act[CFG.entitlement] || null;
     const was = isPro();
+    const active = !!(e && e.isActive !== false);
     state = {
-      active: !!(e && e.isActive !== false), plan: (e && e.productIdentifier) || '',
+      active, plan: (e && e.productIdentifier) || '',
       expires: e && e.expirationDate ? (Date.parse(e.expirationDate) || 0) : 0, willRenew: !!(e && e.willRenew),
       trial: /trial/i.test(String((e && e.periodType) || '')),
+      lifetime: active && !(e && e.expirationDate),
       manageUrl: ci.managementURL || '', source: source || 'play', checkedAt: Date.now(),
     };
     saveState();
@@ -391,12 +418,12 @@
     },
     trialOf(p) {
       const prod = p.store && p.store.product;
-      if (!prod) return p.trialDays || 0;
+      if (!prod || p.lifetime) return 0;
       const days = (unit, n) => { n = Number(n) || 0; unit = String(unit || '').toUpperCase(); return unit.startsWith('DAY') ? n : unit.startsWith('WEEK') ? n * 7 : unit.startsWith('MONTH') ? n * 30 : unit.startsWith('YEAR') ? n * 365 : 0; };
       const fp = prod.defaultOption && prod.defaultOption.freePhase;
       if (fp && fp.billingPeriod) return days(fp.billingPeriod.unit, fp.billingPeriod.value);
       const ip = prod.introPrice;
-      if (ip && Number(ip.price) === 0) return days(ip.periodUnit, ip.periodNumberOfUnits) || p.trialDays || 0;
+      if (ip && Number(ip.price) === 0) return days(ip.periodUnit, ip.periodNumberOfUnits);
       return 0;
     },
     perMonth(p) {
@@ -405,9 +432,9 @@
       return Lx('premium.wall.thang_2', { per: vnd(Math.round(per / 100) * 100) });
     },
     saving(p) {
-      const base = PLANS.find((x) => x.months === 1); if (!base || p.months === 1) return 0;
+      const base = PLANS.find((x) => x.months === 3); if (!base || p.lifetime || p.months <= base.months) return 0;
       const b = this.priceOf(base).total, t = this.priceOf(p).total; if (!b || !t) return 0;
-      return Math.round((1 - t / (b * p.months)) * 100);
+      return Math.round((1 - t / (b * p.months / base.months)) * 100);
     },
     ensure() {
       if (this.el) return this.el;
@@ -442,8 +469,8 @@
       const f = this.ctx.feature && FEATURES[this.ctx.feature] ? this.ctx.feature : '';
       const exam = this.ctx.feature === 'exam';
       const head = this.ctx.reason === 'limit' && f
-        ? `<div class="pw-alert">${Lx('premium.wall.ban_da_dung_het_luot_mien', { sm: ic('i-lock', 'sm'), name: esc(FEATURES[f].name), f: esc(resetText(quotaOf(f))) })}</div>`
-        : this.ctx.reason === 'time' ? `<div class="pw-alert">${Lx('premium.wall.buoi_mien_phi_toi_da_phut', { sm: ic('i-lock', 'sm'), teacher: esc(String(freeMin(f || 'teacher') || '')) })}</div>`
+        ? `<div class="pw-alert">${Lx(LIMIT_MSG[f], { sm: ic('i-lock', 'sm'), limit: limitOf(f) })}</div>`
+        : this.ctx.reason === 'time' ? `<div class="pw-alert">${Lx('premium.wall.het_thoi_gian', { sm: ic('i-lock', 'sm') })}</div>`
         : exam ? `<div class="pw-alert">${Lx('premium.wall.chi_danh_cho_goi_pro_khong', { sm: ic('i-lock', 'sm'), name: esc(LOCKED.exam.name) })}</div>` : '';
       const top = `<button class="pw-x" type="button" data-pw="close" aria-label="${Lx('premium.wall.dong')}">${ic('i-close')}</button>
         <section class="pw-hero">
@@ -455,40 +482,48 @@
         </section>
         <ul class="pw-benefits">${benefits().map(([i, t, s]) => `<li><span class="pb-ico">${ic(i)}</span><span><b>${esc(t)}</b><small>${esc(s)}</small></span></li>`).join('')}</ul>`;
       if (pro) {
+        const life = PLANS.find((p) => p.lifetime);
+        const upgrade = life && !state.lifetime ? `<section class="pw-card pw-life-up"><b>${esc(Lx('premium.wall.nang_cap_tron_doi'))}</b>
+            <small>${esc(life.goal)}</small><small>${esc(Lx('premium.wall.huy_thue_bao_sau_khi_mua'))}</small>
+            <button class="pw-cta" type="button" data-pw="buy-life"${this.busy ? ' disabled' : ''}>${this.busy ? Lx('premium.wall.dang_mo_google_play') : esc(Lx('premium.wall.mua_tron_doi', { text: this.priceOf(life).text }))}</button></section>` : '';
         this.el.innerHTML = `<div class="pw-scroll">${top}
           <section class="pw-card pw-status">${Lx('premium.wall.pro_dang_hoat_dong', { sm: ic('i-check', 'sm') })}
-            <small>${state.plan ? Lx('premium.wall.goi', { plan: esc(planLabel(state.plan)) }) : ''}${esc(statusLine(state))}</small></section>
+            <small>${state.plan || state.lifetime ? Lx('premium.wall.goi', { plan: esc(planLabel(state.plan, state.lifetime)) }) : ''}${esc(statusLine(state))}</small></section>
+          ${upgrade}
           <div class="pw-links"><button type="button" data-pw="manage">${Lx('premium.wall.quan_ly_goi_tren_google_play')}</button><button type="button" data-pw="restore">${Lx('premium.wall.khoi_phuc_giao_dich')}</button></div>
           </div><footer class="pw-foot"><button class="pw-cta" type="button" data-pw="close">${Lx('premium.wall.tiep_tuc_hoc')}</button></footer>`;
         return;
       }
       const plans = PLANS.map((p) => {
         const pr = this.priceOf(p), sv = this.saving(p), tr = this.trialOf(p), on = p.id === this.sel;
-        return `<button type="button" class="pw-plan${on ? ' on' : ''}" role="radio" aria-checked="${on}" data-plan="${p.id}">
-          ${p.badge ? `<span class="pp-badge">${esc(p.badge)}${sv ? ' · −' + sv + '%' : ''}</span>` : sv ? `<span class="pp-badge soft">−${sv}%</span>` : ''}
+        const notes = p.lifetime ? '' : p.months === 12 && sv ? `<small>${esc(Lx('premium.wall.tiet_kiem_so_voi_3_thang', { n: sv }))}</small>` : `<small>${esc(Lx('premium.wall.tu_gia_han_huy_google_play'))}</small>`;
+        return `<button type="button" class="pw-plan${on ? ' on' : ''}${p.lifetime ? ' life' : ''}" role="radio" aria-checked="${on}" data-plan="${p.id}">
+          ${p.badge ? `<span class="pp-badge">${esc(p.badge)}${sv ? ' · −' + sv + '%' : ''}</span>` : ''}
           <span class="pp-radio" aria-hidden="true"></span>
-          <span class="pp-main"><b>${esc(p.name)} <em>· ${esc(p.tag)}</em></b><small>${esc(p.goal)}</small>${tr ? `<small class="pp-trial">${Lx('premium.wall.ngay_dung_thu_mien_phi', { tr: tr })}</small>` : ''}</span>
-          <span class="pp-price"><b>${esc(pr.text)}</b><small>${p.months === 1 ? Lx('premium.wall.moi_thang') : esc(this.perMonth(p))}</small></span></button>`;
+          <span class="pp-main"><b>${esc(p.name)} <em>· ${esc(p.tag)}</em></b><small>${esc(p.goal)}</small>${notes}${tr ? `<small class="pp-trial">${Lx('premium.wall.ngay_dung_thu_mien_phi', { tr: tr })}</small>` : ''}</span>
+          <span class="pp-price"><b>${esc(pr.text)}</b><small>${p.lifetime ? esc(Lx('premium.wall.mot_lan')) : esc(this.perMonth(p))}</small></span></button>`;
       }).join('');
       const cur = PLANS.find((p) => p.id === this.sel) || PLANS[0];
       const cpr = this.priceOf(cur), ctr = this.trialOf(cur);
-      const every = cur.months === 1 ? Lx('premium.wall.moi_thang') : cur.months === 12 ? Lx('premium.wall.moi_nam') : Lx('premium.wall.moi_thang_2', { months: cur.months });
-      const cta = ctr ? Lx('premium.wall.dung_thu_ngay_mien_phi', { ctr: ctr }) : Lx('premium.wall.dang_ky', { name: cur.name, text: cpr.text });
-      const legal = ctr
-        ? Lx('premium.wall.mien_phi_ngay_sau_do_tu', { ctr: ctr, text: cpr.text, every: every })
+      const every = cur.months === 12 ? Lx('premium.wall.moi_nam') : Lx('premium.wall.moi_thang_2', { months: cur.months });
+      const cta = cur.lifetime ? Lx('premium.wall.mua_tron_doi', { text: cpr.text }) : ctr ? Lx('premium.wall.dung_thu_ngay_mien_phi', { ctr: ctr }) : Lx('premium.wall.dang_ky', { name: cur.name, text: cpr.text });
+      const legal = cur.lifetime ? Lx('premium.wall.legal_tron_doi', { text: cpr.text })
+        : ctr ? Lx('premium.wall.mien_phi_ngay_sau_do_tu', { ctr: ctr, text: cpr.text, every: every })
         : Lx('premium.wall.tu_dong_gia_han_cho_toi', { text: cpr.text, every: every });
-      const per = Number(CFG.cycleDays) === 30 ? Lx('premium.wall.thang_3') : Lx('premium.wall.ngay', { cycle_days: CFG.cycleDays });
-      const rows = [[Lx('premium.wall.tro_chuyen_voi_giao_vien_co'), Lx('premium.wall.luot', { teacher: limitOf('teacher'), per: per }), Lx('premium.wall.khong_gioi_han')], [Lx('premium.wall.hoi_thoai_live'), Lx('premium.wall.luot_2', { voice: limitOf('voice'), per: per }), Lx('premium.wall.khong_gioi_han')],
-        [Lx('premium.wall.phien_dich_live'), Lx('premium.wall.luot_3', { interp: limitOf('interp'), per: per }), Lx('premium.wall.khong_gioi_han')],
-        ...(freeMin('teacher') ? [[Lx('premium.wall.moi_buoi_voi_giao_vien'), Lx('premium.wall.toi_da_phut', { teacher: freeMin('teacher') }), Lx('premium.wall.khong_gioi_han_hai_ben_tu')]] : []),
-        ...(freeMin('voice') ? [[Lx('premium.wall.moi_buoi_hoi_thoai_live'), Lx('premium.wall.toi_da_phut_2', { voice: freeMin('voice') }), Lx('premium.wall.khong_gioi_han')]] : []),
-        ...(freeMin('interp') ? [[Lx('premium.wall.moi_buoi_phien_dich_live'), Lx('premium.wall.toi_da_phut_3', { interp: freeMin('interp') }), Lx('premium.wall.khong_gioi_han')]] : []),
-        [Lx('premium.wall.luyen_thi_ielts_sat'), CFG.lockExam ? Lx('premium.wall.khoa_chi_danh_cho_pro') : '✓', '✓'],
-        [Lx('premium.wall.bai_hoc_6000_tu_luyen_ky'), '✓', '✓'], [Lx('premium.wall.quang_cao'), Lx('premium.wall.co'), Lx('premium.wall.khong')]];
+      const yes = '✓';
+      const free = (f) => (freeMin(f) ? Lx('premium.wall.luot_x_phut', { n: limitOf(f), m: freeMin(f) }) : Lx('premium.wall.so_luot', { n: limitOf(f) }));
+      const unl = Lx('premium.wall.khong_gioi_han_theo_app');
+      const full = Lx('premium.wall.day_du');
+      const rows = [[Lx('premium.wall.hoc_6000_tu'), yes, yes], [Lx('premium.wall.ngu_phap'), yes, yes], [Lx('premium.wall.bai_hoc_ai'), yes, yes], [Lx('premium.wall.luyen_nghe_noi_viet'), yes, yes],
+        [Lx('premium.wall.tro_chuyen_voi_giao_vien_co'), free('teacher'), unl], [Lx('premium.wall.hoi_thoai_live'), free('voice'), unl], [Lx('premium.wall.phien_dich_live'), free('interp'), unl],
+        [Lx('premium.wall.trinh_do_a1_c2'), full, full],
+        [Lx('premium.wall.luyen_thi_ielts_sat'), CFG.lockExam ? Lx('premium.wall.khoa') : Lx('premium.wall.mo'), Lx('premium.wall.mo')],
+        [Lx('premium.wall.quang_cao'), Lx('premium.wall.co'), Lx('premium.wall.khong')]];
       this.el.innerHTML = `<div class="pw-scroll">${top}
         <h2 class="pw-h">${Lx('premium.wall.chon_lo_trinh_cua_ban')}</h2>
         <div class="pw-plans" role="radiogroup" aria-label="${Lx('premium.wall.chon_goi_pro')}">${plans}</div>
         <table class="pw-table"><thead><tr><th></th><th>${Lx('premium.wall.mien_phi')}</th><th>PRO</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td><b>${esc(r[2])}</b></td></tr>`).join('')}</tbody></table>
+        <p class="pw-note">${esc(Lx('premium.wall.can_api_key_rieng'))}</p>
         <details class="pw-faq"><summary>${Lx('premium.wall.pro_co_thay_cho_api_key')}</summary><p>${Lx('premium.wall.khong_tri_tue_nhan_tao_van')}</p></details>
         <details class="pw-faq"><summary>${Lx('premium.wall.huy_goi_the_nao')}</summary><p>${Lx('premium.wall.mo_google_play_anh_dai_dien')}</p></details>
         <details class="pw-faq"><summary>${Lx('premium.wall.doi_dien_thoai_co_mat_pro')}</summary><p>${Lx('premium.wall.khong_dang_nhap_cung_tai_khoan')}</p></details>
@@ -513,13 +548,13 @@
         if (!Billing.ready) { notReady(); return; }
         try { await Billing.restore(); toast(isPro() ? Lx('premium.wall.da_khoi_phuc_pro') : Lx('premium.wall.khong_tim_thay_goi_pro_nao'), 3200); this.render(); }
         catch (err) { toast(Lx('premium.wall.chua_khoi_phuc_duoc', { err: String((err && err.message) || err).slice(0, 120) }), 3600); }
-      } else if (a === 'buy') {
+      } else if (a === 'buy' || a === 'buy-life') {
         if (this.busy) return;
-        const p = PLANS.find((x) => x.id === this.sel); if (!p) return;
+        const p = a === 'buy-life' ? PLANS.find((x) => x.lifetime) : PLANS.find((x) => x.id === this.sel); if (!p) return;
         await Billing.init();
         if (!Billing.ready) { notReady(); return; }
         this.busy = true; this.render();
-        try { await Billing.buy(p); if (isPro()) { this.busy = false; this.render(); return; } }
+        try { await Billing.buy(p); if (isPro() && (!p.lifetime || state.lifetime)) { this.busy = false; this.render(); return; } }
         catch (err) { if (!isCancel(err)) toast(Lx('premium.wall.chua_hoan_tat_thanh_toan', { err: String((err && err.message) || err).slice(0, 140) }), 4200); }
         this.busy = false; this.render();
       }
@@ -533,9 +568,10 @@
     FEATURES, LOCKED, PLANS,
     get config() { return Object.assign({}, CFG, { rcKey: CFG.rcKey ? '(set)' : '', quotaKey: CFG.quotaKey ? '(set)' : '' }); },
     syncNow() { return Quota.status(true); },
-    isPro, isLocked, quota: quotaOf, beforeApi, afterApi, paintBadges,
+    isPro, isLocked, quota: quotaOf, beforeApi, afterApi, paintBadges, recheck,
+    get ready() { return ready; },
     requirePro(feature, ctx) { if (!isLocked(feature)) return true; api.openPaywall(Object.assign({ feature, reason: 'locked' }, ctx || {})); return false; },
-    status() { return { pro: isPro(), plan: state.plan, planName: planLabel(state.plan), trial: !!state.trial, statusText: isPro() ? statusLine(state) : '', expires: state.expires, willRenew: state.willRenew, billing: Billing.ready, server: Quota.enabled(), serverSyncedAt: Quota.lastAt, pending: Quota.pending.length, weakDevice: Quota.weak, sessionMin: Number(CFG.freeSessionMin) || 0, refundsLeft: Math.max(0, MAX_REFUNDS - (quota.refunds || 0)), teacher: quotaOf('teacher'), voice: quotaOf('voice'), interp: quotaOf('interp'), examLocked: isLocked('exam'), cycleDays: Number(CFG.cycleDays) || 30 }; },
+    status() { return { pro: isPro(), plan: state.plan, planName: planLabel(state.plan, state.lifetime), trial: !!state.trial, lifetime: !!(isPro() && state.lifetime), statusText: isPro() ? statusLine(state) : '', expires: state.expires, willRenew: state.willRenew, billing: Billing.ready, server: Quota.enabled(), serverSyncedAt: Quota.lastAt, pending: Quota.pending.length, weakDevice: Quota.weak, sessionMin: Number(CFG.freeSessionMin) || 0, refundsLeft: Math.max(0, MAX_REFUNDS - (quota.refunds || 0)), teacher: quotaOf('teacher'), voice: quotaOf('voice'), interp: quotaOf('interp'), examLocked: isLocked('exam'), cycleDays: Number(CFG.cycleDays) || 30 }; },
     onChange(f) { listeners.add(f); return () => listeners.delete(f); },
     openPaywall(ctx) { Wall.show(ctx || {}); },
     closePaywall() { Wall.close(); },
@@ -547,7 +583,7 @@
     async refresh() { await Billing.init(); await Billing.refresh(); emit(); return api.status(); },
     devGrant(days) {
       if (isNative) return false;
-      state = { active: days !== 0, plan: 'dev', expires: days ? Date.now() + days * DAY : 0, willRenew: false, manageUrl: '', source: 'dev', checkedAt: Date.now() };
+      state = { active: days !== 0, plan: 'dev', expires: days ? Date.now() + days * DAY : 0, willRenew: false, lifetime: days == null, manageUrl: '', source: 'dev', checkedAt: Date.now() };
       if (days === 0) state.active = false;
       saveState(); emit(); return true;
     },
@@ -587,6 +623,7 @@
     } catch (_) {}
     if (state.active && state.expires && state.expires < clock()) { state.active = false; saveState(); }
     if (isNative && state.active && state.source === 'dev') { state.active = false; saveState(); }
+    ready = true;
     emit();
     Billing.init().catch(() => {});
     if (Quota.enabled()) Quota.status(true).catch(() => {});
@@ -594,7 +631,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { saveQuota(); return; }
-    if (Billing.ready) Billing.refresh();
+    recheck();
     SessionTimer.check();
     if (Quota.enabled()) Quota.status(false).catch(() => {});
   });

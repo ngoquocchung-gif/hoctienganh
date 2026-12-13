@@ -48,6 +48,8 @@ step "test_packaging (GĐ10)";      run python3 tools/test_packaging.py
 step "test_teacher_grammar (ngữ pháp A1–C2 + trình độ Live)"; run python3 tools/test_teacher_grammar.py
 step "test_live_interpreter (Phiên dịch Live: model, chống vọng)"; run node tools/test_live_interpreter.mjs
 step "test_pro_worker (máy chủ đếm lượt PRO, chống lách)"; run node --no-warnings tools/test_pro_worker.mjs
+step "test_pro_billing (RevenueCat: 3/12 tháng, Trọn đời, hết hạn, hoàn tiền, khôi phục, Paywall)"; run node tools/test_pro_billing.mjs
+step "test_commercial_config (hạn mức Free, quảng cáo, CI, Worker, trình độ A1–C2 đồng bộ)"; run python3 tools/test_commercial_config.py
 step "test_live_wakelock (buổi Live giữ màn hình sáng)"; run node tools/test_live_wakelock.mjs
 step "test_learning_hub (AI Learning Brain: event, ôn tập tổng hợp, kế hoạch hôm nay)"; run python3 tools/test_learning_hub.py
 step "test_teacher_persona (Cô Lily / Thầy Leo + giọng đọc Live)"; run python3 tools/test_teacher_persona.py

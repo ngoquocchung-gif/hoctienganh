@@ -12,7 +12,7 @@ const num = (v, d) => { const n = Number(v); return Number.isFinite(n) && n >= 0
 
 function cfg(env) {
   return {
-    limit: num(env.FREE_LIMIT, 10),
+    limit: num(env.FREE_LIMIT, 5),
     limitInterp: num(env.FREE_INTERP, 2),
     cycleMs: Math.max(1, num(env.CYCLE_DAYS, 30)) * DAY,
     cycleDays: Math.max(1, num(env.CYCLE_DAYS, 30)),

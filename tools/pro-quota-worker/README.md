@@ -27,11 +27,14 @@ GitHub → **Settings → Secrets and variables → Actions**:
 |---|---|---|
 | Variable | `PRO_QUOTA_URL` | `https://eat-pro-quota.<tên>.workers.dev` (không có `/` ở cuối) |
 | Secret | `PRO_QUOTA_KEY` | đúng chuỗi đã nhập cho `APP_KEY` |
-| Variable (tùy chọn) | `PRO_FREE_TEACHER_MIN` | số phút tối đa mỗi buổi miễn phí với giáo viên (cô Lily / thầy Leo), mặc định `4`, `0` = không giới hạn |
-| Variable (tùy chọn) | `PRO_FREE_SESSION_MIN` | số phút tối đa mỗi buổi Hội thoại Live miễn phí, mặc định `4`, `0` = không giới hạn |
-| Variable (tùy chọn) | `PRO_FREE_INTERP` | số lượt Phiên dịch Live miễn phí mỗi tháng, mặc định `2` |
+| Cố định trong `android.yml` | `PRO_FREE_LIMIT` / `PRO_FREE_INTERP` / `PRO_CYCLE_DAYS` | `5` / `2` / `30` (đã chốt; biến GitHub cùng tên không còn ghi đè) |
+| Cố định trong `android.yml` | `PRO_FREE_TEACHER_MIN` / `PRO_FREE_SESSION_MIN` / `PRO_FREE_INTERP_MIN` | `3` / `3` / `3` phút mỗi buổi miễn phí |
 
-`FREE_LIMIT`, `FREE_INTERP` và `CYCLE_DAYS` trong `wrangler.toml` phải khớp `PRO_FREE_LIMIT` / `PRO_FREE_INTERP` / `PRO_CYCLE_DAYS` của app (mặc định: giáo viên 10 lượt + Hội thoại Live 10 lượt + Phiên dịch Live 2 lượt, mỗi **tháng** = 30 ngày kể từ lượt dùng đầu tiên).
+`FREE_LIMIT`, `FREE_INTERP` và `CYCLE_DAYS` trong `wrangler.toml` phải khớp `PRO_FREE_LIMIT` / `PRO_FREE_INTERP` / `PRO_CYCLE_DAYS` của app (đã chốt: giáo viên 5 lượt + Hội thoại Live 5 lượt + Phiên dịch Live 2 lượt, mỗi chu kỳ 30 ngày kể từ lượt dùng đầu tiên; `tools/test_commercial_config.py` báo lỗi nếu lệch). Worker thiếu biến cũng mặc định 5/2/30.
+
+**Đã triển khai Worker với `FREE_LIMIT = "10"`?** Sửa `wrangler.toml` (đã là `"5"` trong bản này) rồi `npx wrangler deploy`. Không cần xóa dữ liệu: lượt đã dùng giữ nguyên, người đã dùng ≥ 5 lượt trong chu kỳ hiện tại hết lượt tới chu kỳ sau (không reset hàng loạt).
+
+**Giới hạn thời gian:** Worker chỉ đếm lượt và ghi giờ máy chủ lúc bắt đầu buổi (`pro_sessions.created_at`). Buổi Live chạy thẳng từ điện thoại tới AI của Google bằng API key của người dùng nên Worker không thể dừng buổi; giới hạn 3 phút do app (`SessionTimer` trong `src/premium.js`) thực hiện.
 
 **Đã cài máy chủ bản cũ (chưa có cột `interp`)?** Chạy một lần để thêm cột đếm Phiên dịch Live: `npx wrangler d1 execute eat-pro-quota --remote --command "ALTER TABLE pro_quota ADD COLUMN interp INTEGER NOT NULL DEFAULT 0;"`, sửa `CYCLE_DAYS` → `30`, thêm `FREE_INTERP = "2"` trong `wrangler.toml` rồi `npx wrangler deploy`. Dùng tên miền riêng thay cho `*.workers.dev` cũng được: `tools/build.py` tự thêm tên miền đó vào CSP của app.
 

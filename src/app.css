@@ -698,6 +698,10 @@ body.typing .rec{bottom:calc(120px + env(safe-area-inset-bottom))}
 .pw-faq summary{cursor:pointer;padding:11px 0;font-size:14px;font-weight:var(--fw-bold);color:#fff}
 .pw-faq p{margin:0 0 12px;font-size:13.5px;line-height:1.55;color:#cfcaf5}
 .pw-card{margin-top:18px;padding:14px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(245,196,81,.35)}
+.pw-plan.life{margin-top:8px;border-style:dashed;border-color:rgba(245,196,81,.55);background:linear-gradient(135deg,rgba(245,196,81,.10),rgba(255,255,255,.04))}
+.pw-plan.life.on{border-style:solid}
+.pw-note{margin:6px 2px 4px;font-size:12.5px;line-height:1.5;color:#b3acea}
+.pw-life-up{display:flex;flex-direction:column;gap:6px}.pw-life-up b{color:var(--pro-gold);font-size:15px}.pw-life-up small{color:#cfcaf5;font-size:13px;line-height:1.45}.pw-life-up .pw-cta{margin-top:6px}
 .pw-status b{display:flex;align-items:center;gap:6px;color:var(--pro-gold);font-size:16px}.pw-status small{display:block;margin-top:4px;color:#cfcaf5;font-size:13.5px}
 .pw-links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;margin:16px 0 4px}
 .pw-links button{background:none;border:0;color:#c4bdf7;font-size:13px;text-decoration:underline;padding:8px 2px;min-height:40px;cursor:pointer}

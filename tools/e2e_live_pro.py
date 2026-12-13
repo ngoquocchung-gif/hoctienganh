@@ -81,8 +81,8 @@ def main():
         check('Thay vào đó: mục "Giáo viên & giọng đọc" với hàng "Cô Lily · giọng Aoede · Đổi ›" + ảnh Lily (46 px)',
               'Giáo viên' in (info['head'] or '') and 'Cô Lily · giọng Aoede' in info['row'] and 'Đổi' in info['row'] and 'lily_avatar' in info['img'] and info['loaded'] and info['ava'] == 46, info['row'][:100])
         q = fr.evaluate("(() => { const e = document.getElementById('tchQ'); return { hidden: e.hidden, t: e.textContent, pro: e.classList.contains('pro') }; })()")
-        check('Dòng giới hạn (bản miễn phí): "mỗi buổi tối đa 4 phút · còn 10/10 lượt tháng này · PRO không giới hạn"',
-              not q['hidden'] and 'tối đa 4 phút' in q['t'] and '10/10' in q['t'] and 'tháng này' in q['t'] and 'PRO không giới hạn' in q['t'] and not q['pro'], q['t'])
+        check('Dòng giới hạn (bản miễn phí): "mỗi buổi tối đa 3 phút · còn 5/5 lượt tháng này · PRO không giới hạn"',
+              not q['hidden'] and 'tối đa 3 phút' in q['t'] and '5/5' in q['t'] and 'tháng này' in q['t'] and 'PRO không giới hạn' in q['t'] and not q['pro'], q['t'])
         shot('live_teacher_row_light.png')
 
         fr.click('#tchRow'); page.wait_for_timeout(400)
@@ -151,8 +151,8 @@ def main():
 
         page.click('#tabbar [data-view=settings]'); page.wait_for_timeout(500)
         pc = page.inner_text('#fPro')
-        check('Thẻ "Nâng cấp PRO" ở Cá nhân: hiện lượt còn lại của THÁNG này – giáo viên 10/10, Live 10/10, Phiên dịch 2/2',
-              'Tháng này còn' in pc and 'giáo viên 10/10' in pc and 'Live 10/10' in pc and 'Phiên dịch 2/2' in pc, pc.replace('\n', ' ')[:140])
+        check('Thẻ "Nâng cấp PRO" ở Cá nhân: hiện lượt còn lại của THÁNG này – giáo viên 5/5, Live 5/5, Phiên dịch 2/2',
+              'Tháng này còn' in pc and 'giáo viên 5/5' in pc and 'Live 5/5' in pc and 'Phiên dịch 2/2' in pc, pc.replace('\n', ' ')[:140])
         page.click('#tabbar [data-view=tutor]'); page.wait_for_timeout(600)
         eb = page.evaluate("(() => { const e = document.querySelector('.exam-card [data-pro-badge=exam]'); return e && { t: e.innerText, c: e.className, h: e.hidden }; })()")
         tb = page.evaluate("(() => { const e = document.querySelector('[data-webapp=\"/webapp/translator\"] [data-pro-badge=interp]'); return e && { t: e.innerText, h: e.hidden }; })()")
@@ -211,7 +211,7 @@ def main():
         check('Lượt 1 và 2 được phép, lượt 3 trong tháng bị chặn (402) kèm lời nhắn "trong tháng" và mở trang PRO',
               s1['s'] == 200 and s2['s'] == 200 and s3['s'] == 402 and 'trong tháng' in str(s3['d'].get('message')) and 'Phiên dịch Live' in str(s3['d'].get('message')) and wall_open(), f"{s1['s']} {s2['s']} {s3['s']} {str(s3['d'].get('message'))[:80]}")
         txt = page.evaluate("document.getElementById('proWall').innerText")
-        check('Trang PRO ghi rõ "Bạn đã dùng hết lượt miễn phí Phiên dịch Live trong tháng" và có 3 thanh lượt', 'Phiên dịch Live trong tháng' in txt and page.evaluate("document.querySelectorAll('#proWall .pw-meter').length") == 3, txt[:140].replace('\n', ' '))
+        check('Trang PRO ghi rõ "Bạn đã sử dụng hết 2 lượt phiên dịch Live miễn phí" và có 3 thanh lượt', 'hết 2 lượt phiên dịch Live miễn phí' in txt and page.evaluate("document.querySelectorAll('#proWall .pw-meter').length") == 3, txt[:140].replace('\n', ' '))
         page.evaluate("AppPro.closePaywall()"); page.wait_for_timeout(300)
         fr.evaluate("localStorage.setItem('english_coach_gemini_keys', JSON.stringify(['AIzaSyTEST' + '1'.repeat(30)]))")
         fr = frame(); fr.evaluate("location.reload()")
