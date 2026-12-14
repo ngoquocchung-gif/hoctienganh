@@ -60,12 +60,6 @@ def _mode_line(m, seed):
                   'Nghe mẫu một lần, nhẩm theo khẽ, rồi mới nói to cả câu.'], seed, 'm')
 
 
-def lesson_guidance(data, student):
-    p = lesson_guide_parts(data, student)
-    parts = (p['hook'], p['coach'], (lesson_audio.narration(data or {})['challenge'] + ': ' + p['challenge']) if p['challenge'] else '')
-    return ' '.join(_dot(x) for x in parts if _g(x))
-
-
 def lesson_guide_parts(data, student):
     data = data if isinstance(data, dict) else {}
     ai = data.get('study_guide_vi')

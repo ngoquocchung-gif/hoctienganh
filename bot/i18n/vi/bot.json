@@ -1299,5 +1299,8 @@
 "bot.memory.quiz": "Đặt một câu tiếng Anh với “{chunk}”.",
 "bot.memory.quiz_hint": " Gợi ý: {words}.",
 "bot.memory.topic_live": "Giáo viên Live",
-"bot.live.no_model": "Không tìm thấy model AI Live nào đã được Google xác minh có hỗ trợ hội thoại trực tiếp. Hãy kiểm tra API key/quyền truy cập Live API và thử lại."
+"bot.live.no_model": "Không tìm thấy model AI Live nào đã được Google xác minh có hỗ trợ hội thoại trực tiếp. Hãy kiểm tra API key/quyền truy cập Live API và thử lại.",
+"bot.audio.bad_characters": "Nhân vật hội thoại chưa hợp lệ để tạo audio: {e}",
+"bot.audio.too_many_tokens": "Lời đọc quá dài cho một lần tạo audio (khoảng {n} token, tối đa {max}).",
+"bot.lesson_web.r_bad_characters": "Nhân vật trong hội thoại thiếu tên, giới tính hoặc không nhất quán giữa các tình huống."
 }

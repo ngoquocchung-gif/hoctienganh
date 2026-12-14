@@ -1299,5 +1299,8 @@
 "bot.memory.quiz": "Bilde einen englischen Satz mit „{chunk}“.",
 "bot.memory.quiz_hint": " Tipp: {words}.",
 "bot.memory.topic_live": "Live-Lehrkraft",
-"bot.live.no_model": "Es wurde kein von Google geprüftes KI-Live-Modell für Echtzeitgespräche gefunden. Prüfe deinen API-Schlüssel / Zugriff auf die Live API und versuche es erneut."
+"bot.live.no_model": "Es wurde kein von Google geprüftes KI-Live-Modell für Echtzeitgespräche gefunden. Prüfe deinen API-Schlüssel / Zugriff auf die Live API und versuche es erneut.",
+"bot.audio.bad_characters": "Die Dialogfiguren sind für das Audio ungültig: {e}",
+"bot.audio.too_many_tokens": "Der Sprechtext ist für eine einzige Audioanfrage zu lang (etwa {n} Token, höchstens {max}).",
+"bot.lesson_web.r_bad_characters": "Den Dialogfiguren fehlt ein Name oder Geschlecht, oder sie sind zwischen den Situationen widersprüchlich."
 }

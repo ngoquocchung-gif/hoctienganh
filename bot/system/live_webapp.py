@@ -10,7 +10,7 @@ from collections import defaultdict
 from aiohttp import web
 
 from system import billing, config, learner, lesson_factory, image as image_service, teacher, live_audio, live_teacher, i18n
-from system import vip_lesson
+from system import vip_lesson, voice_catalog
 from system import teacher_memory as tm, transcript_analysis, translator_history
 
 WEBAPP_ROOT = config.ROOT / 'webapp'
@@ -761,6 +761,7 @@ def _vip_context_payload(row,d,prompt,personal,how=''):
             'context':{'place':d.get('place') or '','situation':d.get('situation') or '','theme':d.get('theme') or '','open_context':bool(d.get('open_context'))},
             'prompt':prompt,'personal':personal,
             'models':_lesson_models('text'),'tts_models':_lesson_models('tts'),'tts_voices':list(config.GEMINI_TTS_VOICES),
+            'tts_voice_catalog':voice_catalog.public_catalog(),
             'image_model':config.CLOUDFLARE_IMAGE_MODEL,'limits':_vip_lesson_limits()}
 
 
@@ -798,6 +799,7 @@ async def vip_lesson_context(request):
         resume_job_id=str(body.get('resume_job_id') or '').strip()[:120]
         try: vip_lesson.cleanup()
         except Exception as exc: config.logger.warning('[VipLesson] cleanup skipped: %s',exc)
+        await _refresh_voice_catalog()
         try:
             brief=await asyncio.to_thread(teacher.lesson_brief,user_id)
         except Exception:
@@ -1076,11 +1078,19 @@ async def vip_lesson_jobs(request):
         return web.json_response({'ok':False,'message':i18n.tr('bot.lesson_web.list_fail')},status=500)
 
 
+async def _refresh_voice_catalog():
+    try:
+        await asyncio.to_thread(voice_catalog.refresh)
+    except Exception as exc:
+        config.logger.warning('[VoiceCatalog] refresh skipped: %s',exc)
+
+
 async def vip_lesson_config(request):
     try:
         _vip_user(request)
+        await _refresh_voice_catalog()
         return web.json_response({'ok':True,'models':_lesson_models('text'),'tts_models':_lesson_models('tts'),
-                                  'tts_voices':list(config.GEMINI_TTS_VOICES),'image_model':config.CLOUDFLARE_IMAGE_MODEL,'limits':_vip_lesson_limits()})
+                                  'tts_voices':list(config.GEMINI_TTS_VOICES),'tts_voice_catalog':voice_catalog.public_catalog(),'image_model':config.CLOUDFLARE_IMAGE_MODEL,'limits':_vip_lesson_limits()})
     except _VipRequired:
         return _vip_denied(i18n.tr('bot.lesson_web.vip_inactive'))
     except web.HTTPException as exc:

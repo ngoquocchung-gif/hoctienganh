@@ -188,6 +188,7 @@ def build_prompt(d, user_id=None, brief=None, prior=None, personal_block=''):
                '- This lesson is private to ONE VIP learner. Return only the JSON object: no Markdown, no audio, no image files.\n'
                '- To keep the answer short and fast, return "dialogue": [] (an empty array). The application rebuilds it from '
                'situations[].dialogue; do not write the dialogue lines twice.\n'
+               '- "characters" is required: every turn in situations[].dialogue names its character_id, speaker and gender exactly as in "characters".\n'
                '- It must be a genuinely new lesson for this learner. Do not reuse the titles, sub-situations, vocabulary sets or '
                'grammar focus listed under PREVIOUS LESSON MEMORY.\n'
                '- Every listed key must be present and filled in. Keep explanations compact.\n'
@@ -261,7 +262,7 @@ REASON_CODES = {
     'not_object', 'missing_title', 'missing_introduction', 'missing_context', 'bad_vocabulary',
     'bad_vocab_item', 'bad_situations', 'bad_situation_dialogue', 'missing_grammar', 'bad_quiz',
     'bad_practice', 'too_hard_for_level', 'too_easy_for_level', 'missing_vietnamese_support', 'too_short',
-    'too_many_missing_sections', 'duplicate_of_previous',
+    'too_many_missing_sections', 'duplicate_of_previous', 'bad_characters',
 }
 
 
@@ -343,18 +344,31 @@ def repair_and_validate(data: Any, d: dict[str, Any]) -> tuple[bool, str, dict, 
 
     situations, flat = [], []
     lo, hi = spec['turns']
+    declared = {c['character_id']: c for c in lesson_audio.declared_characters(data) if c['character_id']}
     for sit in data.get('situations') if isinstance(data.get('situations'), list) else []:
         if not isinstance(sit, dict):
             continue
         turns = []
-        for i, t in enumerate(sit.get('dialogue') if isinstance(sit.get('dialogue'), list) else []):
-            if isinstance(t, dict) and _s(t.get('text')):
-                turn = {'speaker': _s(t.get('speaker')) or ('A' if i % 2 == 0 else 'B'), 'text': _s(t.get('text'))}
-                if lesson_audio.norm_gender(t.get('gender')):
-                    turn['gender'] = lesson_audio.norm_gender(t.get('gender'))
+        for t in sit.get('dialogue') if isinstance(sit.get('dialogue'), list) else []:
+            if isinstance(t, dict) and lesson_audio.clean_line(t.get('text')):
+                cid = _s(t.get('character_id'))
+                decl = declared.get(cid) if cid else None
+                speaker = _s(t.get('speaker'))
+                if decl and decl['name'] and speaker.lower() != decl['name'].lower():
+                    speaker = decl['name']
+                    if 'speaker' not in repaired:
+                        repaired.append('speaker')
+                turn = {'speaker': speaker, 'text': lesson_audio.clean_line(t.get('text'))}
+                if cid:
+                    turn['character_id'] = cid
+                gender = lesson_audio.norm_gender(t.get('gender')) or (decl['gender'] if decl else '')
+                if gender:
+                    turn['gender'] = gender
                 for k in ('emotion', 'delivery'):
                     if lesson_audio.cue_text(t.get(k)):
                         turn[k] = lesson_audio.cue_text(t.get(k))
+                if 'delivery' not in turn and decl and decl['speaking_style']:
+                    turn['delivery'] = lesson_audio.cue_text(decl['speaking_style'])
                 turns.append(turn)
         turns = turns[:hi]
         if len(turns) < lo:
@@ -374,8 +388,10 @@ def repair_and_validate(data: Any, d: dict[str, Any]) -> tuple[bool, str, dict, 
     for sit in situations:
         flat.extend(sit['dialogue'])
     data['situations'] = situations
-    data['dialogue'] = [dict(t) for t in flat]
-    lesson_audio.fill_speaker_genders(data)
+    registry = lesson_audio.character_registry(data)
+    if registry['errors']:
+        return False, 'bad_characters:' + ','.join(registry['errors'][:3]), data, repaired
+    lesson_audio.apply_character_registry(data, registry)
 
     words = [len(t['text'].split()) for t in flat]
     avg = sum(words) / max(1, len(words))

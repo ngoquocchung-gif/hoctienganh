@@ -1299,5 +1299,8 @@
 "bot.memory.quiz": "Buat kalimat bahasa Inggris dengan “{chunk}”.",
 "bot.memory.quiz_hint": " Petunjuk: {words}.",
 "bot.memory.topic_live": "Guru Live",
-"bot.live.no_model": "Tidak ditemukan model AI Live yang sudah diverifikasi Google untuk percakapan langsung. Periksa kunci API / akses Live API lalu coba lagi."
+"bot.live.no_model": "Tidak ditemukan model AI Live yang sudah diverifikasi Google untuk percakapan langsung. Periksa kunci API / akses Live API lalu coba lagi.",
+"bot.audio.bad_characters": "Tokoh dialog tidak valid untuk audio: {e}",
+"bot.audio.too_many_tokens": "Narasi terlalu panjang untuk satu permintaan audio (sekitar {n} token, maksimal {max}).",
+"bot.lesson_web.r_bad_characters": "Tokoh dialog tidak punya nama atau gender, atau tidak konsisten antarsituasi."
 }

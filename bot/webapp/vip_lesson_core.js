@@ -266,11 +266,6 @@
       if (shape === 'prebuilt_lang' && languageCode) speech.languageCode = languageCode;
       return { contents: [{ role: 'user', parts: [{ text: text }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: speech } };
     }
-    var MULTI_SHAPES = ['prebuilt', 'voice'];
-    function ttsMultiBody(text, speakers, shape) {
-      var conf = speakers.map(function (x) { return { speaker: x.speaker, voiceConfig: shape === 'voice' ? { voice: x.voice } : { prebuiltVoiceConfig: { voiceName: x.voice } } }; });
-      return { contents: [{ role: 'user', parts: [{ text: text }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { multiSpeakerVoiceConfig: { speakerVoiceConfigs: conf } } } };
-    }
     async function ttsCall(text, key, model, voice, languageCode) {
       var tried = {}, shape = state.ttsShape[model] || defaultShape(model), lastErr = null;
       for (var n = 0; n < SHAPES.length; n++) {
@@ -310,17 +305,33 @@
       return audio;
     }
 
-    async function synthesizeOnce(text, opts) {
+    function ttsLessonBody(plan) {
+      var multi = plan.mode === 'multi';
+      var parts = plan.turns.map(function (t) {
+        var meta = {};
+        if (multi) meta.speaker = t.speaker;
+        if (gs(t.style)) meta.style = gs(t.style);
+        var part = { text: t.text };
+        if (Object.keys(meta).length) part.speech_metadata = meta;
+        return part;
+      });
+      var speech = multi
+        ? { multiSpeakerVoiceConfig: { speakerVoiceConfigs: plan.speakers.map(function (x) { return { speaker: x.speaker, voiceConfig: { prebuiltVoiceConfig: { voiceName: x.voice } } }; }) } }
+        : { voiceConfig: { voice: plan.voice } };
+      return { contents: [{ role: 'user', parts: parts }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: speech } };
+    }
+
+    async function synthesizeOnce(plan, opts) {
       opts = opts || {};
-      text = String(text || '').trim();
-      var info = { httpRequestCount: 0, model: '', voice: '', shape: '', status: 'not_sent' };
+      var info = { httpRequestCount: 0, model: '', voice: '', mode: '', status: 'not_sent' };
       var stop = function (kind, msg) { return LessonError(kind, msg, { ttsInfo: info, ttsStatus: 'failed' }); };
-      if (!text) throw stop('bad_audio', Lx('vc.kind.bad_audio'));
+      var bad = checkPlan(plan);
+      if (bad) throw stop('bad_plan', bad);
       if (!keys().length) throw stop('no_key', Lx('vc.kind.no_key'));
       var ks = usableKeys();
       if (!ks.length) throw stop('all_keys_invalid', Lx('vc.kind.all_keys_invalid'));
-      var order = alive(options.ttsModels || []);
-      if (!order.length) throw stop('no_model', Lx('vc.kind.no_model'));
+      var order = alive(options.ttsModels || []).filter(isSpeechMetadataModel);
+      if (!order.length) throw stop('no_speech_model', Lx('vc.no_speech_model'));
       var model = '', key = '';
       for (var mi = 0; mi < order.length && !model; mi++) {
         for (var ki = 0; ki < ks.length; ki++) {
@@ -328,47 +339,21 @@
         }
       }
       if (!model) throw stop('quota', Lx('vc.kind.quota'));
-      var voices = (options.ttsVoices || []).filter(Boolean);
-      var voice = opts.voice || voices[Math.floor(Math.random() * voices.length)] || 'Kore';
-      var shape = state.ttsShape[model] || defaultShape(model);
-      var speakers = (Array.isArray(opts.speakers) ? opts.speakers : []).filter(function (x) { return x && x.speaker && x.voice; }).slice(0, 2);
-      var plan = [];
-      if (speakers.length === 2) {
-        var mshapes = state.ttsMultiShape && state.ttsMultiShape[model] ? [state.ttsMultiShape[model]] : [];
-        MULTI_SHAPES.forEach(function (x) { if (mshapes.indexOf(x) < 0) mshapes.push(x); });
-        mshapes.forEach(function (x) { plan.push({ multi: x, body: ttsMultiBody(text, speakers, x) }); });
-        plan.push({ multi: '', body: ttsBody(String(opts.singleText || text).trim(), voice, opts.languageCode || '', shape) });
-      } else {
-        plan.push({ multi: '', body: ttsBody(text, voice, opts.languageCode || '', shape) });
-      }
-      info.model = model; info.voice = voice; info.shape = shape;
+      info.model = model; info.voice = voiceLabel(plan); info.mode = plan.mode; info.speakers = plan.speakers.length;
       var timeout = opts.timeoutMs || limits.single_tts_timeout_ms || Math.max(limits.tts_timeout_ms || 0, 240000);
-      var d, step = null;
-      for (var pi = 0; pi < plan.length; pi++) {
-        step = plan[pi];
-        info.httpRequestCount++; info.status = 'sent'; info.sentAt = now();
-        if (opts.jobId) { state.ttsHttpCount = state.ttsHttpCount || {}; state.ttsHttpCount[opts.jobId] = (state.ttsHttpCount[opts.jobId] || 0) + 1; }
-        if (typeof opts.onHttpRequest === 'function') { try { opts.onHttpRequest(info); } catch (x) {} }
-        try {
-          d = await post(model, key, step.body, timeout);
-          break;
-        } catch (e) {
-          if (e.kind === 'bad_request' && pi + 1 < plan.length) { log('[tts] ' + (step.multi ? 'multi-speaker ' + step.multi : 'single') + ' rejected (400), next shape'); continue; }
-          info.status = (e.kind === 'timeout' || e.kind === 'network') ? 'unknown' : 'failed';
-          if (e.kind === 'key_invalid') state.badKeys[key] = true;
-          if (e.kind === 'quota') state.quota[key + '|' + model] = now() + Math.min(600, Math.max(30, e.retryAfter || 60)) * 1000;
-          if (e.kind === 'model_not_found') state.deadModels[model] = now() + 6 * 3600 * 1000;
-          e.ttsInfo = info; e.ttsStatus = info.status;
-          throw e;
-        }
-      }
-      if (step.multi) {
-        state.ttsMultiShape = state.ttsMultiShape || {}; state.ttsMultiShape[model] = step.multi;
-        voice = speakers.map(function (x) { return x.speaker + '=' + x.voice; }).join('+');
-        info.voice = voice; info.speakers = speakers.length; info.shape = 'multi_' + step.multi;
-      } else {
-        state.ttsShape[model] = shape;
-        if (speakers.length === 2) { info.speakers = 1; log('[tts] multi-speaker not accepted by ' + model + ', used one voice'); }
+      info.httpRequestCount = 1; info.status = 'sent'; info.sentAt = now();
+      if (opts.jobId) { state.ttsHttpCount = state.ttsHttpCount || {}; state.ttsHttpCount[opts.jobId] = (state.ttsHttpCount[opts.jobId] || 0) + 1; }
+      if (typeof opts.onHttpRequest === 'function') { try { opts.onHttpRequest(info); } catch (x) {} }
+      var d;
+      try {
+        d = await post(model, key, ttsLessonBody(plan), timeout);
+      } catch (e) {
+        info.status = (e.kind === 'timeout' || e.kind === 'network') ? 'unknown' : 'failed';
+        if (e.kind === 'key_invalid') state.badKeys[key] = true;
+        if (e.kind === 'quota') state.quota[key + '|' + model] = now() + Math.min(600, Math.max(30, e.retryAfter || 60)) * 1000;
+        if (e.kind === 'model_not_found') state.deadModels[model] = now() + 6 * 3600 * 1000;
+        e.ttsInfo = info; e.ttsStatus = info.status;
+        throw e;
       }
       var cand = (d && d.candidates && d.candidates[0]) || {};
       info.finishReason = String(cand.finishReason || '');
@@ -379,12 +364,12 @@
       info.status = 'ok';
       if (dec.pcm) {
         var wav = pcmToWav([dec.pcm], dec.rate, dec.channels);
-        return { bytes: wav, mime: 'audio/wav', seconds: dec.pcm.length / (dec.rate * dec.channels * 2), sourceMime: part.mime, model: model, voice: voice, info: info, httpRequestCount: info.httpRequestCount };
+        return { bytes: wav, mime: 'audio/wav', seconds: dec.pcm.length / (dec.rate * dec.channels * 2), sourceMime: part.mime, model: model, voice: info.voice, info: info, httpRequestCount: 1 };
       }
-      return { bytes: dec.opaque, mime: dec.mime, seconds: 0, sourceMime: part.mime, model: model, voice: voice, info: info, httpRequestCount: info.httpRequestCount };
+      return { bytes: dec.opaque, mime: dec.mime, seconds: 0, sourceMime: part.mime, model: model, voice: info.voice, info: info, httpRequestCount: 1 };
     }
 
-    return { generateJson: generateJson, synthesize: synthesize, synthesizeOnce: synthesizeOnce, fetch: fetchFn, state: state, limits: limits, usableKeys: usableKeys, keys: keys };
+    return { generateJson: generateJson, synthesize: synthesize, synthesizeOnce: synthesizeOnce, ttsLessonBody: ttsLessonBody, fetch: fetchFn, state: state, limits: limits, usableKeys: usableKeys, keys: keys, voiceCatalog: options.ttsVoiceCatalog || null };
   }
 
   function splitForTts(text, maxChars) {
@@ -855,25 +840,35 @@
     transcribe_max_minutes: 30,
     transcribe_timeout_ms: 240000,
     chars_per_second: 14,
+    tts_input_token_limit: 8192,
   };
   function singleLimits(gemini) { return Object.assign({}, SINGLE_AUDIO_DEFAULTS, (gemini && gemini.limits) || {}); }
 
-  var MALE_VOICES = ['Puck', 'Charon', 'Orus', 'Fenrir', 'Iapetus', 'Algieba'];
-  var FEMALE_VOICES = ['Kore', 'Aoede', 'Leda', 'Achernar', 'Zephyr', 'Despina'];
-  var SPEAKER_TAGS = ['S1', 'S2'];
+  var VOICE_CATALOG_VERSION = 'gemini-prebuilt-2026-12';
+  var MULTI_SPEAKER_VOICES = {
+    female: ['Achernar', 'Aoede', 'Autonoe', 'Callirrhoe', 'Despina', 'Erinome', 'Gacrux', 'Kore', 'Laomedeia', 'Leda', 'Pulcherrima', 'Sulafat', 'Vindemiatrix', 'Zephyr'],
+    male: ['Achird', 'Algenib', 'Algieba', 'Alnilam', 'Charon', 'Enceladus', 'Fenrir', 'Iapetus', 'Orus', 'Puck', 'Rasalgethi', 'Sadachbia', 'Sadaltager', 'Schedar', 'Umbriel', 'Zubenelgenubi'],
+  };
+  var GENDERS = ['male', 'female'], CHANNEL_OF = { male: 'S1', female: 'S2' }, TEACHER_GENDER = { lily: 'female', leo: 'male' };
   var NARRATOR_SPEAKERS = ['teacher', 'narrator'];
+  var TEACHER_STYLE = 'warm, calm, clear and encouraging', CONTEXT_STYLE = 'calm, clear storytelling', DEFAULT_LINE_STYLE = 'natural, conversational', STYLE_MAX = 90;
+  var CONDENSE_ORDER = ['guide_step', 'guide_challenge', 'guide_hook'];
+  var RECENT_PAIRS = [], RECENT_LIMIT = 6;
   function wordRx(words) { return new RegExp('(?<![\\p{L}\\p{N}_])(' + words + ')(?![\\p{L}\\p{N}_])', 'iu'); }
   var FEMALE_NAME_WORDS = "mrs|ms|miss|madam|ma'am|lady|woman|girl|mother|mom|mum|wife|sister|daughter|aunt|grandma|grandmother|queen|princess|waitress|actress|hostess|stewardess|businesswoman|saleswoman|policewoman|anna|emma|lisa|sarah|mary|linda|lucy|kate|katie|amy|sophie|sophia|sofia|olivia|emily|jessica|jennifer|laura|julia|julie|nina|mia|lily|rose|grace|chloe|hannah|alice|helen|maria|anne|jane|susan|rachel|rebecca|claire|ella|zoe|eva|sara|nancy|karen|amanda|megan|natalie|victoria|isabella|charlotte|amelia|ava|abigail|elizabeth|jenny|tina|diana|fiona|lucia|elena|anya|olga|fatima|aisha|priya|ananya|yuki|sakura|aiko|hana|mei|lan|mai|hoa|hương|huong|thảo|thao|ngọc|ngoc|trang|thu|thúy|thuy|phương|phuong|vy|nhung|hằng|quỳnh|quynh|uyên|uyen|yến|hạnh|hanh|nga|loan|trinh|my|nhi|tuyết|tuyet|ánh|oanh";
   var MALE_NAME_WORDS = "mr|sir|man|boy|father|dad|husband|brother|son|uncle|grandpa|grandfather|king|prince|waiter|actor|host|steward|businessman|salesman|policeman|john|tom|david|james|michael|peter|paul|mark|mike|ben|jack|daniel|robert|william|richard|kevin|brian|jason|ryan|eric|adam|leo|max|harry|oliver|noah|liam|lucas|ethan|henry|george|nick|steve|tony|frank|luke|matthew|andrew|joseph|thomas|charles|edward|jake|joe|bob|bill|dan|ian|owen|kyle|carlos|juan|pedro|luis|diego|marco|paolo|hans|ivan|sergei|omar|ali|ahmed|raj|arjun|rahul|ken|kenji|hiro|takeshi|nam|minh|hùng|hung|tuấn|tuan|dũng|quang|huy|khoa|hoàng|hoang|phong|thắng|thang|đức|duc|việt|viet|trung|tùng|tung|sơn|cường|cuong|hiếu|hieu|đạt|dat|kiên|kien|toàn|toan|vinh|lâm|lam";
   var FEMALE_HINT = wordRx(FEMALE_NAME_WORDS), MALE_HINT = wordRx(MALE_NAME_WORDS);
-  var DIRECTOR_NOTE = 'TTS the following conversation between S1 and S2. Perform it like two real people talking in real life, not like reading a text: ' +
-    'natural rhythm, real feelings, reactions, small hesitations and pauses. Act out the feeling given in [square brackets] ' +
-    "before a line and never read the bracketed words aloud. The teacher's explanations and scene descriptions stay warm, calm and clear.";
-  function cueText(v) {
-    var t = gs(String(v == null ? '' : v).replace(/[^\p{L}\p{M}\p{N}\s,'-]|[_\d]/gu, ' ')).replace(/^[\s,'-]+|[\s,'-]+$/g, '').toLowerCase();
-    if (t.length > 48) { t = t.slice(0, 48); t = t.slice(0, t.lastIndexOf(' ') > 0 ? t.lastIndexOf(' ') : 48); }
-    return t;
+  function clip(t, limit) {
+    if (t.length <= limit) return t;
+    t = t.slice(0, limit);
+    var i = t.lastIndexOf(' ');
+    return (i >= 0 ? t.slice(0, i) : t).replace(/[ ,]+$/, '');
   }
+  function styleText(v, limit) {
+    var t = gs(String(v == null ? '' : v).replace(/[^\p{L}\p{M}\p{N}\s,'-]|[_\d]/gu, ' ')).replace(/^[\s,'-]+|[\s,'-]+$/g, '').toLowerCase();
+    return clip(t, limit || STYLE_MAX);
+  }
+  function cueText(v) { return styleText(v, 48); }
   function lineCue(t) {
     if (!t || typeof t !== 'object') return '';
     var e = cueText(t.emotion), d = cueText(t.delivery);
@@ -897,92 +892,147 @@
     return '';
   }
   function isNarrator(name) { return NARRATOR_SPEAKERS.indexOf(gs(name).toLowerCase()) >= 0; }
-  function turnLists(lesson) {
-    var out = [];
-    (Array.isArray(lesson.situations) ? lesson.situations : []).forEach(function (st) {
-      if (st && typeof st === 'object' && Array.isArray(st.dialogue)) out.push(st.dialogue.filter(function (t) { return t && typeof t === 'object'; }));
-    });
-    if (Array.isArray(lesson.dialogue)) out.push(lesson.dialogue.filter(function (t) { return t && typeof t === 'object'; }));
-    return out;
-  }
-  function declaredGenders(lesson) {
-    var out = Object.create(null);
-    var take = function (name, g) { var k = gs(name).toLowerCase(); g = normGender(g); if (k && g && !(k in out)) out[k] = g; };
-    var people = function (list) { (Array.isArray(list) ? list : []).forEach(function (c) { if (c && typeof c === 'object') take(c.name || c.speaker, c.gender); }); };
-    people(lesson.characters); people(lesson.speakers);
-    (Array.isArray(lesson.situations) ? lesson.situations : []).forEach(function (st) {
-      if (!st || typeof st !== 'object') return;
-      people(st.speakers);
-      (Array.isArray(st.dialogue) ? st.dialogue : []).forEach(function (t) { if (t && typeof t === 'object') take(t.speaker, t.gender); });
-    });
-    (Array.isArray(lesson.dialogue) ? lesson.dialogue : []).forEach(function (t) { if (t && typeof t === 'object') take(t.speaker, t.gender); });
-    return out;
-  }
-  function speakerGenders(lesson) {
-    lesson = lesson && typeof lesson === 'object' ? lesson : {};
-    var known = declaredGenders(lesson), out = Object.create(null);
-    turnLists(lesson).forEach(function (turns) {
-      var order = [];
-      turns.forEach(function (t) { var n = gs(t.speaker); if (n && !isNarrator(n) && order.indexOf(n) < 0) order.push(n); });
-      order.forEach(function (n) { if (!(n in out)) out[n] = guessGender(n) || known[n.toLowerCase()] || ''; });
-      order.forEach(function (n) {
-        if (out[n]) return;
-        var others = order.filter(function (x) { return x !== n && out[x]; }).map(function (x) { return out[x]; });
-        out[n] = others.length ? (others[0] === 'male' ? 'female' : 'male') : (order.indexOf(n) % 2 === 0 ? 'male' : 'female');
-      });
-    });
-    return out;
+  function slug(name) { return name.toLowerCase().replace(/[^\p{L}\p{M}\p{N}_]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'x'; }
+  function resolveTeacher(v) {
+    var id = gs(v && typeof v === 'object' ? (v.id || v.teacher) : v).toLowerCase();
+    if (!TEACHER_GENDER[id]) id = 'lily';
+    return { id: id, gender: TEACHER_GENDER[id] };
   }
   function teacherNarrator() {
     try {
       var t = root.AppWebView && root.AppWebView.teacher && root.AppWebView.teacher.get();
-      if (t) return { gender: normGender(t.gender) || 'female', voice: gs(t.voice) };
+      if (t) return resolveTeacher(t);
     } catch (e) {}
-    return { gender: 'female', voice: '' };
+    return resolveTeacher(null);
   }
-  function speakerCast(script, narrator) {
-    narrator = narrator || {};
-    var segs = ((script && script.segments) || []).filter(function (x) { return x && typeof x === 'object'; });
-    var lines = segs.filter(function (x) { return x.type === 'dialogue_line' && !isNarrator(x.speaker); });
-    var names = [];
-    lines.forEach(function (x) { var n = gs(x.speaker); if (n && names.indexOf(n) < 0) names.push(n); });
-    if (names.length < 2) return null;
-    var genderOf = {};
-    names.forEach(function (n, i) {
-      var own = lines.filter(function (x) { return gs(x.speaker) === n && normGender(x.gender); })[0];
-      genderOf[n] = (own && normGender(own.gender)) || guessGender(n) || (i % 2 === 0 ? 'male' : 'female');
+  function declaredCharacters(lesson) {
+    var out = [];
+    (Array.isArray(lesson.characters) ? lesson.characters : []).forEach(function (c) {
+      if (!c || typeof c !== 'object') return;
+      var name = gs(c.name || c.speaker), cid = gs(c.character_id || c.id);
+      if (!name && !cid) return;
+      out.push({ character_id: cid, name: name, gender: normGender(c.gender), personality: gs(c.personality).slice(0, 160), speaking_style: styleText(c.speaking_style || c.style, 60) });
     });
-    var present = []; names.forEach(function (n) { if (present.indexOf(genderOf[n]) < 0) present.push(genderOf[n]); });
-    var narratorGender = normGender(narrator.gender) || 'female', seed = names.join('|') + '|' + uid(), slotGender, voice;
-    if (present.length === 2) {
-      slotGender = { S1: 'male', S2: 'female' };
-      voice = { S1: gPick(MALE_VOICES, seed, 'm'), S2: gPick(FEMALE_VOICES, seed, 'f') };
-    } else {
-      var pool = present[0] === 'male' ? MALE_VOICES : FEMALE_VOICES, first = gPick(pool, seed, '1');
-      slotGender = { S1: present[0], S2: present[0] };
-      voice = { S1: first, S2: gPick(pool.filter(function (v) { return v !== first; }), seed, '2') };
-    }
-    var narratorTag = SPEAKER_TAGS.filter(function (t) { return slotGender[t] === narratorGender; })[0] || 'S1';
-    var nv = gs(narrator.voice);
-    if (nv && slotGender[narratorTag] === narratorGender && voice.S1 !== nv && voice.S2 !== nv) voice[narratorTag] = nv;
-    var sceneMap = {}, tags = segs.map(function (x) {
-      var n = gs(x.speaker);
-      if (x.type !== 'dialogue_line' || !n || isNarrator(n)) return narratorTag;
-      var key = x.section_id + '|' + x.situation_index, m = sceneMap[key] = sceneMap[key] || {};
-      if (!m[n]) {
-        var used = Object.keys(m).map(function (k) { return m[k]; });
-        var want = SPEAKER_TAGS.filter(function (t) { return slotGender[t] === genderOf[n]; })[0] || SPEAKER_TAGS[used.length % 2];
-        if (used.indexOf(want) >= 0 && used.length < 2) want = SPEAKER_TAGS.filter(function (t) { return used.indexOf(t) < 0; })[0];
-        m[n] = want;
+    return out;
+  }
+  function turnKey(scene, turn) { return scene.source.charAt(0) + scene.situation_index + ':' + turn.line_index; }
+  function characterRegistry(lesson) {
+    lesson = lesson && typeof lesson === 'object' ? lesson : {};
+    var declared = declaredCharacters(lesson), byId = {}, chars = {}, order = [], errors = [], warnings = [], turns = {};
+    declared.forEach(function (c) { if (c.character_id) byId[c.character_id] = c; });
+    var err = function (code) { if (errors.indexOf(code) < 0) errors.push(code); };
+    var resolve = function (t, where) {
+      var name = gs(t.speaker), cid = gs(t.character_id), g = normGender(t.gender);
+      var decl = cid ? byId[cid] || null : null;
+      if (!decl && name) {
+        var same = declared.filter(function (c) { return c.name.toLowerCase() === name.toLowerCase(); });
+        if (same.length > 1 && !cid) { err('ambiguous_name:' + name); return ''; }
+        decl = same[0] || null;
       }
-      return m[n];
-    });
-    var cast = {}; names.forEach(function (n) { cast[n] = { gender: genderOf[n] }; });
-    return {
-      speakers: SPEAKER_TAGS.map(function (t) { return { speaker: t, voice: voice[t], gender: slotGender[t] }; }),
-      tags: tags, cast: cast,
-      text: DIRECTOR_NOTE + '\n' + segs.map(function (x, i) { return tags[i] + ': ' + (x.type === 'dialogue_line' && gs(x.cue) ? '[' + x.cue + '] ' : '') + x.text; }).join('\n'),
+      if (declared.length && !decl) { err('undeclared_speaker:' + (name || cid || where)); return ''; }
+      if (decl) {
+        cid = cid || decl.character_id || 'c-' + slug(decl.name);
+        if (name && decl.name && name.toLowerCase() !== decl.name.toLowerCase()) { err('id_name_conflict:' + cid); return ''; }
+        name = name || decl.name;
+        if (g && decl.gender && g !== decl.gender) { err('gender_conflict:' + cid); return ''; }
+        g = g || decl.gender;
+      }
+      if (!name) { err('missing_speaker:' + where); return ''; }
+      if (isNarrator(name)) { err('narrator_in_dialogue:' + where); return ''; }
+      cid = cid || 'c-' + slug(name);
+      if (!g) { err('missing_gender:' + name); return ''; }
+      var cur = chars[cid];
+      if (cur) {
+        if (cur.gender !== g) { err('gender_conflict:' + cid); return ''; }
+        if (cur.name.toLowerCase() !== name.toLowerCase()) { err('id_name_conflict:' + cid); return ''; }
+        return cid;
+      }
+      var hint = guessGender(name);
+      if (hint && hint !== g) warnings.push('name_gender_mismatch:' + name);
+      chars[cid] = { character_id: cid, name: name, gender: g, personality: decl ? decl.personality : '', speaking_style: decl ? decl.speaking_style : '', voice_channel: CHANNEL_OF[g] };
+      order.push(cid);
+      return cid;
     };
+    lessonDialogueScenes(lesson).forEach(function (sc) {
+      var seen = [];
+      sc.turns.forEach(function (t) {
+        var cid = resolve(t.raw, sc.source + '[' + sc.situation_index + '].' + t.line_index);
+        if (cid) { turns[turnKey(sc, t)] = cid; if (seen.indexOf(cid) < 0) seen.push(cid); }
+      });
+      if (sc.source === 'situations' && seen.length !== 2) err('participants:' + (sc.situation_index + 1) + ':' + seen.length);
+    });
+    return { characters: order.map(function (c) { return chars[c]; }), errors: errors, warnings: warnings, turns: turns };
+  }
+  function turnStyle(cue, ch) {
+    var parts = [];
+    [gs(cue), gs(ch && ch.speaking_style)].forEach(function (p) {
+      if (p && !parts.some(function (x) { return x.toLowerCase().indexOf(p.toLowerCase()) >= 0; })) parts.push(p);
+    });
+    return clip(parts.join(', '), STYLE_MAX) || DEFAULT_LINE_STYLE;
+  }
+  function randomIndex(n) {
+    try {
+      var c = root.crypto || (typeof crypto !== 'undefined' ? crypto : null);
+      if (c && c.getRandomValues) { var a = new Uint32Array(1); c.getRandomValues(a); return a[0] % n; }
+    } catch (e) {}
+    return Math.floor(Math.random() * n);
+  }
+  function catalogPools(catalog) {
+    var pools = { male: [], female: [] };
+    GENDERS.forEach(function (g) {
+      var listed = catalog && typeof catalog === 'object' && Array.isArray(catalog[g]) ? catalog[g] : MULTI_SPEAKER_VOICES[g];
+      listed.forEach(function (v) {
+        var hit = MULTI_SPEAKER_VOICES[g].filter(function (x) { return x.toLowerCase() === String(v).toLowerCase(); })[0];
+        if (hit && pools[g].indexOf(hit) < 0) pools[g].push(hit);
+      });
+    });
+    return pools;
+  }
+  function validVoiceProfile(p, catalog) {
+    if (!p || typeof p !== 'object') return false;
+    var pools = catalogPools(catalog);
+    return pools.male.indexOf(p.male_voice_id) >= 0 && pools.female.indexOf(p.female_voice_id) >= 0 && p.male_voice_gender === 'male' && p.female_voice_gender === 'female';
+  }
+  function selectVoicePair(catalog) {
+    var pools = catalogPools(catalog);
+    if (!pools.male.length || !pools.female.length) throw LessonError('no_voice', Lx('vc.no_voice_pair'), { ttsInfo: { httpRequestCount: 0, status: 'not_sent' }, ttsStatus: 'failed' });
+    var pairs = [];
+    pools.male.forEach(function (m) { pools.female.forEach(function (f) { pairs.push([m, f]); }); });
+    var fresh = pairs.filter(function (p) { return !RECENT_PAIRS.some(function (r) { return r[0] === p[0] && r[1] === p[1]; }); });
+    if (!fresh.length) fresh = pairs;
+    var pick = fresh[randomIndex(fresh.length)];
+    RECENT_PAIRS.push(pick);
+    if (RECENT_PAIRS.length > RECENT_LIMIT) RECENT_PAIRS.splice(0, RECENT_PAIRS.length - RECENT_LIMIT);
+    return { male_voice_id: pick[0], female_voice_id: pick[1], male_voice_gender: 'male', female_voice_gender: 'female',
+      catalog_version: (catalog && catalog.version) || VOICE_CATALOG_VERSION, catalog_source: (catalog && catalog.source) || 'registry', selected_at: Date.now() };
+  }
+  function voicePlan(script, profile) {
+    var segs = ((script && script.segments) || []).filter(function (x) { return x && typeof x === 'object'; });
+    var genders = GENDERS.filter(function (g) { return segs.some(function (x) { return x.gender === g; }); });
+    var voiceOf = { male: profile.male_voice_id, female: profile.female_voice_id };
+    var speakers = genders.map(function (g) { return { speaker: CHANNEL_OF[g], voice: voiceOf[g], gender: g }; });
+    var channelMap = {};
+    ((script && script.characters) || []).forEach(function (c) { channelMap[c.character_id] = c.voice_channel; });
+    return { mode: speakers.length === 2 ? 'multi' : 'single', speakers: speakers, voice: speakers.length === 1 ? speakers[0].voice : '',
+      turns: segs.map(function (x) { return { text: x.text, speaker: x.channel, style: gs(x.style) }; }), voice_identities: speakers.length,
+      channel_map: channelMap, voice_profile: Object.assign({}, profile) };
+  }
+  function voiceLabel(plan) { return plan.mode === 'multi' ? plan.speakers.map(function (x) { return x.speaker + '=' + x.voice; }).join('+') : plan.voice; }
+  function checkPlan(plan) {
+    var turns = plan && Array.isArray(plan.turns) ? plan.turns : [];
+    if (!turns.length || turns.some(function (t) { return !gs(t.text); })) return Lx('vc.kind.bad_audio');
+    var sp = plan.speakers || [];
+    if (plan.mode === 'multi') {
+      var tags = sp.map(function (x) { return x.speaker; });
+      if (tags.join(',') !== 'S1,S2' || !sp[0].voice || !sp[1].voice || sp[0].voice === sp[1].voice) return Lx('vc.no_voice_pair');
+      if (turns.some(function (t) { return tags.indexOf(t.speaker) < 0; })) return Lx('vc.characters_invalid', { e: 'unmapped_segment' });
+      return '';
+    }
+    return plan.mode === 'single' && plan.voice && sp.length === 1 ? '' : Lx('vc.no_voice_pair');
+  }
+  function isSpeechMetadataModel(model) {
+    var m = /gemini-(\d+)(?:\.(\d+))?/.exec(String(model).toLowerCase());
+    return !!m && (+m[1] > 3 || (+m[1] === 3 && +(m[2] || 0) >= 8));
   }
 
   function lessonDialogueScenes(lesson) {
@@ -991,13 +1041,13 @@
     sits.forEach(function (st, i) {
       if (!st || typeof st !== 'object') return;
       var turns = [];
-      (Array.isArray(st.dialogue) ? st.dialogue : []).forEach(function (t, j) { if (t && gs(t.text)) turns.push({ speaker: gs(t.speaker), text: gs(t.text), cue: lineCue(t), line_index: j }); });
+      (Array.isArray(st.dialogue) ? st.dialogue : []).forEach(function (t, j) { if (t && typeof t === 'object' && gs(t.text)) turns.push({ speaker: gs(t.speaker), text: gs(t.text), cue: lineCue(t), line_index: j, raw: t }); });
       total += turns.length;
       scenes.push({ situation_index: i, title: gs(st.title), context_vi: gs(st.context_vi), context_en: gs(st.context_en), turns: turns, source: 'situations', raw: st });
     });
     if (!total && Array.isArray(lesson.dialogue)) {
       var turns = [];
-      lesson.dialogue.forEach(function (t, j) { if (t && gs(t.text)) turns.push({ speaker: gs(t.speaker), text: gs(t.text), cue: lineCue(t), line_index: j }); });
+      lesson.dialogue.forEach(function (t, j) { if (t && typeof t === 'object' && gs(t.text)) turns.push({ speaker: gs(t.speaker), text: gs(t.text), cue: lineCue(t), line_index: j, raw: t }); });
       if (turns.length) scenes = [{ situation_index: 0, title: '', context_vi: '', context_en: '', turns: turns, source: 'dialogue', raw: null }];
     }
     return scenes;
@@ -1005,55 +1055,96 @@
   function dialogueSegmentId(scene, turn) { return scene.source === 'dialogue' ? 'dlg-root-l' + (turn.line_index + 1) : 'dlg-s' + (scene.situation_index + 1) + '-l' + (turn.line_index + 1); }
   function contextSegmentId(scene) { return 'ctx-s' + (scene.situation_index + 1); }
 
-  function buildLessonAudioScript(lesson) {
+  function finishScript(segs, base) {
+    segs.forEach(function (x, i) { x.sequence = i + 1; });
+    var ttsText = segs.map(function (x) { return x.text; }).join('\n\n');
+    return Object.assign({}, base, { version: AUDIO_SCRIPT_VERSION, audio_script_version: AUDIO_SCRIPT_VERSION, segments: segs, ttsText: ttsText, charCount: ttsText.length,
+      expectedDurationHint: Math.round(ttsText.length / SINGLE_AUDIO_DEFAULTS.chars_per_second * 1000) });
+  }
+
+  function buildLessonAudioScript(lesson, teacher) {
     lesson = lesson || {};
-    var segs = [], seq = 0, nar = narration(lesson), genders = speakerGenders(lesson);
-    function add(seg) { seg.text = gDot(seg.text); if (!gs(seg.text)) return; seq++; seg.sequence = seq; segs.push(seg); }
+    var segs = [], nar = narration(lesson);
+    var tch = resolveTeacher(teacher != null ? teacher : lesson.narrator != null ? lesson.narrator : teacherNarrator());
+    var reg = characterRegistry(lesson), chars = {};
+    reg.characters.forEach(function (c) { chars[c.character_id] = c; });
+    var voice = { character_id: 'teacher-' + tch.id, gender: tch.gender, channel: CHANNEL_OF[tch.gender] };
+    function add(seg) { seg.text = gDot(seg.text); if (gs(seg.text)) segs.push(seg); }
+    function guide(seg) { add(Object.assign(seg, { language: nar.voice, section_id: 'guide', speaker: 'Teacher' }, voice, { style: TEACHER_STYLE })); }
     var g = lessonGuide(lesson), guideSrc = g.source === 'ai' ? 'study_guide_vi' : 'auto_guide';
-    if (gs(lesson.introduction_vi)) add({ id: 'guide-intro', type: 'guide_intro', language: nar.voice, section_id: 'guide', speaker: 'Teacher', text: gs(lesson.introduction_vi), source_path: 'introduction_vi' });
-    if (g.hook) add({ id: 'guide-hook', type: 'guide_hook', language: nar.voice, section_id: 'guide', speaker: 'Teacher', text: g.hook, source_path: guideSrc + '.hook' });
+    if (gs(lesson.introduction_vi)) guide({ id: 'guide-intro', type: 'guide_intro', text: gs(lesson.introduction_vi), source_path: 'introduction_vi' });
+    if (g.hook) guide({ id: 'guide-hook', type: 'guide_hook', text: g.hook, source_path: guideSrc + '.hook' });
     (g.steps || []).forEach(function (st, i) {
-      add({ id: 'guide-step-' + (i + 1), type: 'guide_step', language: nar.voice, section_id: 'guide', speaker: 'Teacher', step_index: i,
-        text: nar.step(i + 1) + (st.title ? ', ' + st.title : '') + ': ' + gDot(st.action), source_path: guideSrc + '.steps[' + i + ']' });
+      guide({ id: 'guide-step-' + (i + 1), type: 'guide_step', step_index: i, text: nar.step(i + 1) + (st.title ? ', ' + st.title : '') + ': ' + gDot(st.action), source_path: guideSrc + '.steps[' + i + ']' });
     });
-    if (g.coach) add({ id: 'guide-coach', type: 'guide_coach', language: nar.voice, section_id: 'guide', speaker: 'Teacher', text: g.coach, source_path: guideSrc + (g.source === 'ai' ? '.speaking_coach' : '.coach') });
-    if (g.challenge) add({ id: 'guide-challenge', type: 'guide_challenge', language: nar.voice, section_id: 'guide', speaker: 'Teacher', text: nar.challenge + ': ' + gDot(g.challenge), source_path: guideSrc + '.challenge' });
+    if (g.coach) guide({ id: 'guide-coach', type: 'guide_coach', text: g.coach, source_path: guideSrc + (g.source === 'ai' ? '.speaking_coach' : '.coach') });
+    if (g.challenge) guide({ id: 'guide-challenge', type: 'guide_challenge', text: nar.challenge + ': ' + gDot(g.challenge), source_path: guideSrc + '.challenge' });
     lessonDialogueScenes(lesson).forEach(function (sc) {
       var section = sc.source === 'dialogue' ? 'dialogue' : 'situation-' + (sc.situation_index + 1);
       if (sc.source === 'situations' && (sc.context_vi || sc.context_en)) {
-        add({ id: contextSegmentId(sc), type: 'dialogue_context', language: sc.context_vi ? nar.voice : 'en-US', section_id: section, speaker: 'Narrator', situation_index: sc.situation_index,
-          text: sc.context_vi || sc.context_en, source_path: 'situations[' + sc.situation_index + '].' + (sc.context_vi ? 'context_vi' : 'context_en') });
+        add(Object.assign({ id: contextSegmentId(sc), type: 'dialogue_context', language: sc.context_vi ? nar.voice : 'en-US', section_id: section, speaker: 'Narrator' }, voice,
+          { style: CONTEXT_STYLE, situation_index: sc.situation_index, text: sc.context_vi || sc.context_en, source_path: 'situations[' + sc.situation_index + '].' + (sc.context_vi ? 'context_vi' : 'context_en') }));
       }
       sc.turns.forEach(function (t) {
-        add({ id: dialogueSegmentId(sc, t), type: 'dialogue_line', language: 'en-US', section_id: section, speaker: t.speaker, gender: genders[t.speaker] || '', cue: t.cue, situation_index: sc.situation_index, line_index: t.line_index,
-          text: t.text, source_path: sc.source === 'dialogue' ? 'dialogue[' + t.line_index + ']' : 'situations[' + sc.situation_index + '].dialogue[' + t.line_index + ']' });
+        var c = chars[reg.turns[turnKey(sc, t)] || ''] || null;
+        add({ id: dialogueSegmentId(sc, t), type: 'dialogue_line', language: 'en-US', section_id: section, speaker: t.speaker || (c ? c.name : ''),
+          character_id: c ? c.character_id : '', gender: c ? c.gender : '', channel: c ? c.voice_channel : '', cue: t.cue, style: turnStyle(t.cue, c),
+          situation_index: sc.situation_index, line_index: t.line_index, text: t.text,
+          source_path: sc.source === 'dialogue' ? 'dialogue[' + t.line_index + ']' : 'situations[' + sc.situation_index + '].dialogue[' + t.line_index + ']' });
       });
     });
-    var ttsText = segs.map(function (x) { return x.text; }).join('\n\n');
-    var chars = ttsText.length;
-    return { version: AUDIO_SCRIPT_VERSION, audio_script_version: AUDIO_SCRIPT_VERSION, segments: segs, ttsText: ttsText, charCount: chars,
-      expectedDurationHint: Math.round(chars / SINGLE_AUDIO_DEFAULTS.chars_per_second * 1000) };
+    return finishScript(segs, { teacher: tch, characters: reg.characters, character_errors: reg.errors, character_warnings: reg.warnings, condensed: [] });
+  }
+
+  function utf8Len(t) { return typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(t).length : unescape(encodeURIComponent(t)).length; }
+  function estimateTokens(script) {
+    return ((script && script.segments) || []).reduce(function (n, x) { return n + Math.ceil(utf8Len(gs(x.text)) / 3) + Math.ceil(gs(x.style).length / 4) + 6; }, 0);
+  }
+  function fitScript(script, limits) {
+    limits = Object.assign({}, SINGLE_AUDIO_DEFAULTS, limits || {});
+    var segs = ((script && script.segments) || []).map(function (x) { return Object.assign({}, x); }), dropped = [];
+    var base = function (sc) { var b = Object.assign({}, sc); delete b.segments; return b; };
+    var out = finishScript(segs, base(script || {}));
+    CONDENSE_ORDER.forEach(function (kind) {
+      while (out.charCount > limits.single_tts_max_chars || estimateTokens(out) > limits.tts_input_token_limit) {
+        var idx = -1;
+        segs.forEach(function (x, i) { if (x.type === kind) idx = i; });
+        if (idx < 0) break;
+        dropped.push(segs.splice(idx, 1)[0].id);
+        out = finishScript(segs, base(out));
+      }
+    });
+    out.condensed = ((script && script.condensed) || []).concat(dropped);
+    return out;
   }
 
   function preflightSingleTts(script, limits) {
     limits = Object.assign({}, SINGLE_AUDIO_DEFAULTS, limits || {});
     if (!script || !script.segments || !script.segments.length || !gs(script.ttsText)) return { ok: false, code: 'empty_script', message: Lx('vc.script_empty') };
+    var errs = (script.character_errors || []).slice();
+    if (!errs.length && script.segments.some(function (x) { return x.channel !== 'S1' && x.channel !== 'S2'; })) errs = ['unmapped_segment'];
+    if (errs.length) return { ok: false, code: 'bad_characters', message: Lx('vc.characters_invalid', { e: errs.slice(0, 4).join(', ') }) };
     if (script.charCount > limits.single_tts_max_chars) return { ok: false, code: 'too_long', message: Lx('vc.too_long_chars', { n: script.charCount, max: limits.single_tts_max_chars }) };
     var est = script.charCount / limits.chars_per_second / 60;
     if (est > limits.single_tts_max_minutes) return { ok: false, code: 'too_long', message: Lx('vc.too_long_minutes', { n: Math.round(est), max: limits.single_tts_max_minutes }) };
-    return { ok: true, estimatedMinutes: est };
+    var tokens = estimateTokens(script);
+    if (tokens > limits.tts_input_token_limit) return { ok: false, code: 'too_long', message: Lx('vc.too_many_tokens', { n: tokens, max: limits.tts_input_token_limit }) };
+    return { ok: true, estimatedMinutes: est, estimatedTokens: tokens };
   }
 
   async function createSingleLessonAudio(gemini, script, opts) {
     opts = opts || {};
+    var none = { ttsInfo: { httpRequestCount: 0, status: 'not_sent' }, ttsStatus: 'failed' };
     var pre = preflightSingleTts(script, singleLimits(gemini));
-    if (!pre.ok) throw LessonError(pre.code, pre.message, { ttsInfo: { httpRequestCount: 0, status: 'not_sent' }, ttsStatus: 'failed' });
-    if (!gemini || typeof gemini.synthesizeOnce !== 'function') throw LessonError('bad_audio', Lx('vc.kind.bad_audio'), { ttsInfo: { httpRequestCount: 0, status: 'not_sent' }, ttsStatus: 'failed' });
-    var cast = opts.cast === undefined ? speakerCast(script, teacherNarrator()) : opts.cast;
-    var a = await gemini.synthesizeOnce(cast ? cast.text : script.ttsText, { jobId: opts.jobId, voice: opts.voice, onHttpRequest: opts.onHttpRequest,
-      speakers: cast ? cast.speakers : null, singleText: script.ttsText });
+    if (!pre.ok) throw LessonError(pre.code, pre.message, none);
+    if (!gemini || typeof gemini.synthesizeOnce !== 'function') throw LessonError('bad_audio', Lx('vc.kind.bad_audio'), none);
+    var catalog = gemini.voiceCatalog || null;
+    var profile = opts.profile || selectVoicePair(catalog);
+    if (!validVoiceProfile(profile, catalog)) throw LessonError('no_voice', Lx('vc.no_voice_pair'), none);
+    var plan = voicePlan(script, profile);
+    var a = await gemini.synthesizeOnce(plan, { jobId: opts.jobId, onHttpRequest: opts.onHttpRequest });
     return { bytes: a.bytes, mime: a.mime, seconds: a.seconds, sourceMime: a.sourceMime, model: a.model, voice: a.voice, finishReason: a.info && a.info.finishReason,
-      httpRequestCount: a.httpRequestCount || 1, speakers: (a.info && a.info.speakers) || 1, cast: cast ? cast.cast : null };
+      httpRequestCount: a.httpRequestCount || 1, speakers: plan.voice_identities, mode: plan.mode, plan: plan, profile: profile };
   }
 
   function offsetMs(v) {
@@ -1614,14 +1705,19 @@
     var step = function (id, st, text) { try { if (ui.step) ui.step(id, st, text); } catch (e) {} };
     var emit = function (p) { try { if (ui.lessonAudio) ui.lessonAudio(jobId, p); } catch (e) {} };
     step('audio', 'run', Lx('vc.audio_prepare'));
-    var script = buildLessonAudioScript(lesson);
+    var script = fitScript(buildLessonAudioScript(lesson), singleLimits(gemini));
     emit({ phase: 'tts', script: script });
     var meta = { audioScriptVersion: AUDIO_SCRIPT_VERSION, ttsStatus: 'unknown', transcribeStatus: 'none', audioCreatedAt: Date.now(), manual: !!opts.manual };
-    var a;
+    var rec = null, profile = null, retry = false, a;
+    try { if (deps.store && deps.store.getAudio) rec = await deps.store.getAudio(jobId); } catch (e) { rec = null; }
+    var hasAudio = !!(rec && rec.audioBlob);
     try {
       if (!gemini) throw LessonError('no_key', Lx('vc.kind.no_key'), { ttsInfo: { httpRequestCount: 0 }, ttsStatus: 'failed' });
+      var catalog = gemini.voiceCatalog || null;
+      retry = !hasAudio && !!(rec && validVoiceProfile(rec.pendingVoiceProfile, catalog));
+      profile = retry ? rec.pendingVoiceProfile : selectVoicePair(catalog);
       step('audio', 'run', Lx('vc.audio_single'));
-      a = await createSingleLessonAudio(gemini, script, { jobId: jobId });
+      a = await createSingleLessonAudio(gemini, script, { jobId: jobId, profile: profile });
       res.httpRequestCount = a.httpRequestCount || 1;
     } catch (e) {
       res.httpRequestCount = (e.ttsInfo && e.ttsInfo.httpRequestCount) || 0;
@@ -1629,17 +1725,23 @@
       res.error = e.ttsStatus === 'unknown'
         ? Lx('vc.audio_unknown', { e: explain(e) })
         : explain(e);
-      audioLog(deps, 'job=' + jobId + ' tts_http_request_count=' + res.httpRequestCount + ' tts_status=' + (e.ttsStatus || 'failed') + ' kind=' + (e.kind || '') + ' model=' + ((e.ttsInfo && e.ttsInfo.model) || '') + ' msg=' + e.message);
-      try { if (deps.store && deps.store.saveLessonAudioMeta) await deps.store.saveLessonAudioMeta(jobId, { ttsStatus: e.ttsStatus === 'unknown' ? 'unknown' : 'failed', ttsError: res.error, ttsHttpRequestCount: res.httpRequestCount, ttsAttemptAt: Date.now() }); } catch (x) {}
+      var status = e.ttsStatus === 'unknown' ? 'unknown' : 'failed';
+      audioLog(deps, 'job=' + jobId + ' tts_synthesis_requests=' + res.httpRequestCount + ' tts_status=' + status + ' tts_retry=' + (retry ? 1 : 0) + ' kind=' + (e.kind || '') + ' model=' + ((e.ttsInfo && e.ttsInfo.model) || '') + ' msg=' + e.message);
+      var failMeta = { pendingVoiceProfile: profile, lastTtsStatus: status, lastTtsError: res.error, lastTtsHttpRequestCount: res.httpRequestCount, ttsAttemptAt: Date.now() };
+      if (!hasAudio) Object.assign(failMeta, { ttsStatus: status, ttsError: res.error, ttsHttpRequestCount: res.httpRequestCount });
+      try { if (deps.store && deps.store.saveLessonAudioMeta) await deps.store.saveLessonAudioMeta(jobId, failMeta); } catch (x) {}
       step('audio', 'warn', res.error + ' ' + Lx('vc.audio_kept', { btn: btnName('lv.redo_audio') }));
       step('sync', 'skip');
-      emit({ phase: 'error', stage: 'tts', ttsStatus: res.tts, message: res.error });
+      emit({ phase: 'error', stage: 'tts', ttsStatus: res.tts, message: res.error, keptAudio: hasAudio });
       return res;
     }
     var blob = new Blob([a.bytes], { type: a.mime });
     var durationMs = Math.round((a.seconds || 0) * 1000) || wavDurationMs(a.bytes) || await measureBlobDuration(blob);
-    audioLog(deps, 'job=' + jobId + ' tts_http_request_count=' + res.httpRequestCount + ' tts_status=ok speakers=' + a.speakers + ' model=' + a.model + ' voice=' + a.voice + ' mime=' + a.mime + ' bytes=' + blob.size + ' duration_ms=' + durationMs + (a.finishReason ? ' finish=' + a.finishReason : ''));
-    Object.assign(meta, { ttsStatus: 'ok', ttsError: '', ttsModel: a.model, ttsVoice: a.voice, ttsSpeakers: a.speakers, ttsHttpRequestCount: res.httpRequestCount, audioMime: a.mime, audioDurationMs: durationMs, audioBytes: blob.size, audioScript: script.segments, audioTimeline: null, audioTimelineVersion: AUDIO_TIMELINE_VERSION });
+    audioLog(deps, 'job=' + jobId + ' tts_synthesis_requests=' + res.httpRequestCount + ' tts_status=ok tts_retry=' + (retry ? 1 : 0) + ' mode=' + a.mode + ' voice_identities=' + a.speakers + ' model=' + a.model + ' voice=' + a.voice + ' mime=' + a.mime + ' bytes=' + blob.size + ' duration_ms=' + durationMs + (a.finishReason ? ' finish=' + a.finishReason : ''));
+    Object.assign(meta, { ttsStatus: 'ok', ttsError: '', lastTtsStatus: 'ok', lastTtsError: '', ttsModel: a.model, ttsVoice: a.voice, ttsSpeakers: a.speakers, ttsMode: a.mode, ttsRetry: retry,
+      ttsHttpRequestCount: res.httpRequestCount, voiceProfile: Object.assign({}, profile, { tts_model: a.model }), pendingVoiceProfile: null,
+      characterRegistry: script.characters, channelMap: a.plan.channel_map, teacher: script.teacher, condensed: script.condensed,
+      audioMime: a.mime, audioDurationMs: durationMs, audioBytes: blob.size, audioScript: script.segments, audioTimeline: null, audioTimelineVersion: AUDIO_TIMELINE_VERSION });
     if (script.expectedDurationHint && durationMs && durationMs < script.expectedDurationHint * 0.4) meta.ttsWarning = 'audio_shorter_than_expected';
     var saved = false;
     try { await deps.store.saveLessonAudio(jobId, blob, meta); saved = true; } catch (e) { audioLog(deps, 'job=' + jobId + ' save_failed ' + (e && e.message)); }
@@ -1679,6 +1781,7 @@
       if (!bytes) { try { if (blob && typeof blob.arrayBuffer === 'function') bytes = new Uint8Array(await blob.arrayBuffer()); } catch (e0) { bytes = null; } }
       var act = await audioActivityFromBlob(null, bytes);
       var words = tr.words, al = alignLessonTimeline(script.segments, words, durationMs, { activity: act });
+      counter.alignment_ops = 1;
       var plan = act && opts.englishPass !== false ? englishRetryWindows(script.segments, al.segments, durationMs || al.summary.duration_ms) : [];
       if (plan.length) {
         var ep = { status: 'skipped', windows: plan.length, window_ms: plan.reduce(function (n, x) { return n + x.b - x.a; }, 0) };
@@ -1691,6 +1794,7 @@
             var inWin = function (w) { var m = (w.start_ms + w.end_ms) / 2; return slice.map.some(function (x) { return m >= x.a && m <= x.b; }); };
             var merged = words.filter(function (w) { return !inWin(w); }).concat(mapped).sort(function (x, y) { return x.start_ms - y.start_ms; });
             var al2 = alignLessonTimeline(script.segments, merged, durationMs, { activity: act });
+            counter.alignment_ops++;
             ep.status = 'completed'; ep.words = mapped.length; ep.matched_before = al.summary.matched; ep.matched_after = al2.summary.matched;
             if (al2.summary.matched > al.summary.matched && al2.summary.playable >= al.summary.playable) { al = al2; words = merged; ep.used = true; } else ep.used = false;
           }
@@ -1710,7 +1814,7 @@
     timeline.transcribe_http = counter;
     out.timeline = timeline;
     var sm = timeline.summary, lang = function (code) { var x = sm && sm.by_language && sm.by_language[code]; return x ? x.playable + '/' + x.segments : '0/0'; };
-    audioLog(deps, 'job=' + jobId + ' transcribe_model=' + trModel + ' transcribe_status=' + timeline.transcribe_status + ' alignment=' + timeline.alignment_status + ' upload_http=' + counter.upload + ' transcribe_http=' + counter.transcribe + (counter.language_fallback ? ' language_fallback=' + counter.language_fallback : '') + ' tts_http_request_count_in_sync=0'
+    audioLog(deps, 'job=' + jobId + ' transcribe_model=' + trModel + ' transcribe_status=' + timeline.transcribe_status + ' alignment=' + timeline.alignment_status + ' upload_http=' + counter.upload + ' transcribe_http=' + counter.transcribe + (counter.language_fallback ? ' language_fallback=' + counter.language_fallback : '') + ' alignment_ops=' + (counter.alignment_ops || 0) + ' tts_http_request_count_in_sync=0'
       + (sm ? ' matched=' + sm.matched + ' estimated=' + sm.estimated + ' playable=' + sm.playable + '/' + sm.segments + Object.keys(sm.by_language || {}).map(function (code) { return ' ' + code.split('-')[0] + '=' + lang(code); }).join('') + ' gap_source=' + (sm.gap_fill ? sm.gap_fill.source : 'none') : '')
       + (timeline.english_pass ? ' english_pass=' + timeline.english_pass.status + (timeline.english_pass.used ? '(used ' + timeline.english_pass.matched_before + '->' + timeline.english_pass.matched_after + ')' : '') : '') + (timeline.error ? ' err=' + timeline.error : ''));
     try { if (deps.store && deps.store.saveLessonAudioMeta) await deps.store.saveLessonAudioMeta(jobId, { audioTimeline: timeline, audioTimelineVersion: AUDIO_TIMELINE_VERSION, transcribeStatus: timeline.transcribe_status, alignmentStatus: timeline.alignment_status }); } catch (e) {}
@@ -1744,8 +1848,10 @@
     apiErrorVi: apiErrorVi,
     AUDIO_SCRIPT_VERSION: AUDIO_SCRIPT_VERSION, AUDIO_TIMELINE_VERSION: AUDIO_TIMELINE_VERSION, TRANSCRIBE_MODEL: TRANSCRIBE_MODEL, SINGLE_AUDIO_DEFAULTS: SINGLE_AUDIO_DEFAULTS,
     lessonDialogueScenes: lessonDialogueScenes, dialogueSegmentId: dialogueSegmentId, contextSegmentId: contextSegmentId,
-    buildLessonAudioScript: buildLessonAudioScript, speakerGenders: speakerGenders, speakerCast: speakerCast, lineCue: lineCue, cueText: cueText, DIRECTOR_NOTE: DIRECTOR_NOTE, normGender: normGender, guessGender: guessGender,
-    MALE_VOICES: MALE_VOICES, FEMALE_VOICES: FEMALE_VOICES, preflightSingleTts: preflightSingleTts, createSingleLessonAudio: createSingleLessonAudio,
+    buildLessonAudioScript: buildLessonAudioScript, characterRegistry: characterRegistry, lineCue: lineCue, cueText: cueText, normGender: normGender, guessGender: guessGender,
+    MULTI_SPEAKER_VOICES: MULTI_SPEAKER_VOICES, VOICE_CATALOG_VERSION: VOICE_CATALOG_VERSION, CHANNEL_OF: CHANNEL_OF, catalogPools: catalogPools, selectVoicePair: selectVoicePair,
+    validVoiceProfile: validVoiceProfile, voicePlan: voicePlan, resolveTeacher: resolveTeacher, estimateTokens: estimateTokens, fitScript: fitScript, isSpeechMetadataModel: isSpeechMetadataModel,
+    preflightSingleTts: preflightSingleTts, createSingleLessonAudio: createSingleLessonAudio,
     transcribeLessonAudio: transcribeLessonAudio, parseTranscribeWords: parseTranscribeWords, offsetMs: offsetMs, transcribeBody: transcribeBody,
     alignTokens: alignTokens, alignLessonTimeline: alignLessonTimeline, segmentPlayable: segmentPlayable, wavDurationMs: wavDurationMs,
     TRANSCRIBE_LANGUAGE_HINT: TRANSCRIBE_LANGUAGE_HINT, audioActivity: audioActivity, wordsActivity: wordsActivity, parseWavPcm: parseWavPcm,

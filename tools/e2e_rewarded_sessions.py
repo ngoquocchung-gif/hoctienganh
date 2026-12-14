@@ -165,7 +165,7 @@ def main():
         btn('Để sau').click(); p.wait_for_timeout(300)
         p.click('#tabbar [data-view=settings]'); p.wait_for_timeout(500)
         pc = p.inner_text('#fPro') if p.locator('#fPro').count() else ''
-        check('Thẻ Nâng cấp PRO ở Cá nhân: "không giới hạn số buổi, 4 phút/buổi", PRO bỏ quảng cáo + mở Luyện thi', 'không giới hạn số buổi' in pc and '4 phút/buổi' in pc and 'Luyện thi' in pc and 'lượt' not in pc, pc.replace('\n', ' ')[:200])
+        check('Thẻ Nâng cấp PRO ở Cá nhân: "không giới hạn số cuộc gọi, 4 phút/cuộc gọi", PRO không giới hạn thời gian cuộc gọi + bỏ quảng cáo + mở Luyện thi', 'không giới hạn số cuộc gọi' in pc and '4 phút/cuộc gọi' in pc and 'phút/buổi' not in pc and 'không giới hạn thời gian cuộc gọi' in pc and 'Luyện thi' in pc and 'lượt' not in pc, pc.replace('\n', ' ')[:200])
         p.click('#tabbar [data-view=tutor]'); p.wait_for_timeout(400)
 
         ev("AppPro.devGrant(30)"); p.wait_for_timeout(400)

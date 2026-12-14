@@ -1299,5 +1299,8 @@
 "bot.memory.quiz": "“{chunk}” के साथ एक अंग्रेज़ी वाक्य बनाइए।",
 "bot.memory.quiz_hint": " संकेत: {words}।",
 "bot.memory.topic_live": "लाइव टीचर",
-"bot.live.no_model": "रियल-टाइम बातचीत के लिए Google द्वारा सत्यापित कोई AI Live मॉडल नहीं मिला। अपनी API key / Live API एक्सेस जाँचें और फिर कोशिश करें।"
+"bot.live.no_model": "रियल-टाइम बातचीत के लिए Google द्वारा सत्यापित कोई AI Live मॉडल नहीं मिला। अपनी API key / Live API एक्सेस जाँचें और फिर कोशिश करें।",
+"bot.audio.bad_characters": "ऑडियो के लिए संवाद के पात्र मान्य नहीं हैं: {e}",
+"bot.audio.too_many_tokens": "वाचन एक ऑडियो अनुरोध के लिए बहुत लंबा है (लगभग {n} टोकन, अधिकतम {max})।",
+"bot.lesson_web.r_bad_characters": "संवाद के पात्रों का नाम या लिंग नहीं है, या स्थितियों के बीच मेल नहीं खाता।"
 }

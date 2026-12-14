@@ -1299,5 +1299,8 @@
 "bot.memory.quiz": "كوّن جملة إنجليزية باستخدام «{chunk}».",
 "bot.memory.quiz_hint": " تلميح: {words}.",
 "bot.memory.topic_live": "المعلّم المباشر",
-"bot.live.no_model": "لم يُعثر على نموذج AI Live تحقّقت Google من دعمه للمحادثة الفورية. تحقّق من مفتاح API / صلاحية Live API ثم أعد المحاولة."
+"bot.live.no_model": "لم يُعثر على نموذج AI Live تحقّقت Google من دعمه للمحادثة الفورية. تحقّق من مفتاح API / صلاحية Live API ثم أعد المحاولة.",
+"bot.audio.bad_characters": "شخصيات الحوار غير صالحة لإنشاء الصوت: {e}",
+"bot.audio.too_many_tokens": "النص المقروء أطول من طلب صوت واحد (نحو {n} رمزًا، والحد الأقصى {max}).",
+"bot.lesson_web.r_bad_characters": "شخصيات الحوار بلا اسم أو جنس، أو غير متسقة بين المواقف."
 }

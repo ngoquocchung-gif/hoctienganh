@@ -1299,5 +1299,8 @@
 "bot.memory.quiz": "Escribe una frase en inglés con “{chunk}”.",
 "bot.memory.quiz_hint": " Pista: {words}.",
 "bot.memory.topic_live": "Profesor en vivo",
-"bot.live.no_model": "No se encontró ningún modelo de IA en vivo verificado por Google para conversación en tiempo real. Revisa tu clave de API / acceso a Live API y vuelve a intentarlo."
+"bot.live.no_model": "No se encontró ningún modelo de IA en vivo verificado por Google para conversación en tiempo real. Revisa tu clave de API / acceso a Live API y vuelve a intentarlo.",
+"bot.audio.bad_characters": "Los personajes del diálogo no son válidos para el audio: {e}",
+"bot.audio.too_many_tokens": "La narración es demasiado larga para una sola solicitud de audio (unos {n} tokens, máximo {max}).",
+"bot.lesson_web.r_bad_characters": "A los personajes del diálogo les falta nombre o género, o no son coherentes entre situaciones."
 }

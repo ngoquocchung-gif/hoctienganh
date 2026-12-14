@@ -200,25 +200,7 @@ def _generate_request(text, model, voice, style=None):
     return f'{API_BASE}/models/{model}:generateContent', payload
 
 
-def _multi_generate_request(text, model, speakers, style=None):
-    payload = {'contents': [{'role': 'user', 'parts': [{'text': text}]}],
-               'generationConfig': {'responseModalities': ['AUDIO'], 'speechConfig': {'multiSpeakerVoiceConfig': {'speakerVoiceConfigs': [
-                   {'speaker': s['speaker'], 'voiceConfig': {'prebuiltVoiceConfig': {'voiceName': s['voice']}}} for s in speakers]}}}}
-    return f'{API_BASE}/models/{model}:generateContent', payload
-
-
-def _multi_interactions_request(text, model, speakers, style=None):
-    content_item = {'type': 'text', 'text': text}
-    if style and _is_style_model(model):
-        content_item['annotations'] = [{'type': 'speech_metadata', 'style': style}]
-    payload = {'model': model, 'input': [{'type': 'user_input', 'content': [content_item]}],
-               'response_format': {'type': 'audio', 'mime_type': 'audio/wav', 'sample_rate': 24000},
-               'generation_config': {'speech_config': [{'speaker': s['speaker'], 'voice': s['voice']} for s in speakers]}}
-    return API_BASE + '/interactions', payload
-
-
-TTS_REQUESTS = {'interactions': _interactions_request, 'generate': _generate_request,
-                'multi_generate': _multi_generate_request, 'multi_interactions': _multi_interactions_request}
+TTS_REQUESTS = {'interactions': _interactions_request, 'generate': _generate_request}
 TTS_TIMEOUT = 180
 
 
@@ -342,64 +324,81 @@ SYNTH_ARGS = {
 
 
 class TTSOnceError(TTSExhaustedError):
-    pass
+
+    def __init__(self, text='', status='failed', http_requests=0, model=''):
+        super().__init__(text)
+        self.status = status
+        self.http_requests = http_requests
+        self.model = model
 
 
-def _once_target(style=None):
+TTS_STATS = {'lesson_synthesis_requests': 0}
+
+
+def _lesson_target():
     if not config.GEMINI_KEYS:
         raise TTSOnceError('No Gemini TTS keys configured')
-    models = tts_model_order(style)
+    models = [m for m in tts_model_order(True) if _is_style_model(m)]
     if not models:
-        raise TTSOnceError('No Gemini TTS models configured')
+        raise TTSOnceError('Giọng đọc AI: không có model TTS hỗ trợ siêu dữ liệu người nói theo từng lượt (cần Gemini 3.8 TTS trở lên)')
     model = models[0]
     now = _now()
     key = next((k for k in dict.fromkeys(config.GEMINI_KEYS) if now - _KEY_MODEL_QUOTA.get((k, model), 0) >= 600), None)
     if key is None:
-        raise TTSOnceError('Giọng đọc AI: mọi key vừa báo hết lượt (HTTP 429). Thử lại sau ít phút.')
-    voice = random.SystemRandom().choice(list(config.GEMINI_TTS_VOICES) or ['Kore'])
-    way = 'interactions' if _is_style_model(model) else 'generate'
-    return model, key, voice, way
+        raise TTSOnceError('Giọng đọc AI: mọi key vừa báo hết lượt (HTTP 429). Thử lại sau ít phút.', model=model)
+    return model, key
 
 
-def _is_bad_request(msg):
-    return 'http 400' in str(msg).lower()
-
-
-def _once_requests(text, way, speakers, voice, single_text):
-    if not speakers:
-        return [(way, text, voice)]
-    multi = ['multi_interactions', 'multi_generate'] if way == 'interactions' else ['multi_generate', 'multi_interactions']
-    return [(w, text, speakers) for w in multi] + [(way, single_text or text, voice)]
-
-
-def synthesize_once(text, language=None, style=None, speakers=None, single_text=None):
-    language = language or support_voice()
-    text = str(text or '').strip()
-    if not text:
+def _check_plan(plan):
+    turns = plan.get('turns') if isinstance(plan, dict) else None
+    if not turns or any(not str(t.get('text') or '').strip() for t in turns):
         raise TTSOnceError('Giọng đọc AI: không có nội dung để đọc')
-    speakers = [s for s in (speakers or []) if isinstance(s, dict) and s.get('speaker') and s.get('voice')][:2]
-    if len(speakers) < 2:
-        speakers = []
-    model, key, voice, way = _once_target(style)
-    plan = _once_requests(text, way, speakers, voice, single_text)
-    sent = 0
+    speakers = plan.get('speakers') or []
+    if plan.get('mode') == 'multi':
+        tags = [s.get('speaker') for s in speakers]
+        if tags != ['S1', 'S2'] or len({s.get('voice') for s in speakers}) != 2 or not all(s.get('voice') for s in speakers):
+            raise TTSOnceError('Giọng đọc AI: cấu hình hai giọng không hợp lệ')
+        if any(t.get('speaker') not in tags for t in turns):
+            raise TTSOnceError('Giọng đọc AI: có lượt đọc chưa gán người nói')
+    elif plan.get('mode') != 'single' or not plan.get('voice') or len(speakers) != 1:
+        raise TTSOnceError('Giọng đọc AI: cấu hình một giọng không hợp lệ')
+
+
+def lesson_request(plan, model):
+    multi = plan['mode'] == 'multi'
+    content = []
+    for t in plan['turns']:
+        meta = {'type': 'speech_metadata'}
+        if multi:
+            meta['speaker'] = t['speaker']
+        if str(t.get('style') or '').strip():
+            meta['style'] = str(t['style']).strip()
+        item = {'type': 'text', 'text': t['text']}
+        if len(meta) > 1:
+            item['annotations'] = [meta]
+        content.append(item)
+    speech = {'speakers': [{'speaker': s['speaker'], 'voice': s['voice']} for s in plan['speakers']]} if multi else [{'voice': plan['voice']}]
+    return API_BASE + '/interactions', {'model': model, 'input': [{'type': 'user_input', 'content': content}],
+                                        'response_format': {'type': 'audio'}, 'generation_config': {'speech_config': speech}}
+
+
+def synthesize_lesson(plan, language=None):
+    _check_plan(plan)
+    model, key = _lesson_target()
+    url, payload = lesson_request(plan, model)
+    voice = '+'.join(f"{s['speaker']}={s['voice']}" for s in plan['speakers']) if plan['mode'] == 'multi' else plan['voice']
+    chars = sum(len(t['text']) for t in plan['turns'])
+    TTS_STATS['lesson_synthesis_requests'] += 1
     try:
-        for i, (w, body, who) in enumerate(plan):
-            sent += 1
-            try:
-                wav = _post_tts(w, body, key, model, who, style)
-                if not wav or len(wav) <= 44:
-                    raise RuntimeError('Giọng đọc AI trả audio rỗng')
-                if isinstance(who, list):
-                    voice = '+'.join(f"{s['speaker']}={s['voice']}" for s in who)
-                elif speakers:
-                    config.logger.warning('[TTS-Once] multi-speaker rejected, fell back to one voice model=%s', model)
-                break
-            except Exception as e:
-                if i + 1 < len(plan) and _is_bad_request(e):
-                    config.logger.warning('[TTS-Once] %s rejected (HTTP 400) model=%s; trying next request shape', w, model)
-                    continue
-                raise
+        r = requests.post(url, headers={'x-goog-api-key': key, 'Content-Type': 'application/json'}, json=payload, timeout=TTS_TIMEOUT)
+    except Exception as e:
+        _usage('TTS-Once', model, False)
+        config.logger.warning('[TTS-Once] status=unknown model=%s key=...%s synthesis_requests=1 (not resent automatically): %s', model, key[-4:], str(e)[:200])
+        raise TTSOnceError(f'Giọng đọc AI chưa rõ kết quả (đã gửi 1 lần, không tự gửi lại) model={model}: {str(e)[:200]}', 'unknown', 1, model) from e
+    try:
+        wav = _tts_response(r.status_code, r.text, None) if r.status_code >= 400 else _tts_response(r.status_code, '', r.json())
+        if not wav or len(wav) <= 44:
+            raise RuntimeError('Giọng đọc AI trả audio rỗng')
     except Exception as e:
         msg = str(e)
         _usage('TTS-Once', model, False)
@@ -410,16 +409,16 @@ def synthesize_once(text, language=None, style=None, speakers=None, single_text=
             reg = _registry()
             if reg:
                 reg.report(model, False, 0, msg)
-        config.logger.warning('[TTS-Once] fail model=%s key=...%s chars=%d language=%s (1 request, no retry): %s',
-                              model, key[-4:], len(text), language, msg[:300])
-        raise TTSOnceError(f'Giọng đọc AI lỗi (đã gửi 1 lần, không tự thử lại) model={model}: {msg[:300]}') from e
+        config.logger.warning('[TTS-Once] status=failed model=%s key=...%s mode=%s chars=%d language=%s synthesis_requests=1: %s',
+                              model, key[-4:], plan['mode'], chars, language, msg[:300])
+        raise TTSOnceError(f'Giọng đọc AI lỗi (đã gửi 1 lần, không tự thử lại, không lùi về một giọng) model={model}: {msg[:300]}', 'failed', 1, model) from e
     _usage('TTS-Once', model, True)
     reg = _registry()
     if reg:
         reg.report(model, True)
-    config.logger.info('[TTS-Once] OK model=%s key=...%s voice=%s chars=%d language=%s http_requests=%d',
-                       model, key[-4:], voice, len(text), language, sent)
-    return wav, voice
+    config.logger.info('[TTS-Once] OK model=%s key=...%s mode=%s voice=%s turns=%d chars=%d language=%s synthesis_requests=1',
+                       model, key[-4:], plan['mode'], voice, len(plan['turns']), chars, language)
+    return wav, {'model': model, 'voice': voice, 'mode': plan['mode'], 'synthesis_requests': 1, 'status': 'ok'}
 
 
 def synthesize(text, language='en-US', style=None):

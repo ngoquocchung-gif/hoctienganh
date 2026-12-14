@@ -388,7 +388,7 @@ async function openMine(jobId) {
 }
 
 let serverConfig = null;
-function makeGemini(ctx) { return Core.createGemini({ fetch: (u, o) => fetch(u, o), getKeys: readKeys, models: ctx?.models || [], ttsModels: ctx?.tts_models || [], ttsVoices: ctx?.tts_voices || [], limits: ctx?.limits || {}, state: geminiState, log }); }
+function makeGemini(ctx) { return Core.createGemini({ fetch: (u, o) => fetch(u, o), getKeys: readKeys, models: ctx?.models || [], ttsModels: ctx?.tts_models || [], ttsVoices: ctx?.tts_voices || [], ttsVoiceCatalog: ctx?.tts_voice_catalog || null, limits: ctx?.limits || {}, state: geminiState, log }); }
 async function geminiForRetry() { if (!serverConfig) serverConfig = await api.get('/api/vip/lesson/config'); return makeGemini(serverConfig); }
 async function retryImage(jobId, lesson) {
   View.setImage(null, Lx('hh.img_making'), { working: true, retry: true });
@@ -403,7 +403,8 @@ const audioBusy = {};
 function quietDeps() { return { ...deps, ui: { ...ui, step() {} } }; }
 function showStoredAudio(jobId, rec) {
   if (rec && rec.audioBlob) {
-    View.setLessonAudio(setUrl('audio-main', rec.audioBlob), rec.audioTimeline || null, { canRetrySync: true, durationMs: rec.audioDurationMs || 0 });
+    const failed = rec.lastTtsStatus && rec.lastTtsStatus !== 'ok';
+    View.setLessonAudio(setUrl('audio-main', rec.audioBlob), rec.audioTimeline || null, { canRetrySync: true, durationMs: rec.audioDurationMs || 0, note: failed ? Lx('hh.audio_failed', { e: rec.lastTtsError || Lx('hh.unknown_error') }) : '' });
     return;
   }
   if (rec && (rec.viBlob || rec.enBlob)) {
@@ -419,6 +420,7 @@ function onLessonAudio(jobId, p) {
   else if (p.phase === 'tts_done') View.setLessonAudio(setUrl('audio-main', p.blob), null, { syncing: true, durationMs: p.durationMs, note: p.saved ? '' : Lx('hh.audio_unsaved') });
   else if (p.phase === 'done') View.setLessonAudio(urls['audio-main'] || '', p.timeline || null, { canRetrySync: true });
   else if (p.phase === 'error' && p.stage === 'sync') View.setLessonAudio(urls['audio-main'] || '', null, { canRetrySync: true, note: '⚠️ ' + (p.message || Lx('hh.sync_failed')) });
+  else if (p.phase === 'error' && p.keptAudio) store.getAudio(jobId).then(rec => { if (shownJob === jobId) showStoredAudio(jobId, rec); });
   else if (p.phase === 'error') View.setLessonAudio(null, null, { retry: true, note: Lx('hh.audio_failed', { e: p.message || Lx('hh.unknown_error') }) });
 }
 async function retryLessonAudio(jobId, lesson) {

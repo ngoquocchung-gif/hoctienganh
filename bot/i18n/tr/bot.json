@@ -1299,5 +1299,8 @@
 "bot.memory.quiz": "“{chunk}” ile İngilizce bir cümle kur.",
 "bot.memory.quiz_hint": " İpucu: {words}.",
 "bot.memory.topic_live": "Canlı öğretmen",
-"bot.live.no_model": "Gerçek zamanlı sohbeti desteklediği Google tarafından doğrulanmış bir YZ Live modeli bulunamadı. API anahtarını / Live API erişimini kontrol edip yeniden dene."
+"bot.live.no_model": "Gerçek zamanlı sohbeti desteklediği Google tarafından doğrulanmış bir YZ Live modeli bulunamadı. API anahtarını / Live API erişimini kontrol edip yeniden dene.",
+"bot.audio.bad_characters": "Diyalog karakterleri ses için geçerli değil: {e}",
+"bot.audio.too_many_tokens": "Anlatım tek bir ses isteği için çok uzun (yaklaşık {n} token, en fazla {max}).",
+"bot.lesson_web.r_bad_characters": "Diyalog karakterlerinin adı veya cinsiyeti eksik ya da durumlar arasında tutarsız."
 }

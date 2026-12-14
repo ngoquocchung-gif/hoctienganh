@@ -1299,5 +1299,8 @@
 "bot.memory.quiz": "「{chunk}」を使って英文を作ってください。",
 "bot.memory.quiz_hint": " ヒント：{words}。",
 "bot.memory.topic_live": "ライブの先生",
-"bot.live.no_model": "リアルタイム会話に対応しているとGoogleが確認したAIライブモデルが見つかりません。APIキーやLive APIの利用権限を確認して、もう一度お試しください。"
+"bot.live.no_model": "リアルタイム会話に対応しているとGoogleが確認したAIライブモデルが見つかりません。APIキーやLive APIの利用権限を確認して、もう一度お試しください。",
+"bot.audio.bad_characters": "会話の登場人物が音声作成の条件を満たしていません：{e}",
+"bot.audio.too_many_tokens": "読み上げ文が長すぎて1回の音声リクエストに収まりません（約{n}トークン、上限{max}）。",
+"bot.lesson_web.r_bad_characters": "会話の登場人物に名前や性別がない、または場面ごとに食い違っています。"
 }

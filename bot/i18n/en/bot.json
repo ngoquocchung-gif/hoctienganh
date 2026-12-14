@@ -1299,5 +1299,8 @@
 "bot.memory.quiz": "Make an English sentence with “{chunk}”.",
 "bot.memory.quiz_hint": " Hint: {words}.",
 "bot.memory.topic_live": "Live teacher",
-"bot.live.no_model": "No AI Live model verified by Google for real-time conversation was found. Check your API key / Live API access and try again."
+"bot.live.no_model": "No AI Live model verified by Google for real-time conversation was found. Check your API key / Live API access and try again.",
+"bot.audio.bad_characters": "Dialogue characters are not valid for audio: {e}",
+"bot.audio.too_many_tokens": "The narration is too long for one audio request (about {n} tokens, max {max}).",
+"bot.lesson_web.r_bad_characters": "Dialogue characters are missing a name or gender, or are inconsistent between situations."
 }

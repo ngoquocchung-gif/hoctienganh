@@ -1299,5 +1299,8 @@
 "bot.memory.quiz": "用“{chunk}”造一个英文句子。",
 "bot.memory.quiz_hint": " 提示：{words}。",
 "bot.memory.topic_live": "直播老师",
-"bot.live.no_model": "没有找到经 Google 确认支持实时对话的 AI Live 模型。请检查 API 密钥 / Live API 权限后重试。"
+"bot.live.no_model": "没有找到经 Google 确认支持实时对话的 AI Live 模型。请检查 API 密钥 / Live API 权限后重试。",
+"bot.audio.bad_characters": "对话人物不符合生成音频的要求：{e}",
+"bot.audio.too_many_tokens": "朗读内容太长，无法在一次音频请求中完成（约 {n} 个 token，上限 {max}）。",
+"bot.lesson_web.r_bad_characters": "对话人物缺少姓名或性别，或在不同情景中不一致。"
 }

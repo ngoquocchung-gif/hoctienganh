@@ -102,7 +102,7 @@ check('freeInterp: 0' in prem and 'freeLimit: 0' in prem and 'lockExam: true' in
       'premium.js: giáo viên, Hội thoại Live và Phiên dịch Live không giới hạn số buổi (0 = không giới hạn), Luyện thi khóa cho PRO')
 build = (APP / 'tools' / 'build.py').read_text(encoding='utf-8')
 check("'freeSessionMin': _int('PRO_FREE_SESSION_MIN', 4)" in build and "'cycleDays': _int('PRO_CYCLE_DAYS', 30) or 30" in build and "'freeInterp': _int('PRO_FREE_INTERP', 0)" in build and "'freeTeacherMin': _int('PRO_FREE_TEACHER_MIN', 4)" in build and "PRO_FREE_TEACHER_MIN: '4'" in (APP / '.github' / 'workflows' / 'android.yml').read_text(encoding='utf-8'),
-      'build.py + android.yml: mặc định 4 phút/buổi miễn phí, không giới hạn số buổi')
+      'build.py + android.yml: mặc định 4 phút/cuộc gọi miễn phí, không giới hạn số cuộc gọi')
 css = (APP / 'bot' / 'webapp' / 'teacher_room.css').read_text(encoding='utf-8')
 check(re.search(r'\[data-ava\]\{[^}]*overflow:hidden[^}]*border-radius:50%', css) and re.search(r'\[data-ava\] img\{[^}]*width:100%[^}]*height:100%[^}]*object-fit:cover', css),
       'teacher_room.css: luật chung [data-ava] (cắt tròn) + [data-ava] img (100 %, cover) – ảnh không bao giờ giãn theo cỡ gốc')

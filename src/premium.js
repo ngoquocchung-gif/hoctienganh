@@ -587,7 +587,7 @@
         : Lx('premium.wall.tu_dong_gia_han_cho_toi', { text: cpr.text, every: every });
       const yes = '✓';
       const free = (f) => (unlimited(f) ? (freeMin(f) ? Lx('premium.wall.khong_gioi_han_x_phut', { m: freeMin(f) }) : Lx('premium.wall.khong_gioi_han_theo_app')) : freeMin(f) ? Lx('premium.wall.luot_x_phut', { n: limitOf(f), m: freeMin(f) }) : Lx('premium.wall.so_luot', { n: limitOf(f) }));
-      const unl = Lx('premium.wall.khong_gioi_han_theo_app');
+      const unl = Lx('premium.wall.khong_gioi_han_thoi_gian_goi');
       const full = Lx('premium.wall.day_du');
       const rows = [[Lx('premium.wall.hoc_6000_tu'), yes, yes], [Lx('premium.wall.ngu_phap'), yes, yes], [Lx('premium.wall.bai_hoc_ai'), yes, yes], [Lx('premium.wall.luyen_nghe_noi_viet'), yes, yes],
         [Lx('premium.wall.tro_chuyen_voi_giao_vien_co'), free('teacher'), unl], [Lx('premium.wall.hoi_thoai_live'), free('voice'), unl], [Lx('premium.wall.phien_dich_live'), free('interp'), unl],

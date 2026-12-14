@@ -11,19 +11,21 @@ const tests = [];
 function test(name, fn) { tests.push({ name, fn }); }
 
 function lessonFull() {
+  const W = { speaker: 'Waiter', gender: 'male', character_id: 'w1' }, Y = { speaker: 'You', gender: 'female', character_id: 'y1' };
   return {
     title: 'Ordering food', level: 'A2', place: 'Restaurant',
+    characters: [{ character_id: 'w1', name: 'Waiter', gender: 'male', personality: 'polite, busy', speaking_style: 'quick, polite' }, { character_id: 'y1', name: 'You', gender: 'female', personality: 'hungry, friendly', speaking_style: 'warm, relaxed' }],
     introduction_vi: 'Hôm nay chúng ta luyện gọi món tại nhà hàng.',
     study_guide_vi: { approach: 'Nhập vai', hook: 'Bạn là khách hàng đang đói bụng.', steps: [{ title: 'Nghe', action: 'Nghe hội thoại một lượt' }, { title: 'Nói', action: 'Đọc to phần của bạn' }], speaking_coach: 'Hãy nói chậm và rõ.', challenge: 'Gọi món mà không nhìn lời thoại' },
     situations: [
-      { title: 'Arriving', context_vi: 'Bạn vừa bước vào nhà hàng.', context_en: 'You enter.', dialogue: [{ speaker: 'Waiter', text: 'Good evening. Are you ready to order?' }, { speaker: 'You', text: "Yes, I'm ready. I'd like the soup, please." }] },
-      { title: 'Paying', context_en: 'You ask for the bill.', dialogue: [{ speaker: 'You', text: 'Can I have the bill?' }, { speaker: 'Waiter', text: '' }, { speaker: 'Waiter', text: "Sure, it's 12 dollars." }] },
+      { title: 'Arriving', context_vi: 'Bạn vừa bước vào nhà hàng.', context_en: 'You enter.', dialogue: [Object.assign({ text: 'Good evening. Are you ready to order?' }, W), Object.assign({ text: "Yes, I'm ready. I'd like the soup, please." }, Y)] },
+      { title: 'Paying', context_en: 'You ask for the bill.', dialogue: [Object.assign({ text: 'Can I have the bill?' }, Y), Object.assign({ text: '' }, W), Object.assign({ text: "Sure, it's 12 dollars." }, W)] },
     ],
-    dialogue: [{ speaker: 'Waiter', text: 'Good evening. Are you ready to order?' }, { speaker: 'You', text: "Yes, I'm ready. I'd like the soup, please." }, { speaker: 'You', text: 'Can I have the bill?' }, { speaker: 'Waiter', text: "Sure, it's 12 dollars." }],
+    dialogue: [Object.assign({ text: 'Good evening. Are you ready to order?' }, W), Object.assign({ text: "Yes, I'm ready. I'd like the soup, please." }, Y), Object.assign({ text: 'Can I have the bill?' }, Y), Object.assign({ text: "Sure, it's 12 dollars." }, W)],
     vocabulary: [{ word: 'menu' }, { word: 'bill' }, { word: 'order' }],
   };
 }
-function lessonRootOnly() { return { title: 'Root', level: 'A1', dialogue: [{ speaker: 'A', text: 'Hello there.' }, { speaker: 'B', text: 'Hi! How are you?' }] }; }
+function lessonRootOnly() { return { title: 'Root', level: 'A1', dialogue: [{ speaker: 'Ben', gender: 'male', text: 'Hello there.' }, { speaker: 'Mia', gender: 'female', text: 'Hi! How are you?' }] }; }
 
 function pcmB64(seconds) {
   const rate = 24000, n = Math.round(rate * seconds), buf = Buffer.alloc(n * 2);
@@ -127,79 +129,146 @@ test('script: ID ổn định giữa hai lần build', () => {
   assert.deepStrictEqual(Core.buildLessonAudioScript(lessonFull()), Core.buildLessonAudioScript(lessonFull()));
 });
 
-test('TTS thành công: đúng 1 HTTP request, 1 file WAV, không chia chunk, hội thoại 2 giọng', async () => {
+const W = { character_id: 'w1', name: 'Waiter', gender: 'male', personality: 'polite, busy', speaking_style: 'quick, polite' };
+const Y = { character_id: 'y1', name: 'You', gender: 'female', personality: 'hungry, friendly', speaking_style: 'warm, relaxed' };
+function person(cid, name, gender, style) { return { character_id: cid, name: name, gender: gender, personality: style, speaking_style: style }; }
+function lessonOf(pairs, extra) {
+  const chars = [];
+  pairs.forEach(p => p.forEach(c => { if (!chars.includes(c)) chars.push(c); }));
+  const sits = pairs.map((p, i) => ({ title: 'S' + (i + 1), context_vi: 'Tình huống ' + (i + 1) + '.', dialogue: [
+    { character_id: p[0].character_id, speaker: p[0].name, gender: p[0].gender, emotion: 'calm', delivery: 'clear', text: 'Hello, I am ' + p[0].name + '.' },
+    { character_id: p[1].character_id, speaker: p[1].name, gender: p[1].gender, emotion: 'happy', text: 'Nice to meet you, ' + p[0].name + '.' }] }));
+  return Object.assign({ title: 'L', support_lang: 'vi', introduction_vi: 'Chào bạn.', study_guide_vi: { hook: 'Mở đầu.', steps: [{ title: 'Nghe', action: 'Nghe một lượt' }], speaking_coach: 'Nói chậm.', challenge: 'Tự nói lại' },
+    characters: chars, situations: sits, dialogue: sits.flatMap(s => s.dialogue) }, extra || {});
+}
+const TOM = person('c1', 'Tom', 'male', 'measured pace, polite'), ANNA = person('c2', 'Anna', 'female', 'gentle, warm'), DAVID = person('c3', 'David', 'male', 'energetic, expressive');
+const LISA = person('c4', 'Lisa', 'female', 'confident, direct'), JAMES = person('c5', 'James', 'male', 'relaxed, informal'), EMMA = person('c6', 'Emma', 'female', 'hesitant, slower');
+const PROFILE = { male_voice_id: 'Charon', female_voice_id: 'Kore', male_voice_gender: 'male', female_voice_gender: 'female', catalog_version: Core.VOICE_CATALOG_VERSION, catalog_source: 'registry', selected_at: 1 };
+const chanOf = sc => { const o = {}; sc.segments.filter(s => s.type === 'dialogue_line').forEach(s => { (o[s.speaker] = o[s.speaker] || new Set()).add(s.channel); }); return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, [...v].join()])); };
+
+test('TTS thành công: 1 request generateContent, mỗi lượt một part có speech_metadata, 2 giọng S1/S2', async () => {
   const f = makeFetch({ seconds: 20 }), g = gem(f);
   const sc = Core.buildLessonAudioScript(lessonFull());
-  const a = await Core.createSingleLessonAudio(g, sc, { jobId: 'j1' });
+  const a = await Core.createSingleLessonAudio(g, sc, { jobId: 'j1', profile: PROFILE });
   assert.strictEqual(f.calls.tts, 1); assert.strictEqual(a.httpRequestCount, 1);
   assert.strictEqual(a.mime, 'audio/wav'); assert.ok(Math.abs(a.seconds - 20) < 0.01);
-  const body = f.calls.ttsBodies[0], text = body.contents[0].parts[0].text, sp = body.generationConfig.speechConfig;
-  const lines = text.split('\n').slice(1);
-  assert.strictEqual(lines.length, sc.segments.length, 'toàn bộ script trong 1 payload');
-  lines.forEach((l, i) => assert.strictEqual(l.replace(/^S[12]: /, ''), sc.segments[i].text));
+  const body = f.calls.ttsBodies[0], parts = body.contents[0].parts, sp = body.generationConfig.speechConfig;
+  assert.strictEqual(parts.length, sc.segments.length, 'toàn bộ script trong 1 payload, mỗi đoạn một part');
+  parts.forEach((p, i) => {
+    assert.strictEqual(p.text, sc.segments[i].text, 'lời đọc nguyên văn, không nhãn S1:/S2:');
+    assert.deepStrictEqual(p.speech_metadata, { speaker: sc.segments[i].channel, style: sc.segments[i].style });
+  });
   assert.ok(!('languageCode' in sp), 'không ép languageCode cho script Việt–Anh');
-  const conf = sp.multiSpeakerVoiceConfig.speakerVoiceConfigs;
-  assert.deepStrictEqual(conf.map(c => c.speaker), ['S1', 'S2']);
-  assert.ok(Core.MALE_VOICES.includes(conf[0].voiceConfig.prebuiltVoiceConfig.voiceName));
-  assert.ok(Core.FEMALE_VOICES.includes(conf[1].voiceConfig.prebuiltVoiceConfig.voiceName));
-  const waiter = sc.segments.map((s, i) => [s, lines[i]]).filter(x => x[0].speaker === 'Waiter');
-  const you = sc.segments.map((s, i) => [s, lines[i]]).filter(x => x[0].speaker === 'You');
-  assert.ok(waiter.every(x => x[1].startsWith('S1: ')) && you.every(x => x[1].startsWith('S2: ')), 'Waiter giọng nam, You giọng nữ');
-  assert.strictEqual(a.speakers, 2);
+  assert.deepStrictEqual(sp.multiSpeakerVoiceConfig.speakerVoiceConfigs, [
+    { speaker: 'S1', voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Charon' } } }, { speaker: 'S2', voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } } }]);
+  assert.ok(sc.segments.filter(s => s.speaker === 'Waiter').every(s => s.channel === 'S1') && sc.segments.filter(s => s.speaker === 'You').every(s => s.channel === 'S2'));
+  assert.ok(sc.segments.filter(s => s.type !== 'dialogue_line').every(s => s.channel === 'S2'), 'cô Lily (mặc định) dẫn bài bằng kênh nữ');
+  assert.ok(!JSON.stringify(body).includes('TTS the following'), 'không còn ghi chú đạo diễn trong lời đọc');
+  assert.strictEqual(a.speakers, 2); assert.strictEqual(a.mode, 'multi');
   assert.strictEqual(g.state.ttsHttpCount.j1, 1);
 });
-test('giới tính: tên/vai rõ nam-nữ thắng gender AI ghi sai, tên trung tính theo field gender', () => {
-  const L = lessonFull();
-  L.situations.forEach(s => s.dialogue.forEach(t => { t.gender = 'female'; }));
-  const sc = Core.buildLessonAudioScript(L);
-  assert.ok(sc.segments.filter(s => s.speaker === 'Waiter').every(s => s.gender === 'male'), 'Waiter là vai nam -> giọng nam dù AI ghi female');
-  assert.ok(sc.segments.filter(s => s.speaker === 'You').every(s => s.gender === 'female'));
-  const c = Core.speakerCast(sc, { gender: 'female' });
-  const tagOf = n => c.tags[sc.segments.findIndex(s => s.speaker === n)];
-  assert.strictEqual(c.speakers.find(x => x.speaker === tagOf('Waiter')).gender, 'male');
-  assert.strictEqual(c.speakers.find(x => x.speaker === tagOf('You')).gender, 'female');
-  assert.notStrictEqual(c.speakers[0].voice, c.speakers[1].voice);
+test('Test 1: 6 nhân vật / 3 tình huống → đúng 2 giọng toàn bài', () => {
+  const sc = Core.buildLessonAudioScript(lessonOf([[TOM, ANNA], [DAVID, LISA], [JAMES, EMMA]]), 'lily');
+  assert.deepStrictEqual(sc.character_errors, []);
+  assert.deepStrictEqual(chanOf(sc), { Tom: 'S1', Anna: 'S2', David: 'S1', Lisa: 'S2', James: 'S1', Emma: 'S2' });
+  const p = Core.voicePlan(sc, PROFILE);
+  assert.strictEqual(p.voice_identities, 2); assert.strictEqual(p.mode, 'multi');
+  assert.deepStrictEqual(p.speakers.map(x => x.voice), ['Charon', 'Kore']);
 });
-test('giới tính: tên nữ bị ghi male / tên nam bị ghi female đều được sửa theo tên', () => {
-  const g = Core.speakerGenders({ situations: [{ dialogue: [
-    { speaker: 'Anna', gender: 'male', text: 'Hi.' }, { speaker: 'Tom', gender: 'female', text: 'Hello.' }] }, { dialogue: [
-    { speaker: 'Waitress Lan', gender: 'male', text: 'x' }, { speaker: 'Mr. Hùng', gender: 'female', text: 'y' }] }] });
-  assert.deepStrictEqual([g.Anna, g.Tom, g['Waitress Lan'], g['Mr. Hùng']], ['female', 'male', 'female', 'male']);
-  ['Alex', 'Sam', 'Chris', 'Kim', 'Linh', 'Hà', 'Thanh'].forEach(n => assert.strictEqual(Core.guessGender(n), '', n + ' là tên trung tính'));
+test('Test 2: hai nam / hai nữ trong một tình huống → cùng kênh theo giới', () => {
+  const sc = Core.buildLessonAudioScript(lessonOf([[TOM, DAVID], [ANNA, LISA]]));
+  assert.deepStrictEqual(chanOf(sc), { Tom: 'S1', David: 'S1', Anna: 'S2', Lisa: 'S2' });
+  assert.strictEqual(Core.voicePlan(sc, PROFILE).voice_identities, 2);
 });
-test('giới tính: đoán theo tên khi bài cũ không có gender', () => {
-  const g = Core.speakerGenders({ situations: [{ dialogue: [{ speaker: 'Mr. Brown', text: 'Hi.' }, { speaker: 'Anna', text: 'Hello.' }] }, { dialogue: [{ speaker: 'A', text: 'x' }, { speaker: 'B', text: 'y' }] }] });
-  assert.strictEqual(g['Mr. Brown'], 'male'); assert.strictEqual(g.Anna, 'female');
-  assert.notStrictEqual(g.A, g.B);
+test('Test 3 / 4: chỉ nam + thầy Leo → 1 giọng nam; chỉ nữ + cô Lily → 1 giọng nữ', async () => {
+  const pm = Core.voicePlan(Core.buildLessonAudioScript(lessonOf([[TOM, DAVID], [JAMES, TOM]]), 'leo'), PROFILE);
+  assert.strictEqual(pm.mode, 'single'); assert.strictEqual(pm.voice, 'Charon'); assert.strictEqual(pm.voice_identities, 1);
+  const f = makeFetch({}), g = gem(f);
+  await g.synthesizeOnce(pm, {});
+  const b = f.calls.ttsBodies[0];
+  assert.deepStrictEqual(b.generationConfig.speechConfig, { voiceConfig: { voice: 'Charon' } });
+  assert.ok(b.contents[0].parts.every(p => p.speech_metadata && !('speaker' in p.speech_metadata) && p.speech_metadata.style));
+  const pf = Core.voicePlan(Core.buildLessonAudioScript(lessonOf([[ANNA, LISA], [EMMA, ANNA]]), 'lily'), PROFILE);
+  assert.strictEqual(pf.mode, 'single'); assert.strictEqual(pf.voice, 'Kore');
+  assert.strictEqual(Core.voicePlan(Core.buildLessonAudioScript(lessonOf([[ANNA, LISA]]), 'leo'), PROFILE).voice_identities, 2, 'toàn nữ nhưng thầy Leo dẫn → bật giọng nam');
 });
-test('hai người cùng giới: hai giọng khác nhau cùng giới', () => {
-  const L = { title: 'x', situations: [{ title: 's', dialogue: [{ speaker: 'Lisa', gender: 'female', text: 'Hi there.' }, { speaker: 'Emma', gender: 'female', text: 'Hello, Lisa.' }] }] };
-  const c = Core.speakerCast(Core.buildLessonAudioScript(L), { gender: 'male' });
-  assert.ok(c.speakers.every(x => x.gender === 'female' && Core.FEMALE_VOICES.includes(x.voice)));
-  assert.notStrictEqual(c.speakers[0].voice, c.speakers[1].voice);
-  const sc = Core.buildLessonAudioScript(L), d = sc.segments.map((s, i) => [s, c.tags[i]]).filter(x => x[0].type === 'dialogue_line');
-  assert.notStrictEqual(d[0][1], d[1][1]);
+test('Test 5 / 6: cô Lily / thầy Leo dẫn bài theo cấu hình giáo viên thật, không dùng giọng teacher.voice cũ', () => {
+  const L = lessonOf([[TOM, ANNA]]);
+  const nar = sc => [...new Set(sc.segments.filter(s => s.type !== 'dialogue_line').map(s => s.channel))].join();
+  assert.strictEqual(nar(Core.buildLessonAudioScript(L, 'lily')), 'S2');
+  globalThis.AppWebView = { teacher: { get: () => ({ id: 'leo', gender: 'female', voice: 'Puck' }) } };
+  try {
+    const sc = Core.buildLessonAudioScript(L);
+    assert.strictEqual(nar(sc), 'S1'); assert.deepStrictEqual(sc.teacher, { id: 'leo', gender: 'male' });
+    assert.ok(!JSON.stringify(Core.voicePlan(sc, PROFILE)).includes('Puck'), 'giọng teacher.voice không ghi đè cặp giọng đã chọn');
+  } finally { delete globalThis.AppWebView; }
 });
-test('lời giáo viên dùng giọng giáo viên đang chọn (cùng giới)', () => {
-  const sc = Core.buildLessonAudioScript(lessonFull());
-  const c = Core.speakerCast(sc, { gender: 'male', voice: 'Achird' });
-  const s1 = c.speakers.find(x => x.speaker === 'S1');
-  assert.strictEqual(s1.voice, 'Achird');
-  sc.segments.forEach((s, i) => { if (s.speaker === 'Teacher' || s.speaker === 'Narrator') assert.strictEqual(c.tags[i], 'S1'); });
+test('Test 7: danh mục giọng (server) + chọn ngẫu nhiên bằng crypto', () => {
+  const cat = { version: 'v', source: 'network', male: ['Puck', 'Kore', 'Bogus', 'Orus'], female: ['Kore', 'Aoede', 'Puck'] };
+  assert.deepStrictEqual(Core.catalogPools(cat), { male: ['Puck', 'Orus'], female: ['Kore', 'Aoede'] }, 'chỉ nhận giọng đúng giới, có trong danh sách multi-speaker');
+  assert.strictEqual(Core.catalogPools(null).male.length, 16); assert.strictEqual(Core.catalogPools(null).female.length, 14);
+  const picks = Array.from({ length: 30 }, () => Core.selectVoicePair(cat));
+  assert.ok(new Set(picks.map(p => p.male_voice_id + '|' + p.female_voice_id)).size > 1, 'nhiều bài có thể nhận cặp khác nhau');
+  assert.ok(picks.every(p => ['Puck', 'Orus'].includes(p.male_voice_id) && ['Kore', 'Aoede'].includes(p.female_voice_id) && p.catalog_version === 'v' && p.selected_at));
+  assert.ok(!Core.validVoiceProfile(Object.assign({}, PROFILE, { male_voice_id: 'Kore' })) && !Core.validVoiceProfile(Object.assign({}, PROFILE, { female_voice_id: 'NovaX' })));
+  assert.throws(() => Core.selectVoicePair({ male: ['Puck'], female: [] }), e => e.kind === 'no_voice');
+  const sc = Core.buildLessonAudioScript(lessonOf([[TOM, ANNA], [DAVID, LISA]])), p = Core.voicePlan(sc, PROFILE);
+  assert.deepStrictEqual([...new Set(p.turns.map(t => t.speaker))].sort(), ['S1', 'S2'], 'trong một bài: chỉ 2 kênh cố định');
 });
-test('biểu cảm: emotion + delivery vào script, nhãn [..] trước câu thoại trong request, không vào ttsText/timeline', () => {
+test('Test 8: lưu cặp giọng, thử lại dùng lại cặp cũ, tạo lại có chủ đích chọn cặp mới, lỗi không ghi đè audio', async () => {
+  const L = lessonOf([[TOM, ANNA], [DAVID, LISA]]), st = memStore(), cat = { version: 'v', source: 'network', male: ['Puck', 'Orus', 'Charon'], female: ['Kore', 'Aoede', 'Leda'] };
+  const f1 = makeFetch({ tts: 500 });
+  await Core.makeLessonAudio(deps(f1, st), 'vp', L, gem(f1, { ttsVoiceCatalog: cat }), {});
+  const pend = st.recs.vp.pendingVoiceProfile;
+  assert.ok(pend && !st.recs.vp.audioBlob && st.recs.vp.ttsStatus === 'failed', 'lỗi lần đầu: lưu cặp giọng chờ thử lại, không có audio');
+  const f2 = makeFetch({ seconds: 5, transcribe: 'fail' });
+  await Core.makeLessonAudio(deps(f2, st), 'vp', L, gem(f2, { ttsVoiceCatalog: cat }), {});
+  const used = f2.calls.ttsBodies[0].generationConfig.speechConfig.multiSpeakerVoiceConfig.speakerVoiceConfigs.map(c => c.voiceConfig.prebuiltVoiceConfig.voiceName);
+  const rec = st.recs.vp;
+  assert.deepStrictEqual(used, [pend.male_voice_id, pend.female_voice_id], 'thử lại dùng lại đúng cặp');
+  assert.ok(rec.ttsRetry === true && rec.pendingVoiceProfile === null && rec.voiceProfile.male_voice_id === pend.male_voice_id && rec.voiceProfile.tts_model === 'gemini-3.8-flash-tts');
+  assert.deepStrictEqual(rec.channelMap, { c1: 'S1', c2: 'S2', c3: 'S1', c4: 'S2' }); assert.strictEqual(rec.characterRegistry.length, 4);
+  const oldBlob = rec.audioBlob;
+  const f3 = makeFetch({ seconds: 5, transcribe: 'fail' });
+  await Core.makeLessonAudio(deps(f3, st), 'vp', L, gem(f3, { ttsVoiceCatalog: cat }), { manual: true });
+  assert.ok(st.recs.vp.ttsRetry === false && st.recs.vp.voiceProfile.selected_at >= pend.selected_at, 'tạo lại có chủ đích: chọn cặp mới');
+  const kept = st.recs.vp.audioBlob, keptProfile = st.recs.vp.voiceProfile;
+  const f4 = makeFetch({ tts: 400 });
+  const r4 = await Core.makeLessonAudio(deps(f4, st), 'vp', L, gem(f4, { ttsVoiceCatalog: cat }), { manual: true });
+  assert.ok(r4.tts === 'fail' && f4.calls.tts === 1 && st.recs.vp.audioBlob === kept && st.recs.vp.ttsStatus === 'ok' && st.recs.vp.lastTtsStatus === 'failed'
+    && st.recs.vp.voiceProfile === keptProfile && kept !== oldBlob, 'tạo lại lỗi: giữ audio + cặp giọng cũ, chỉ ghi lastTtsStatus');
+  const s1 = Core.buildLessonAudioScript(L), s2 = Core.buildLessonAudioScript(L);
+  assert.deepStrictEqual(s1, s2); assert.ok(!JSON.stringify(s1).includes('voice_id'), 'dựng script/phát lại không chọn giọng');
+});
+test('Test 9 / 10: xung đột giới tính, thiếu danh tính → dừng trước TTS, không đoán A/B', async () => {
+  const L = lessonOf([[TOM, ANNA], [DAVID, LISA]]);
+  Object.assign(L.situations[1].dialogue[0], { character_id: 'c1', speaker: 'Tom', gender: 'female' });
+  assert.ok(Core.characterRegistry(L).errors.some(e => e.startsWith('gender_conflict:c1')));
+  const f = makeFetch({});
+  await assert.rejects(Core.createSingleLessonAudio(gem(f), Core.buildLessonAudioScript(L), { profile: PROFILE }), e => e.kind === 'bad_characters' && e.ttsInfo.httpRequestCount === 0);
+  const R = { title: 'R', dialogue: [{ speaker: 'Sam', text: 'Hello there.' }, { speaker: 'Kim', text: 'Hi!' }] };
+  assert.deepStrictEqual(Core.characterRegistry(R).errors, ['missing_gender:Sam', 'missing_gender:Kim']);
+  assert.ok(Core.buildLessonAudioScript(R).segments.filter(s => s.type === 'dialogue_line').every(s => s.channel === '' && s.gender === ''), 'không gán kênh tùy tiện');
+  await assert.rejects(Core.createSingleLessonAudio(gem(f), Core.buildLessonAudioScript({ situations: [{ dialogue: [{ text: 'x', gender: 'male' }, { speaker: 'Ann', gender: 'female', text: 'y' }] }] }), { profile: PROFILE }), e => e.kind === 'bad_characters');
+  assert.strictEqual(f.calls.tts, 0);
+  assert.deepStrictEqual(Core.characterRegistry({ situations: [{ dialogue: [{ speaker: 'Anna', gender: 'male', text: 'a' }, { speaker: 'Tom', gender: 'female', text: 'b' }] }] }).warnings, ['name_gender_mismatch:Anna', 'name_gender_mismatch:Tom'], 'tên khác giới chỉ cảnh báo');
+});
+test('Test 11: cá tính khác nhau, cùng giọng nam; style không bị đọc', () => {
+  const sc = Core.buildLessonAudioScript(lessonOf([[TOM, DAVID]]));
+  const st = n => [...new Set(sc.segments.filter(s => s.speaker === n).map(s => s.style))];
+  assert.ok(st('Tom').every(x => x.includes('measured pace')) && st('David').every(x => x.includes('energetic')));
+  assert.deepStrictEqual(chanOf(sc), { Tom: 'S1', David: 'S1' });
+  assert.ok(!sc.ttsText.includes('measured') && !sc.ttsText.includes('energetic'));
+});
+test('biểu cảm: emotion + delivery thành style theo lượt, không vào ttsText', () => {
   const L = lessonFull();
   L.situations[0].dialogue[0].emotion = 'Cheerful!'; L.situations[0].dialogue[0].delivery = 'warmly, with a smile [laughs] 123';
   L.situations[0].dialogue[1].emotion = 'hungry';
   const sc = Core.buildLessonAudioScript(L);
   const l1 = sc.segments.find(s => s.id === 'dlg-s1-l1'), l2 = sc.segments.find(s => s.id === 'dlg-s1-l2');
   assert.strictEqual(l1.cue, 'cheerful, warmly, with a smile laughs'); assert.strictEqual(l2.cue, 'hungry');
+  assert.strictEqual(l1.style, 'cheerful, warmly, with a smile laughs, quick, polite'); assert.strictEqual(l2.style, 'hungry, warm, relaxed');
   assert.ok(!sc.ttsText.includes('cheerful') && !sc.ttsText.includes('['), 'ttsText chỉ có lời thoại');
-  const c = Core.speakerCast(sc, { gender: 'female' }), lines = c.text.split('\n');
-  assert.strictEqual(lines[0], Core.DIRECTOR_NOTE);
-  assert.ok(lines.includes('S1: [cheerful, warmly, with a smile laughs] ' + l1.text));
-  assert.ok(lines.includes('S2: [hungry] ' + l2.text));
-  assert.ok(lines.slice(1).filter(x => /\[/.test(x)).length === 2, 'chỉ câu thoại có cảm xúc mới có nhãn, lời giáo viên không có');
 });
 test('biểu cảm: emotion trùng trong delivery không lặp, quá dài thì cắt theo từ', () => {
   assert.strictEqual(Core.lineCue({ emotion: 'nervous', delivery: 'nervous, speaking fast' }), 'nervous, speaking fast');
@@ -207,32 +276,42 @@ test('biểu cảm: emotion trùng trong delivery không lặp, quá dài thì c
   const long = Core.cueText('very very very very very very very very very very long');
   assert.ok(long.length <= 48 && !/ $/.test(long));
 });
-test('một người nói / không hội thoại: giữ một giọng như cũ', () => {
-  assert.strictEqual(Core.speakerCast(Core.buildLessonAudioScript({ title: 'G', study_guide_vi: { hook: 'Xin chào.' } })), null);
+test('chỉ có lời giáo viên: một giọng theo giới giáo viên', () => {
+  const p = Core.voicePlan(Core.buildLessonAudioScript({ title: 'G', study_guide_vi: { hook: 'Xin chào.' } }, 'lily'), PROFILE);
+  assert.strictEqual(p.mode, 'single'); assert.strictEqual(p.voice, 'Kore');
 });
-test('TTS nhiều giọng bị từ chối (400): thử dạng payload kia rồi lùi về 1 giọng', async () => {
-  let n = 0;
-  const base = makeFetch({ seconds: 5 });
-  const f = async (url, init) => { if (/:generateContent$/.test(url) && JSON.parse(init.body).generationConfig.speechConfig.multiSpeakerVoiceConfig) { n++; base.calls.tts++; return resp(400, { error: { message: 'multi not supported' } }); } return base(url, init); };
-  f.calls = base.calls;
-  const a = await Core.createSingleLessonAudio(gem(f), Core.buildLessonAudioScript(lessonFull()), {});
-  assert.strictEqual(n, 2); assert.strictEqual(a.httpRequestCount, 3); assert.strictEqual(a.speakers, 1);
-});
-test('TTS script rất dài (> ngưỡng cũ 2800 ký tự) vẫn 1 request, không chunk', async () => {
-  const L = lessonFull(); for (let i = 0; i < 40; i++) L.situations[0].dialogue.push({ speaker: 'You', text: 'This is a fairly long practice sentence number ' + i + ' for the test.' });
-  const sc = Core.buildLessonAudioScript(L); assert.ok(sc.charCount > 2800);
-  const f = makeFetch({}); await Core.createSingleLessonAudio(gem(f), sc, {});
+test('Test 14: HTTP 400 với nhiều giọng → không lùi về 1 giọng, không thử dạng khác, 1 request', async () => {
+  const f = makeFetch({ tts: 400 });
+  await assert.rejects(Core.createSingleLessonAudio(gem(f), Core.buildLessonAudioScript(lessonFull()), { profile: PROFILE }), e => e.ttsStatus === 'failed' && e.ttsInfo.httpRequestCount === 1);
   assert.strictEqual(f.calls.tts, 1);
 });
-test('TTS vượt giới hạn: dừng trước khi gửi (0 request)', async () => {
+test('model TTS cũ (không có speech_metadata theo lượt): báo lỗi, 0 request', async () => {
+  const f = makeFetch({});
+  await assert.rejects(Core.createSingleLessonAudio(gem(f, { ttsModels: ['gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts'] }), Core.buildLessonAudioScript(lessonFull()), { profile: PROFILE }),
+    e => e.kind === 'no_speech_model' && e.ttsInfo.httpRequestCount === 0);
+  assert.strictEqual(f.calls.tts, 0);
+  assert.ok(Core.isSpeechMetadataModel('gemini-3.8-flash-lite-tts') && Core.isSpeechMetadataModel('gemini-4-flash-tts') && !Core.isSpeechMetadataModel('gemini-3.1-flash-tts-preview'));
+});
+test('TTS script rất dài (> ngưỡng cũ 2800 ký tự) vẫn 1 request, không chunk', async () => {
+  const L = lessonFull(); for (let i = 0; i < 40; i++) L.situations[0].dialogue.push({ character_id: 'y1', speaker: 'You', gender: 'female', text: 'This is a fairly long practice sentence number ' + i + ' for the test.' });
+  const sc = Core.buildLessonAudioScript(L); assert.ok(sc.charCount > 2800);
+  const f = makeFetch({}); await Core.createSingleLessonAudio(gem(f), sc, { profile: PROFILE });
+  assert.strictEqual(f.calls.tts, 1);
+});
+test('Test 17: vượt giới hạn → rút gọn lời hướng dẫn trước; vẫn vượt thì dừng trước khi gửi (0 request)', async () => {
   const f = makeFetch({}), g = gem(f, { limits: { single_tts_max_chars: 100 } });
-  await assert.rejects(Core.createSingleLessonAudio(g, Core.buildLessonAudioScript(lessonFull()), {}), e => e.kind === 'too_long' && e.ttsInfo.httpRequestCount === 0);
+  const sc = Core.fitScript(Core.buildLessonAudioScript(lessonFull()), g.limits);
+  assert.deepStrictEqual(sc.condensed, ['guide-step-2', 'guide-step-1', 'guide-challenge', 'guide-hook']);
+  assert.strictEqual(sc.segments.filter(s => s.type === 'dialogue_line').length, 4, 'giữ đủ hội thoại');
+  await assert.rejects(Core.createSingleLessonAudio(g, sc, { profile: PROFILE }), e => e.kind === 'too_long' && e.ttsInfo.httpRequestCount === 0);
+  const g2 = gem(f, { limits: { tts_input_token_limit: 40 } });
+  await assert.rejects(Core.createSingleLessonAudio(g2, Core.buildLessonAudioScript(lessonFull()), { profile: PROFILE }), e => e.kind === 'too_long' && /token/.test(e.message));
   assert.strictEqual(f.calls.tts, 0);
 });
-for (const [label, cfg, status] of [['HTTP 500', 500, 'failed'], ['HTTP 503', 503, 'failed'], ['HTTP 429', 429, 'failed'], ['HTTP 400 (không thử payload khác)', 400, 'failed'], ['timeout', 'timeout', 'unknown'], ['mất mạng', 'network', 'unknown']]) {
+for (const [label, cfg, status] of [['HTTP 500', 500, 'failed'], ['HTTP 503', 503, 'failed'], ['HTTP 429', 429, 'failed'], ['timeout', 'timeout', 'unknown'], ['mất mạng', 'network', 'unknown']]) {
   test('TTS lỗi ' + label + ': không retry, đúng 1 request, status=' + status, async () => {
     const f = makeFetch({ tts: cfg }), g = gem(f);
-    await assert.rejects(Core.createSingleLessonAudio(g, Core.buildLessonAudioScript(lessonFull()), { cast: null }), e => e.ttsStatus === status && e.ttsInfo.httpRequestCount === 1);
+    await assert.rejects(Core.createSingleLessonAudio(g, Core.buildLessonAudioScript(lessonFull()), { profile: PROFILE }), e => e.ttsStatus === status && e.ttsInfo.httpRequestCount === 1);
     assert.strictEqual(f.calls.tts, 1);
   });
 }
@@ -325,7 +404,8 @@ test('makeLessonAudio: TTS ok + Transcribe ok -> TTS=1, Transcribe tính riêng,
   const rec = st.recs.job1; assert.ok(rec.audioBlob instanceof Blob); assert.strictEqual(rec.audioMime, 'audio/wav');
   assert.strictEqual(rec.ttsStatus, 'ok'); assert.strictEqual(rec.transcribeStatus, 'completed'); assert.strictEqual(rec.audioTimeline.segments.length, sc.segments.length);
   assert.strictEqual(rec.ttsHttpRequestCount, 1);
-  assert.ok(logs.some(m => /tts_http_request_count=1 tts_status=ok/.test(m)));
+  assert.ok(logs.some(m => /tts_synthesis_requests=1 tts_status=ok tts_retry=0 mode=multi voice_identities=2/.test(m)));
+  assert.ok(logs.some(m => /upload_http=\d+ transcribe_http=1 alignment_ops=1 tts_http_request_count_in_sync=0/.test(m)), 'Transcribe/upload đếm riêng, không lẫn với TTS');
   assert.ok(!logs.some(m => /AIza/.test(m)), 'không log API key');
   assert.ok(!JSON.stringify(rec.audioTimeline).includes('AIza'));
   checkInvariants(rec.audioTimeline, rec.audioDurationMs);
@@ -628,6 +708,26 @@ function lessonMessy() {
     assert.strictEqual(py.ttsText, js.ttsText);
     assert.strictEqual(py.audio_script_version, Core.AUDIO_SCRIPT_VERSION);
     assert.deepStrictEqual(py.segments.map(x => [x.id, x.type, x.language, x.text, x.sequence]), js.segments.map(x => [x.id, x.type, x.language, x.text, x.sequence]));
+    assert.deepStrictEqual(py.segments, js.segments, 'mọi field đoạn (character_id, gender, channel, style...) trùng nhau');
+    assert.deepStrictEqual([py.characters, py.character_errors, py.teacher], [js.characters, js.character_errors, js.teacher]);
+  });
+});
+function pyPlan(lesson, teacher) {
+  const { spawnSync } = require('child_process');
+  const code = 'import json,sys; sys.path.insert(0, sys.argv[1]); from system import lesson_audio as la; '
+    + 'a=json.loads(sys.stdin.read()); sc=la.build_main_script(a["lesson"], a["teacher"]); print(json.dumps({"script": sc, "plan": la.voice_plan(sc, a["profile"])}, ensure_ascii=False))';
+  const r = spawnSync('python3', ['-c', code, path.join(__dirname, '..', 'bot')], { input: JSON.stringify({ lesson, teacher, profile: PROFILE }), encoding: 'utf8' });
+  if (r.error || r.status !== 0) throw new Error('python3 lỗi: ' + (r.error || r.stderr));
+  return JSON.parse(r.stdout);
+}
+[['6 nhân vật, Lily', () => lessonOf([[TOM, ANNA], [DAVID, LISA], [JAMES, EMMA]]), 'lily'], ['cùng giới, Leo', () => lessonOf([[TOM, DAVID], [ANNA, LISA]]), 'leo'],
+ ['chỉ nam, Leo', () => lessonOf([[TOM, DAVID]]), 'leo'], ['xung đột giới tính', () => { const L = lessonOf([[TOM, ANNA], [DAVID, LISA]]); L.situations[1].dialogue[0].gender = 'female'; L.situations[1].dialogue[0].character_id = 'c1'; return L; }, 'lily']].forEach(([label, mk, teacher]) => {
+  test('Test 16: Python = JS (' + label + '): registry, giới tính, S1/S2, số giọng, lời dẫn, đoạn', () => {
+    const py = pyPlan(mk(), teacher), js = Core.buildLessonAudioScript(mk(), teacher), jp = Core.voicePlan(js, PROFILE);
+    assert.deepStrictEqual(py.script.characters, js.characters);
+    assert.deepStrictEqual(py.script.character_errors, js.character_errors);
+    assert.deepStrictEqual(py.script.segments, js.segments);
+    assert.deepStrictEqual(py.plan, jp);
   });
 });
 test('bài kho (audio_main_path): căn trên script_segments đã lưu -> timeline đủ đoạn, 0 request TTS', async () => {

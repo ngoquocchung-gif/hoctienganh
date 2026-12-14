@@ -1299,5 +1299,8 @@
 "bot.memory.quiz": "แต่งประโยคภาษาอังกฤษโดยใช้ “{chunk}”",
 "bot.memory.quiz_hint": " คำใบ้: {words}",
 "bot.memory.topic_live": "ครูสด",
-"bot.live.no_model": "ไม่พบโมเดล AI Live ที่ Google ยืนยันว่ารองรับการสนทนาแบบเรียลไทม์ ตรวจสอบคีย์ API / สิทธิ์ใช้ Live API แล้วลองอีกครั้ง"
+"bot.live.no_model": "ไม่พบโมเดล AI Live ที่ Google ยืนยันว่ารองรับการสนทนาแบบเรียลไทม์ ตรวจสอบคีย์ API / สิทธิ์ใช้ Live API แล้วลองอีกครั้ง",
+"bot.audio.bad_characters": "ตัวละครในบทสนทนาใช้สร้างเสียงไม่ได้: {e}",
+"bot.audio.too_many_tokens": "บทอ่านยาวเกินไปสำหรับคำขอเสียงครั้งเดียว (ประมาณ {n} โทเคน สูงสุด {max})",
+"bot.lesson_web.r_bad_characters": "ตัวละครในบทสนทนาไม่มีชื่อหรือเพศ หรือไม่ตรงกันระหว่างสถานการณ์"
 }

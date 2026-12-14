@@ -6,10 +6,14 @@ import e2e
 from playwright.sync_api import sync_playwright
 def _sit(i):
     return {'title': f'Situation {i}', 'context_vi': f'Tình huống {i} ở quán cà phê', 'context_en': f'Cafe situation {i}',
-            'dialogue': [{'speaker': 'Barista', 'text': 'Hi, what can I get you today?'}, {'speaker': 'You', 'text': 'A small latte, please.'},
-                         {'speaker': 'Barista', 'text': 'For here or to go?'}, {'speaker': 'You', 'text': 'To go, thank you.'}]}
+            'dialogue': [{'character_id': 'c1', 'speaker': 'Barista', 'gender': 'male', 'emotion': 'friendly', 'text': 'Hi, what can I get you today?'},
+                         {'character_id': 'c2', 'speaker': 'You', 'gender': 'female', 'emotion': 'polite', 'text': 'A small latte, please.'},
+                         {'character_id': 'c1', 'speaker': 'Barista', 'gender': 'male', 'emotion': 'cheerful', 'text': 'For here or to go?'},
+                         {'character_id': 'c2', 'speaker': 'You', 'gender': 'female', 'emotion': 'relieved', 'text': 'To go, thank you.'}]}
 LESSON = {'title': 'Ordering coffee', 'level': 'A1', 'introduction_en': 'Today you learn to order coffee politely.', 'introduction_vi': 'Hôm nay bạn học gọi cà phê lịch sự.',
   'vocabulary': [{'word': w, 'meaning_vi': vi, 'example': f'I would like a {w}.', 'ipa': '/x/'} for w, vi in [('latte','cà phê sữa'),('takeaway','mang đi'),('cup','cốc'),('menu','thực đơn'),('bill','hóa đơn'),('sugar','đường'),('milk','sữa')]],
+  'characters': [{'character_id': 'c1', 'name': 'Barista', 'gender': 'male', 'personality': 'friendly, quick', 'speaking_style': 'upbeat, quick'},
+                 {'character_id': 'c2', 'name': 'You', 'gender': 'female', 'personality': 'polite, curious', 'speaking_style': 'calm, clear'}],
   'situations': [_sit(i) for i in range(1,5)], 'grammar_point': {'title': 'Polite requests', 'explanation_vi': 'Dùng would like + please'},
   'quiz': {'questions': [{'question': f'Q{i}?', 'options': ['a','b','c'], 'answer': 'a'} for i in range(4)]},
   'practice': [{'question': 'Order a tea.', 'answer': 'A tea, please.'}], 'speaking_prompt': {'en': 'Order your favourite drink.', 'vi': 'Gọi đồ uống bạn thích.'},

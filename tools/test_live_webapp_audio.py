@@ -29,7 +29,7 @@ learner = stub('learner', get_shared_lesson=lambda i: SHARED.get(i), repair_shar
                shared_lesson_assets_ready=lambda s: all(s.get(k) for k in ('image_path', 'audio_en_path', 'audio_vi_path')),
                save_shared_lesson_timeline=lambda i, tl: SAVED.__setitem__(i, tl) or True)
 billing = stub('billing', is_vip=lambda uid: True)
-for n in ('lesson_factory', 'image', 'teacher', 'live_audio', 'live_teacher', 'vip_lesson', 'teacher_memory', 'transcript_analysis', 'translator_history'):
+for n in ('lesson_factory', 'image', 'teacher', 'live_audio', 'live_teacher', 'vip_lesson', 'voice_catalog', 'teacher_memory', 'transcript_analysis', 'translator_history'):
     stub(n)
 stub('i18n', tr=lambda key, **kw: key)
 

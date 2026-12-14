@@ -75,10 +75,14 @@ c.close()
 check(NEW_COLS <= cols(OLD_DB) and row['audio_en_path'] == '/x/en.mp3' and row['audio_main_path'] is None,
       'DB cũ: thêm cột (2 lần), dữ liệu cũ giữ nguyên, cột mới NULL')
 
+from system import voice_catalog, vip_lesson
+
 KEYS = ['AIzaKEY_A_0000000000000001', 'AIzaKEY_B_0000000000000002', 'AIzaKEY_C_0000000000000003']
 config.GEMINI_KEYS[:] = KEYS
-tts.tts_model_order = lambda style=None, prefer_fast=False: ['gemini-tts-x', 'gemini-tts-y']
+MODELS = {'order': ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts']}
+tts.tts_model_order = lambda style=None, prefer_fast=False: list(MODELS['order'])
 posts = []
+gets = []
 RULE = {'mode': 'ok'}
 
 
@@ -92,9 +96,16 @@ class Resp:
         return self._d
 
 
-def pcm_b64(seconds=2.0):
-    n = int(24000 * seconds)
-    return base64.b64encode(b'\x10\x00' * n).decode()
+def wav_b64(seconds=2.0):
+    import io
+    import wave
+    bio = io.BytesIO()
+    with wave.open(bio, 'wb') as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(24000)
+        w.writeframes(b'\x10\x00' * int(24000 * seconds))
+    return base64.b64encode(bio.getvalue()).decode()
 
 
 def fake_post(url, headers=None, json=None, timeout=None):
@@ -103,13 +114,33 @@ def fake_post(url, headers=None, json=None, timeout=None):
     if m == 'timeout':
         raise TimeoutError('read timed out')
     if m == 'empty':
-        return Resp(200, {'candidates': [{'content': {'parts': [{'text': 'no audio'}]}}]})
+        return Resp(200, {'steps': [{'type': 'model_output', 'content': [{'type': 'text', 'text': 'no audio'}]}]})
     if isinstance(m, int):
         return Resp(m, {'error': {'code': m, 'message': 'Resource has been exhausted (e.g. check quota).' if m == 429 else 'boom'}})
-    return Resp(200, {'candidates': [{'content': {'parts': [{'inlineData': {'mimeType': 'audio/L16;codec=pcm;rate=24000', 'data': pcm_b64()}}]}}]})
+    return Resp(200, {'steps': [{'type': 'model_output', 'content': [{'type': 'audio', 'mime_type': 'audio/wav', 'data': wav_b64()}]}]})
+
+
+VOICE_PAGES = {
+    None: {'voices': [{'id': 'Puck', 'display_name': 'Puck', 'gender': 'male', 'type': 'prebuilt', 'language_code': 'en-US'},
+                      {'id': 'Charon', 'gender': 'male', 'type': 'prebuilt'},
+                      {'id': 'Fenrir', 'gender': 'female', 'type': 'prebuilt'},
+                      {'id': 'Kore', 'gender': 'female', 'type': 'prebuilt'},
+                      {'id': 'Zephyr', 'gender': '', 'type': 'prebuilt'},
+                      {'id': 'NovaExtended', 'gender': 'female', 'type': 'prebuilt'}],
+           'next_page_token': 'p2'},
+    'p2': {'voices': [{'id': 'Aoede', 'gender': 'female', 'type': 'prebuilt'}, {'id': 'Orus', 'gender': 'male', 'type': 'prebuilt'},
+                      {'id': 'voice_custom1', 'gender': 'male', 'type': 'prompted'}]},
+}
+
+
+def fake_get(url, headers=None, timeout=None):
+    gets.append(url)
+    token = url.split('page_token=')[1] if 'page_token=' in url else None
+    return Resp(200, VOICE_PAGES[token])
 
 
 tts.requests.post = fake_post
+voice_catalog.requests.get = fake_get
 
 
 def reset_tts(mode='ok'):
@@ -119,103 +150,258 @@ def reset_tts(mode='ok'):
     RULE['mode'] = mode
 
 
+def ch(cid, name, gender, personality='friendly', style='natural pace'):
+    return {'character_id': cid, 'name': name, 'gender': gender, 'personality': personality, 'speaking_style': style}
+
+
+def turn(c, text, emotion='calm', delivery='clear'):
+    return {'character_id': c['character_id'], 'speaker': c['name'], 'gender': c['gender'], 'emotion': emotion, 'delivery': delivery, 'text': text}
+
+
+def lesson_of(pairs, intro='Chào bạn, hôm nay mình học gọi món.'):
+    chars = []
+    for a, b in pairs:
+        for c in (a, b):
+            if c not in chars:
+                chars.append(c)
+    sits = [{'title': f'Scene {i + 1}', 'context_vi': f'Tình huống {i + 1}.', 'dialogue': [turn(a, f'Hello, I am {a["name"]}.'), turn(b, f'Hi {a["name"]}, nice to meet you.'), turn(a, 'Could you help me?')]}
+            for i, (a, b) in enumerate(pairs)]
+    return {'title': 'T', 'support_lang': 'vi', 'introduction_vi': intro, 'characters': chars, 'situations': sits,
+            'dialogue': [dict(t) for s in sits for t in s['dialogue']]}
+
+
+TOM, ANNA, DAVID = ch('c1', 'Tom', 'male', 'calm, thoughtful', 'measured pace, polite'), ch('c2', 'Anna', 'female', 'warm', 'gentle, warm'), ch('c3', 'David', 'male', 'confident', 'energetic, expressive')
+LISA, JAMES, EMMA = ch('c4', 'Lisa', 'female', 'direct', 'confident, direct'), ch('c5', 'James', 'male', 'humorous', 'relaxed, informal'), ch('c6', 'Emma', 'female', 'shy', 'hesitant, slower')
+PROFILE = {'male_voice_id': 'Charon', 'female_voice_id': 'Kore', 'male_voice_gender': 'male', 'female_voice_gender': 'female',
+           'catalog_version': voice_catalog.CATALOG_VERSION, 'catalog_source': 'registry', 'selected_at': 1}
+
+
+def channels(script):
+    out = {}
+    for s in script['segments']:
+        if s['type'] == 'dialogue_line':
+            out.setdefault(s['speaker'], set()).add(s['channel'])
+    return out
+
+
+print('Test 1 — 6 nhân vật / 3 tình huống')
+six = lesson_of([(TOM, ANNA), (DAVID, LISA), (JAMES, EMMA)])
+sc6 = lesson_audio.build_main_script(six, 'lily')
+plan6 = lesson_audio.voice_plan(sc6, PROFILE)
+check(not sc6['character_errors'] and len(sc6['characters']) == 6, 'registry toàn bài: 6 nhân vật, không lỗi')
+check(channels(sc6) == {'Tom': {'S1'}, 'David': {'S1'}, 'James': {'S1'}, 'Anna': {'S2'}, 'Lisa': {'S2'}, 'Emma': {'S2'}}, 'nam → S1, nữ → S2 ở mọi tình huống')
+check(plan6['mode'] == 'multi' and plan6['voice_identities'] == 2 and [(s['speaker'], s['voice']) for s in plan6['speakers']] == [('S1', 'Charon'), ('S2', 'Kore')],
+      'đúng 2 giọng: Tom/David/James = Charon, Anna/Lisa/Emma = Kore')
 reset_tts()
-wav, voice = tts.synthesize_once('Xin chào.\n\nHello there.', 'vi-VN')
-check(len(posts) == 1 and wav[:4] == b'RIFF' and voice and posts[0]['url'].endswith('/models/gemini-tts-x:generateContent'),
-      'synthesize_once thành công: đúng 1 request (model đầu tiên), trả WAV')
-check(posts[0]['key'] == KEYS[0], 'synthesize_once dùng key đầu tiên còn khả dụng (không xáo, không xoay)')
-for mode, label in ((500, 'HTTP 500'), (429, 'HTTP 429'), ('timeout', 'timeout'), ('empty', 'audio rỗng'), (404, 'HTTP 404')):
+wav, info = tts.synthesize_lesson(plan6, 'vi-VN')
+check(len(posts) == 1 and wav[:4] == b'RIFF' and info['synthesis_requests'] == 1 and info['voice'] == 'S1=Charon+S2=Kore', 'một request TTS duy nhất → một WAV')
+
+print('Test 2 — cùng giới trong một tình huống')
+same = lesson_of([(TOM, DAVID), (ANNA, LISA)])
+scs = lesson_audio.build_main_script(same, 'lily')
+check(not scs['character_errors'] and channels(scs) == {'Tom': {'S1'}, 'David': {'S1'}, 'Anna': {'S2'}, 'Lisa': {'S2'}}, 'Tom+David dùng S1, Anna+Lisa dùng S2 – không đổi kênh theo cảnh')
+plans = lesson_audio.voice_plan(scs, PROFILE)
+check(plans['voice_identities'] == 2 and {s['voice'] for s in plans['speakers']} == {'Charon', 'Kore'}, 'không thêm giọng cùng giới thứ hai')
+
+print('Test 3 / 4 — chỉ nam / chỉ nữ')
+males = lesson_of([(TOM, DAVID), (JAMES, TOM)])
+plm = lesson_audio.voice_plan(lesson_audio.build_main_script(males, 'leo'), PROFILE)
+check(plm['mode'] == 'single' and plm['voice'] == 'Charon' and plm['voice_identities'] == 1, 'toàn nam + thầy Leo: một giọng nam duy nhất')
+reset_tts()
+tts.synthesize_lesson(plm)
+bm = posts[0]['body']
+check(len(posts) == 1 and bm['generation_config']['speech_config'] == [{'voice': 'Charon'}]
+      and all('speaker' not in a for c in bm['input'][0]['content'] for a in c.get('annotations') or []), 'request một giọng: speech_config [{voice}], không có speaker')
+fem = lesson_of([(ANNA, LISA), (EMMA, ANNA)])
+plf = lesson_audio.voice_plan(lesson_audio.build_main_script(fem, 'lily'), PROFILE)
+check(plf['mode'] == 'single' and plf['voice'] == 'Kore' and plf['voice_identities'] == 1, 'toàn nữ + cô Lily: một giọng nữ duy nhất')
+
+print('Test 5 / 6 — cô Lily / thầy Leo dẫn bài')
+lily = lesson_audio.build_main_script(six, 'lily')
+leo = lesson_audio.build_main_script(six, {'id': 'leo', 'gender': 'female'})
+nar = lambda sc: {s['channel'] for s in sc['segments'] if s['type'] != 'dialogue_line'}
+check(nar(lily) == {'S2'} and lily['teacher'] == {'id': 'lily', 'gender': 'female'}, 'Lily: mọi lời dẫn/ngữ cảnh dùng S2 (giọng nữ chung)')
+check(nar(leo) == {'S1'} and leo['teacher'] == {'id': 'leo', 'gender': 'male'}, 'Leo: lời dẫn dùng S1; giới tính lấy theo cấu hình giáo viên, không theo giá trị truyền sai')
+check(lesson_audio.resolve_teacher('xyz') == {'id': 'lily', 'gender': 'female'}, 'giáo viên lạ → mặc định Lily, không ngẫu nhiên')
+mixed_leo = lesson_audio.voice_plan(lesson_audio.build_main_script(fem, 'leo'), PROFILE)
+check(mixed_leo['mode'] == 'multi' and mixed_leo['voice_identities'] == 2, 'toàn nữ nhưng thầy Leo dẫn: bật thêm giọng nam (đúng 2 giọng)')
+
+print('Test 7 — danh mục giọng Gemini + chọn ngẫu nhiên')
+voice_catalog._STATE.update(catalog=None, checked_at=0.0)
+gets.clear()
+cat = voice_catalog.refresh(force=True)
+pools = voice_catalog.eligible(cat)
+check(len(gets) == 2 and 'page_token=p2' in gets[1] and 'type=prebuilt' in gets[0] and cat['source'] == 'network', 'ListVoices: lọc type=prebuilt, đọc đủ 2 trang (page_token)')
+check(pools == {'male': ['Puck', 'Charon', 'Orus'], 'female': ['Kore', 'Aoede']},
+      f'chỉ nhận giọng có giới tính khớp metadata + hỗ trợ multi-speaker (loại Fenrir sai giới, Zephyr thiếu giới, giọng mở rộng/tùy chỉnh) {pools}')
+check(json.loads((Path(config.DATA_DIR) / 'voice_catalog.json').read_text())['source'] == 'network', 'lưu cache danh mục')
+gets.clear()
+voice_catalog.refresh()
+check(not gets, 'không gọi ListVoices lại khi cache còn hạn')
+voice_catalog.requests.get = lambda *a, **k: (_ for _ in ()).throw(RuntimeError('offline'))
+voice_catalog._STATE.update(catalog=None, checked_at=0.0)
+check(voice_catalog.refresh(force=True)['source'] == 'network', 'ListVoices lỗi: dùng cache đã xác thực')
+voice_catalog.requests.get = fake_get
+check(len({(p['male_voice_id'], p['female_voice_id']) for p in [voice_catalog.select_pair(cat) for _ in range(30)]}) > 1, 'chọn ngẫu nhiên: nhiều bài nhận cặp giọng khác nhau')
+picks = [voice_catalog.select_pair(cat) for _ in range(30)]
+check(all(p['male_voice_id'] in pools['male'] and p['female_voice_id'] in pools['female'] and p['male_voice_gender'] == 'male' for p in picks), 'mọi cặp: nam ∈ pool nam, nữ ∈ pool nữ')
+check(not voice_catalog.validate_profile(dict(PROFILE, male_voice_id='Fenrir'), cat) and not voice_catalog.validate_profile(dict(PROFILE, female_voice_id='NovaExtended'), cat)
+      and not voice_catalog.validate_profile(dict(PROFILE, male_voice_id='Kore')), 'từ chối giọng sai giới / không hỗ trợ / không có trong danh mục')
+try:
+    voice_catalog.select_pair({'version': 'x', 'source': 'network', 'voices': [{'id': 'Puck', 'gender': 'male', 'type': 'prebuilt'}]})
+    empty_err = None
+except voice_catalog.VoiceCatalogError as e:
+    empty_err = e
+check(empty_err is not None, 'pool nữ rỗng: dừng trước khi tạo audio')
+voice_catalog._STATE.update(catalog=None, checked_at=0.0)
+(Path(config.DATA_DIR) / 'voice_catalog.json').unlink()
+check(voice_catalog.current()['source'] == 'registry' and len(voice_catalog.eligible(voice_catalog.current())['male']) == 16
+      and len(voice_catalog.eligible(voice_catalog.current())['female']) == 14, 'không có danh mục mạng: dùng registry 16 nam + 14 nữ đã phân loại')
+check(len({(s['speaker'], s['voice']) for s in plan6['speakers']}) == 2 and {t['speaker'] for t in plan6['turns']} == {'S1', 'S2'}, 'trong một bài: mỗi kênh một giọng cố định cho mọi tình huống')
+
+print('Test 9 / 10 — xung đột giới tính, thiếu danh tính')
+conflict = lesson_of([(TOM, ANNA), (DAVID, LISA)])
+conflict['situations'][1]['dialogue'][0] = dict(conflict['situations'][1]['dialogue'][0], character_id='c1', speaker='Tom', gender='female')
+rc = lesson_audio.character_registry(conflict)
+check(any(e.startswith('gender_conflict:c1') for e in rc['errors']), f'cùng character_id c1 nam rồi nữ → lỗi gender_conflict ({rc["errors"]})')
+sc_conf = lesson_audio.build_main_script(conflict)
+reset_tts()
+check(lesson_audio.preflight_main_script(sc_conf) != '' and not posts, 'preflight chặn trước TTS (0 request)')
+noname = {'title': 'x', 'situations': [{'title': 's', 'dialogue': [{'text': 'Hi.', 'gender': 'male'}, {'speaker': 'Anna', 'text': 'Hello.'}]}]}
+rn = lesson_audio.character_registry(noname)
+check(any(e.startswith('missing_speaker') for e in rn['errors']) and any(e.startswith('missing_gender:Anna') for e in rn['errors']), f'thiếu tên / thiếu giới tính → lỗi rõ ràng ({rn["errors"]})')
+check(lesson_audio.character_registry({'situations': [{'dialogue': [{'speaker': 'Tom', 'gender': 'male', 'text': 'a'}, {'speaker': 'Ann', 'gender': 'female', 'text': 'b'}, {'speaker': 'Bob', 'gender': 'male', 'text': 'c'}]}]})['errors']
+      == ['participants:1:3'], 'tình huống có 3 người → lỗi participants')
+check(lesson_audio.character_registry({'characters': [TOM], 'situations': [{'dialogue': [turn(TOM, 'a'), {'speaker': 'Stranger', 'gender': 'male', 'text': 'b'}]}]})['errors']
+      == ['undeclared_speaker:Stranger', 'participants:1:1'], 'người nói không có trong characters → lỗi')
+check(lesson_audio.character_registry({'situations': [{'dialogue': [{'speaker': 'Anna', 'gender': 'male', 'text': 'a'}, {'speaker': 'Tom', 'gender': 'female', 'text': 'b'}]}]})['warnings']
+      == ['name_gender_mismatch:Anna', 'name_gender_mismatch:Tom'] and channels(lesson_audio.build_main_script({'situations': [{'dialogue': [{'speaker': 'Anna', 'gender': 'male', 'text': 'a'}, {'speaker': 'Tom', 'gender': 'female', 'text': 'b'}]}]})) == {'Anna': {'S1'}, 'Tom': {'S2'}},
+      'tên có vẻ khác giới: chỉ cảnh báo, giữ gender đã khai báo')
+check(lesson_audio.character_registry({'situations': [{'dialogue': [{'speaker': 'Sam', 'text': 'a'}, {'speaker': 'Kim', 'text': 'b'}]}]})['errors'][:2] == ['missing_gender:Sam', 'missing_gender:Kim'],
+      'không đoán giới theo thứ tự lượt nói')
+raw_v = {'title': 'Cafe', 'introduction_vi': 'Hôm nay học gọi đồ uống.', 'introduction_en': 'Order a drink.', 'place': 'Cafe', 'situation': 'Ordering a drink', 'situation_context': 'At the counter',
+         'characters': [ch('c1', 'Linh', 'female', 'kind', 'soft, friendly'), ch('c2', 'Barista Tom', 'male', 'busy', 'quick, cheerful')],
+         'vocabulary': [{'word': w, 'meaning_vi': 'nghĩa', 'example': f'I like {w}.'} for w in ('tea', 'milk', 'cup', 'sugar', 'cake', 'menu')],
+         'situations': [{'title': f'S{i}', 'context_vi': 'Ở quầy.', 'dialogue': [
+             {'character_id': 'c1' if j % 2 else 'c2', 'speaker': 'Linh' if j % 2 else 'Tom', 'gender': 'F' if j % 2 else '', 'emotion': 'Curious!', 'delivery': 'politely <b>' if j % 2 else '',
+              'text': 'Can I have some tea, please? [smiles]'} for j in range(5)]} for i in range(4)]}
+ok_v, why_v, data_v, rep_v = vip_lesson.repair_and_validate(json.loads(json.dumps(raw_v)), {'level': 'A1', 'open_context': True})
+turns_v = [t for st in data_v.get('situations') or [] for t in st.get('dialogue') or []]
+check(why_v != 'not_object' and not why_v.startswith('bad_characters') and len(turns_v) == 20 and all(t['character_id'] in ('c1', 'c2') and t['gender'] == ('female' if t['character_id'] == 'c1' else 'male') for t in turns_v)
+      and {t['speaker'] for t in turns_v} == {'Linh', 'Barista Tom'} and 'speaker' in rep_v, 'VIP: sửa có cấu trúc theo characters (tên + giới tính lấy từ character_id), không đoán')
+check(all(t['emotion'] == 'curious' and t['delivery'] == ('politely b' if t['character_id'] == 'c1' else 'quick, cheerful') and '[' not in t['text'] for t in turns_v)
+      and data_v['dialogue'] == turns_v and [c['character_id'] for c in data_v['characters']] == ['c2', 'c1'],
+      'VIP: chuẩn hóa emotion/delivery (thiếu delivery lấy speaking_style), bỏ chỉ dẫn [..], dialogue[] dựng lại khớp situations')
+bad_v = json.loads(json.dumps(raw_v))
+bad_v.pop('characters')
+for st in bad_v['situations']:
+    for t in st['dialogue']:
+        t.pop('character_id'); t['speaker'] = ''
+ok_b, why_b, data_b, _ = vip_lesson.repair_and_validate(bad_v, {'level': 'A1', 'open_context': True})
+check(not ok_b and why_b.startswith('bad_characters') and not any(t.get('speaker') in ('A', 'B') for st in data_b.get('situations') or [] for t in st.get('dialogue') or []),
+      f'VIP thiếu tên người nói: từ chối (bad_characters), không thay bằng A/B ({why_b[:60]})')
+conf_v = json.loads(json.dumps(raw_v))
+conf_v['situations'][2]['dialogue'][1]['gender'] = 'male'
+ok_c, why_c, _, _ = vip_lesson.repair_and_validate(conf_v, {'level': 'A1', 'open_context': True})
+check(not ok_c and 'gender_conflict' in why_c and vip_lesson.reason_text(why_c) == vip_lesson.i18n.tr('bot.lesson_web.r_bad_characters') != vip_lesson.i18n.tr('bot.lesson_web.r_other'), f'VIP xung đột giới tính: từ chối, có lý do riêng ({why_c[:60]})')
+
+print('Test 11 — cá tính khác nhau, cùng giọng')
+two_m = lesson_of([(TOM, DAVID)])
+sc2 = lesson_audio.build_main_script(two_m)
+st_tom = {s['style'] for s in sc2['segments'] if s.get('speaker') == 'Tom'}
+st_dav = {s['style'] for s in sc2['segments'] if s.get('speaker') == 'David'}
+p2 = lesson_audio.voice_plan(sc2, PROFILE)
+check(st_tom != st_dav and all('measured pace' in x for x in st_tom) and all('energetic' in x for x in st_dav), f'style theo lượt khác nhau theo speaking_style ({st_tom} / {st_dav})')
+check(channels(sc2) == {'Tom': {'S1'}, 'David': {'S1'}} and p2['voice_identities'] == 2, 'cùng kênh S1 (giọng nam chung), không thêm giọng')
+check(all('measured' not in s['text'] and 'energetic' not in s['text'] for s in sc2['segments']), 'style không nằm trong lời đọc')
+
+print('Test 12 — payload Interactions nhiều người nói')
+reset_tts()
+tts.synthesize_lesson(plan6, 'vi-VN')
+body = posts[0]['body']
+items = body['input'][0]['content']
+check(posts[0]['url'].endswith('/v1beta/interactions') and body['model'] == 'gemini-3.8-flash-tts' and body['response_format'] == {'type': 'audio'},
+      'Interactions API, model 3.8 TTS, response_format audio')
+check(len(items) == len(sc6['segments']) and all(i['type'] == 'text' and i['text'] == s['text'] for i, s in zip(items, sc6['segments'])), 'mỗi đoạn là một text part riêng, đúng thứ tự, đúng lời')
+check(all(len(i['annotations']) == 1 and i['annotations'][0]['type'] == 'speech_metadata' and i['annotations'][0]['speaker'] == s['channel'] and i['annotations'][0]['style'] == s['style']
+          for i, s in zip(items, sc6['segments'])), 'mọi part có speech_metadata {speaker, style}; không part nào thiếu speaker')
+check(body['generation_config']['speech_config'] == {'speakers': [{'speaker': 'S1', 'voice': 'Charon'}, {'speaker': 'S2', 'voice': 'Kore'}]}, 'speech_config.speakers: đúng 2 giọng S1/S2')
+check(not any(i['text'].startswith(('S1:', 'S2:', '[')) or 'TTS the following' in i['text'] for i in items), 'không có nhãn S1:/S2:, ghi chú đạo diễn hay [..] trong lời đọc')
+reset_tts()
+bad_plan = dict(plan6, turns=plan6['turns'] + [{'text': 'x', 'speaker': '', 'style': ''}])
+try:
+    tts.synthesize_lesson(bad_plan)
+    e12 = None
+except tts.TTSOnceError as e:
+    e12 = e
+check(e12 is not None and not posts, 'lượt chưa gán người nói: từ chối trước khi gửi (0 request)')
+
+print('Test 13 — giải thích tiếng Việt + hội thoại tiếng Anh')
+langs = [(s['type'], s['language']) for s in sc6['segments']]
+check(langs[0] == ('guide_intro', 'vi-VN') and ('dialogue_line', 'en-US') in langs and ('dialogue_context', 'vi-VN') in langs, 'giữ ngôn ngữ từng đoạn (vi-VN / en-US), đúng thứ tự')
+check('language_code' not in json.dumps(body) and 'languageCode' not in json.dumps(body), 'không ép một language_code chung (model tự nhận ngôn ngữ từng lượt)')
+
+print('Test 14 — HTTP 400 / lỗi / không rõ kết quả')
+for mode, label, status in ((400, 'HTTP 400', 'failed'), (500, 'HTTP 500', 'failed'), (429, 'HTTP 429', 'failed'), ('empty', 'audio rỗng', 'failed'), ('timeout', 'timeout', 'unknown')):
     reset_tts(mode)
     try:
-        tts.synthesize_once('Xin chào.', 'vi-VN')
+        tts.synthesize_lesson(plan6)
         err = None
     except Exception as e:
         err = e
-    check(len(posts) == 1 and isinstance(err, tts.TTSOnceError) and isinstance(err, tts.TTSExhaustedError),
-          f'synthesize_once lỗi {label}: đúng 1 request, ném TTSOnceError, không thử lại')
+    check(len(posts) == 1 and isinstance(err, tts.TTSOnceError) and err.status == status and err.http_requests == 1,
+          f'{label}: đúng 1 request, không lùi về một giọng, không gửi dạng khác, status={status}')
 reset_tts(429)
 try:
-    tts.synthesize_once('a')
+    tts.synthesize_lesson(plan6)
 except tts.TTSOnceError:
     pass
 RULE['mode'] = 'ok'
 posts.clear()
-tts.synthesize_once('b')
-check(len(posts) == 1 and posts[0]['key'] == KEYS[1], 'sau 429: lần bấm "Tạo lại" kế tiếp vẫn 1 request, bỏ qua key vừa hết lượt')
+tts.synthesize_lesson(plan6)
+check(len(posts) == 1 and posts[0]['key'] == KEYS[1], 'sau 429: lần tạo lại kế tiếp vẫn 1 request, bỏ qua key vừa hết lượt')
+MODELS['order'] = ['gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts']
 reset_tts()
 try:
-    tts.synthesize_once('   ')
-    err = None
-except Exception as e:
-    err = e
-check(not posts and isinstance(err, tts.TTSOnceError), 'nội dung rỗng: 0 request')
+    tts.synthesize_lesson(plan6)
+    e_old = None
+except tts.TTSOnceError as e:
+    e_old = e
+check(e_old is not None and not posts, 'chỉ có model TTS cũ (không có speech_metadata theo lượt): báo lỗi, 0 request')
+MODELS['order'] = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts']
 
-SPK = [{'speaker': 'S1', 'voice': 'Puck'}, {'speaker': 'S2', 'voice': 'Kore'}]
+print('Test 17 — giới hạn kích thước')
+long_l = lesson_of([(TOM, ANNA)])
+long_l['study_guide_vi'] = {'hook': 'Mở đầu. ' * 40, 'steps': [{'title': f'Bước {i}', 'action': 'Làm theo hướng dẫn thật kỹ. ' * 30} for i in range(5)], 'speaking_coach': 'Nói rõ.', 'challenge': 'Thử thách.'}
+full_sc = lesson_audio.build_main_script(long_l)
+fit = lesson_audio.fit_script(full_sc, max_chars=2500)
+kept = [s['type'] for s in fit['segments']]
+check(full_sc['charCount'] > 2500 and fit['charCount'] <= 2500 and fit['condensed'][:1] == ['guide-step-5'] and kept.count('dialogue_line') == 3 and 'guide_coach' in kept,
+      f'rút gọn: bỏ bước hướng dẫn trước, giữ đủ hội thoại + lời dặn nói ({fit["condensed"]})')
+huge = lesson_of([(TOM, ANNA)])
+huge['situations'][0]['dialogue'][0]['text'] = 'Very long line. ' * 700
+hs = lesson_audio.fit_script(lesson_audio.build_main_script(huge))
 reset_tts()
-wav, voice = tts.synthesize_once('TTS the following conversation between S1 and S2:\nS1: Hi.\nS2: Hello.', 'vi-VN', speakers=SPK, single_text='Hi.\n\nHello.')
-conf = posts[0]['body']['generationConfig']['speechConfig']['multiSpeakerVoiceConfig']['speakerVoiceConfigs'] if posts else []
-check(len(posts) == 1 and [c['voiceConfig']['prebuiltVoiceConfig']['voiceName'] for c in conf] == ['Puck', 'Kore'] and voice == 'S1=Puck+S2=Kore',
-      'synthesize_once nhiều giọng: 1 request multiSpeakerVoiceConfig (nam Puck + nữ Kore)')
-reset_tts(400)
-try:
-    tts.synthesize_once('S1: Hi.\nS2: Hello.', 'vi-VN', speakers=SPK, single_text='Hi.\n\nHello.')
-    err = None
-except Exception as e:
-    err = e
-check(len(posts) == 3 and isinstance(err, tts.TTSOnceError) and posts[2]['body']['contents'][0]['parts'][0]['text'] == 'Hi.\n\nHello.',
-      'synthesize_once nhiều giọng bị 400: thử dạng interactions rồi 1 giọng, tối đa 3 request')
-reset_tts(500)
-try:
-    tts.synthesize_once('S1: Hi.\nS2: Hello.', 'vi-VN', speakers=SPK)
-except Exception:
-    pass
-check(len(posts) == 1, 'synthesize_once nhiều giọng lỗi 500: không thử lại (1 request)')
-G = lesson_audio.speaker_genders({'situations': [{'dialogue': [{'speaker': 'Mr. Brown', 'text': 'Hi.'}, {'speaker': 'Anna', 'text': 'Hello.'}]},
-                                                 {'dialogue': [{'speaker': 'Tom', 'gender': 'female', 'text': 'x'}, {'speaker': 'Q', 'text': 'y'}]}]})
-check(G == {'Mr. Brown': 'male', 'Anna': 'female', 'Tom': 'male', 'Q': 'female'}, f'giới tính: tên rõ nam/nữ thắng field gender sai, thiếu thì khác giới người kia ({G})')
-fix = {'situations': [{'dialogue': [{'speaker': 'Anna', 'gender': 'male', 'text': 'Hi.'}, {'speaker': 'Waiter Tom', 'gender': 'female', 'text': 'Hello.'},
-                                    {'speaker': 'You', 'gender': 'female', 'text': 'Thanks.'}]}]}
-lesson_audio.fill_speaker_genders(fix)
-check([t['gender'] for t in fix['situations'][0]['dialogue']] == ['female', 'male', 'female'], 'fill_speaker_genders ghi lại gender đúng theo tên vào nội dung bài')
-check(all(lesson_audio.guess_gender(n) == '' for n in lesson_audio.UNISEX_NAMES), 'tên trung tính không bị đoán giới')
-check('Do not use unisex names' in open(lesson_factory.__file__, encoding='utf-8').read(), 'prompt cấm tên trung tính')
-same = {'title': 'x', 'situations': [{'title': 's', 'dialogue': [{'speaker': 'Lisa', 'gender': 'female', 'text': 'Hi.'}, {'speaker': 'Emma', 'gender': 'female', 'text': 'Hello.'}]}]}
-cast = lesson_audio.speaker_cast(lesson_audio.build_main_script(same))
-check(cast and all(x['voice'] in lesson_audio.FEMALE_VOICES for x in cast['speakers']) and cast['speakers'][0]['voice'] != cast['speakers'][1]['voice']
-      and cast['tags'][-2] != cast['tags'][-1], 'hai người cùng giới nữ: hai giọng nữ khác nhau')
-check(lesson_audio.speaker_cast(lesson_audio.build_main_script({'title': 'x', 'introduction_vi': 'Chào.'})) is None, 'không có hội thoại 2 người: không dùng nhiều giọng')
-emo = {'title': 'x', 'situations': [{'title': 's', 'dialogue': [
-    {'speaker': 'Tom', 'gender': 'male', 'emotion': 'Worried', 'delivery': 'quietly, a bit fast', 'text': 'Oh no, I lost my key...'},
-    {'speaker': 'Anna', 'gender': 'female', 'emotion': 'sympathetic', 'text': "Really? Don't worry."}]}]}
-emo_script = lesson_audio.build_main_script(emo)
-emo_cast = lesson_audio.speaker_cast(emo_script)
-emo_lines = emo_cast['text'].split('\n') if emo_cast else []
-check([s.get('cue') for s in emo_script['segments'] if s['type'] == 'dialogue_line'] == ['worried, quietly, a bit fast', 'sympathetic']
-      and '[' not in emo_script['ttsText'] and emo_lines[:1] == [lesson_audio.DIRECTOR_NOTE]
-      and 'S1: [worried, quietly, a bit fast] Oh no, I lost my key...' in emo_lines and "S2: [sympathetic] Really? Don't worry." in emo_lines,
-      'biểu cảm: emotion/delivery thành nhãn [..] trước câu thoại trong request TTS, ttsText giữ nguyên')
-check(lesson_audio.line_cue({'emotion': 'nervous', 'delivery': 'Nervous, speaking fast'}) == 'nervous, speaking fast'
-      and lesson_audio.line_cue({'emotion': 'happy'}) == 'happy' and lesson_audio.line_cue({}) == '', 'biểu cảm: không lặp cảm xúc đã có trong cách nói')
-from system import vip_lesson
-raw_v = {'title': 'Cafe', 'introduction_vi': 'Hôm nay học gọi đồ uống.', 'introduction_en': 'Order a drink.', 'place': 'Cafe', 'situation': 'Ordering a drink', 'situation_context': 'At the counter',
-         'vocabulary': [{'word': w, 'meaning_vi': 'nghĩa', 'example': f'I like {w}.'} for w in ('tea', 'milk', 'cup', 'sugar', 'cake', 'menu')],
-         'situations': [{'title': f'S{i}', 'context_vi': 'Ở quầy.', 'dialogue': [
-             {'speaker': 'Linh' if j % 2 else 'Barista Tom', 'gender': ('F' if j % 2 else 'Male'), 'emotion': 'Curious!', 'delivery': 'politely <b>', 'text': 'Can I have some tea, please?'} for j in range(5)]}
-             for i in range(4)]}
-_ok_v, _why_v, data_v, _ = vip_lesson.repair_and_validate(raw_v, {'level': 'A1', 'open_context': True})
-turns_v = [t for st in data_v.get('situations') or [] for t in st.get('dialogue') or []]
-check(len(turns_v) == 20 and all(t.get('gender') == ('female' if t['speaker'] == 'Linh' else 'male') and t.get('emotion') == 'curious' and t.get('delivery') == 'politely b'
-                                  for t in turns_v + data_v.get('dialogue', [])),
-      'bài VIP: giữ và chuẩn hóa gender, emotion, delivery của từng câu thoại')
+reason = lesson_audio.preflight_main_script(hs)
+check(reason and hs['charCount'] > lesson_audio.SINGLE_TTS_MAX_CHARS and any(s['text'].startswith('Very long') for s in hs['segments']) and not posts,
+      'vượt giới hạn dù đã rút gọn: dừng trước TTS, không cắt hội thoại, không chia nhiều request')
+check(lesson_audio.preflight_main_script(lesson_audio.build_main_script(six), max_tokens=50) != '', 'vượt giới hạn token đầu vào (8192 theo tài liệu): chặn trước TTS')
+
+print('Test 18 — đếm request')
+before = tts.TTS_STATS['lesson_synthesis_requests']
+reset_tts()
+tts.synthesize_lesson(plan6)
+check(tts.TTS_STATS['lesson_synthesis_requests'] == before + 1 and len(posts) == 1, 'TTS_STATS đếm đúng 1 request tổng hợp / lần')
 
 
 def lesson(title, level):
+    chars = [ch('c1', 'Waiter Tom', 'male', 'polite, busy', 'quick, polite'), ch('c2', 'Guest Anna', 'female', 'curious', 'warm, unhurried')]
     sits = []
     for i in range(3):
         sits.append({'title': f'Scene {i + 1}', 'context_vi': f'Bối cảnh {i + 1} của {title}.', 'context_en': f'Context {i + 1}.',
-                     'dialogue': [{'speaker': 'Waiter' if j % 2 else 'Guest', 'text': f'{title} line {i + 1}.{j + 1}, could you help me please?'} for j in range(6)]})
+                     'dialogue': [turn(chars[1 - j % 2], f'{title} line {i + 1}.{j + 1}, could you help me please?') for j in range(6)]})
     flat = [dict(t) for s in sits for t in s['dialogue']]
-    return {'title': title, 'level': level, 'introduction_vi': f'Hôm nay học {title}.', 'introduction_en': f'Today: {title}.',
+    return {'title': title, 'level': level, 'introduction_vi': f'Hôm nay học {title}.', 'introduction_en': f'Today: {title}.', 'characters': chars,
             'vocabulary': [{'word': w, 'meaning_vi': 'nghĩa', 'example': f'I use {w}.'} for w in ('menu', 'bill', 'order', 'table')],
             'situations': sits, 'dialogue': flat, 'grammar_point': {'title': 'Would like', 'examples': ['I would like tea.']},
             'practice_question': {'q': 'x'}, 'speaking_prompt': {'prompt_1': 'What do you order?'}, 'image_scene': 'a restaurant', 'lesson_tip': 'Smile.'}
@@ -233,52 +419,123 @@ def fake_validate(data, d):
     return True, 90.0, ''
 
 
+real_validate = lesson_factory._validate
 lesson_factory.ai.generate_json = fake_generate_json
 lesson_factory._validate = fake_validate
 lesson_factory.image.lesson_image = lambda scene, level: b'\xff\xd8' + b'J' * 4000
 config.LESSON_FACTORY_PREGENERATE_AUDIO = True
 config.LESSON_FACTORY_PREGENERATE_IMAGE = True
-config.LESSON_AUDIO_MODE = 'single'
 
+print('Kho bài (Pipeline A) — Test 8, 15, 18')
 reset_tts()
+voice_catalog._STATE.update(checked_at=0.0)
+gets.clear()
 GEN.update(title='Ordering food', level='A1')
-pub = lesson_factory.generate_one('A1')
+pub = lesson_factory.generate_one('A1', teacher='leo')
 check(bool(pub) and len(posts) == 1, f'bài kho mới (A1): cả pipeline gửi đúng 1 request TTS (đếm được {len(posts)})')
 row = learner.get_shared_lesson(int(pub['id'])) if pub else {}
 main = Path(row.get('audio_main_path') or '/nonexistent')
 check(main.name == 'lesson_main.wav' and main.is_file() and main.read_bytes()[:4] == b'RIFF' and not row.get('audio_en_path') and not row.get('audio_vi_path'),
-      'bài mới lưu đúng 1 file lesson_main.wav (đuôi .wav thật), không có lesson_en.mp3/guide_vi.mp3')
+      'bài mới lưu đúng 1 file lesson_main.wav, không có lesson_en.mp3/guide_vi.mp3')
 check(not (main.parent / 'lesson_en.mp3').exists() and not (main.parent / 'guide_vi.mp3').exists(), 'thư mục bài mới không có file mp3 cũ')
 tl = json.loads(row.get('audio_timeline_json') or '{}')
-script = lesson_audio.build_main_script(row.get('content') or {})
-sent_text = posts[0]['body']['contents'][0]['parts'][0]['text'] if posts else ''
+script = lesson_audio.build_main_script(row.get('content') or {}, 'leo')
 check(row.get('audio_format') == 'wav' and tl.get('transcribe_status') == 'pending' and tl.get('audio_script_version') == 3
       and [s['id'] for s in tl.get('script_segments') or []] == [s['id'] for s in script['segments']],
-      'audio_format=wav, timeline "pending" kèm script_segments trùng script v3 của bài đã lưu')
-sent_lines = sent_text.split('\n')[1:]
-check(len(sent_lines) == len(script['segments']) and all(l[4:] == seg['text'] for l, seg in zip(sent_lines, script['segments']))
-      and isinstance((row.get('content') or {}).get('study_guide_vi'), dict),
-      'văn bản gửi TTS = script v3 (hướng dẫn Việt + hội thoại Anh); bài có study_guide_vi khớp lời đọc')
-multi = (((posts[0]['body'].get('generationConfig') or {}).get('speechConfig') or {}).get('multiSpeakerVoiceConfig') or {}).get('speakerVoiceConfigs') if posts else None
-voices = {c['speaker']: c['voiceConfig']['prebuiltVoiceConfig']['voiceName'] for c in multi or []}
-tag_of = {seg['speaker']: l[:2] for l, seg in zip(sent_lines, script['segments']) if seg['type'] == 'dialogue_line'}
-check(len(voices) == 2 and voices.get('S1') in lesson_audio.MALE_VOICES and voices.get('S2') in lesson_audio.FEMALE_VOICES
-      and tag_of.get('Waiter') == 'S1' and tag_of.get('Guest') == 'S2',
-      f'hội thoại 2 người: 1 request multi-speaker, Waiter giọng nam, Guest giọng nữ ({voices}, {tag_of})')
-check(all(t.get('gender') in ('male', 'female') for s in (row.get('content') or {}).get('situations') or [] for t in s.get('dialogue') or []),
-      'bài kho lưu gender cho từng câu thoại')
+      'audio_format=wav, timeline "pending" kèm script_segments trùng script của bài đã lưu')
+sent = posts[0]['body'] if posts else {}
+sent_items = sent.get('input', [{}])[0].get('content', [])
+check([i['text'] for i in sent_items] == [s['text'] for s in script['segments']] and isinstance((row.get('content') or {}).get('study_guide_vi'), dict),
+      'lời gửi TTS = script (hướng dẫn tiếng Việt + hội thoại tiếng Anh), cùng một bản cho TTS và căn thời gian')
+vp = tl.get('voice_profile') or {}
+spk = {s['speaker']: s['voice'] for s in sent.get('generation_config', {}).get('speech_config', {}).get('speakers', [])}
+check(spk == {'S1': vp.get('male_voice_id'), 'S2': vp.get('female_voice_id')} and vp.get('male_voice_id') in voice_catalog.MULTI_SPEAKER_VOICES['male']
+      and vp.get('female_voice_id') in voice_catalog.MULTI_SPEAKER_VOICES['female'] and vp.get('catalog_version') and vp.get('selected_at') and vp.get('tts_model') == 'gemini-3.8-flash-tts',
+      f'lưu voice_profile (2 giọng, giới tính, phiên bản danh mục, thời điểm, model) khớp request ({spk})')
+tag_of = {s['speaker']: i['annotations'][0]['speaker'] for i, s in zip(sent_items, script['segments'])}
+check(tag_of.get('Waiter Tom') == 'S1' and tag_of.get('Guest Anna') == 'S2' and tag_of.get('Teacher') == 'S1' and tl.get('teacher') == {'id': 'leo', 'gender': 'male'},
+      'Waiter Tom giọng nam S1, Guest Anna giọng nữ S2, thầy Leo dẫn bài bằng S1')
+check(tl.get('channel_map') == {'c1': 'S1', 'c2': 'S2'} and [c['character_id'] for c in tl.get('characters') or []] == ['c2', 'c1'] and tl.get('voice_identities') == 2
+      and tl.get('tts_synthesis_requests') == 1 and tl.get('tts_status') == 'ok', 'timeline lưu registry nhân vật, bảng kênh, số giọng, số request TTS (tách khỏi transcribe đang "pending")')
+check(row.get('audio_voice') == f"S1={vp.get('male_voice_id')}+S2={vp.get('female_voice_id')}", 'audio_voice ghi cặp giọng đã dùng')
 check(tl.get('audio_duration_ms', 0) > 1000, f'độ dài audio đọc từ WAV: {tl.get("audio_duration_ms")} ms')
 check(learner.shared_lesson_assets_ready(row), 'bài mới (main + ảnh) được coi là đủ asset')
 
+stage_retry = TMP / 'stage_retry'
+stage_retry.mkdir()
+retry_data = lesson('Retry lesson', 'A2')
+lesson_audio.attach_audio_script(retry_data)
 reset_tts(500)
+try:
+    lesson_factory._write_audio_assets(stage_retry, retry_data, 'A2', 'lily')
+    first_err = None
+except tts.TTSOnceError as e:
+    first_err = e
+kept_profile = getattr(first_err, 'voice_profile', None)
+reset_tts()
+meta_r = lesson_factory._write_audio_assets(stage_retry, retry_data, 'A2', 'lily', kept_profile)
+spk_r = {s['speaker']: s['voice'] for s in posts[0]['body']['generation_config']['speech_config']['speakers']}
+check(kept_profile and spk_r == {'S1': kept_profile['male_voice_id'], 'S2': kept_profile['female_voice_id']}
+      and json.loads(meta_r['audio_timeline_json'])['voice_profile']['selected_at'] == kept_profile['selected_at'], 'thử lại sau lỗi: dùng lại đúng cặp giọng đã chọn')
+reset_tts()
+lesson_factory._write_audio_assets(stage_retry, retry_data, 'A2', 'lily', {'male_voice_id': 'Kore', 'female_voice_id': 'Puck'})
+check(len(posts) == 1 and len(posts[0]['body']['generation_config']['speech_config']['speakers']) == 2, 'hồ sơ giọng không hợp lệ: chọn cặp mới từ danh mục')
+
+old_bytes = main.read_bytes()
+reset_tts(400)
 GEN.update(title='Paying the bill', level='B2')
 pub2 = lesson_factory.generate_one('B2')
 c = learner.db()
 n_b2 = c.execute("SELECT COUNT(*) FROM shared_lessons WHERE level='B2'").fetchone()[0]
 c.close()
 staging_root = Path(config.TEMP_DIR) / 'lesson_factory_staging'
-check(pub2 is None and len(posts) == 1 and n_b2 == 0, f'lỗi TTS: bỏ bài, KHÔNG thử lại (tổng {len(posts)} request TTS cho 3 lượt attempt)')
+check(pub2 is None and len(posts) == 1 and n_b2 == 0, f'HTTP 400: bỏ bài, KHÔNG thử lại, không lùi về một giọng (tổng {len(posts)} request)')
 check(not any(staging_root.iterdir()) if staging_root.exists() else True, 'lỗi TTS: thư mục staging được dọn')
+check(main.read_bytes() == old_bytes and learner.get_shared_lesson(int(pub['id']))['audio_main_path'] == str(main), 'audio hợp lệ đã có không bị ghi đè')
+
+print('Validator kho bài (Pipeline A)')
+
+
+def full_lesson():
+    L = lesson('Coffee order', 'A1')
+    L['characters'] = [ch('c1', 'Waiter Tom', 'male', 'polite, busy', 'quick, polite'), ch('c2', 'Guest Anna', 'female', 'curious', 'warm, unhurried')]
+    L['situations'].append(json.loads(json.dumps(L['situations'][0])))
+    L['situations'][3]['title'] = 'Scene 4'
+    L['dialogue'] = [dict(t) for s in L['situations'] for t in s['dialogue']]
+    L.update(place='Coffee shop', place_category='cafe', place_id='p1', situation='Ordering a coffee to go', situation_id='s1', situation_context='At the counter', category='roleplay',
+             learning_objectives=['Order a drink', 'Ask the price', 'Pay politely'], skill_difficulty={k: 2 for k in ('vocabulary', 'grammar', 'listening', 'speaking', 'writing')},
+             focus={'vocabulary_words': ['menu', 'bill', 'order', 'table'], 'grammar_topic': 'would like', 'pronunciation_target': '/w/', 'communication_goal': 'Order a drink'},
+             pronunciation={'target': '/w/', 'drill_sentences': ['I would like tea.']}, listening={'transcript': 'x ' * 30, 'questions': ['a', 'b', 'c']},
+             speaking={'prompts': ['a', 'b', 'c'], 'target_grammar': 'would like'}, writing={'prompt': 'Write.', 'requirements': ['a', 'b']},
+             practice=[{'q': i} for i in range(4)], quiz={'questions': [{'q': i} for i in range(5)]}, review={'quick_review': ['menu'], 'next_review_focus': ['bill']},
+             assessment={'success_criteria': ['a', 'b', 'c'], 'skill_targets': {'speaking': 2}})
+    L['vocabulary'] = [{'word': w, 'meaning_vi': 'nghĩa', 'example': f'I use {w} every day at the coffee shop near my office.'} for w in ('menu', 'bill', 'order', 'table', 'cup', 'tea', 'milk', 'sugar')]
+    return L
+
+
+good = full_lesson()
+for st in good['situations']:
+    for t in st['dialogue']:
+        t['text'] += ' [smiles]'
+good['dialogue'] = [dict(t) for s in good['situations'] for t in s['dialogue']]
+ok_g, score_g, why_g = real_validate(good, {'level': 'A1', 'open_context': True})
+check(ok_g and why_g == 'ok' and good['dialogue'] == [t for s in good['situations'] for t in s['dialogue']] and all('[' not in t['text'] for t in good['dialogue'])
+      and [c['voice_channel'] for c in good['characters']] == ['S2', 'S1'], f'validator: bài đúng được nhận, dialogue[] dựng lại từ situations, characters có voice_channel ({why_g})')
+g2 = full_lesson()
+g2['situations'][1]['dialogue'][0]['gender'] = 'male'
+g2['situations'][1]['dialogue'][0]['character_id'] = 'c2'
+g2['dialogue'] = [dict(t) for s in g2['situations'] for t in s['dialogue']]
+check(real_validate(g2, {'level': 'A1', 'open_context': True})[2].startswith('bad_characters:gender_conflict'), 'validator: c2 vừa nữ vừa nam → bad_characters')
+g3 = full_lesson()
+for t in g3['situations'][0]['dialogue']:
+    t.pop('delivery')
+check(real_validate(g3, {'level': 'A1', 'open_context': True})[2] == 'missing_emotion_delivery', 'validator: thiếu delivery → từ chối')
+g4 = full_lesson()
+g4['characters'][0].pop('personality')
+check(real_validate(g4, {'level': 'A1', 'open_context': True})[2] == 'bad_characters', 'validator: thiếu personality → từ chối')
+prompt_text = lesson_factory._prompt(lesson_factory._descriptor('A1'))
+check('Prefer one male and one female' not in prompt_text and 'Their genders may be the same or different' in prompt_text and 'character_id, speaker, gender, emotion, delivery and text' in prompt_text
+      and 'personality' in prompt_text, 'prompt: bỏ luật "ưu tiên 1 nam 1 nữ", yêu cầu characters + metadata từng lượt')
 
 legacy_dir = Path(config.DATA_DIR) / 'lesson_assets' / '50'
 legacy_dir.mkdir(parents=True)

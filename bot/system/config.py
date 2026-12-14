@@ -246,7 +246,6 @@ LESSON_FACTORY_INTERVAL_MINUTES = int(os.getenv('LESSON_FACTORY_INTERVAL_MINUTES
 LESSON_FACTORY_STARTUP_DELAY_SECONDS = int(os.getenv('LESSON_FACTORY_STARTUP_DELAY_SECONDS', '5'))
 LESSON_FACTORY_PREGENERATE_AUDIO = os.getenv('LESSON_FACTORY_PREGENERATE_AUDIO', 'true').strip().lower() in {'1', 'true', 'yes', 'on'}
 LESSON_FACTORY_PREGENERATE_IMAGE = os.getenv('LESSON_FACTORY_PREGENERATE_IMAGE', 'true').strip().lower() in {'1', 'true', 'yes', 'on'}
-LESSON_AUDIO_MODE = 'legacy' if os.getenv('LESSON_AUDIO_MODE', 'single').strip().lower() == 'legacy' else 'single'
 
 
 

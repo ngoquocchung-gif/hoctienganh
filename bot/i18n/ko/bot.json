@@ -1299,5 +1299,8 @@
 "bot.memory.quiz": "“{chunk}”를 넣어 영어 문장을 만들어 보세요.",
 "bot.memory.quiz_hint": " 힌트: {words}.",
 "bot.memory.topic_live": "라이브 선생님",
-"bot.live.no_model": "실시간 대화를 지원한다고 Google이 확인한 AI 라이브 모델을 찾지 못했습니다. API 키 / Live API 권한을 확인한 뒤 다시 시도하세요."
+"bot.live.no_model": "실시간 대화를 지원한다고 Google이 확인한 AI 라이브 모델을 찾지 못했습니다. API 키 / Live API 권한을 확인한 뒤 다시 시도하세요.",
+"bot.audio.bad_characters": "대화 인물이 오디오 생성 조건에 맞지 않습니다: {e}",
+"bot.audio.too_many_tokens": "낭독 내용이 한 번의 오디오 요청에 너무 깁니다(약 {n} 토큰, 최대 {max}).",
+"bot.lesson_web.r_bad_characters": "대화 인물의 이름이나 성별이 없거나 상황마다 일치하지 않습니다."
 }

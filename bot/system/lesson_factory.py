@@ -12,8 +12,8 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from system import ai, config, image, language, learner, lesson_engine, voice_coach, tts
-from system import lesson_audio
+from system import ai, config, image, language, learner, lesson_engine, tts
+from system import lesson_audio, voice_catalog
 from system.situations import SITUATIONS
 
 LEVELS = ("A1", "A2", "B1", "B2", "C1", "C2")
@@ -255,6 +255,7 @@ TEACHER-FIRST PEDAGOGY FOR EVERY LESSON:
 - Never assume the learner already knows a grammar term. If a grammar concept is needed, explain it in plain {S} before using the English label.
 - Teach how feelings change intonation: when the guidance or speaking coach quotes a dialogue line, tell the learner which feeling to copy and how the voice rises, falls, speeds up or softens.
 - Recycle the same target vocabulary and grammar across dialogue, listening, speaking, writing, practice and quiz so the learner learns by repeated meaningful use.
+- Every vocabulary word and the grammar point must really appear in at least one sub-situation dialogue, and listening, speaking, writing, practice, quiz, review and assessment must all practise the same communication goal. No generic filler written only to fill a field.
 - Include a tiny success step before the harder step. Do not make every activity difficult.
 - Finish with a concrete mastery check and a next-review focus.
 
@@ -267,7 +268,7 @@ ANTI-DUPLICATE RULE:
 Create a genuinely new lesson, not a rewrite of any previous lesson above. Change the teaching angle, sub-situations, examples, vocabulary emphasis, grammar focus and dialogue flow. Do not merely rename people or change a few sentences. The specified place and situation remain the anchor, but the lesson must teach a different practical interaction.
 
 Return JSON with exactly these keys:
-place, place_category, place_id, situation, situation_id, situation_context, title, category, level, difficulty, estimated_time, learning_objectives, skill_difficulty, focus, introduction_vi, introduction_en, vocabulary, grammar_point, pronunciation, situations, dialogue, listening, speaking, writing, practice, practice_question, quiz, review, assessment, speaking_prompt, image_scene, lesson_tip
+place, place_category, place_id, situation, situation_id, situation_context, title, category, level, difficulty, estimated_time, learning_objectives, skill_difficulty, focus, introduction_vi, introduction_en, vocabulary, grammar_point, pronunciation, characters, situations, dialogue, listening, speaking, writing, practice, practice_question, quiz, review, assessment, speaking_prompt, image_scene, lesson_tip
 
 Field requirements:
 - In open context mode, place, place_category, situation and situation_context are selected by the AI and must be specific, realistic and internally consistent.
@@ -281,11 +282,12 @@ Field requirements:
 - focus: object with vocabulary_words(array), grammar_topic(string), pronunciation_target(string), communication_goal(string). All downstream activities must reuse these anchors.
 - vocabulary: 8-10 objects, each with word, meaning_vi (meaning in {S}), meaning_en, example, pronunciation, common_mistake.
 - pronunciation: object with target, explanation_vi, mouth_tip, minimal_pairs(array), drill_sentences(array).
-- situations: exactly {situation_count} objects. Each object has title, context_vi, context_en, dialogue. The dialogue inside each contains {turn_rule} turns with speaker, gender, emotion and text.
-- Every sub-situation dialogue is a conversation between exactly TWO people. "speaker" is a realistic first name that is CLEARLY male or CLEARLY female and matches "gender" (male e.g. Tom, David, James, Minh, Hùng; female e.g. Anna, Emma, Sarah, Lan, Mai), or a role plus such a name with a role word of the same gender (e.g. "Waiter Tom", "Waitress Anna", "Mr. Brown", "Ms. Lan"). A male speaker must never have a female name or female role word, and a female speaker never a male one. Do not use unisex names (Alex, Sam, Chris, Taylor, Jordan, Kim, Pat, Robin, Linh, Hà, Thanh, An); never "A", "B", "Speaker 1" or "Teacher". "gender" is exactly "male" or "female" and stays the same for a person in every line. Prefer one male and one female speaker in each sub-situation, because the audio reads each person with a different male or female voice.
-- Write every dialogue like a REAL conversation, not two people reading sentences: a small real problem or goal, feelings that change (e.g. polite -> worried -> relieved), true reactions (surprise, doubt, apology, humor, thanks) and natural spoken English for the level: contractions, short answers, interjections ("Oh no!", "Really?", "Hmm..."), a few hesitations ("Well...", "Um,"). A1/A2 keep it short and simple. No stage directions inside "text".
-- emotion: how this line is said, at most 5 English words: feeling plus manner, e.g. "worried, speaking fast", "cheerful", "hesitant, quietly". The voice actor follows it, so it must match the words.
-- dialogue: a flattened copy of ALL situation dialogue turns in order. It must contain every line from every situation exactly, with speaker, gender, emotion and text.
+- characters: one object for every person who speaks in any sub-situation, with character_id (short unique id such as "c1"), name, gender, personality (3-8 English words, e.g. "calm, thoughtful, polite") and speaking_style (3-8 English words on HOW the person talks, e.g. "measured pace, gentle"). Give different people different personalities. A person who appears again in a later sub-situation keeps the same character_id, name and gender. Two different people never share a character_id; if two people share a name they get different character_ids.
+- situations: exactly {situation_count} objects. Each object has title, context_vi, context_en, dialogue. The dialogue inside each contains {turn_rule} turns; every turn has character_id, speaker, gender, emotion, delivery and text.
+- Every sub-situation dialogue is a conversation between exactly TWO different people from "characters". Their genders may be the same or different: choose what is natural for the scene (two men, two women, or a man and a woman). "speaker" is that person's name exactly as written in "characters" (a realistic first name, or a role plus a name such as "Waiter Tom" or "Ms. Lan"), never "A", "B", "Speaker 1", "Teacher" or "Narrator". "gender" is exactly "male" or "female", copied from "characters", and never changes for that person. Choose names that clearly suit the stated gender and avoid unisex names.
+- Write every dialogue like a REAL conversation, not two people reading sentences: a clear practical goal in a believable moment, a natural opening, every line reacting to what the other person just said, real questions and answers, a moment of clarification or a small problem, feelings that change (e.g. polite -> worried -> relieved), true reactions (surprise, doubt, apology, humor, thanks) and a natural ending. Use natural spoken English for the level: contractions, short answers, interjections ("Oh no!", "Really?", "Hmm..."), a few hesitations ("Well...", "Um,"). A1/A2: short clear sentences, familiar words, simple questions and answers. B1/B2: varied structures, paraphrase, clarification and practical problem-solving. C1/C2: precise vocabulary, register and nuance. Each person talks in line with their personality and speaking_style. No stage directions, brackets or speaker labels inside "text".
+- emotion: how this line feels, at most 5 English words, e.g. "worried", "cheerful, relieved", "hesitant". delivery: how this line is spoken, at most 5 English words on pace and voice, e.g. "speaking fast", "slower, quietly", "quick and confident". Both must match the words; they guide the voice actor and are never read aloud.
+- dialogue: a flattened copy of ALL situation dialogue turns in order. It must contain every line from every situation exactly, with character_id, speaker, gender, emotion, delivery and text.
 - grammar_point: object with title, explanation_vi, explanation_en, structure, examples(array), common_mistake.
 - listening: object with transcript, questions(array), answer_key(array), focus_words(array). The transcript must reuse lesson vocabulary/grammar.
 - speaking: object with instruction_vi, instruction_en, prompts(array), followups(array), target_words(array), target_grammar(string), self_check(array).
@@ -412,6 +414,10 @@ def _validate(data: Any, d: dict[str, Any]) -> tuple[bool, float, str]:
         for item in sub:
             if not isinstance(item, dict) or not item.get("speaker") or not item.get("text"):
                 return False, 0.0, "bad_situation_dialogue_item"
+            if not lesson_audio.norm_gender(item.get("gender")):
+                return False, 0.0, "missing_gender"
+            if not lesson_audio.cue_text(item.get("emotion")) or not lesson_audio.cue_text(item.get("delivery")):
+                return False, 0.0, "missing_emotion_delivery"
             flattened.append({"speaker": str(item["speaker"]).strip(), "text": str(item["text"]).strip()})
     if not isinstance(dialogue, list) or len(dialogue) != len(flattened):
         return False, 0.0, f"dialogue_not_flattened:{len(dialogue) if isinstance(dialogue, list) else 'not_list'}:{len(flattened)}"
@@ -421,7 +427,20 @@ def _validate(data: Any, d: dict[str, Any]) -> tuple[bool, float, str]:
     for item in vocab:
         if not isinstance(item, dict) or not item.get("word") or not (item.get("meaning_vi") or item.get("meaning_en")) or not item.get("example"):
             return False, 0.0, "bad_vocab_item"
-    lesson_audio.fill_speaker_genders(data)
+    characters = data.get("characters")
+    if not isinstance(characters, list) or not characters or any(
+            not isinstance(c, dict) or not str(c.get("name") or "").strip() or not lesson_audio.norm_gender(c.get("gender"))
+            or not str(c.get("personality") or "").strip() or not str(c.get("speaking_style") or "").strip() for c in characters):
+        return False, 0.0, "bad_characters"
+    registry = lesson_audio.character_registry(data)
+    if registry["errors"]:
+        return False, 0.0, "bad_characters:" + ",".join(registry["errors"][:3])
+    for situation in situations:
+        for item in situation["dialogue"]:
+            item["text"] = lesson_audio.clean_line(item.get("text")) or str(item.get("text")).strip()
+            item["emotion"] = lesson_audio.cue_text(item.get("emotion"))
+            item["delivery"] = lesson_audio.cue_text(item.get("delivery"))
+    lesson_audio.apply_character_registry(data, registry)
     lesson_audio.attach_audio_script(data)
     blob = json.dumps(data, ensure_ascii=False, sort_keys=True)
     words = len(blob.split())
@@ -539,59 +558,36 @@ def _wav_duration_ms(wav: bytes) -> int:
         return 0
 
 
-def _write_audio_assets(folder: Path, data: dict[str, Any], level: str) -> dict[str, str]:
-    if getattr(config, "LESSON_AUDIO_MODE", "single") == "legacy":
-        return _write_legacy_audio_assets(folder, data, level)
-    return _write_main_audio_asset(folder, data, level)
-
-
-def _write_main_audio_asset(folder: Path, data: dict[str, Any], level: str) -> dict[str, str]:
+def _write_audio_assets(folder: Path, data: dict[str, Any], level: str, teacher: Any = None, voice_profile: dict[str, Any] | None = None) -> dict[str, str]:
     if not lesson_audio.is_synchronized(data):
         raise RuntimeError("Lesson has no synchronized audio script")
-    script = lesson_audio.prepare_main_script(data, _audio_student(level))
+    script = lesson_audio.fit_script(lesson_audio.prepare_main_script(data, _audio_student(level), teacher))
     reason = lesson_audio.preflight_main_script(script)
     if reason:
         raise RuntimeError(reason)
-    cast = lesson_audio.speaker_cast(script, seed=str(data.get("title") or ""))
-    wav, voice = tts.synthesize_once(cast["text"] if cast else script["ttsText"], lesson_audio.narration(data)["voice"],
-                                     speakers=cast["speakers"] if cast else None, single_text=script["ttsText"])
+    voice_catalog.refresh()
+    profile = voice_profile if voice_catalog.validate_profile(voice_profile) else voice_catalog.select_pair()
+    plan = lesson_audio.voice_plan(script, profile)
+    try:
+        wav, info = tts.synthesize_lesson(plan, lesson_audio.narration(data)["voice"])
+    except tts.TTSOnceError as exc:
+        exc.voice_profile = profile
+        raise
     path = folder / "lesson_main.wav"
     path.write_bytes(wav)
     if not path.exists() or path.stat().st_size <= 1024:
         raise RuntimeError("Main lesson audio file was not created correctly")
-    timeline = lesson_audio.pending_timeline(script, _wav_duration_ms(wav))
+    extra = {"voice_profile": dict(profile, tts_model=info["model"]), "teacher": script["teacher"], "characters": script["characters"],
+             "channel_map": plan["channel_map"], "voice_identities": plan["voice_identities"], "tts_mode": plan["mode"],
+             "tts_model": info["model"], "tts_status": info["status"], "tts_synthesis_requests": info["synthesis_requests"],
+             "condensed": script["condensed"]}
+    timeline = lesson_audio.pending_timeline(script, _wav_duration_ms(wav), extra)
     return {
         "audio_main_path": str(path),
         "audio_format": "wav",
-        "audio_voice": voice,
+        "audio_voice": info["voice"],
         "audio_timeline_json": json.dumps(timeline, ensure_ascii=False),
     }
-
-
-def _write_legacy_audio_assets(folder: Path, data: dict[str, Any], level: str) -> dict[str, str]:
-    full = lesson_audio.audio_text(data)
-    if not full or not lesson_audio.is_synchronized(data):
-        raise RuntimeError("Lesson has no synchronized audio script")
-
-    result: dict[str, str] = {}
-
-    wav, voice_en = tts.synthesize(full)
-    mp3_path = folder / "lesson_en.mp3"
-    _wav_to_mp3(wav, mp3_path)
-    if not mp3_path.exists() or mp3_path.stat().st_size <= 1024:
-        raise RuntimeError("English audio file was not created correctly")
-    result["audio_en_path"] = str(mp3_path)
-
-    student = _audio_student(level)
-    guide = voice_coach.lesson_guidance(data, student)
-    wav_vi, voice_vi = tts.synthesize_support(guide, lesson_audio.narration(data)["voice"])
-    vi_path = folder / "guide_vi.mp3"
-    _wav_to_mp3(wav_vi, vi_path)
-    if not vi_path.exists() or vi_path.stat().st_size <= 1024:
-        raise RuntimeError("Vietnamese guidance audio file was not created correctly")
-    result["audio_vi_path"] = str(vi_path)
-
-    return result
 
 
 def _verify_asset_folder(folder: Path) -> bool:
@@ -613,20 +609,7 @@ def _write_image_asset(folder: Path, data: dict[str, Any], level: str) -> str:
     return str(path)
 
 
-def _wav_to_mp3(wav: bytes, out: Path) -> None:
-    import subprocess
-    wav_path = out.with_suffix(".wav")
-    wav_path.write_bytes(wav)
-    try:
-        import imageio_ffmpeg
-        ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
-    except Exception:
-        ffmpeg = "ffmpeg"
-    subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-i", str(wav_path), "-codec:a", "libmp3lame", "-b:a", "128k", str(out)], check=True, timeout=120)
-    wav_path.unlink(missing_ok=True)
-
-
-def generate_one(level: str, cycle_id: str | None = None) -> dict[str, Any] | None:
+def generate_one(level: str, cycle_id: str | None = None, teacher: Any = None) -> dict[str, Any] | None:
     cycle_id = cycle_id or f"manual-{uuid.uuid4().hex[:12]}"
     for attempt in range(1, 4):
 
@@ -703,7 +686,7 @@ def generate_one(level: str, cycle_id: str | None = None) -> dict[str, Any] | No
             if not config.LESSON_FACTORY_PREGENERATE_IMAGE:
                 raise RuntimeError("LESSON_FACTORY_PREGENERATE_IMAGE must be true")
 
-            audio_meta = _write_audio_assets(staging, data, level)
+            audio_meta = _write_audio_assets(staging, data, level, teacher)
             _write_image_asset(staging, data, level)
 
             if not lesson_audio.is_synchronized(data):
