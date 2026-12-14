@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
   var doc = root.document;
-  var state = { key: '', lesson: null, opts: {}, steps: [], done: {}, cur: 0, lock: -1, lockUntil: 0, ro: null, segIds: {}, script: null,
+  var state = { key: '', lesson: null, opts: {}, steps: [], done: {}, cur: 0, lock: -1, lockUntil: 0, ro: null, segIds: {}, script: null, zoomBack: null, swipedAt: 0,
     audio: { mode: 'pending', url: '', timeline: null, map: {}, durationMs: 0, fallbackSpeak: false, seg: null, token: 0, nowId: '', selfSeek: false, internalPause: false } };
 
   function s(v) { return v == null ? '' : String(v).replace(/\s+/g, ' ').trim(); }
@@ -89,7 +89,16 @@
       next.classList.toggle('lv-finish', last);
     }
     var inner = $('lv-s-' + st.id); inner = inner && inner.querySelector('.lv-slide-in');
-    var rootEl = doc.querySelector('.lv-pg'); if (rootEl) rootEl.classList.toggle('lv-compact', !!(inner && inner.scrollTop > 24));
+    var rootEl = doc.querySelector('.lv-pg');
+    if (rootEl) { rootEl.classList.toggle('lv-compact', compactFor(rootEl, inner)); rootEl.setAttribute('data-sec', st.id); }
+    var capN = $('lvCapN'); if (capN) capN.textContent = (i + 1) + '/' + n;
+    var capT = $('lvCapT'); if (capT) capT.textContent = st.icon + ' ' + st.title;
+    var art = $('lvMediaArt'); if (art) art.textContent = st.icon;
+  }
+  function compactFor(rootEl, inner) {
+    if (!inner) return false;
+    if (rootEl.classList.contains('lv-compact')) return inner.scrollTop > 4;
+    return inner.scrollTop > 24 && inner.scrollHeight - inner.clientHeight > 180;
   }
   function markNav(id) {
     doc.querySelectorAll('.lv-nav [data-go]').forEach(function (c) {
@@ -137,7 +146,7 @@
         return;
       }
       if (e.target && e.target.classList && e.target.classList.contains('lv-slide-in')) {
-        var rootEl = c.querySelector('.lv-pg'); if (rootEl) rootEl.classList.toggle('lv-compact', e.target.scrollTop > 24);
+        var rootEl = c.querySelector('.lv-pg'); if (rootEl) rootEl.classList.toggle('lv-compact', compactFor(rootEl, e.target));
       }
     }, { passive: true, capture: true });
     p.addEventListener('keydown', function (e) {
@@ -148,9 +157,34 @@
       var fwd = (e.key === 'ArrowRight') !== rtl;
       e.preventDefault(); goTo(state.cur + (fwd ? 1 : -1), true);
     });
+    bindStage(p);
     if (state.ro) { state.ro.disconnect(); state.ro = null; }
     if (root.ResizeObserver) { var w0 = -1; state.ro = new root.ResizeObserver(function () { var w = p.clientWidth; if (w !== w0) { w0 = w; fit(); } }); state.ro.observe(p); }
     if (!fitBound) { fitBound = true; root.addEventListener('resize', fit); }
+  }
+
+  function stepBy(d, p) {
+    var rtl = (root.getComputedStyle ? root.getComputedStyle(p).direction : '') === 'rtl';
+    goTo(state.cur + (rtl ? -d : d), true);
+  }
+  function bindStage(p) {
+    var media = $('lvMedia'); if (!media) return;
+    var sx = 0, sy = 0, sid = null, wheelUntil = 0;
+    media.addEventListener('pointerdown', function (e) { sid = e.pointerId; sx = e.clientX; sy = e.clientY; });
+    media.addEventListener('pointercancel', function () { sid = null; });
+    media.addEventListener('dragstart', function (e) { e.preventDefault(); });
+    media.addEventListener('pointerup', function (e) {
+      if (e.pointerId !== sid) return; sid = null;
+      var dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      state.swipedAt = Date.now(); stepBy(dx < 0 ? 1 : -1, p);
+    });
+    media.addEventListener('wheel', function (e) {
+      if (Math.abs(e.deltaX) < 20 || Math.abs(e.deltaX) < Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      if (Date.now() < wheelUntil) return;
+      wheelUntil = Date.now() + 700; stepBy(e.deltaX > 0 ? 1 : -1, p);
+    }, { passive: false });
   }
 
   function block(title, inner, cls) { return inner ? '<div class="lv-block' + (cls ? ' ' + cls : '') + '">' + (title ? '<div class="lv-label">' + title + '</div>' : '') + inner + '</div>' : ''; }
@@ -411,22 +445,29 @@
     if (s(L.place)) chips.push('<span class="lv-pill">📍 ' + esc(L.place) + '</span>');
     if (opts.badge) chips.push('<span class="lv-pill">' + esc(opts.badge) + '</span>');
     var n = built.length;
-    var hero = '<div class="lv-hero"><div class="lv-media" id="lvMedia"><img id="lvHeroImg" alt="' + esc(Lx('lv.img_alt')) + '" hidden><div class="lv-media-empty" id="lvHeroEmpty"><div class="lv-media-art">' + esc((built[1] || built[0] || {}).icon || '📘') + '</div><div class="lv-media-note" id="lvHeroNote">' + esc(opts.imageNote || Lx('lv.img_loading')) + '</div><button type="button" class="lv-btn lv-btn-soft" id="lvRetryImage" hidden>' + esc(Lx('lv.redo_img')) + '</button></div></div>'
-      + (s(L.situation) ? '<p class="lv-sub">' + esc(L.situation) + '</p>' : '') + '</div>';
+    var sub = s(L.situation) ? '<p class="lv-sub">📍 ' + esc(L.situation) + '</p>' : '';
+    var stage = '<aside class="lv-stage" aria-label="' + esc(Lx('lv.img_alt')) + '"><figure class="lv-media" id="lvMedia">'
+      + '<img class="lv-media-blur" id="lvHeroBlur" alt="" aria-hidden="true" draggable="false" hidden><img id="lvHeroImg" alt="' + esc(Lx('lv.img_alt')) + '" draggable="false" hidden>'
+      + '<div class="lv-media-empty" id="lvHeroEmpty"><div class="lv-media-art" id="lvMediaArt">📘</div><div class="lv-media-txt"><div class="lv-media-note" id="lvHeroNote">' + esc(opts.imageNote || Lx('lv.img_loading')) + '</div><button type="button" class="lv-btn lv-btn-soft" id="lvRetryImage" hidden>' + esc(Lx('lv.redo_img')) + '</button></div></div>'
+      + '<button type="button" class="lv-zoom-btn" id="lvZoom" aria-label="' + esc(Lx('v6.mindmap.phong_to')) + '" hidden>⤢</button>'
+      + '<figcaption class="lv-cap"><b class="lv-cap-n" id="lvCapN"></b><span class="lv-cap-t" id="lvCapT"></span></figcaption></figure>'
+      + (sub ? '<div class="lv-stage-sub">' + sub + '</div>' : '') + '</aside>';
+    closeZoom();
     var h = '<div class="lv lv-pg lv-audio-pending">'
       + '<header class="lv-top"><div class="lv-head">' + (opts.back ? '<button type="button" class="lv-back" id="lvBack">‹ ' + esc(opts.back) + '</button>' : '')
       + '<div class="lv-pills">' + chips.join('') + '</div><h2 class="lv-title">' + esc(L.title || 'English Lesson') + '</h2></div>'
       + '<div class="lv-progress"><div class="lv-progress-top"><span>' + esc(Lx('lv.progress')) + '</span><b id="lvPct"></b></div><div class="lv-track" role="progressbar" aria-label="' + esc(Lx('lv.progress')) + '" aria-valuemin="0" aria-valuemax="100"><i id="lvBar"></i></div><small id="lvProgMsg"></small></div>'
       + '<nav class="lv-nav" role="tablist" aria-label="' + esc(Lx('lv.parts')) + '">' + built.map(function (st, i) { return '<button type="button" role="tab" id="lv-t-' + st.id + '" aria-controls="lv-s-' + st.id + '" aria-selected="false" tabindex="-1" data-go="' + st.id + '"><span class="n">' + (i + 1) + '</span>' + st.icon + ' ' + esc(st.short) + '</button>'; }).join('') + '</nav></header>'
+      + '<div class="lv-body">' + stage
       + '<div class="lv-pager" id="lvPager" tabindex="0" aria-roledescription="carousel" aria-label="' + esc(Lx('lv.parts')) + '">'
       + built.map(function (st, i) {
         var m = meta(st.id, L);
         return '<section class="lv-step lv-slide" id="lv-s-' + st.id + '" role="tabpanel" aria-roledescription="slide" aria-labelledby="lv-t-' + st.id + '" data-i="' + i + '"><div class="lv-slide-in">'
           + '<div class="lv-slide-head"><span class="lv-num">' + (i + 1) + '</span><span class="lv-step-title">' + st.icon + ' ' + esc(st.title) + (m ? '<small>' + esc(m) + '</small>' : '') + '</span><span class="lv-slide-of">' + (i + 1) + '/' + n + '</span></div>'
-          + (i === 0 ? hero : '')
+          + (i === 0 && sub ? '<div class="lv-sub-in">' + sub + '</div>' : '')
           + '<div class="lv-step-body">' + st.html + '</div><div class="lv-step-foot"><button type="button" class="lv-btn lv-done" data-done="' + st.id + '"></button></div></div></section>';
       }).join('')
-      + '</div>'
+      + '</div></div>'
       + '<div class="lv-foot"><button type="button" class="lv-btn lv-btn-soft lv-prev" id="lvPrev">' + esc(Lx('lv.pg_prev')) + '</button>'
       + '<div class="lv-pos" aria-live="polite"><b id="lvPos"></b><small id="lvPosName"></small></div>'
       + '<button type="button" class="lv-btn lv-next-btn" id="lvNext"></button></div>'
@@ -485,6 +526,7 @@
         return;
       }
       var mean = t.closest('.lv-hide-meaning .lv-mean'); if (mean) { mean.classList.toggle('show'); return; }
+      if (t.closest('#lvZoom') || (t.id === 'lvHeroImg' && !t.hidden)) { if (Date.now() - state.swipedAt > 400) openZoom(); return; }
       if (t.id === 'lvRetryImage' && typeof state.opts.onRetryImage === 'function') { state.opts.onRetryImage(); return; }
       if (t.id && t.id.indexOf('lvRetryAudio-') === 0 && typeof state.opts.onRetryAudio === 'function') { state.opts.onRetryAudio(t.id.slice(13)); return; }
       if (t.id === 'lvBack' && typeof state.opts.onBack === 'function') { state.opts.onBack(); return; }
@@ -511,11 +553,31 @@
 
   function setImage(url, note, o) {
     o = o || {};
-    var img = $('lvHeroImg'), empty = $('lvHeroEmpty'), media = $('lvMedia'); if (!img) return;
-    if (url) { img.src = url; img.hidden = false; empty.hidden = true; media.classList.add('has-img'); return; }
-    img.hidden = true; img.removeAttribute('src'); empty.hidden = false; media.classList.remove('has-img');
+    var img = $('lvHeroImg'), blur = $('lvHeroBlur'), zoom = $('lvZoom'), empty = $('lvHeroEmpty'), media = $('lvMedia'); if (!img) return;
+    if (url) { img.src = url; img.hidden = false; if (blur) { blur.src = url; blur.hidden = false; } if (zoom) zoom.hidden = false; empty.hidden = true; media.classList.add('has-img'); return; }
+    img.hidden = true; img.removeAttribute('src'); if (blur) { blur.hidden = true; blur.removeAttribute('src'); } if (zoom) zoom.hidden = true; empty.hidden = false; media.classList.remove('has-img'); closeZoom();
     var n = $('lvHeroNote'); if (n) n.textContent = note || (o.working ? Lx('lv.img_making') : Lx('lv.no_img'));
     var b = $('lvRetryImage'); if (b) { b.hidden = !o.retry; b.disabled = !!o.working; }
+  }
+  function openZoom() {
+    var img = $('lvHeroImg'); if (!img || img.hidden || !img.getAttribute('src')) return;
+    closeZoom();
+    var z = doc.createElement('div');
+    z.className = 'lv-zoom'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-modal', 'true'); z.setAttribute('aria-label', Lx('lv.img_alt'));
+    z.innerHTML = '<img alt="' + esc(Lx('lv.img_alt')) + '"><button type="button" class="lv-zoom-x" aria-label="' + esc(Lx('app.dialog.dong')) + '">✕</button>';
+    z.querySelector('img').src = img.src;
+    z.addEventListener('click', closeZoom);
+    state.zoomBack = doc.activeElement;
+    doc.body.appendChild(z);
+    if (!zoomKeys) { zoomKeys = true; doc.addEventListener('keydown', function (e) { if (e.key === 'Escape' && doc.querySelector('.lv-zoom')) { e.preventDefault(); closeZoom(); } }); }
+    try { z.querySelector('.lv-zoom-x').focus(); } catch (e) {}
+  }
+  var zoomKeys = false;
+  function closeZoom() {
+    var z = doc.querySelector('.lv-zoom'); if (!z) return;
+    z.remove();
+    var b = state.zoomBack; state.zoomBack = null;
+    if (b && b.isConnected) try { b.focus(); } catch (e) {}
   }
   function setAudio(kind, url, note, o) {
     o = o || {};

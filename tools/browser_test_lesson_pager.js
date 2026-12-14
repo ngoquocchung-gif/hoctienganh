@@ -26,6 +26,7 @@ const LESSON = {
   quiz: { questions: [0, 1, 2, 3].map((i) => ({ question: 'Q' + i + '?', options: ['a', 'b', 'c'], answer: 'a' })) },
   review: { quick_review: ['latte', 'cup'], next_review_focus: ['would like'] },
 };
+const IMG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAGCAIAAABxZ0isAAAAFklEQVR4XmMM6DnBgA0wYRVlYKCLBAD2cgGw2iojrgAAAABJRU5ErkJggg==';
 let ok = 0, bad = 0;
 const check = (cond, msg, extra) => { if (cond) { ok++; console.log('  ✓ ' + msg); } else { bad++; console.log('  ✗ ' + msg + (extra !== undefined ? '  → ' + JSON.stringify(extra).slice(0, 300) : '')); } };
 
@@ -77,7 +78,8 @@ const check = (cond, msg, extra) => { if (cond) { ok++; console.log('  ✓ ' + m
   let st = await state(page);
   check(st.pos === '1/' + shape.n && st.on === 1 && st.chip === 'guide' && st.prev === true, 'Mở bài: trang 1, chỉ báo 1/N, nút Trước bị khóa, mục Hướng dẫn được chọn', st);
 
-  await page.mouse.move(195, 500);
+  const pagerPt = await page.evaluate(() => { const r = document.getElementById('lvPager').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  await page.mouse.move(pagerPt.x, pagerPt.y);
   await page.mouse.wheel(500, 0);
   await page.waitForTimeout(900);
   st = await state(page);
@@ -86,6 +88,28 @@ const check = (cond, msg, extra) => { if (cond) { ok++; console.log('  ✓ ' + m
   await page.waitForTimeout(900);
   st = await state(page);
   check(st.pos === '1/' + shape.n && st.chip === 'guide', 'Vuốt sang phải → quay lại mục trước', st);
+
+  await page.evaluate((u) => LessonView.setImage(u), IMG);
+  const where = await page.evaluate(() => ({ n: document.querySelectorAll('#lvMedia').length, inSlide: !!document.querySelector('.lv-slide #lvMedia'), img: !document.getElementById('lvHeroImg').hidden }));
+  check(where.n === 1 && !where.inSlide && where.img, 'Ảnh minh họa nằm ngoài các trang (một khung chung cho cả bài), không chỉ ở phần Lộ trình', where);
+  const tops = [];
+  for (let i = 0; i < shape.n; i++) {
+    await page.click('.lv-nav [data-go] >> nth=' + i); await page.waitForTimeout(700);
+    tops.push(await page.evaluate(() => { const m = document.getElementById('lvMedia').getBoundingClientRect(), im = document.getElementById('lvHeroImg'); return { top: Math.round(m.top), h: Math.round(m.height), vis: !im.hidden && im.getBoundingClientRect().width > 50 && m.bottom <= innerHeight && m.top >= 0, cap: document.getElementById('lvCapN').textContent, pos: document.getElementById('lvPos').textContent }; }));
+  }
+  check(tops.every((x) => x.vis && x.h >= 80 && Math.abs(x.top - tops[0].top) <= 1 && x.cap === x.pos), 'Ảnh hiển thị ở cả ' + shape.n + ' phần, cùng một vị trí cố định, chú thích đổi theo phần đang học', tops);
+  await page.click('.lv-nav [data-go="guide"]'); await page.waitForTimeout(700);
+  const mb = await page.evaluate(() => { const r = document.getElementById('lvMedia').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  await page.mouse.move(mb.x, mb.y); await page.mouse.down(); await page.mouse.move(mb.x - 140, mb.y + 4, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(800);
+  st = await state(page);
+  const zoomAfterSwipe = await page.evaluate(() => !!document.querySelector('.lv-zoom'));
+  check(st.pos === '2/' + shape.n && !zoomAfterSwipe, 'Vuốt ngang trên ảnh → sang phần tiếp theo (không mở nhầm ảnh phóng to)', [st, zoomAfterSwipe]);
+  await page.click('#lvZoom'); await page.waitForTimeout(200);
+  const zOpen = await page.evaluate(() => { const z = document.querySelector('.lv-zoom img'); return !!z && z.getAttribute('src') === document.getElementById('lvHeroImg').getAttribute('src'); });
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+  const zClosed = await page.evaluate(() => !document.querySelector('.lv-zoom'));
+  check(zOpen && zClosed, 'Bấm ⤢ mở ảnh toàn màn hình, Esc/bấm ra ngoài để đóng', [zOpen, zClosed]);
+  await page.click('.lv-nav [data-go="guide"]'); await page.waitForTimeout(700);
 
   await page.click('.lv-nav [data-go="quiz"]');
   await page.waitForTimeout(900);
@@ -109,12 +133,15 @@ const check = (cond, msg, extra) => { if (cond) { ok++; console.log('  ✓ ' + m
     inner.scrollTop = 0; await new Promise((r) => setTimeout(r, 50));
     return { tall: inner.scrollHeight > inner.clientHeight + 50, before };
   });
-  await page.mouse.move(195, 560);
+  const vp = await page.evaluate(() => { const r = document.querySelector('#lv-s-vocab .lv-slide-in').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + Math.min(60, r.height / 2) }; });
+  await page.mouse.move(vp.x, vp.y);
   await page.mouse.wheel(0, 900);
   await page.waitForTimeout(700);
   const vs2 = await page.evaluate(() => ({ top: document.querySelector('#lv-s-vocab .lv-slide-in').scrollTop, left: document.getElementById('lvPager').scrollLeft, pos: document.getElementById('lvPos').textContent, compact: document.querySelector('.lv-pg').classList.contains('lv-compact'), docY: window.scrollY }));
   check(vs.tall && vs2.top > 100 && Math.abs(vs2.left - vs.before) < 2, 'Cuộn dọc trong trang dài chỉ cuộn nội dung, không chuyển sang mục khác', [vs, vs2]);
   check(vs2.compact, 'Khi cuộn xuống, phần đầu thu gọn để dành chỗ cho nội dung', vs2);
+  const keep = await page.evaluate(() => { const m = document.getElementById('lvMedia').getBoundingClientRect(); return { h: Math.round(m.height), top: Math.round(m.top), vis: m.top >= 0 && m.bottom <= innerHeight && !document.getElementById('lvHeroImg').hidden }; });
+  check(keep.vis && keep.h >= 60, 'Khi cuộn nội dung dài, ảnh vẫn cố định trên màn hình (chỉ thu gọn), không bị trôi mất', keep);
 
   await page.click('.lv-nav [data-go="write"]'); await page.waitForTimeout(800);
   await page.fill('#lvWrite', 'I like the cafe near my house because the coffee is good.');
@@ -145,11 +172,14 @@ const check = (cond, msg, extra) => { if (cond) { ok++; console.log('  ✓ ' + m
     ({ ctx, page, errors } = await open(vp));
     const r = await page.evaluate(() => {
       const p = document.getElementById('lvPager'), s = document.querySelector('.lv-slide.on'), f = document.querySelector('.lv-foot').getBoundingClientRect(), d = document.documentElement;
-      return { fit: Math.abs(s.getBoundingClientRect().width - p.clientWidth) < 2, foot: f.bottom <= innerHeight + 1, overflowX: d.scrollWidth - d.clientWidth, h: p.clientHeight };
+      const m = document.getElementById('lvMedia').getBoundingClientRect(), pr = p.getBoundingClientRect();
+      return { fit: Math.abs(s.getBoundingClientRect().width - p.clientWidth) < 2, foot: f.bottom <= innerHeight + 1, overflowX: d.scrollWidth - d.clientWidth, h: p.clientHeight,
+        media: m.height >= 60 && m.top >= 0 && m.bottom <= innerHeight, side: innerWidth >= 720 ? m.right <= pr.left : m.bottom <= pr.top };
     });
     await page.click('#lvNext'); await page.waitForTimeout(800);
     const st2 = await state(page);
     check(r.fit && r.foot && r.overflowX <= 0 && r.h > 150 && st2.pos.startsWith('2/'), name + ': một trang vừa khung, nút điều hướng trong màn hình, không tràn ngang', [r, st2.pos]);
+    check(r.media && r.side, name + ': khung ảnh luôn hiển thị, không đè lên nội dung bài (' + (vp.width >= 720 ? 'cột bên trái' : 'dải phía trên') + ')', r);
     check(!errors.length, name + ': không có lỗi JS', errors);
     await ctx.close();
   }
