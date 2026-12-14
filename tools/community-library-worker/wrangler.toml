@@ -15,7 +15,7 @@ bucket_name = "eat-community-library"
 [[d1_databases]]
 binding = "DB"
 database_name = "eat-community-library"
-database_id = "DIEN_DATABASE_ID_SAU_KHI_TAO"
+database_id = "c27f91e3-00a5-4a57-9ba3-5e3aeea9ce12"
 migrations_dir = "migrations"
 
 [triggers]
