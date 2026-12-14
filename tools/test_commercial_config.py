@@ -9,7 +9,7 @@ from pathlib import Path
 APP = Path(__file__).resolve().parent.parent
 passed = failed = 0
 
-FREE = {'PRO_FREE_LIMIT': '5', 'PRO_FREE_INTERP': '2', 'PRO_CYCLE_DAYS': '30', 'PRO_FREE_TEACHER_MIN': '3', 'PRO_FREE_SESSION_MIN': '3', 'PRO_FREE_INTERP_MIN': '3'}
+FREE = {'PRO_FREE_LIMIT': '0', 'PRO_FREE_INTERP': '0', 'PRO_CYCLE_DAYS': '30', 'PRO_FREE_TEACHER_MIN': '4', 'PRO_FREE_SESSION_MIN': '4', 'PRO_FREE_INTERP_MIN': '4'}
 ADS = {'ADS_INTERSTITIAL_GAP_SEC': '480', 'ADS_INTERSTITIAL_FIRST_SEC': '300', 'ADS_MAX_PER_DAY': '4', 'ADS_QUIZ_EVERY': '15', 'ADS_APP_OPEN_AWAY_SEC': '600',
        'ADS_APP_OPEN_MAX_PER_DAY': '1', 'ADS_APP_OPEN_GAP_SEC': '600', 'ADS_BANNER_DELAY_SEC': '20'}
 ADS_JSON = {'interstitialMinGapSec': 480, 'firstInterstitialAfterSec': 300, 'maxInterstitialsPerDay': 4, 'quizEvery': 15, 'appOpenAwaySec': 600,
@@ -44,20 +44,20 @@ with tempfile.TemporaryDirectory() as tmp:
         build.write_ads_config()
         pro = json.loads((Path(tmp) / 'app.config.json').read_text())['pro']
         ads = json.loads((Path(tmp) / 'ads.config.json').read_text())
-        check((pro['freeLimit'], pro['freeInterp'], pro['cycleDays'], pro['freeTeacherMin'], pro['freeSessionMin'], pro['freeInterpMin']) == (5, 2, 30, 3, 3, 3),
-              f'{scenario}: PRO 5/5/2 lượt, 3 phút mỗi buổi, chu kỳ 30 ngày', pro)
+        check((pro['freeLimit'], pro['freeInterp'], pro['cycleDays'], pro['freeTeacherMin'], pro['freeSessionMin'], pro['freeInterpMin']) == (0, 0, 30, 4, 4, 4),
+              f'{scenario}: bản miễn phí không giới hạn số buổi (0 = không giới hạn), 4 phút mỗi buổi', pro)
         check(all(ads.get(k) == v for k, v in ADS_JSON.items()), f'{scenario}: tần suất quảng cáo đã chốt được ghi vào ads.config.json', {k: ads.get(k) for k in ADS_JSON})
     os.environ.clear(); os.environ.update(saved)
 
 print('Mặc định trong mã nguồn')
 prem = (APP / 'src/premium.js').read_text(encoding='utf-8')
 m = re.search(r'const CFG = \{([^}]*)\}', prem).group(1)
-check(all(f'{k}: {v}' in m for k, v in (('freeLimit', 5), ('freeInterp', 2), ('cycleDays', 30), ('freeSessionMin', 3), ('freeTeacherMin', 3), ('freeInterpMin', 3))), 'premium.js CFG = 5/2/30 + 3 phút', m)
+check(all(f'{k}: {v}' in m for k, v in (('freeLimit', 0), ('freeInterp', 0), ('cycleDays', 30), ('freeSessionMin', 4), ('freeTeacherMin', 4), ('freeInterpMin', 4))), 'premium.js CFG = không giới hạn số buổi + 4 phút', m)
 adsjs = (APP / 'src/ads.js').read_text(encoding='utf-8')
 d = adsjs[adsjs.index('const DEFAULTS'):adsjs.index('breakMarkers')]
 check(all(re.search(rf'\b{k}: {v}\b', d) for k, v in ADS_JSON.items()), 'ads.js DEFAULTS khớp cấu hình đã chốt', d[:300])
 toml = (APP / 'tools/pro-quota-worker/wrangler.toml').read_text(encoding='utf-8')
-check('FREE_LIMIT = "5"' in toml and 'FREE_INTERP = "2"' in toml and 'CYCLE_DAYS = "30"' in toml, 'Cloudflare Worker wrangler.toml: FREE_LIMIT 5, FREE_INTERP 2, CYCLE_DAYS 30')
+check('FREE_LIMIT = "5"' in toml and 'FREE_INTERP = "2"' in toml and 'CYCLE_DAYS = "30"' in toml, 'Cloudflare Worker wrangler.toml giữ 5/2/30 cho chế độ có giới hạn lượt (app không gửi lượt khi PRO_FREE_LIMIT/PRO_FREE_INTERP = 0)')
 
 print('Gói bán & entitlement')
 plans = re.search(r'const PLANS = Lx\.map\(\[(.*?)\]\);', prem, re.S).group(1)

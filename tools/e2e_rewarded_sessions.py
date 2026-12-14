@@ -154,12 +154,19 @@ def main():
         check('Đóng/mở lại app: ticket chưa dùng vẫn còn', ev("AppPro.tickets.available('teacher')") == 1)
 
         e2e.wait_js(p, 'window.Ads && Ads.ready', 30000)
-        ev("AppPro.adoptQuota({ start: Date.now(), used: { teacher: 0, voice: 5, interp: 0 }, refunds: 0, lastSeen: Date.now() })")
+        q = ev("(() => { const q = AppPro.quota('voice'); return { u: q.unlimited, m: q.mins, l: q.left === Infinity }; })()")
+        check('Mặc định: Hội thoại Live không giới hạn số buổi, mỗi buổi 4 phút', q == {'u': True, 'm': 4, 'l': True}, q)
+        ev("AppPro.adoptQuota({ start: Date.now(), used: { teacher: 9, voice: 9, interp: 9 }, refunds: 0, lastSeen: Date.now() })")
         r0 = shows('reward')
         p.click('#tabbar [data-view=tutor]'); p.wait_for_timeout(400)
         p.locator('#vTutor [data-webapp="/webapp/voice"]').click(); p.wait_for_timeout(800)
-        check('Hết lượt miễn phí: không phát quảng cáo, mở trang PRO thay vì Live', ev('AppPro.paywallOpen') and shows('reward') == r0 and not wa_open())
-        ev("AppPro.closePaywall()")
+        txt = p.inner_text('#sheetCard') if sheet_open() else ''
+        check('Dùng nhiều buổi (vượt mức 5 cũ): không mở trang PRO, vẫn chỉ cần xem 1 video; hộp thoại ghi buổi miễn phí tối đa 4 phút', sheet_open() and not ev('AppPro.paywallOpen') and 'tối đa 4 phút' in txt and 'lượt miễn phí của tháng' not in txt and shows('reward') == r0, txt.replace('\n', ' ')[:200])
+        btn('Để sau').click(); p.wait_for_timeout(300)
+        p.click('#tabbar [data-view=settings]'); p.wait_for_timeout(500)
+        pc = p.inner_text('#fPro') if p.locator('#fPro').count() else ''
+        check('Thẻ Nâng cấp PRO ở Cá nhân: "không giới hạn số buổi, 4 phút/buổi", PRO bỏ quảng cáo + mở Luyện thi', 'không giới hạn số buổi' in pc and '4 phút/buổi' in pc and 'Luyện thi' in pc and 'lượt' not in pc, pc.replace('\n', ' ')[:200])
+        p.click('#tabbar [data-view=tutor]'); p.wait_for_timeout(400)
 
         ev("AppPro.devGrant(30)"); p.wait_for_timeout(400)
         r0 = shows('reward')

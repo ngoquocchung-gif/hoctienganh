@@ -75,7 +75,7 @@ context/                 Tài liệu cho AI/Claude Code (đọc theo `CLAUDE.md`
 
 **APK/AAB release có chữ ký** (bắt buộc để đưa lên Google Play và cập nhật đè bản cũ): chạy workflow **Tạo khóa ký (1 lần)** (`keystore.yml`), làm theo `HUONG_DAN.txt` trong artifact để đặt các secret `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. **Giữ file `.jks` cẩn thận**: mất thì không cập nhật được app đã phát hành. Gắn tag `v1.0.0` (`git tag v1.0.0 && git push --tags`) tạo GitHub Release kèm APK.
 
-**Biến GitHub Actions** (Settings → Secrets and variables → Actions → Variables): AdMob `ADMOB_*`, `ADS_ENABLED` (xem `docs/PRO_VA_QUANG_CAO.md`); PRO `REVENUECAT_ANDROID_KEY`, `PRO_ENTITLEMENT`, `PRO_FREE_LIMIT` (10), `PRO_CYCLE_DAYS` (30), `PRO_FREE_TEACHER_MIN` (4), `PRO_FREE_SESSION_MIN` (4), `PRO_QUOTA_URL` + secret `PRO_QUOTA_KEY`; CH Play `CONTACT_EMAIL`, `DEVELOPER_NAME`, `REPORT_FORM_ID`, `REPORT_FORM_ENTRY` (xem `docs/play/HUONG_DAN_CH_PLAY.md`).
+**Biến GitHub Actions** (Settings → Secrets and variables → Actions → Variables): AdMob `ADMOB_*`, `ADS_ENABLED` (xem `docs/PRO_VA_QUANG_CAO.md`); PRO `REVENUECAT_ANDROID_KEY`, `PRO_ENTITLEMENT`, `PRO_FREE_LIMIT` / `PRO_FREE_INTERP` (0 = không giới hạn số buổi), `PRO_FREE_TEACHER_MIN` / `PRO_FREE_SESSION_MIN` / `PRO_FREE_INTERP_MIN` (4 phút), `PRO_QUOTA_URL` + secret `PRO_QUOTA_KEY`; CH Play `CONTACT_EMAIL`, `DEVELOPER_NAME`, `REPORT_FORM_ID`, `REPORT_FORM_ENTRY` (xem `docs/play/HUONG_DAN_CH_PLAY.md`).
 
 **Build trên máy tính** (Node 22, JDK 21, Android SDK):
 ```bash
@@ -121,11 +121,11 @@ Gồm: cú pháp toàn bộ Python/JS, runtime Python thật trong Pyodide (Node
 | `e2e_play.py` | Yêu cầu CH Play (build với `CONTACT_EMAIL`, `REPORT_FORM_ID`, `REPORT_FORM_ENTRY`) |
 | `e2e_ads.py`, `e2e_ads_open.py` | Quảng cáo |
 | `e2e_contrast.py` | Tương phản chữ (sáng/tối), kích thước nút; thêm de/ru/ar/th/hi/ja/ko/zh: không tràn ngang, `dir` đúng, font |
-| `e2e_offline.py`, `e2e_rtl.py` | Ngoại tuyến: khởi động không key, ngôn ngữ đã lưu, 6000 từ; giao diện RTL tiếng Ả Rập |
+| `e2e_offline.py`, `e2e_rtl.py` | Ngoại tuyến: khởi động không key, ngôn ngữ đã lưu, 6000 từ; RTL (ar, he) và chữ dài (de, ru) ở các trang kỹ năng, Mô tả hình ảnh theo ngôn ngữ |
 | `e2e_noauth.py` | WebApp không còn đòi xác thực Telegram |
 | `e2e_backup.py` | Xuất "Sao lưu đầy đủ" → nhập trên máy mới (vi, ja → fr/en, ko): ngôn ngữ và tiến độ còn nguyên, không có API key; `.db` kiểu cũ; file hỏng |
 | `e2e_warehouse_audio.py` | Bài kho một file audio + căn thời gian, không gọi TTS khi mở |
-| `e2e_ux.py`, `e2e_sheets.py` | Dung lượng/dọn audio, kiểm tra key, offline, hộp thoại; bảng trượt |
+| `e2e_ux.py`, `e2e_sheets.py` | Dung lượng/dọn audio, kiểm tra key, offline, hộp thoại, đổi ngôn ngữ lúc chạy (de/ru/ar); bảng trượt |
 | `e2e_teacher_grammar.py`, `e2e_teacher_lesson.py`, `e2e_teacher_voice.py` | Gặp giáo viên: ngữ pháp A1–C2, buổi 1–1, chọn Lily/Leo + giọng |
 | `e2e_practice.py`, `e2e_speaking_menu.py`, `e2e_back_button.py` | 4 trang Luyện nói/nghe/viết/Kiểm tra, menu Luyện nói, nút Back |
 | `e2e_learning_hub.py` | Kế hoạch hôm nay, Ôn tập tổng hợp, Tiến độ, WebApp → sự kiện học |

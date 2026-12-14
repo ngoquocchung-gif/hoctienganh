@@ -1373,7 +1373,7 @@
       this.busy = true;
       try {
         const q = P.quota(feature);
-        let pick = await dialog({ title: Lx('rw.title_' + feature), message: Lx('rw.body_' + feature) + '\n\n' + Lx('rw.left', { left: q.left, limit: q.limit }) + '\n' + Lx('rw.note'),
+        let pick = await dialog({ title: Lx('rw.title_' + feature), message: Lx('rw.body_' + feature) + '\n\n' + (q.unlimited ? (q.mins ? Lx('rw.free_min', { mins: q.mins }) + '\n' : '') : Lx('rw.left', { left: q.left, limit: q.limit }) + '\n') + Lx('rw.note'),
           buttons: [{ id: 'watch', text: Lx('rw.watch') }, { id: 'pro', type: 'cancel', text: Lx('rw.pro') }, { id: 'cancel', type: 'cancel', text: Lx('rw.later') }] });
         for (;;) {
           if (pick === 'pro') { P.openPaywall(Object.assign({ feature, reason: 'reward' }, ctx || {})); return false; }
@@ -1764,7 +1764,8 @@
       return `<button class="pro-card on" id="fPro" data-pro="settings"><span class="pc-ico">${ico('i-crown')}</span><span class="rt"><b>${esc(st.planName || 'English AI Tutor PRO')}${st.trial ? ' ' + Lx('app.pro_card_html.dung_thu') : ''}</b><small>${esc(st.statusText || Lx('app.pro_card_html.dang_hoat_dong'))} ${Lx('app.pro_card_html.giao_vien_hoi_thoai_live_phien')}</small></span><span class="pc-go">${Lx('app.pro_card_html.quan_ly')}</span></button>`;
     }
     const t = st.teacher, v = st.voice, i = st.interp;
-    return `<button class="pro-card" id="fPro" data-pro="settings"><span class="pc-ico">${ico('i-crown')}</span><span class="rt">${Lx('app.pro_card_html.nang_cap_pro')}<small>${Lx('app.pro_card_html.thang_nay_con_giao_vien_live', { left: t.left, limit: t.limit, left2: v.left, limit2: v.limit, left3: i.left, limit3: i.limit })}</small></span><span class="pc-go">${Lx('app.pro_card_html.xem_goi')}</span></button>`;
+    const sub = t.unlimited && v.unlimited && i.unlimited ? Lx('app.pro_card_html.mien_phi_khong_gioi_han', { mins: t.mins }) : Lx('app.pro_card_html.thang_nay_con_giao_vien_live', { left: t.left, limit: t.limit, left2: v.left, limit2: v.limit, left3: i.left, limit3: i.limit });
+    return `<button class="pro-card" id="fPro" data-pro="settings"><span class="pc-ico">${ico('i-crown')}</span><span class="rt">${Lx('app.pro_card_html.nang_cap_pro')}<small>${sub}</small></span><span class="pc-go">${Lx('app.pro_card_html.xem_goi')}</span></button>`;
   }
   function renderSettings() {
     const k = appKeys();

@@ -15,9 +15,11 @@
   const ic = (id, cls) => `<svg class="ic${cls ? ' ' + cls : ''}"><use href="#${id}"/></svg>`;
   const toast = (t, ms) => { try { window.AppHost && window.AppHost.toast ? window.AppHost.toast(t, ms) : null; } catch (_) {} };
 
-  const CFG = { freeLimit: 5, freeInterp: 2, cycleDays: 30, entitlement: 'pro', rcKey: '', freeSessionMin: 3, freeTeacherMin: 3, freeInterpMin: 3, lockExam: true, quotaUrl: '', quotaKey: '' };
+  const CFG = { freeLimit: 0, freeInterp: 0, cycleDays: 30, entitlement: 'pro', rcKey: '', freeSessionMin: 4, freeTeacherMin: 4, freeInterpMin: 4, lockExam: true, quotaUrl: '', quotaKey: '' };
   const freeMin = (feature) => Math.max(0, Number(feature === 'teacher' ? CFG.freeTeacherMin : feature === 'interp' ? CFG.freeInterpMin : CFG.freeSessionMin) || 0);
   const limitOf = (feature) => Math.max(0, Number(feature === 'interp' ? CFG.freeInterp : CFG.freeLimit) || 0);
+  const unlimited = (feature) => limitOf(feature) === 0;
+  const allUnlimited = () => unlimited('teacher') && unlimited('voice') && unlimited('interp');
   const emptyUsed = () => ({ teacher: 0, voice: 0, interp: 0 });
   const FEATURES = Lx.map({
     teacher: { name: '@@premium.features.tro_chuyen_voi_giao_vien', short: '@@premium.features.giao_vien', icon: 'i-mic' },
@@ -54,12 +56,13 @@
     return (st.willRenew ? Lx('premium.status_line.tu_gia_han_luc') + ' ' : Lx('premium.status_line.het_han_luc') + ' ') + w;
   }
   const benefits = () => [
+    ['i-shield', Lx('premium.benefits.khong_quang_cao'), Lx('premium.benefits.khong_banner_khong_quang_cao_xen')],
+    ...(CFG.lockExam ? [['i-cap', Lx('premium.benefits.luyen_thi_ielts_sat'), Lx('premium.benefits.chi_danh_cho_pro_thi_thu')]] : []),
     ['i-mic', Lx('premium.benefits.goi_giong_noi_voi_co_lily'), Lx('premium.benefits.116_chu_de_64_chu_diem')],
     ['i-wave', Lx('premium.benefits.hoi_thoai_live_khong_gioi_han'), Lx('premium.benefits.noi_truc_tiep_ai_tra_loi')],
     ['i-globe', Lx('premium.benefits.phien_dich_live_khong_gioi_han'), Lx('premium.benefits.dich_giong_noi_hai_chieu_phu')],
-    ...(CFG.lockExam ? [['i-cap', Lx('premium.benefits.luyen_thi_ielts_sat'), Lx('premium.benefits.chi_danh_cho_pro_thi_thu')]] : []),
     ['i-brain', Lx('premium.benefits.giao_vien_nho_diem_yeu_cua'), Lx('premium.benefits.loi_hay_lap_duoc_ghi_lai')],
-    ['i-shield', Lx('premium.benefits.khong_quang_cao'), Lx('premium.benefits.khong_banner_khong_quang_cao_xen')],
+    ['i-sparkle', Lx('premium.benefits.sap_co_tinh_nang_moi'), Lx('premium.benefits.tieng_anh_chuyen_nganh')],
   ];
 
   const LIMIT_MSG = { teacher: 'premium.wall.het_luot_teacher', voice: 'premium.wall.het_luot_voice', interp: 'premium.wall.het_luot_interp' };
@@ -99,10 +102,12 @@
     return true;
   }
   function quotaOf(feature) {
+    const mins = freeMin(feature);
+    if (unlimited(feature)) return { feature, used: 0, limit: 0, left: Infinity, unlimited: true, mins, resetAt: 0 };
     rollCycle();
     const limit = limitOf(feature);
     const used = Math.min(limit, Number(quota.used[feature]) || 0);
-    return { feature, used, limit, left: Math.max(0, limit - used), resetAt: quota.start ? quota.start + cycleMs() : 0 };
+    return { feature, used, limit, left: Math.max(0, limit - used), unlimited: false, mins, resetAt: quota.start ? quota.start + cycleMs() : 0 };
   }
   function daysLeft(ts) { return ts ? Math.max(1, Math.ceil((ts - clock()) / DAY)) : 0; }
   function resetText(q) { return q.resetAt ? Lx('premium.reset_text.lam_moi_sau_ngay', { reset_at: daysLeft(q.resetAt) }) : (Number(CFG.cycleDays) === 30 ? Lx('premium.reset_text.lam_moi_moi_thang') : Lx('premium.reset_text.lam_moi_moi_ngay', { cycle_days: CFG.cycleDays })); }
@@ -133,6 +138,13 @@
     if (Billing.ready) Billing.refresh(); else Billing.init().catch(() => {});
   }
   function consume(feature, sessionId) {
+    if (unlimited(feature)) {
+      if (sessionId) sessions.set(String(sessionId), feature);
+      const m = freeMin(feature);
+      if (m) toast(Lx('premium.consume.buoi_mien_phi_khong_gioi_han', { name: FEATURES[feature].short, mins: m }), 3200);
+      emit();
+      return;
+    }
     rollCycle();
     if (!quota.start) quota.start = clock();
     quota.used[feature] = (Number(quota.used[feature]) || 0) + 1; saveQuota();
@@ -195,7 +207,7 @@
   function refund(sessionId) {
     const f = sessions.get(String(sessionId)); if (!f) return false;
     sessions.delete(String(sessionId));
-    if ((quota.refunds || 0) >= MAX_REFUNDS) return false;
+    if (unlimited(f) || (quota.refunds || 0) >= MAX_REFUNDS) return false;
     quota.used[f] = Math.max(0, (Number(quota.used[f]) || 0) - 1); quota.refunds = (quota.refunds || 0) + 1; saveQuota();
     toast(Lx('premium.refund.buoi_vua_roi_chua_dien_ra', { short: FEATURES[f].short }), 3000);
     emit();
@@ -406,7 +418,7 @@
     const feature = SETUP.test(url) ? (CHANNEL_FEATURE[parse(bodyText(req)).channel] || 'teacher') : TR_START.test(url) ? 'interp' : '';
     if (feature) {
       if (isPro()) return null;
-      if (Quota.enabled()) {
+      if (Quota.enabled() && !unlimited(feature)) {
         try { await Quota.status(true); } catch (_) {}
         if (!Quota.synced() && !Quota.recentlySynced()) return jsonUnverified();
       }
@@ -440,7 +452,7 @@
     if (!(res && res.status === 200 && d && d.ok !== false && d.session_id)) { if (ctx.ticket) Tickets.release(ctx.ticket); return; }
     if (ctx.ticket) Tickets.commit(ctx.ticket, d.session_id);
     consume(ctx.proFeature, d.session_id);
-    Quota.send({ action: 'consume', feature: ctx.proFeature, session: String(d.session_id) });
+    if (!unlimited(ctx.proFeature)) Quota.send({ action: 'consume', feature: ctx.proFeature, session: String(d.session_id) });
     SessionTimer.start(d.session_id, ctx.proFeature);
   }
 
@@ -451,6 +463,7 @@
     }
     if (isPro()) return { cls: 'on', html: `${ic('i-crown', 'xs')}PRO` };
     const q = quotaOf(feature);
+    if (q.unlimited) return q.mins ? { cls: '', html: Lx('premium.badge_text.mien_phi_phut', { xs: ic('i-crown', 'xs'), mins: q.mins }) } : null;
     return q.left ? { cls: '', html: Lx('premium.badge_text.con_luot_mien_phi', { xs: ic('i-crown', 'xs'), left: q.left }) } : { cls: 'out', html: Lx('premium.badge_text.het_luot_mo_pro', { xs: ic('i-lock', 'xs') }) };
   }
   function paintBadges() {
@@ -465,7 +478,8 @@
       const t = quotaOf('teacher'), v = quotaOf('voice'), i = quotaOf('interp');
       const any = t.left || v.left || i.left;
       el.hidden = false; el.classList.toggle('out', !any);
-      el.innerHTML = `<span class="ps-ico">${ic('i-crown')}</span><span class="ps-tx">${Lx('premium.paint_badges.nang_cap_pro')}<small>${any ? Lx('premium.paint_badges.giao_vien_hoi_thoai_live_phien', { mo_khoa_luyen_thi_ielts_sat: CFG.lockExam ? Lx('premium.paint_badges.mo_khoa_luyen_thi_ielts_sat') : '' }) : Lx('premium.paint_badges.ban_da_dung_het_luot_mien')}</small></span><span class="ps-go">${Lx('premium.paint_badges.xem_goi')}</span>`;
+      const sub = allUnlimited() ? Lx('premium.paint_badges.pro_khong_qc', { mo_khoa_luyen_thi_ielts_sat: CFG.lockExam ? Lx('premium.paint_badges.mo_khoa_luyen_thi_ielts_sat') : '' }) : any ? Lx('premium.paint_badges.giao_vien_hoi_thoai_live_phien', { mo_khoa_luyen_thi_ielts_sat: CFG.lockExam ? Lx('premium.paint_badges.mo_khoa_luyen_thi_ielts_sat') : '' }) : Lx('premium.paint_badges.ban_da_dung_het_luot_mien');
+      el.innerHTML = `<span class="ps-ico">${ic('i-crown')}</span><span class="ps-tx">${Lx('premium.paint_badges.nang_cap_pro')}<small>${sub}</small></span><span class="ps-go">${Lx('premium.paint_badges.xem_goi')}</span>`;
     });
   }
 
@@ -515,6 +529,7 @@
       try { if (window.Ads) window.Ads.block('paywall', false); } catch (_) {}
     },
     meter(feature) {
+      if (unlimited(feature)) return '';
       const q = quotaOf(feature), pct = q.limit ? Math.round(q.used / q.limit * 100) : 100;
       return `<div class="pw-meter${q.left ? '' : ' out'}"><div class="pm-top"><span>${ic(FEATURES[feature].icon, 'sm')}${esc(FEATURES[feature].name)}</span><b>${q.left ? Lx('premium.wall.da_dung', { used: q.used, limit: q.limit }) : Lx('premium.wall.het', { limit: q.limit, limit2: q.limit })}</b></div><i class="pm-bar"><i style="width:${pct}%"></i></i></div>`;
     },
@@ -538,7 +553,7 @@
           <h1 id="pwTitle">${pro ? Lx('premium.wall.ban_dang_dung_pro') : exam ? Lx('premium.wall.luyen_thi_ielts_sat_danh_rieng') : Lx('premium.wall.noi_tieng_anh_moi_ngay_voi')}</h1>
           <p>${pro ? Lx('premium.wall.cam_on_ban_da_dong_hanh') : exam ? Lx('premium.wall.thi_thu_ielts_4_ky_nang') : Lx('premium.wall.mo_khoa_tron_ven_goi_giong', { va_luyen_thi_ielts_sat: CFG.lockExam ? ' ' + Lx('premium.wall.va_luyen_thi_ielts_sat') : '.' })}</p>
           ${head}
-          ${pro ? '' : `<div class="pw-meters">${this.meter('teacher')}${this.meter('voice')}${this.meter('interp')}<small>${Lx('premium.wall.ban_mien_phi_moi_thang_luot', { teacher: limitOf('teacher'), voice: limitOf('voice'), interp: limitOf('interp'), teacher2: freeMin('teacher') ? Lx('premium.wall.moi_buoi_giao_vien_toi_da', { teacher: freeMin('teacher') }) : '', voice2: freeMin('voice') ? Lx('premium.wall.moi_buoi_hoi_thoai_live_toi', { voice: freeMin('voice') }) : '', luyen_thi_ielts_sat_chi_danh: CFG.lockExam ? Lx('premium.wall.luyen_thi_ielts_sat_chi_danh') : '', teacher3: esc(resetText(quotaOf('teacher'))) })}</small></div>`}
+          ${pro ? '' : allUnlimited() ? `<div class="pw-meters"><small>${Lx('premium.wall.ban_mien_phi_khong_gioi_han', { mins: freeMin('teacher'), luyen_thi_ielts_sat_chi_danh: CFG.lockExam ? Lx('premium.wall.luyen_thi_ielts_sat_chi_danh') : '' })}</small></div>` : `<div class="pw-meters">${this.meter('teacher')}${this.meter('voice')}${this.meter('interp')}<small>${Lx('premium.wall.ban_mien_phi_moi_thang_luot', { teacher: limitOf('teacher'), voice: limitOf('voice'), interp: limitOf('interp'), teacher2: freeMin('teacher') ? Lx('premium.wall.moi_buoi_giao_vien_toi_da', { teacher: freeMin('teacher') }) : '', voice2: freeMin('voice') ? Lx('premium.wall.moi_buoi_hoi_thoai_live_toi', { voice: freeMin('voice') }) : '', luyen_thi_ielts_sat_chi_danh: CFG.lockExam ? Lx('premium.wall.luyen_thi_ielts_sat_chi_danh') : '', teacher3: esc(resetText(quotaOf('teacher'))) })}</small></div>`}
         </section>
         <ul class="pw-benefits">${benefits().map(([i, t, s]) => `<li><span class="pb-ico">${ic(i)}</span><span><b>${esc(t)}</b><small>${esc(s)}</small></span></li>`).join('')}</ul>`;
       if (pro) {
@@ -571,14 +586,15 @@
         : ctr ? Lx('premium.wall.mien_phi_ngay_sau_do_tu', { ctr: ctr, text: cpr.text, every: every })
         : Lx('premium.wall.tu_dong_gia_han_cho_toi', { text: cpr.text, every: every });
       const yes = '✓';
-      const free = (f) => (freeMin(f) ? Lx('premium.wall.luot_x_phut', { n: limitOf(f), m: freeMin(f) }) : Lx('premium.wall.so_luot', { n: limitOf(f) }));
+      const free = (f) => (unlimited(f) ? (freeMin(f) ? Lx('premium.wall.khong_gioi_han_x_phut', { m: freeMin(f) }) : Lx('premium.wall.khong_gioi_han_theo_app')) : freeMin(f) ? Lx('premium.wall.luot_x_phut', { n: limitOf(f), m: freeMin(f) }) : Lx('premium.wall.so_luot', { n: limitOf(f) }));
       const unl = Lx('premium.wall.khong_gioi_han_theo_app');
       const full = Lx('premium.wall.day_du');
       const rows = [[Lx('premium.wall.hoc_6000_tu'), yes, yes], [Lx('premium.wall.ngu_phap'), yes, yes], [Lx('premium.wall.bai_hoc_ai'), yes, yes], [Lx('premium.wall.luyen_nghe_noi_viet'), yes, yes],
         [Lx('premium.wall.tro_chuyen_voi_giao_vien_co'), free('teacher'), unl], [Lx('premium.wall.hoi_thoai_live'), free('voice'), unl], [Lx('premium.wall.phien_dich_live'), free('interp'), unl],
         [Lx('premium.wall.trinh_do_a1_c2'), full, full],
         [Lx('premium.wall.luyen_thi_ielts_sat'), CFG.lockExam ? Lx('premium.wall.khoa') : Lx('premium.wall.mo'), Lx('premium.wall.mo')],
-        [Lx('premium.wall.quang_cao'), Lx('premium.wall.co'), Lx('premium.wall.khong')]];
+        [Lx('premium.wall.quang_cao'), Lx('premium.wall.co'), Lx('premium.wall.khong')],
+        [Lx('premium.wall.tinh_nang_moi_sap_co'), Lx('premium.wall.khong'), yes]];
       this.el.innerHTML = `<div class="pw-scroll">${top}
         <h2 class="pw-h">${Lx('premium.wall.chon_lo_trinh_cua_ban')}</h2>
         <div class="pw-plans" role="radiogroup" aria-label="${Lx('premium.wall.chon_goi_pro')}">${plans}</div>

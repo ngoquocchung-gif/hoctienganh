@@ -96,13 +96,13 @@ check(not re.search(r'window\.tts\b|\btts\s*\(|mergeAudioBlobs|generateContent|t
 check('syncWakeLock' in live and "wakeLock.request('screen')" in live.replace("nav.wakeLock.request('screen')", "wakeLock.request('screen')"),
       'buổi Live đang chạy giữ màn hình sáng (Screen Wake Lock) – cần cho buổi PRO không giới hạn thời gian')
 prem = (APP / 'src' / 'premium.js').read_text(encoding='utf-8')
-check('freeTeacherMin: 3' in prem and 'freeSessionMin: 3' in prem and 'freeInterpMin: 3' in prem and "feature === 'teacher' ? CFG.freeTeacherMin : feature === 'interp' ? CFG.freeInterpMin : CFG.freeSessionMin" in prem and 'if (!mins || isPro()) return;' in prem,
-      'premium.js: buổi miễn phí với giáo viên, Hội thoại Live và Phiên dịch Live đều mặc định 3 phút; PRO không hẹn giờ')
-check('cycleDays: 30' in prem and 'freeInterp: 2' in prem and 'freeLimit: 5' in prem and 'lockExam: true' in prem,
-      'premium.js: chu kỳ THÁNG (30 ngày), 5 lượt giáo viên/Hội thoại Live, 2 lượt Phiên dịch Live, Luyện thi khóa cho PRO')
+check('freeTeacherMin: 4' in prem and 'freeSessionMin: 4' in prem and 'freeInterpMin: 4' in prem and "feature === 'teacher' ? CFG.freeTeacherMin : feature === 'interp' ? CFG.freeInterpMin : CFG.freeSessionMin" in prem and 'if (!mins || isPro()) return;' in prem,
+      'premium.js: buổi miễn phí với giáo viên, Hội thoại Live và Phiên dịch Live đều mặc định 4 phút; PRO không hẹn giờ')
+check('freeInterp: 0' in prem and 'freeLimit: 0' in prem and 'lockExam: true' in prem and "const unlimited = (feature) => limitOf(feature) === 0;" in prem,
+      'premium.js: giáo viên, Hội thoại Live và Phiên dịch Live không giới hạn số buổi (0 = không giới hạn), Luyện thi khóa cho PRO')
 build = (APP / 'tools' / 'build.py').read_text(encoding='utf-8')
-check("'freeSessionMin': _int('PRO_FREE_SESSION_MIN', 3)" in build and "'cycleDays': _int('PRO_CYCLE_DAYS', 30) or 30" in build and "'freeInterp': _int('PRO_FREE_INTERP', 2)" in build and "'freeTeacherMin': _int('PRO_FREE_TEACHER_MIN', 3)" in build and "PRO_FREE_TEACHER_MIN: '3'" in (APP / '.github' / 'workflows' / 'android.yml').read_text(encoding='utf-8'),
-      'build.py + android.yml: mặc định 3 phút/buổi miễn phí, chu kỳ 30 ngày, Phiên dịch 2 lượt')
+check("'freeSessionMin': _int('PRO_FREE_SESSION_MIN', 4)" in build and "'cycleDays': _int('PRO_CYCLE_DAYS', 30) or 30" in build and "'freeInterp': _int('PRO_FREE_INTERP', 0)" in build and "'freeTeacherMin': _int('PRO_FREE_TEACHER_MIN', 4)" in build and "PRO_FREE_TEACHER_MIN: '4'" in (APP / '.github' / 'workflows' / 'android.yml').read_text(encoding='utf-8'),
+      'build.py + android.yml: mặc định 4 phút/buổi miễn phí, không giới hạn số buổi')
 css = (APP / 'bot' / 'webapp' / 'teacher_room.css').read_text(encoding='utf-8')
 check(re.search(r'\[data-ava\]\{[^}]*overflow:hidden[^}]*border-radius:50%', css) and re.search(r'\[data-ava\] img\{[^}]*width:100%[^}]*height:100%[^}]*object-fit:cover', css),
       'teacher_room.css: luật chung [data-ava] (cắt tròn) + [data-ava] img (100 %, cover) – ảnh không bao giờ giãn theo cỡ gốc')

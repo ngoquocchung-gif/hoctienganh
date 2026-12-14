@@ -27,7 +27,7 @@ GitHub → **Settings → Secrets and variables → Actions**:
 |---|---|---|
 | Variable | `PRO_QUOTA_URL` | `https://eat-pro-quota.<tên>.workers.dev` (không có `/` ở cuối) |
 | Secret | `PRO_QUOTA_KEY` | đúng chuỗi đã nhập cho `APP_KEY` |
-| Cố định trong `android.yml` | `PRO_FREE_LIMIT` / `PRO_FREE_INTERP` / `PRO_CYCLE_DAYS` | `5` / `2` / `30` (đã chốt; biến GitHub cùng tên không còn ghi đè) |
+| Cố định trong `android.yml` | `PRO_FREE_LIMIT` / `PRO_FREE_INTERP` / `PRO_CYCLE_DAYS` | `0` / `0` / `30` – từ 14/12/2026 bản miễn phí **không giới hạn số buổi**, app không gửi lượt lên Worker; Worker chỉ cần khi đặt lại giới hạn > 0 |
 | Cố định trong `android.yml` | `PRO_FREE_TEACHER_MIN` / `PRO_FREE_SESSION_MIN` / `PRO_FREE_INTERP_MIN` | `3` / `3` / `3` phút mỗi buổi miễn phí |
 
 `FREE_LIMIT`, `FREE_INTERP` và `CYCLE_DAYS` trong `wrangler.toml` phải khớp `PRO_FREE_LIMIT` / `PRO_FREE_INTERP` / `PRO_CYCLE_DAYS` của app (đã chốt: giáo viên 5 lượt + Hội thoại Live 5 lượt + Phiên dịch Live 2 lượt, mỗi chu kỳ 30 ngày kể từ lượt dùng đầu tiên; `tools/test_commercial_config.py` báo lỗi nếu lệch). Worker thiếu biến cũng mặc định 5/2/30.

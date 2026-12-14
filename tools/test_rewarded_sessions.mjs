@@ -54,15 +54,16 @@ function boot(store, opts = {}) {
     console, setTimeout, clearTimeout, TextEncoder, TextDecoder, URL, Intl, Date, Math, JSON, Promise, Set, Map,
     crypto: globalThis.crypto,
     localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) },
-    fetch: async (u) => ({ ok: true, json: async () => (String(u).startsWith('app.config.json')
-      ? { pro: { rcKey: 'goog_test', entitlement: 'pro', freeLimit: 5, freeInterp: 2, cycleDays: 30, freeTeacherMin: 3, freeSessionMin: 3, freeInterpMin: 3, lockExam: true } }
-      : Object.assign({ enabled: true, testing: true, rewardLoadWaitSec: 3 }, opts.ads || {})) }),
+    fetch: async (u, init) => { if (opts.log) opts.log.push({ url: String(u), body: init && init.body ? String(init.body) : '' }); return { ok: true, json: async () => (String(u).startsWith('app.config.json')
+      ? { pro: opts.pro || { rcKey: 'goog_test', entitlement: 'pro', freeLimit: 5, freeInterp: 2, cycleDays: 30, freeTeacherMin: 3, freeSessionMin: 3, freeInterpMin: 3, lockExam: true } }
+      : String(u).includes('/v1/quota') ? { ok: true, now: Date.now(), cycleStart: 0, used: { teacher: 0, voice: 0, interp: 0 }, refundsLeft: 3 }
+      : Object.assign({ enabled: true, testing: true, rewardLoadWaitSec: 3 }, opts.ads || {})) }; },
     document: {
       readyState: 'complete', hidden: false, visibilityState: 'visible', body: { appendChild() {} }, documentElement: { style: { setProperty() {} } },
       addEventListener() {}, querySelectorAll: () => [], querySelector: () => null, getElementById: () => null, createElement: el,
     },
     Capacitor: { isNativePlatform: () => true, isPluginAvailable: () => false, Plugins: { AdMob: adm }, registerPlugin: () => adm },
-    AppI18n, AppHost: { toast() {}, openExternal() {}, openWebApp() {} },
+    AppI18n, AppHost: { toast(t) { if (opts.toasts) opts.toasts.push(String(t)); }, openExternal() {}, openWebApp() {} },
   };
   sandbox.window = sandbox;
   vm.createContext(sandbox);
@@ -197,6 +198,50 @@ check(P.tickets.required('voice') === false, 'Không có AdMob gốc → không 
 ({ W, Ads, P, adm } = boot(store, { ads: { enabled: false } }));
 await Ads.start({ toast() {} });
 check(P.tickets.required('voice') === false, 'Tắt quảng cáo bằng ADS_ENABLED=false → không yêu cầu video thưởng');
+
+console.log('Bản miễn phí không giới hạn số buổi (PRO_FREE_LIMIT = PRO_FREE_INTERP = 0), mỗi buổi 4 phút');
+const ustore = new Map();
+const log = [], toasts = [];
+const UNL = { rcKey: 'goog_test', entitlement: 'pro', freeLimit: 0, freeInterp: 0, cycleDays: 30, freeTeacherMin: 4, freeSessionMin: 4, freeInterpMin: 4, lockExam: true, quotaUrl: 'https://quota.example', quotaKey: 'k' };
+ustore.set('app_pro_quota_v1', JSON.stringify({ start: Date.now(), used: { teacher: 99, voice: 99, interp: 99 }, refunds: 0, lastSeen: Date.now() }));
+({ W, Ads, P, adm } = boot(ustore, { pro: UNL, log, toasts }));
+await Ads.start({ toast() {} });
+await sleep(80);
+const uq = ['teacher', 'voice', 'interp'].map((f) => P.quota(f));
+check(uq.every((x) => x.unlimited && x.left === Infinity && x.mins === 4), 'Giáo viên, Hội thoại Live, Phiên dịch Live: không giới hạn số buổi, mỗi buổi 4 phút (kể cả máy đã có số lượt cũ 99)', JSON.stringify(uq));
+check(P.isLocked('exam') === true, 'Luyện thi IELTS/SAT vẫn khóa cho bản miễn phí');
+ctx = {};
+blocked = await P.beforeApi(setupReq('teacher_live'), ctx);
+check(blocked && blocked.status === 403 && decode(blocked).reward_required, 'Không giới hạn buổi nhưng vẫn cần 1 video thưởng cho mỗi buổi giáo viên', blocked && blocked.status);
+const uUsed0 = JSON.parse(ustore.get('app_pro_quota_v1')).used.teacher;
+let sessionsOk = 0;
+for (let i = 0; i < 8; i++) {
+  await sleep(30);
+  const rr = await Ads.showRewarded('teacher');
+  if (!(rr.status === 'rewarded' && P.tickets.grant('teacher', rr.token))) break;
+  const c = {};
+  if (await P.beforeApi(setupReq('teacher_live'), c)) break;
+  P.afterApi(setupReq('teacher_live'), okRes('ut' + i), c);
+  await P.beforeApi({ method: 'POST', url: '/api/vip/teacher/live/end', bodyText: JSON.stringify({ session_id: 'ut' + i, learner_turns: 3, duration_sec: 200 }) }, {});
+  sessionsOk++;
+}
+check(sessionsOk === 8, '8 buổi giáo viên liên tiếp (vượt mức 5 cũ), mỗi buổi 1 video → đều bắt đầu được', sessionsOk);
+check(P.tickets.available('teacher') === 0, 'Mỗi buổi dùng đúng 1 ticket, không còn ticket thừa');
+check(JSON.parse(ustore.get('app_pro_quota_v1')).used.teacher === uUsed0, 'Không đếm thêm lượt trên máy khi không giới hạn', uUsed0);
+check(!log.some((x) => /\/v1\/quota/.test(x.url) && /"consume"/.test(x.body)), 'Không gửi lượt "consume" lên máy chủ đếm lượt', log.filter((x) => /quota/.test(x.url)).map((x) => x.body).join(' | '));
+check(toasts.some((t) => /4 phút/.test(t)) && !toasts.some((t) => /lượt miễn phí/.test(t)), 'Thông báo khi bắt đầu: buổi miễn phí tối đa 4 phút, không nói tới số lượt tháng', toasts.slice(-3).join(' | '));
+ctx = {};
+blocked = await P.beforeApi({ method: 'POST', url: '/api/vip/translator/start', bodyText: '{}' }, ctx);
+check(blocked === null && ctx.proFeature === 'interp' && !ctx.ticket, 'Phiên dịch Live: không giới hạn buổi, không cần video thưởng');
+await sleep(30);
+let rv = await Ads.showRewarded('voice');
+P.tickets.grant('voice', rv.token);
+ctx = {};
+await P.beforeApi(setupReq('voice_live'), ctx);
+P.afterApi(setupReq('voice_live'), okRes('uv1'), ctx);
+toasts.length = 0;
+await P.beforeApi({ method: 'POST', url: '/api/vip/teacher/live/end', bodyText: JSON.stringify({ session_id: 'uv1', learner_turns: 0, duration_sec: 8 }) }, {});
+check(P.tickets.available('voice') === 1 && !toasts.some((t) => /không tính lượt/.test(t)), 'Buổi Hội thoại Live lỗi ngay đầu: trả lại ticket, không báo hoàn lượt', toasts.join(' | '));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

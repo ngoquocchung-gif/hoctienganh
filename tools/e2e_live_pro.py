@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import json
 import re
 import sys
 import time
@@ -31,6 +32,15 @@ def main():
             return e2e.route_google(r)
 
         ctx.route(re.compile(r'https://generativelanguage\.googleapis\.com/.*'), route)
+
+        def limited_cfg(r):
+            resp = r.fetch()
+            d = resp.json()
+            d.setdefault('pro', {}).update({'freeLimit': 5, 'freeInterp': 2, 'freeSessionMin': 3, 'freeTeacherMin': 3, 'freeInterpMin': 3})
+            return r.fulfill(response=resp, body=json.dumps(d))
+
+        ctx.route(re.compile(r'.*/app\.config\.json(\?.*)?$'), limited_cfg)
+        print('Chế độ có giới hạn lượt (PRO_FREE_LIMIT=5, PRO_FREE_INTERP=2, 3 phút) – vẫn được hỗ trợ qua cấu hình')
         page = ctx.new_page()
         errs = []
         page.on('pageerror', lambda e: errs.append(str(e)))

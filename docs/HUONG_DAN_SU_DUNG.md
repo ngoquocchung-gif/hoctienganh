@@ -188,7 +188,7 @@ _Nói chuyện trực tiếp bằng giọng nói_
 
 _Giáo viên, Hội thoại Live, Phiên dịch và Luyện thi không giới hạn_
 
-**Trò chuyện với giáo viên** (theo chủ đề, học ngữ pháp, buổi 1–1) và **Hội thoại Live** mỗi tính năng có **5 lượt miễn phí mỗi tháng** (chu kỳ 30 ngày tính từ lần dùng đầu tiên); **Phiên dịch Live** có **2 lượt miễn phí mỗi tháng**. Một lượt là một buổi gọi giọng nói bắt đầu thành công. Mỗi buổi miễn phí với giáo viên (cô Lily hoặc thầy Leo) và buổi Hội thoại Live dài tối đa **3 phút** (còn 1 phút app sẽ nhắc, hết giờ giáo viên tổng kết rồi kết thúc). Gói **PRO không giới hạn thời gian**: bạn và giáo viên tự quyết định lúc kết thúc, màn hình được giữ sáng suốt cuộc gọi. Buổi bị lỗi ngay đầu (chưa nói câu nào, dưới 1 phút) không bị tính, tối đa 3 lần mỗi chu kỳ. Số lượt còn lại hiện trên thẻ giáo viên, ô Hội thoại Live, ô Phiên dịch và đầu tab **Cá nhân**.
+**Trò chuyện với giáo viên** (theo chủ đề, học ngữ pháp, buổi 1–1), **Hội thoại Live** và **Phiên dịch Live** **không giới hạn số buổi** ở bản miễn phí. Mỗi buổi miễn phí dài tối đa **4 phút** (còn 1 phút app sẽ nhắc, hết giờ giáo viên tổng kết rồi kết thúc); với giáo viên và Hội thoại Live, mỗi buổi cần xem 1 video quảng cáo ngắn trước khi bắt đầu. Gói **PRO không giới hạn thời gian** và không có quảng cáo: bạn và giáo viên tự quyết định lúc kết thúc, màn hình được giữ sáng suốt cuộc gọi.
 
 Gói **PRO** mở khóa các tính năng trên không giới hạn theo app, mở **Luyện thi IELTS & SAT** (chỉ dành cho PRO, không dùng thử) và tắt quảng cáo. Có 3 lựa chọn: **12 tháng** (giá mỗi tháng thấp nhất), **3 tháng** và **Trọn đời** (thanh toán một lần, không gia hạn, không có ngày hết hạn). Gói thuê bao tự gia hạn và hủy được qua **Google Play**; gói Trọn đời mua một lần qua Google Play.
 
@@ -244,7 +244,7 @@ _Vì sao có quảng cáo và cách nhận buổi học bằng video_
 - App miễn phí nhờ quảng cáo. Thường chỉ có một dải quảng cáo nhỏ ở cuối màn hình.
 - Quảng cáo toàn màn hình chỉ xuất hiện khi bạn **vừa học xong** một phần và chuyển sang việc khác, có giới hạn số lần mỗi ngày.
 - Không có quảng cáo khi bạn đang làm bài, đang gõ, đang ghi âm, đang dùng Giáo viên AI, Hội thoại Live hay Phiên dịch.
-- Gặp giáo viên và Hội thoại Live (bản miễn phí): khi bấm bắt đầu, xem **1 video quảng cáo ngắn** để nhận **1 buổi**. Buổi vẫn tính vào lượt miễn phí của tháng; gói PRO không cần xem.
+- Gặp giáo viên và Hội thoại Live (bản miễn phí): không giới hạn số buổi; khi bấm bắt đầu, xem **1 video quảng cáo ngắn** để nhận **1 buổi** (tối đa 4 phút). Gói PRO không cần xem.
 
 <a id="15-privacy"></a>
 ## 15. 🔒 Dữ liệu và quyền riêng tư
