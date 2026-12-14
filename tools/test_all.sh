@@ -68,6 +68,7 @@ if [ "${RUN_E2E:-0}" = "1" ]; then
   step "e2e_backup (GĐ8 test 9: sao lưu/khôi phục giữ ngôn ngữ + tiến độ, không chứa API key)"; run python3 tools/e2e_backup.py
   step "e2e_contrast (tương phản, tràn ngang, RTL, font de/ru/ar/th/hi/ja/ko/zh)"; run python3 tools/e2e_contrast.py
   step "e2e_lang_scan (es/ja/ar: mọi màn + 13 WebApp không còn chữ tiếng Việt, kể cả giá trị cũ trong hồ sơ)"; run python3 tools/e2e_lang_scan.py
+  step "e2e_exam_audio (audio chữa bài IELTS/SAT, Listening, Giáo viên: không đọc lời chỉ dẫn)"; run python3 tools/e2e_exam_audio.py
 fi
 if [ "${RUN_PYODIDE_TESTS:-1}" != "0" ]; then
   step "test_pyodide (runtime thật trong Pyodide/Node)"; run node tools/test_pyodide.mjs

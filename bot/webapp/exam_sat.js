@@ -347,11 +347,11 @@
         va.onclick = async () => {
           const items = []; A.modules.forEach((m) => m.questions.forEach((q, i) => { if (!S.isRight(q, m.answers[i]) && items.length < 8) items.push({ q, n: i + 1, mod: m }); }));
           const V = EX.explainVoice();
-          const text = (V.vi ? 'Chào bạn, mình cùng chữa các câu sai nhé. ' : '') + (items.length ? items : []).map((x) => (x.mod.drill ? '' : 'Module ' + x.mod.no + ', ') + (V.vi ? 'câu ' : '') + x.n + '. ' + (V.vi ? 'Đáp án đúng là ' : '') + x.q.answer + '. ' + String(x.q.explanation_vi || '').replace(/\$/g, '')).join('\n');
+          const text = (V.vi ? 'Chào bạn, mình cùng chữa các câu sai nhé. ' : '') + (items.length ? items : []).map((x) => (x.mod.drill ? '' : 'Module ' + x.mod.no + ', ') + (V.vi ? 'câu ' : '') + x.n + '. ' + (V.vi ? 'Đáp án đúng là ' : '') + EX.speakable(x.q.answer) + '. ' + EX.speakable(x.q.explanation_vi)).join('\n');
           const box = root.querySelector('#rvAudio');
           if (!items.length) { box.innerHTML = '<p>' + T('ex.s_no_wrong') + '</p>'; return; }
           box.innerHTML = '<div class="ex-load sm"><div class="ex-spin"></div><b>' + T('ex.i_audio_making') + '</b></div>';
-          try { const b = await EX.tts(text, { lang: V.lang, voice: 'Kore', style: V.vi ? 'Bạn là giáo viên luyện thi SAT người Việt thân thiện. Đọc rõ ràng, ấm áp, tốc độ vừa phải. Đọc công thức toán bằng lời tự nhiên.' : V.style }); box.innerHTML = '<audio controls src="' + URL.createObjectURL(b) + '"></audio>'; box.querySelector('audio').play().catch(() => {}); }
+          try { const b = await EX.tts(text, { lang: V.lang, voice: 'Kore', style: V.style }); box.innerHTML = '<audio controls src="' + URL.createObjectURL(b) + '"></audio>'; box.querySelector('audio').play().catch(() => {}); }
           catch (e) { box.innerHTML = '<p class="warnc">' + esc(EX.friendly(e)) + '</p>'; }
         };
       },

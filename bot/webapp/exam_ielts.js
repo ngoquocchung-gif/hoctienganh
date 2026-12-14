@@ -599,8 +599,9 @@
             const list = wrong.length ? wrong : qs.slice(0, 5);
             const V = EX.explainVoice();
             const text = (V.vi ? 'Chào bạn, mình cùng chữa bài nhé. ' : '') + list.map((q) => (V.vi ? 'Câu ' : '') + q.n + '. ' + (V.vi ? 'Đáp án đúng là ' : '') + (q.type === 'mcq' ? q.answer + ', ' + (q.choices[q.answer.charCodeAt(0) - 65] || '') : q.answer) + '. ' + (q.explanation_vi || '')).join('\n');
+            const said = EX.speakable(text);
             const box = root.querySelector('#rvAudio'); box.innerHTML = '<div class="ex-load sm"><div class="ex-spin"></div><b>' + T('ex.i_audio_making') + '</b></div>';
-            try { const b = await EX.tts(text, { lang: V.lang, voice: 'Kore', style: V.vi ? 'Bạn là giáo viên tiếng Anh người Việt thân thiện. Đọc rõ ràng, ấm áp, tốc độ vừa phải, nghỉ ngắn giữa các câu.' : V.style }); box.innerHTML = '<audio controls src="' + URL.createObjectURL(b) + '"></audio>'; box.querySelector('audio').play().catch(() => {}); }
+            try { const b = await EX.tts(said, { lang: V.lang, voice: 'Kore', style: V.style }); box.innerHTML = '<audio controls src="' + URL.createObjectURL(b) + '"></audio>'; box.querySelector('audio').play().catch(() => {}); }
             catch (e) { box.innerHTML = '<p class="warnc">' + esc(EX.friendly(e)) + '</p><button class="ex-btn soft" data-viaudio>' + T('ex.retry') + '</button>'; I.reviewSection(A, sec, res).after(root); }
           });
         },

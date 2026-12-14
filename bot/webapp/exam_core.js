@@ -180,27 +180,37 @@
     if (cur) out.push(cur);
     return out;
   }
-  async function ttsCall(text, speechConfig, style) {
+  const richModel = (m) => { const x = /gemini-(\d+)(?:\.(\d+))?/.exec(String(m).toLowerCase()); return !!x && (+x[1] > 3 || (+x[1] === 3 && +(x[2] || 0) >= 8)); };
+  function ttsParts(turns, style, rich) {
+    if (rich) return turns.map((t) => { const meta = {}; if (t.s) meta.speaker = t.s; if (style) meta.style = style; const p = { text: t.t }; if (Object.keys(meta).length) p.speech_metadata = meta; return p; });
+    const tags = [...new Set(turns.map((t) => t.s).filter(Boolean))];
+    if (tags.length < 2) return [{ text: turns.map((t) => t.t).join('\n') }];
+    return [{ text: 'TTS the following conversation between ' + tags.join(' and ') + ':\n' + turns.map((t) => t.s + ': ' + t.t).join('\n') }];
+  }
+  EX.ttsParts = ttsParts;
+  async function ttsCall(turns, speechConfig, style) {
     const keys = EX.keys();
     if (!keys.length) throw new Error('no key');
     const models = pickModels('tts', 'lite', TTS_MODELS);
     let last = null;
     for (const model of models) {
       for (const key of EX.shuffle(keys)) {
-        try {
-          const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
-            method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-            body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: (style ? style + '\n\n' : '') + text }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig } }),
-          });
-          const d = await r.json().catch(() => ({}));
-          usage('webapp_tts', model, r.ok);
-          if (!r.ok) throw new Error('Gemini TTS HTTP ' + r.status + ': ' + String((d && d.error && d.error.message) || '').slice(0, 160));
-          const p = ((d && d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || []).find((x) => x && x.inlineData && x.inlineData.data);
-          if (!p) throw new Error('AI_NO_AUDIO');
-          const b = Uint8Array.from(atob(p.inlineData.data), (c) => c.charCodeAt(0));
-          const mt = p.inlineData.mimeType || 'audio/wav';
-          return /audio\/(l16|pcm|linear16)/i.test(mt) ? pcmToWav(b, Number((mt.match(/rate=(\d+)/) || [])[1]) || 24000, 1) : new Blob([b], { type: mt });
-        } catch (e) { last = e; }
+        for (const rich of richModel(model) ? [true, false] : [false]) {
+          try {
+            const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+              method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+              body: JSON.stringify({ contents: [{ role: 'user', parts: ttsParts(turns, style, rich) }], generationConfig: { responseModalities: ['AUDIO'], speechConfig } }),
+            });
+            const d = await r.json().catch(() => ({}));
+            usage('webapp_tts', model, r.ok);
+            if (!r.ok) throw new Error('Gemini TTS HTTP ' + r.status + ': ' + String((d && d.error && d.error.message) || '').slice(0, 160));
+            const p = ((d && d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || []).find((x) => x && x.inlineData && x.inlineData.data);
+            if (!p) throw new Error('AI_NO_AUDIO');
+            const b = Uint8Array.from(atob(p.inlineData.data), (c) => c.charCodeAt(0));
+            const mt = p.inlineData.mimeType || 'audio/wav';
+            return /audio\/(l16|pcm|linear16)/i.test(mt) ? pcmToWav(b, Number((mt.match(/rate=(\d+)/) || [])[1]) || 24000, 1) : new Blob([b], { type: mt });
+          } catch (e) { last = e; if (!(rich && /HTTP 400/.test(String(e.message)))) break; }
+        }
       }
     }
     throw last || new Error('AI_NO_AUDIO');
@@ -211,7 +221,7 @@
     const voice = opt.voice || EX.pick(EX.VOICES.female);
     const parts = splitText(text, 2400);
     const blobs = [];
-    for (const t of parts) blobs.push(await ttsCall(t, { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } }, languageCode: opt.lang || 'en-GB' }, opt.style || ''));
+    for (const t of parts) blobs.push(await ttsCall([{ s: '', t }], { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } }, languageCode: opt.lang || 'en-GB' }, opt.style || ''));
     return mergeAudio(blobs);
   };
   EX.ttsDialogue = async function (script, speakers, style) {
@@ -225,21 +235,22 @@
       const g = /^f/i.test(info.gender || '') ? 'female' : /^m/i.test(info.gender || '') ? 'male' : (i % 2 ? 'female' : 'male');
       sp[t] = EX.VOICES[g][used[g]++ % EX.VOICES[g].length];
     });
-    const baseStyle = style || 'Read this English listening recording like real people speaking naturally, at a clear, moderately slow pace (about 0.9x). Natural intonation, stress and short pauses. Do not add or change any words.';
+    const baseStyle = style || 'natural, clear, moderately slow (about 0.9x)';
     if (tags.length < 2) return EX.tts(turns.map((x) => x.t).join('\n'), { voice: EX.VOICES.female[0], style: baseStyle });
     if (tags.length === 2) {
       try {
-        const lines = turns.map((x) => (x.s || tags[0]) + ': ' + x.t);
-        const chunks = splitText(lines.join('\n'), 2400);
         const conf = { multiSpeakerVoiceConfig: { speakerVoiceConfigs: tags.map((t) => ({ speaker: t, voiceConfig: { prebuiltVoiceConfig: { voiceName: sp[t] } } })) } };
+        const chunks = []; let cur = [], size = 0;
+        for (const x of turns) { const y = { s: x.s || tags[0], t: x.t }; if (size + y.t.length > 2400 && cur.length) { chunks.push(cur); cur = []; size = 0; } cur.push(y); size += y.t.length + 4; }
+        if (cur.length) chunks.push(cur);
         const blobs = [];
-        for (const c of chunks) blobs.push(await ttsCall('TTS the following conversation between ' + tags.join(' and ') + ':\n' + c, conf, baseStyle));
+        for (const c of chunks) blobs.push(await ttsCall(c, conf, baseStyle));
         return mergeAudio(blobs);
       } catch (_) {  }
     }
     const blobs = [];
     let cur = null, buf = [];
-    const flush = async () => { if (buf.length) blobs.push(await ttsCall(buf.join('\n'), { voiceConfig: { prebuiltVoiceConfig: { voiceName: sp[cur] || EX.VOICES.female[0] } }, languageCode: 'en-GB' }, baseStyle)); buf = []; };
+    const flush = async () => { if (buf.length) blobs.push(await ttsCall([{ s: '', t: buf.join('\n') }], { voiceConfig: { prebuiltVoiceConfig: { voiceName: sp[cur] || EX.VOICES.female[0] } }, languageCode: 'en-GB' }, baseStyle)); buf = []; };
     for (const x of turns) { const s = x.s || cur || tags[0]; if (s !== cur) { await flush(); cur = s; } buf.push(x.t); }
     await flush();
     return mergeAudio(blobs);
@@ -397,7 +408,18 @@
   };
   EX.explainVoice = function () {
     const L = EX.lang(); const I = window.AppI18n; const info = I && I.info ? I.info(L.code) : null;
-    return { vi: L.code === 'vi', lang: (info && info.voice) || 'en-US', style: 'You are a friendly exam teacher. Speak natural ' + L.en + ' clearly and warmly at a moderate pace; keep English quotes in English and read formulas as words.' };
+    return { vi: L.code === 'vi', lang: (info && info.voice) || 'en-US', style: 'warm, friendly teacher; clear, moderate pace' };
+  };
+  EX.speakable = function (value) {
+    const w = (x) => /^[\w.,]+$/.test(x.trim()) ? x.trim() : '(' + x.trim() + ')';
+    let t = String(value || '');
+    for (let k = 0; k < 3; k++) t = t.replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, (_, a, b) => w(a) + '/' + w(b));
+    for (let k = 0; k < 2; k++) t = t.replace(/\\sqrt\s*\{([^{}]*)\}/g, (_, a) => '√' + w(a));
+    t = t.replace(/\\text\s*\{([^{}]*)\}/g, '$1').replace(/\^\{?2\}?(?!\d)/g, '²').replace(/\^\{?3\}?(?!\d)/g, '³').replace(/\^\{([^{}]*)\}/g, '^$1')
+      .replace(/\\(cdot|times)\b/g, '×').replace(/\\div\b/g, '÷').replace(/\\(le|leq)\b/g, '≤').replace(/\\(ge|geq)\b/g, '≥').replace(/\\(ne|neq)\b/g, '≠')
+      .replace(/\\pi\b/g, 'π').replace(/\\pm\b/g, '±').replace(/\\(left|right)\b/g, '').replace(/\\[a-zA-Z]+/g, ' ').replace(/\\/g, ' ')
+      .replace(/[{}$`]/g, '').replace(/\*+/g, '').replace(/^\s*(#+|>|[-•]\s)\s*/gm, '').replace(/[ \t]+/g, ' ');
+    return t.split('\n').map((x) => x.trim()).filter(Boolean).join('\n');
   };
   EX.levelGuide = function (lv) {
     lv = String(lv || EX.profile.level || 'B1').toUpperCase();
