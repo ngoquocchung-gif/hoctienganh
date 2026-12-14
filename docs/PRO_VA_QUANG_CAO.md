@@ -8,11 +8,11 @@ Mã nguồn: PRO ở `src/premium.js` (logic, hẹn giờ hết hạn, trang PRO
 
 ### 1.1 Quy tắc hiện hành
 
-- **Không giới hạn số buổi** (từ 14/12/2026) cho ba tính năng giọng nói ở bản miễn phí: Trò chuyện với giáo viên (kênh `teacher_live`), Hội thoại Live (`voice_live`), Phiên dịch Live (`translator`, tính năng `interp`). Cấu hình `PRO_FREE_LIMIT=0` và `PRO_FREE_INTERP=0` (0 = không giới hạn): `AppPro.quota(f)` trả `{unlimited: true, left: Infinity, mins}`, không đếm lượt trên máy, không gửi `consume`/`refund` lên Worker, không cần máy chủ đếm lượt. Giáo viên và Hội thoại Live vẫn cần **1 video thưởng cho mỗi buổi** (mục 1.1b); Phiên dịch Live không cần video. **Khóa hẳn** Luyện thi IELTS & SAT (chỉ PRO, không dùng thử; mở cho mọi người bằng `PRO_LOCK_EXAM=0`).
+- **Không giới hạn số cuộc gọi** (từ 14/12/2026) cho ba tính năng giọng nói ở bản miễn phí: Trò chuyện với giáo viên (kênh `teacher_live`), Hội thoại Live (`voice_live`), Phiên dịch Live (`translator`, tính năng `interp`). Cấu hình `PRO_FREE_LIMIT=0` và `PRO_FREE_INTERP=0` (0 = không giới hạn): `AppPro.quota(f)` trả `{unlimited: true, left: Infinity, mins}`, không đếm lượt trên máy, không gửi `consume`/`refund` lên Worker, không cần máy chủ đếm lượt. Giáo viên và Hội thoại Live vẫn cần **1 video thưởng cho mỗi buổi** (mục 1.1b); Phiên dịch Live không cần video. **Khóa hẳn** Luyện thi IELTS & SAT (chỉ PRO, không dùng thử; mở cho mọi người bằng `PRO_LOCK_EXAM=0`).
 - **Chế độ có giới hạn lượt vẫn được hỗ trợ** bằng cấu hình (`PRO_FREE_LIMIT` / `PRO_FREE_INTERP` > 0): mỗi chu kỳ `PRO_CYCLE_DAYS` ngày tính từ lượt đầu, ba bộ đếm riêng, một lượt = một buổi Live bắt đầu thành công, buổi hỏng ngay đầu (< 60 giây, chưa nói câu nào) được hoàn lượt tối đa 3 lần/chu kỳ, hết lượt → 402 + trang PRO, có thể đếm trên Worker (mục 1.4). `tools/e2e_live_pro.py` chạy ở chế độ này (5/5/2, 3 phút).
 - **Mỗi cuộc gọi miễn phí tối đa 4 phút** (giao diện ghi "4 phút/cuộc gọi", không ghi "phút/buổi" để người học không hiểu nhầm là mỗi ngày; PRO: "Không giới hạn thời gian cuộc gọi") cho cả ba tính năng (giáo viên, Hội thoại Live, Phiên dịch Live). Báo trước 1 phút; hết giờ app gửi `app-pro-timeup` tới trang (giáo viên tổng kết rồi kết thúc, Phiên dịch dừng phiên), mở trang PRO với lời mời đúng ngữ cảnh; 20 giây không dừng thì đóng trang, giải phóng mic/âm thanh.
 - **Trình độ A1–C2 mở cho mọi người** ở Gặp giáo viên và Hội thoại Live; không có khóa PRO theo trình độ (kiểm tra tự động trong `tools/test_commercial_config.py`).
-- **PRO** = không quảng cáo (kể cả video thưởng trước buổi học), không giới hạn thời gian mỗi buổi, mở Luyện thi IELTS & SAT, và các tính năng PRO mới khi ra mắt (dự kiến: hội thoại tiếng Anh chuyên ngành…; trang PRO có dòng "Tính năng PRO mới"). Vẫn dùng API key của người dùng và hạn mức của Google.
+- **PRO** = không quảng cáo (kể cả video thưởng trước cuộc gọi), không giới hạn thời gian mỗi cuộc gọi, mở Luyện thi IELTS & SAT, và các tính năng PRO mới khi ra mắt (dự kiến: hội thoại tiếng Anh chuyên ngành…; trang PRO có dòng "Tính năng PRO mới"). Vẫn dùng API key của người dùng và hạn mức của Google.
 - Thanh toán bắt buộc qua **Google Play Billing**, xác minh bằng **RevenueCat**, entitlement duy nhất `pro`. Chưa cấu hình thanh toán thì app vẫn chạy: bản miễn phí dùng bình thường, trang PRO hiện bình thường, nút mua báo "sắp mở" (và Luyện thi bị khóa với tất cả; đặt `PRO_LOCK_EXAM=0` để mở).
 - Giá hiển thị là giá dự phòng; khi nối Google Play, trang PRO tự lấy giá thật (`priceString`), tự tính "≈ …/tháng", "−…%". Dòng "dùng thử 7 ngày" **chỉ** hiện khi sản phẩm trên Google Play thực sự có ưu đãi miễn phí (`defaultOption.freePhase` / `introPrice` = 0); không có giá trị dùng thử mặc định trong mã.
 
@@ -37,7 +37,7 @@ Gói 1 tháng (79.000đ, `$rc_monthly`) và 6 tháng (349.000đ, `$rc_six_month`
 
 Nguyên tắc khóa: khóa thứ tạo "khoảnh khắc wow" và tốn nhiều lượt (giọng nói thời gian thực, luyện thi), mở miễn phí thứ tạo thói quen (6000 từ, bài theo trình độ, luyện kỹ năng, Kho bài, sao lưu, Xưởng tạo bài, Bài học AI). Chỉnh hạn mức bằng biến CI mà không sửa mã.
 
-### 1.1b Video thưởng → 1 buổi Gặp giáo viên / 1 buổi Hội thoại Live
+### 1.1b Video thưởng → 1 cuộc gọi Gặp giáo viên / 1 cuộc gọi Hội thoại Live
 
 Áp dụng cho người dùng **FREE** trên Android khi bản build bật quảng cáo và có ad unit Rewarded (`Ads.rewardSupported()`: `ads.config.json.enabled` + `rewarded` + nền tảng gốc hoặc `__ADS_MOCK__`). PRO, trình duyệt (không có AdMob gốc) và bản build `ADS_ENABLED=false` không bị yêu cầu xem video. Định dạng: **AdMob Rewarded Video tiêu chuẩn** (`prepareRewardVideoAd` / `showRewardVideoAd` của `@capacitor-community/admob` 8.4.2), không dùng xen kẽ, Rewarded Interstitial hay App Open cho mục đích này.
 
@@ -57,10 +57,10 @@ Nguyên tắc khóa: khóa thứ tạo "khoảnh khắc wow" và tốn nhiều l
 |---|---|---|
 | `REVENUECAT_ANDROID_KEY` | — | Khóa SDK công khai Android (bắt đầu `goog_`) |
 | `PRO_ENTITLEMENT` | `pro` | Tên entitlement |
-| `PRO_FREE_LIMIT` | 0 | Lượt miễn phí/chu kỳ cho giáo viên và Hội thoại Live; `0` = không giới hạn số buổi |
-| `PRO_FREE_INTERP` | 0 | Lượt miễn phí/chu kỳ cho Phiên dịch Live; `0` = không giới hạn số buổi |
+| `PRO_FREE_LIMIT` | 0 | Lượt miễn phí/chu kỳ cho giáo viên và Hội thoại Live; `0` = không giới hạn số cuộc gọi |
+| `PRO_FREE_INTERP` | 0 | Lượt miễn phí/chu kỳ cho Phiên dịch Live; `0` = không giới hạn số cuộc gọi |
 | `PRO_CYCLE_DAYS` | 30 | Độ dài chu kỳ |
-| `PRO_FREE_TEACHER_MIN` / `PRO_FREE_SESSION_MIN` / `PRO_FREE_INTERP_MIN` | 4 / 4 / 4 | Phút tối đa của buổi miễn phí (giáo viên / Hội thoại Live / Phiên dịch); `0` = không giới hạn |
+| `PRO_FREE_TEACHER_MIN` / `PRO_FREE_SESSION_MIN` / `PRO_FREE_INTERP_MIN` | 4 / 4 / 4 | Phút tối đa của cuộc gọi miễn phí (giáo viên / Hội thoại Live / Phiên dịch); `0` = không giới hạn |
 | `PRO_LOCK_EXAM` | bật | `0`/`false` để mở Luyện thi cho mọi người |
 | `PRO_QUOTA_URL`, secret `PRO_QUOTA_KEY` | — | Máy chủ đếm lượt (xem 1.4) |
 

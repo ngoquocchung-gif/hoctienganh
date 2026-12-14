@@ -198,7 +198,7 @@ def main():
         fr.click('[data-tr-home]')
         page.wait_for_timeout(300)
         check('Về phòng giáo viên → thanh tab hiện lại', fr.is_visible('#teacherNav'))
-        check('Về phòng giáo viên → hiện "Tiếp tục buổi học đang dở" ở đầu', fr.is_visible('#trResume'))
+        check('Về phòng giáo viên → hiện "Tiếp tục cuộc gọi đang dở" ở đầu', fr.is_visible('#trResume'))
         fr.click('#trResume')
         page.wait_for_timeout(300)
         check('Tiếp tục → mở lại đúng nhiệm vụ đang làm', 'Chọn câu đúng' in fr.evaluate("document.getElementById('trTask').innerText") and fr.evaluate("document.querySelectorAll('#teacherChoices button').length") == 2)

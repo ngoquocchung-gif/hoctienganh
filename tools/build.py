@@ -273,7 +273,7 @@ def write_ads_config():
     log('ads:', 'REAL ad units' if real else 'Google TEST ad units', '| enabled' if cfg['enabled'] else '| disabled',
         '| formats:', ', '.join(k for k in ('banner', 'interstitial', 'rewarded', 'appOpen', 'native') if (cfg.get(k) if real else True)))
     log('ads tần suất:', f"xen kẽ ≤{cfg['maxInterstitialsPerDay']}/ngày, cách {cfg['interstitialMinGapSec']}s, lần đầu sau {cfg['firstInterstitialAfterSec']}s, quiz mỗi {cfg['quizEvery']} câu",
-        f"| mở app ≤{cfg['appOpenMaxPerDay']}/ngày, rời app ≥{cfg['appOpenAwaySec']}s, cách {cfg['appOpenMinGapSec']}s | banner sau {cfg['bannerDelaySec']}s | video thưởng: 1 buổi Gặp giáo viên / Hội thoại Live")
+        f"| mở app ≤{cfg['appOpenMaxPerDay']}/ngày, rời app ≥{cfg['appOpenAwaySec']}s, cách {cfg['appOpenMinGapSec']}s | banner sau {cfg['bannerDelaySec']}s | video thưởng: 1 cuộc gọi Gặp giáo viên / Hội thoại Live")
 
 
 def write_app_config(build):
@@ -296,8 +296,8 @@ def write_app_config(build):
     (WWW / 'app.config.json').write_text(json.dumps(cfg, ensure_ascii=False), encoding='utf-8')
     (WWW / 'privacy.html').write_text(render_privacy(env('DEVELOPER_NAME'), env('CONTACT_EMAIL'), cfg['pro']), encoding='utf-8')
     log('gói PRO:', 'thanh toán Google Play qua RevenueCat' if cfg['pro']['rcKey'] else 'CHƯA có REVENUECAT_ANDROID_KEY → chỉ chạy lượt miễn phí',
-        '| số buổi miễn phí: ' + ', '.join(f"{n} {('không giới hạn' if not v else f'{v} lượt/{cfg['pro']['cycleDays']} ngày')}" for n, v in (('giáo viên', cfg['pro']['freeLimit']), ('Hội thoại Live', cfg['pro']['freeLimit']), ('Phiên dịch Live', cfg['pro']['freeInterp']))),
-        f"| buổi miễn phí tối đa {cfg['pro']['freeTeacherMin'] or '∞'} phút với giáo viên / {cfg['pro']['freeSessionMin'] or '∞'} phút Hội thoại Live / {cfg['pro']['freeInterpMin'] or '∞'} phút Phiên dịch Live",
+        '| số cuộc gọi miễn phí: ' + ', '.join(f"{n} {('không giới hạn' if not v else f'{v} lượt/{cfg['pro']['cycleDays']} ngày')}" for n, v in (('giáo viên', cfg['pro']['freeLimit']), ('Hội thoại Live', cfg['pro']['freeLimit']), ('Phiên dịch Live', cfg['pro']['freeInterp']))),
+        f"| cuộc gọi miễn phí tối đa {cfg['pro']['freeTeacherMin'] or '∞'} phút với giáo viên / {cfg['pro']['freeSessionMin'] or '∞'} phút Hội thoại Live / {cfg['pro']['freeInterpMin'] or '∞'} phút Phiên dịch Live",
         '| Luyện thi IELTS/SAT: ' + ('CHỈ PRO (không dùng thử)' if cfg['pro']['lockExam'] else 'mở cho mọi người (PRO_LOCK_EXAM=0)'))
     log('đếm lượt PRO:', ('máy chủ ' + cfg['pro']['quotaUrl']) if cfg['pro']['quotaUrl'] else 'CHỈ trên máy + sao lưu Google (không chặn hẳn gỡ/cài lại khi tắt sao lưu hoặc xóa dữ liệu – nên đặt PRO_QUOTA_URL)')
     log('báo cáo AI:', 'gửi vào Google Form' if 'reportForm' in cfg else ('lưu trên máy + email' if cfg['reportEmail'] else 'CHỈ lưu trên máy (nên đặt REPORT_FORM_ID/REPORT_FORM_ENTRY)'))
@@ -324,8 +324,8 @@ def render_privacy(developer='', email='', pro=None):
         en.append('Purchases are processed by Google Play; RevenueCat receives the purchase token, product, expiry and an anonymous user ID to verify and restore PRO.')
     if pro.get('quotaUrl'):
         rows.append('<tr><td>Máy chủ đếm lượt miễn phí của nhà phát triển (Cloudflare)</td>'
-                    '<td>Mã máy đã mã hóa một chiều (SHA-256 của Android ID, không gửi mã gốc), tính năng dùng (giáo viên/Hội thoại Live/Phiên dịch Live), mã buổi Live và thời điểm. Không gửi tên, email, API key hay nội dung hội thoại.</td>'
-                    '<td>Đếm lượt miễn phí và chống gian lận. Bộ đếm giữ tới hết chu kỳ; mã buổi xóa sau 30 ngày.</td></tr>')
+                    '<td>Mã máy đã mã hóa một chiều (SHA-256 của Android ID, không gửi mã gốc), tính năng dùng (giáo viên/Hội thoại Live/Phiên dịch Live), mã cuộc gọi Live và thời điểm. Không gửi tên, email, API key hay nội dung hội thoại.</td>'
+                    '<td>Đếm lượt miễn phí và chống gian lận. Bộ đếm giữ tới hết chu kỳ; mã cuộc gọi xóa sau 30 ngày.</td></tr>')
         en.append('To count free sessions and prevent abuse, a one-way hashed device ID (SHA-256 of the Android ID), the feature used, the Live session ID and a timestamp are sent to the developer\'s Cloudflare server; session IDs are deleted after 30 days.')
     servers = ' The only developer-operated server is used to count free sessions.' if pro.get('quotaUrl') else ' There are no developer-operated servers.'
     t = t.replace('__PRO_ROWS__', ''.join(rows)).replace('__EN_SERVERS__', servers + (' ' + ' '.join(en) if en else ''))

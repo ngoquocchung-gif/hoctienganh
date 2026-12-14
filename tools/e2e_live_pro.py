@@ -91,7 +91,7 @@ def main():
         check('Thay vào đó: mục "Giáo viên & giọng đọc" với hàng "Cô Lily · giọng Aoede · Đổi ›" + ảnh Lily (46 px)',
               'Giáo viên' in (info['head'] or '') and 'Cô Lily · giọng Aoede' in info['row'] and 'Đổi' in info['row'] and 'lily_avatar' in info['img'] and info['loaded'] and info['ava'] == 46, info['row'][:100])
         q = fr.evaluate("(() => { const e = document.getElementById('tchQ'); return { hidden: e.hidden, t: e.textContent, pro: e.classList.contains('pro') }; })()")
-        check('Dòng giới hạn (bản miễn phí): "mỗi buổi tối đa 3 phút · còn 5/5 lượt tháng này · PRO không giới hạn"',
+        check('Dòng giới hạn (bản miễn phí): "mỗi cuộc gọi tối đa 3 phút · còn 5/5 lượt tháng này · PRO không giới hạn"',
               not q['hidden'] and 'tối đa 3 phút' in q['t'] and '5/5' in q['t'] and 'tháng này' in q['t'] and 'PRO không giới hạn' in q['t'] and not q['pro'], q['t'])
         shot('live_teacher_row_light.png')
 
@@ -148,7 +148,7 @@ def main():
 
         page.evaluate("AppPro.devGrant(1)"); page.wait_for_timeout(400)
         q = fr.evaluate("(() => { const e = document.getElementById('tchQ'); return { hidden: e.hidden, t: e.textContent, pro: e.classList.contains('pro') }; })()")
-        check('Tài khoản PRO: dòng giới hạn → "PRO: không giới hạn lượt và thời gian mỗi buổi"', not q['hidden'] and q['pro'] and 'không giới hạn' in q['t'] and 'tối đa' not in q['t'], q['t'])
+        check('Tài khoản PRO: dòng giới hạn → "PRO: không giới hạn số cuộc gọi và thời gian mỗi cuộc gọi"', not q['hidden'] and q['pro'] and 'không giới hạn' in q['t'] and 'tối đa' not in q['t'], q['t'])
         page.evaluate("AppPro.devGrant(0)"); page.wait_for_timeout(300)
 
         page.evaluate("AppTheme.set('dark')"); page.wait_for_timeout(500)

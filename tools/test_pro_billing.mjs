@@ -92,7 +92,7 @@ check(!h.includes('ngày dùng thử'), 'Không hiện ưu đãi dùng thử khi
 check(h.includes('5 lượt × 3 phút') && h.includes('2 lượt × 3 phút'), 'Bảng so sánh: 5 lượt × 3 phút (giáo viên, Live), 2 lượt × 3 phút (Phiên dịch)');
 check(h.includes('Trình độ CEFR A1–C2') && (h.match(/Đầy đủ/g) || []).length >= 2, 'Bảng so sánh: CEFR A1–C2 đầy đủ cho cả Free và PRO');
 check(h.includes('Không giới hạn thời gian cuộc gọi') && !h.includes('AI không giới hạn') && h.includes('PRO không bao gồm API key'), 'Cột PRO: "Không giới hạn thời gian cuộc gọi" (không quảng cáo "AI không giới hạn") + PRO không gồm API key');
-check(h.includes('Bạn đã sử dụng hết 5 buổi học miễn phí trong chu kỳ này') && h.includes('cô Lily/thầy Leo'), 'Hết lượt giáo viên: lời mời nâng cấp đúng ngữ cảnh');
+check(h.includes('Bạn đã sử dụng hết 5 cuộc gọi miễn phí với giáo viên trong chu kỳ này') && h.includes('cô Lily/thầy Leo'), 'Hết lượt giáo viên: lời mời nâng cấp đúng ngữ cảnh');
 await click({ plan: 'life' });
 check(html().includes('Mua PRO Trọn đời · 1.490.000 ₫') && html().includes('Không tự động gia hạn') && !html().includes('tự động gia hạn cho tới khi bạn hủy'), 'Chọn Trọn đời: nút "Mua PRO Trọn đời", điều khoản thanh toán một lần, không gia hạn', html().slice(html().indexOf('pw-foot')));
 await click({ plan: 'm3' });
@@ -102,7 +102,7 @@ P.openPaywall({ feature: 'interp', reason: 'limit' }); await sleep(30);
 check(html().includes('hết 2 lượt phiên dịch Live miễn phí'), 'Hết lượt Phiên dịch: thông báo riêng');
 P.closePaywall();
 P.openPaywall({ feature: 'voice', reason: 'time' }); await sleep(30);
-check(html().includes('Buổi học miễn phí của bạn đã kết thúc'), 'Hết 3 phút: thông báo kết thúc buổi miễn phí');
+check(html().includes('Cuộc gọi miễn phí của bạn đã kết thúc'), 'Hết 3 phút: thông báo kết thúc cuộc gọi miễn phí');
 P.closePaywall();
 
 P.openPaywall({}); await sleep(30);

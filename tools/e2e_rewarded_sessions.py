@@ -80,7 +80,7 @@ def main():
         btn('Xem video').click()
         p.wait_for_selector('.mock-ad[data-kind="rewarded"]', timeout=8000)
         p.locator('.mock-ad[data-kind="rewarded"] .mock-skip').click(); p.wait_for_timeout(900)
-        check('Đóng video trước khi nhận thưởng → báo chưa nhận được buổi, không mở Live', sheet_open() and 'chưa nhận được buổi' in p.inner_text('#sheetCard') and not wa_open())
+        check('Đóng video trước khi nhận thưởng → báo chưa nhận được cuộc gọi, không mở Live', sheet_open() and 'chưa nhận được cuộc gọi' in p.inner_text('#sheetCard') and not wa_open())
         check('… và không cấp ticket', ev("AppPro.tickets.available('voice')") == 0)
         btn('Để sau').click(); p.wait_for_timeout(300)
 
