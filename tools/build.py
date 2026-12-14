@@ -22,7 +22,7 @@ PYODIDE_FILES = [
     'pillow-11.3.0-cp313-cp313-pyemscripten_2025_0_wasm32.whl', 'pyodide_http-0.2.2-py3-none-any.whl',
 ]
 PY_SKIP_DIRS = {'__pycache__', 'tests', 'tools', 'logs', 'temp', '.git', 'data'}
-PY_APP_PREFIXES = ('pw.', 'wp.', 'sp.', 'wr.', 'v6.l10n.', 'cl.')
+PY_APP_PREFIXES = ('pw.', 'wp.', 'sp.', 'wr.', 'v6.l10n.', 'cl.', 'app.app_keys.ban')
 
 ROUTE_MAP = {
     'api-key': 'api-key.html', 'voice': 'voice.html', 'translator': 'translator.html', 'taobai': 'taobai.html',

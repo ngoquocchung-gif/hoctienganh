@@ -28,7 +28,9 @@ DROP_KEYS = {
     'personal', 'personal_block', 'personal_note', 'brief', 'why_vi', 'for_you', 'progress', 'score', 'scores', 'picks', 'submission',
     'feedback', 'evaluation', 'correction', 'corrections', 'history', 'created_at', 'updated_at', 'usage_count', 'last_used_at',
     'support_lang', 'session_id', 'attempt_id', 'user_answer', 'user_answers', 'transcript_user', 'recording', 'cloud', 'community',
+    'personal_plan', 'recall_items',
 }
+PLACEHOLDER_NAMES = {'bạn', 'you', 'learner', 'student', 'user', 'học viên', 'người học'}
 
 _SUPPORT_KEY = re.compile(r'_vi$')
 _PRIVATE = (
@@ -292,7 +294,20 @@ def estimate_quality(content_type, doc):
     return 75 if len(all_strings(doc)) >= 4 else 40
 
 
+def placeholder_names():
+    out = set(PLACEHOLDER_NAMES)
+    try:
+        for loc in i18n.locales():
+            v = i18n._catalog(loc.get('code'), 'app').get('app.app_keys.ban')
+            if v:
+                out.add(str(v).strip().casefold())
+    except Exception:
+        pass
+    return out
+
+
 def names_to_hide():
+    skip = placeholder_names()
     out = set()
     try:
         from system import learner
@@ -301,7 +316,7 @@ def names_to_hide():
             for table, col in (('users', 'display_name'), ('users', 'username'), ('students', 'name')):
                 try:
                     for row in c.execute(f'SELECT {col} AS n FROM {table} WHERE {col} IS NOT NULL LIMIT 20').fetchall():
-                        if row['n'] and len(str(row['n']).strip()) >= 3:
+                        if row['n'] and len(str(row['n']).strip()) >= 3 and str(row['n']).strip().casefold() not in skip:
                             out.add(str(row['n']).strip())
                 except Exception:
                     continue

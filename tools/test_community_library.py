@@ -166,6 +166,25 @@ check(row('vip:job2')['cloud_sync_status'] == 'local_only' and cl.due() == [] an
 cl.set_consent('granted')
 cl.retry('vip:job2')
 
+print('== Tên mặc định "Bạn"/"You" không làm bài thành Riêng tư ==')
+learner.set_user_identity(1, display_name='Bạn')
+learner.set_user_identity(2, display_name='You')
+check('Bạn' not in cl.names_to_hide() and 'You' not in cl.names_to_hide() and {'bạn', 'you', 'あなた', 'kamu'} <= cl.placeholder_names(),
+      'tên mặc định theo ngôn ngữ giao diện (Bạn, You, あなた…) không bị coi là tên người học')
+greet = lesson('Asking for directions at the bus shelter', 'near the bus shelter')
+greet['introduction_vi'] = 'Chào bạn! Sau bài học này, bạn sẽ tự tin hỏi đường.'
+greet['personal_plan'] = {'objective': 'Ôn từ hay sai', 'recall_items': ['receipt']}
+r_g = cl.offer('vip:greet', 'lesson', greet, 'A1', 'vi')
+check(r_g['ok'] and 'personal_plan' not in row('vip:greet')['payload_json'], 'bài "Chào bạn!" chia sẻ được, kế hoạch cá nhân (personal_plan) bị bỏ')
+learner.set_user_identity(3, display_name='Trungkien')
+greet2 = dict(greet, title='Hello Trungkien at the bus shelter')
+check(cl.offer('vip:greet2', 'lesson', greet2, 'A1', 'vi')['status'] == 'not_eligible', 'tên thật của người học trong bài vẫn bị chặn')
+c = learner.db()
+c.execute("DELETE FROM community_items WHERE local_ref IN ('vip:greet','vip:greet2')")
+c.execute("UPDATE users SET display_name=NULL")
+c.commit()
+c.close()
+
 print('== Kiểm tra lại bài "Riêng tư" ==')
 named = lesson('Meeting Barista Tom at the cafe', 'with Tom')
 old_learner = cl.names_to_hide
