@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
   var doc = root.document;
-  var state = { key: '', lesson: null, opts: {}, steps: [], done: {}, segIds: {}, script: null,
+  var state = { key: '', lesson: null, opts: {}, steps: [], done: {}, cur: 0, lock: -1, lockUntil: 0, ro: null, segIds: {}, script: null,
     audio: { mode: 'pending', url: '', timeline: null, map: {}, durationMs: 0, fallbackSpeak: false, seg: null, token: 0, nowId: '', selfSeek: false, internalPause: false } };
 
   function s(v) { return v == null ? '' : String(v).replace(/\s+/g, ' ').trim(); }
@@ -35,45 +35,122 @@
     if (state.key) ls(function () { localStorage.setItem('lv_prog_' + state.key, JSON.stringify({ d: d, n: n, t: Date.now() })); });
     var t = $('lvPct'); if (t) t.textContent = d + '/' + n;
     var bar = $('lvBar'); if (bar) bar.style.width = pct + '%';
+    var track = doc.querySelector('.lv-track'); if (track) track.setAttribute('aria-valuenow', String(pct));
     var msg = $('lvProgMsg');
     if (msg) msg.textContent = !d ? Lx('lv.prog_start') : d >= n ? Lx('lv.prog_done') : Lx('lv.prog_left', { n: n - d });
-    state.steps.forEach(function (st) {
+    state.steps.forEach(function (st, i) {
       var sec = $('lv-s-' + st.id), chip = doc.querySelector('.lv-nav [data-go="' + st.id + '"]');
       if (sec) sec.classList.toggle('done', !!state.done[st.id]);
       if (chip) chip.classList.toggle('done', !!state.done[st.id]);
       var b = sec && sec.querySelector('.lv-done');
-      if (b) b.textContent = state.done[st.id] ? Lx('lv.undo') : (st === state.steps[n - 1] ? Lx('lv.finish') : Lx('lv.done_btn') + ' · ' + Lx('lv.next_part'));
+      if (b) b.textContent = state.done[st.id] ? Lx('lv.undo') : (i === n - 1 ? Lx('lv.finish') : Lx('lv.done_btn') + ' · ' + Lx('lv.next_part'));
     });
+    syncPager();
   }
-  function openStep(id, scroll) {
-    var sec = $('lv-s-' + id); if (!sec) return;
-    sec.classList.add('open');
-    var h = sec.querySelector('.lv-step-head'); if (h) h.setAttribute('aria-expanded', 'true');
-    markNav(id);
-    if (scroll) setTimeout(function () { try { sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { sec.scrollIntoView(); } }, 60);
+  function pager() { return $('lvPager'); }
+  function slideOf(i) { var st = state.steps[i]; return st ? $('lv-s-' + st.id) : null; }
+  function slideLeft(i) { var a = slideOf(i), z = slideOf(0); return a && z ? a.offsetLeft - z.offsetLeft : 0; }
+  function indexFromScroll() {
+    var p = pager(), w = p ? p.clientWidth : 0;
+    if (!w) return state.cur;
+    return Math.max(0, Math.min(state.steps.length - 1, Math.round(Math.abs(p.scrollLeft) / w)));
+  }
+  function savePos() { if (state.key) ls(function () { localStorage.setItem('lv_pos_' + state.key, String(state.cur)); }); }
+  function loadPos() { var v = ls(function () { return parseInt(localStorage.getItem('lv_pos_' + state.key), 10); }, NaN); return isFinite(v) && v >= 0 && v < state.steps.length ? v : -1; }
+  function goTo(i, smooth) {
+    var p = pager(); if (!p || !state.steps.length) return;
+    i = Math.max(0, Math.min(state.steps.length - 1, i));
+    var left = slideLeft(i);
+    if (smooth && !reducedMotion()) { state.lock = i; state.lockUntil = Date.now() + 900; try { p.scrollTo({ left: left, behavior: 'smooth' }); } catch (e) { p.scrollLeft = left; } }
+    else { state.lock = -1; p.style.scrollBehavior = 'auto'; p.scrollLeft = left; p.style.scrollBehavior = ''; }
+    setCurrent(i);
+  }
+  function reducedMotion() { return !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  function setCurrent(i) {
+    var changed = state.cur !== i;
+    state.cur = i;
+    syncPager();
+    if (changed) { savePos(); markNav(state.steps[i] && state.steps[i].id); }
+  }
+  function syncPager() {
+    var n = state.steps.length, i = state.cur, st = state.steps[i];
+    if (!st) return;
+    state.steps.forEach(function (x, k) {
+      var sec = $('lv-s-' + x.id);
+      if (sec) { sec.classList.toggle('on', k === i); sec.setAttribute('aria-hidden', k === i ? 'false' : 'true'); if ('inert' in sec) sec.inert = k !== i; }
+    });
+    var pos = $('lvPos'); if (pos) pos.textContent = (i + 1) + '/' + n;
+    var name = $('lvPosName'); if (name) name.textContent = st.short;
+    var prev = $('lvPrev'); if (prev) prev.disabled = i <= 0;
+    var next = $('lvNext');
+    if (next) {
+      var last = i >= n - 1;
+      next.textContent = last ? Lx('lv.pg_finish') : Lx('lv.pg_next');
+      next.classList.toggle('lv-finish', last);
+    }
+    var inner = $('lv-s-' + st.id); inner = inner && inner.querySelector('.lv-slide-in');
+    var rootEl = doc.querySelector('.lv-pg'); if (rootEl) rootEl.classList.toggle('lv-compact', !!(inner && inner.scrollTop > 24));
   }
   function markNav(id) {
     doc.querySelectorAll('.lv-nav [data-go]').forEach(function (c) {
-      var on = c.dataset.go === id; c.classList.toggle('on', on);
-      if (on && c.parentElement) { var p = c.parentElement, x = c.offsetLeft - (p.clientWidth - c.offsetWidth) / 2; try { p.scrollTo({ left: Math.max(0, x), behavior: 'smooth' }); } catch (e) { p.scrollLeft = x; } }
+      var on = c.dataset.go === id; c.classList.toggle('on', on); c.setAttribute('aria-selected', on ? 'true' : 'false'); c.tabIndex = on ? 0 : -1;
+      if (on) { try { c.scrollIntoView({ block: 'nearest', inline: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' }); } catch (e) {} }
     });
   }
-  var navTimer = null, navCur = '';
-  function onScroll() {
-    if (navTimer) return;
-    navTimer = setTimeout(function () {
-      navTimer = null;
-      var cur = '';
-      state.steps.forEach(function (st) { var el = $('lv-s-' + st.id); if (el && el.getBoundingClientRect().top < 90) cur = st.id; });
-      cur = cur || (state.steps[0] && state.steps[0].id) || '';
-      if (cur && cur !== navCur) { navCur = cur; markNav(cur); }
-    }, 120);
+  function indexOfId(id) { return state.steps.findIndex(function (x) { return x.id === id; }); }
+  function finishLesson() {
+    var st = state.steps[state.cur];
+    if (st && !state.done[st.id]) markDone(st.id, false);
+    var left = state.steps.findIndex(function (x) { return !state.done[x.id]; });
+    if (left >= 0) { toastMsg(Lx('lv.prog_left', { n: state.steps.filter(function (x) { return !state.done[x.id]; }).length })); goTo(left, true); }
+    else toastMsg(Lx('lv.prog_done'));
   }
-  if (root.addEventListener) root.addEventListener('scroll', onScroll, { passive: true });
-  function toggleStep(id) {
-    var sec = $('lv-s-' + id); if (!sec) return;
-    if (sec.classList.contains('open')) { sec.classList.remove('open'); sec.querySelector('.lv-step-head').setAttribute('aria-expanded', 'false'); }
-    else openStep(id, false);
+  function markDone(id, advance) {
+    var idx = indexOfId(id);
+    if (state.done[id]) { delete state.done[id]; saveDone(); updateProgress(); return; }
+    state.done[id] = Date.now(); saveDone(); updateProgress();
+    if (typeof state.opts.onProgress === 'function') try { state.opts.onProgress(state.done, state.steps.length); } catch (x) {}
+    if (!advance) return;
+    if (idx < state.steps.length - 1) goTo(idx + 1, true);
+    else finishLesson();
+  }
+  var fitBound = false;
+  function fit() {
+    var el = doc.querySelector('.lv-pg'); if (!el || !el.isConnected) return;
+    var vh = root.innerHeight || 0; if (!vh) return;
+    var top = el.getBoundingClientRect().top + (root.scrollY || root.pageYOffset || 0);
+    var h = top < vh * 0.45 ? vh - top - 8 : vh - 16;
+    el.style.setProperty('--lv-h', Math.max(420, Math.round(h)) + 'px');
+    if (state.steps.length) { var p = pager(); if (p) { p.style.scrollBehavior = 'auto'; p.scrollLeft = slideLeft(state.cur); p.style.scrollBehavior = ''; } }
+  }
+  function bindPager(c) {
+    var p = pager(); if (!p) return;
+    var raf = 0;
+    p.addEventListener('scroll', function (e) {
+      if (e.target === p) {
+        if (raf) return;
+        raf = (root.requestAnimationFrame || setTimeout)(function () {
+          raf = 0; var i = indexFromScroll();
+          if (state.lock >= 0) { if (i !== state.lock && Date.now() < state.lockUntil) return; state.lock = -1; }
+          if (i !== state.cur) setCurrent(i);
+        });
+        return;
+      }
+      if (e.target && e.target.classList && e.target.classList.contains('lv-slide-in')) {
+        var rootEl = c.querySelector('.lv-pg'); if (rootEl) rootEl.classList.toggle('lv-compact', e.target.scrollTop > 24);
+      }
+    }, { passive: true, capture: true });
+    p.addEventListener('keydown', function (e) {
+      var tag = (e.target && e.target.tagName) || '';
+      if (/^(INPUT|TEXTAREA|SELECT|AUDIO|VIDEO)$/.test(tag) || (e.target && e.target.isContentEditable)) return;
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      var rtl = (root.getComputedStyle ? root.getComputedStyle(p).direction : '') === 'rtl';
+      var fwd = (e.key === 'ArrowRight') !== rtl;
+      e.preventDefault(); goTo(state.cur + (fwd ? 1 : -1), true);
+    });
+    if (state.ro) { state.ro.disconnect(); state.ro = null; }
+    if (root.ResizeObserver) { var w0 = -1; state.ro = new root.ResizeObserver(function () { var w = p.clientWidth; if (w !== w0) { w0 = w; fit(); } }); state.ro.observe(p); }
+    if (!fitBound) { fitBound = true; root.addEventListener('resize', fit); }
   }
 
   function block(title, inner, cls) { return inner ? '<div class="lv-block' + (cls ? ' ' + cls : '') + '">' + (title ? '<div class="lv-label">' + title + '</div>' : '') + inner + '</div>' : ''; }
@@ -333,25 +410,39 @@
     if (parseInt(L.estimated_time, 10) > 0) chips.push('<span class="lv-pill">' + esc(Lx('lv.minutes', { n: parseInt(L.estimated_time, 10) })) + '</span>');
     if (s(L.place)) chips.push('<span class="lv-pill">📍 ' + esc(L.place) + '</span>');
     if (opts.badge) chips.push('<span class="lv-pill">' + esc(opts.badge) + '</span>');
-    var h = '<div class="lv lv-audio-pending">'
-      + '<header class="lv-hero"><div class="lv-media" id="lvMedia"><img id="lvHeroImg" alt="' + esc(Lx('lv.img_alt')) + '" hidden><div class="lv-media-empty" id="lvHeroEmpty"><div class="lv-media-art">' + esc((built[1] || built[0] || {}).icon || '📘') + '</div><div class="lv-media-note" id="lvHeroNote">' + esc(opts.imageNote || Lx('lv.img_loading')) + '</div><button type="button" class="lv-btn lv-btn-soft" id="lvRetryImage" hidden>' + esc(Lx('lv.redo_img')) + '</button></div></div>'
-      + '<div class="lv-head">' + (opts.back ? '<button type="button" class="lv-back" id="lvBack">‹ ' + esc(opts.back) + '</button>' : '') + '<div class="lv-pills">' + chips.join('') + '</div><h2 class="lv-title">' + esc(L.title || 'English Lesson') + '</h2>'
-      + (s(L.situation) ? '<p class="lv-sub">' + esc(L.situation) + '</p>' : '') + '</div></header>'
-      + '<div class="lv-progress"><div class="lv-progress-top"><span>' + esc(Lx('lv.progress')) + '</span><b id="lvPct"></b></div><div class="lv-track"><i id="lvBar"></i></div><small id="lvProgMsg"></small></div>'
-      + '<nav class="lv-nav" aria-label="' + esc(Lx('lv.parts')) + '">' + built.map(function (st, i) { return '<button type="button" data-go="' + st.id + '"><span class="n">' + (i + 1) + '</span>' + st.icon + ' ' + esc(st.short) + '</button>'; }).join('') + '</nav>'
+    var n = built.length;
+    var hero = '<div class="lv-hero"><div class="lv-media" id="lvMedia"><img id="lvHeroImg" alt="' + esc(Lx('lv.img_alt')) + '" hidden><div class="lv-media-empty" id="lvHeroEmpty"><div class="lv-media-art">' + esc((built[1] || built[0] || {}).icon || '📘') + '</div><div class="lv-media-note" id="lvHeroNote">' + esc(opts.imageNote || Lx('lv.img_loading')) + '</div><button type="button" class="lv-btn lv-btn-soft" id="lvRetryImage" hidden>' + esc(Lx('lv.redo_img')) + '</button></div></div>'
+      + (s(L.situation) ? '<p class="lv-sub">' + esc(L.situation) + '</p>' : '') + '</div>';
+    var h = '<div class="lv lv-pg lv-audio-pending">'
+      + '<header class="lv-top"><div class="lv-head">' + (opts.back ? '<button type="button" class="lv-back" id="lvBack">‹ ' + esc(opts.back) + '</button>' : '')
+      + '<div class="lv-pills">' + chips.join('') + '</div><h2 class="lv-title">' + esc(L.title || 'English Lesson') + '</h2></div>'
+      + '<div class="lv-progress"><div class="lv-progress-top"><span>' + esc(Lx('lv.progress')) + '</span><b id="lvPct"></b></div><div class="lv-track" role="progressbar" aria-label="' + esc(Lx('lv.progress')) + '" aria-valuemin="0" aria-valuemax="100"><i id="lvBar"></i></div><small id="lvProgMsg"></small></div>'
+      + '<nav class="lv-nav" role="tablist" aria-label="' + esc(Lx('lv.parts')) + '">' + built.map(function (st, i) { return '<button type="button" role="tab" id="lv-t-' + st.id + '" aria-controls="lv-s-' + st.id + '" aria-selected="false" tabindex="-1" data-go="' + st.id + '"><span class="n">' + (i + 1) + '</span>' + st.icon + ' ' + esc(st.short) + '</button>'; }).join('') + '</nav></header>'
+      + '<div class="lv-pager" id="lvPager" tabindex="0" aria-roledescription="carousel" aria-label="' + esc(Lx('lv.parts')) + '">'
       + built.map(function (st, i) {
         var m = meta(st.id, L);
-        return '<section class="lv-step" id="lv-s-' + st.id + '"><button type="button" class="lv-step-head" data-toggle="' + st.id + '" aria-expanded="false">'
-          + '<span class="lv-num">' + (i + 1) + '</span><span class="lv-step-title">' + st.icon + ' ' + esc(st.title) + (m ? '<small>' + esc(m) + '</small>' : '') + '</span><span class="lv-chev">⌄</span></button>'
-          + '<div class="lv-step-body">' + st.html + '<div class="lv-step-foot"><button type="button" class="lv-btn lv-done" data-done="' + st.id + '"></button></div></div></section>';
+        return '<section class="lv-step lv-slide" id="lv-s-' + st.id + '" role="tabpanel" aria-roledescription="slide" aria-labelledby="lv-t-' + st.id + '" data-i="' + i + '"><div class="lv-slide-in">'
+          + '<div class="lv-slide-head"><span class="lv-num">' + (i + 1) + '</span><span class="lv-step-title">' + st.icon + ' ' + esc(st.title) + (m ? '<small>' + esc(m) + '</small>' : '') + '</span><span class="lv-slide-of">' + (i + 1) + '/' + n + '</span></div>'
+          + (i === 0 ? hero : '')
+          + '<div class="lv-step-body">' + st.html + '</div><div class="lv-step-foot"><button type="button" class="lv-btn lv-done" data-done="' + st.id + '"></button></div></div></section>';
       }).join('')
+      + '</div>'
+      + '<div class="lv-foot"><button type="button" class="lv-btn lv-btn-soft lv-prev" id="lvPrev">' + esc(Lx('lv.pg_prev')) + '</button>'
+      + '<div class="lv-pos" aria-live="polite"><b id="lvPos"></b><small id="lvPosName"></small></div>'
+      + '<button type="button" class="lv-btn lv-next-btn" id="lvNext"></button></div>'
       + '</div>';
     container.innerHTML = h;
     bind(container);
     bindPlayer();
+    bindPager(container);
+    var saved = loadPos();
+    var first = saved >= 0 ? saved : Math.max(0, built.findIndex(function (st) { return !state.done[st.id]; }));
+    state.cur = first;
     updateProgress();
-    var first = built.filter(function (st) { return !state.done[st.id]; })[0] || built[0];
-    if (first) openStep(first.id, false);
+    fit();
+    goTo(first, false);
+    markNav(built[first] && built[first].id);
+    if (root.requestAnimationFrame) root.requestAnimationFrame(fit);
     if (opts.image) setImage(opts.image);
   }
 
@@ -376,20 +467,11 @@
       if (t.id === 'lvRetryLessonAudio' || (t.id && t.id.indexOf('lvRetryAudio-') === 0 && typeof state.opts.onRetryLessonAudio === 'function')) { armRetryTts(t); return; }
       var say = t.closest('[data-say]');
       if (say) { e.preventDefault(); speak(say.dataset.say, say.dataset.lang || 'en-US'); say.classList.add('playing'); setTimeout(function () { say.classList.remove('playing'); }, 900); if (say.classList.contains('lv-bubble')) say.classList.add('heard'); return; }
-      var tg = t.closest('[data-toggle]'); if (tg) { toggleStep(tg.dataset.toggle); return; }
-      var go = t.closest('[data-go]'); if (go) { openStep(go.dataset.go, true); return; }
+      var go = t.closest('[data-go]'); if (go && c.contains(go) && go.closest('.lv-nav')) { goTo(indexOfId(go.dataset.go), true); return; }
+      if (t.closest('#lvPrev')) { goTo(state.cur - 1, true); return; }
+      if (t.closest('#lvNext')) { if (state.cur >= state.steps.length - 1) finishLesson(); else goTo(state.cur + 1, true); return; }
       var dn = t.closest('[data-done]');
-      if (dn) {
-        var id = dn.dataset.done, idx = state.steps.findIndex(function (x) { return x.id === id; });
-        if (state.done[id]) { delete state.done[id]; saveDone(); updateProgress(); return; }
-        state.done[id] = Date.now(); saveDone(); updateProgress();
-        var sec = $('lv-s-' + id); if (sec) { sec.classList.remove('open'); sec.querySelector('.lv-step-head').setAttribute('aria-expanded', 'false'); }
-        var next = state.steps.slice(idx + 1).filter(function (x) { return !state.done[x.id]; })[0] || state.steps.filter(function (x) { return !state.done[x.id]; })[0];
-        if (next) openStep(next.id, true);
-        else { var p = c.querySelector('.lv-progress'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-        if (typeof state.opts.onProgress === 'function') try { state.opts.onProgress(state.done, state.steps.length); } catch (x) {}
-        return;
-      }
+      if (dn) { markDone(dn.dataset.done, true); return; }
       var opt = t.closest('.lv-opt');
       if (opt) {
         var q = opt.closest('.lv-q'); if (q.classList.contains('answered')) return;
@@ -457,6 +539,9 @@
     var st = $('lvAudioLessonStatus'); if (!st) return;
     playerStatus(text, 'warn');
     clearTimeout(flashTimer); flashTimer = setTimeout(function () { var cur = $('lvAudioLessonStatus'); if (cur) playerStatus(cur.dataset.base || '', cur.dataset.cls || ''); }, 4500);
+    toastMsg(text);
+  }
+  function toastMsg(text) {
     var toast = doc.querySelector('.lv-toast'); if (!toast) { toast = doc.createElement('div'); toast.className = 'lv-toast'; toast.setAttribute('role', 'status'); doc.body.appendChild(toast); }
     toast.textContent = text; toast.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(function () { toast.classList.remove('show'); }, 3200);
   }

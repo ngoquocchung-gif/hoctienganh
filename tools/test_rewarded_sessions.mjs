@@ -1,0 +1,202 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+import { makeI18n } from './i18n_stub.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ADS = fs.readFileSync(path.join(ROOT, 'src/ads.js'), 'utf8');
+const PREMIUM = fs.readFileSync(path.join(ROOT, 'src/premium.js'), 'utf8');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const DAY = 86400000;
+let pass = 0, fail = 0;
+const check = (ok, msg, extra) => { ok ? pass++ : fail++; console.log((ok ? '✅ ' : '❌ ') + msg + (!ok && extra !== undefined ? '  → ' + String(extra).slice(0, 300) : '')); };
+
+function fakeAdMob() {
+  const L = {};
+  const emit = (n, d) => (L[n] || []).slice().forEach((f) => f(d));
+  const M = {
+    mode: 'full', loads: 0, shows: 0, rewardResolves: true, listeners: L,
+    count: (n) => (L[n] || []).length,
+    addListener(n, f) { (L[n] = L[n] || []).push(f); return Promise.resolve({ remove() { L[n] = (L[n] || []).filter((x) => x !== f); } }); },
+    async requestConsentInfo() { return { status: 'NOT_REQUIRED', isConsentFormAvailable: false, canRequestAds: true, privacyOptionsRequirementStatus: 'NOT_REQUIRED' }; },
+    async showConsentForm() { return { status: 'OBTAINED', canRequestAds: true }; },
+    async initialize() {},
+    async showBanner() {}, async hideBanner() {}, async resumeBanner() {}, async removeBanner() {},
+    async prepareInterstitial() { return {}; },
+    async loadAppOpen() { return {}; },
+    async prepareRewardVideoAd() {
+      M.loads++;
+      if (M.mode === 'nofill') { setTimeout(() => emit('onRewardedVideoAdFailedToLoad', { code: 3 }), 5); throw new Error('No fill'); }
+      setTimeout(() => emit('onRewardedVideoAdLoaded', {}), 5);
+      return {};
+    },
+    showRewardVideoAd() {
+      M.shows++;
+      if (M.mode === 'showfail') { setTimeout(() => emit('onRewardedVideoAdFailedToShow', {}), 5); return Promise.reject(new Error('Failed to show')); }
+      emit('onRewardedVideoAdShowed', {});
+      if (M.mode === 'skip') return new Promise(() => { setTimeout(() => emit('onRewardedVideoAdDismissed', {}), 20); });
+      if (M.mode === 'event-only') return new Promise(() => { setTimeout(() => { emit('onRewardedVideoAdReward', { type: 'session', amount: 1 }); emit('onRewardedVideoAdDismissed', {}); }, 20); });
+      if (M.mode === 'late-reward') return new Promise(() => { setTimeout(() => { emit('onRewardedVideoAdDismissed', {}); setTimeout(() => emit('onRewardedVideoAdReward', { type: 'session', amount: 1 }), 100); }, 20); });
+      return new Promise((res) => { setTimeout(() => { const r = { type: 'session', amount: 1 }; emit('onRewardedVideoAdReward', r); res(r); emit('onRewardedVideoAdDismissed', {}); }, 20); });
+    },
+  };
+  return M;
+}
+
+function boot(store, opts = {}) {
+  const adm = fakeAdMob();
+  const { AppI18n } = makeI18n('vi');
+  AppI18n.fmt = { number: (n) => String(n), date: (d) => new Date(d).toISOString(), time: (d) => new Date(d).toISOString() };
+  const el = () => { const e = { hidden: true, innerHTML: '', scrollTop: 0, dataset: {}, classList: { add() {}, remove() {}, toggle() {} }, style: { setProperty() {} }, querySelectorAll: () => [], appendChild() {}, addEventListener() {}, setAttribute() {}, remove() {} }; e.querySelector = () => e; return e; };
+  const sandbox = {
+    console, setTimeout, clearTimeout, TextEncoder, TextDecoder, URL, Intl, Date, Math, JSON, Promise, Set, Map,
+    crypto: globalThis.crypto,
+    localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) },
+    fetch: async (u) => ({ ok: true, json: async () => (String(u).startsWith('app.config.json')
+      ? { pro: { rcKey: 'goog_test', entitlement: 'pro', freeLimit: 5, freeInterp: 2, cycleDays: 30, freeTeacherMin: 3, freeSessionMin: 3, freeInterpMin: 3, lockExam: true } }
+      : Object.assign({ enabled: true, testing: true, rewardLoadWaitSec: 3 }, opts.ads || {})) }),
+    document: {
+      readyState: 'complete', hidden: false, visibilityState: 'visible', body: { appendChild() {} }, documentElement: { style: { setProperty() {} } },
+      addEventListener() {}, querySelectorAll: () => [], querySelector: () => null, getElementById: () => null, createElement: el,
+    },
+    Capacitor: { isNativePlatform: () => true, isPluginAvailable: () => false, Plugins: { AdMob: adm }, registerPlugin: () => adm },
+    AppI18n, AppHost: { toast() {}, openExternal() {}, openWebApp() {} },
+  };
+  sandbox.window = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(ADS, sandbox, { filename: 'ads.js' });
+  vm.runInContext(PREMIUM, sandbox, { filename: 'premium.js' });
+  return { W: sandbox, Ads: sandbox.Ads, P: sandbox.AppPro, adm };
+}
+
+const setupReq = (channel) => ({ method: 'POST', url: '/api/vip/teacher/live/setup', bodyText: JSON.stringify({ channel }) });
+const okRes = (sid) => ({ status: 200, body: new TextEncoder().encode(JSON.stringify({ ok: true, session_id: sid })) });
+const decode = (r) => JSON.parse(new TextDecoder().decode(r.body));
+
+console.log('Bỏ hẳn phần thưởng "tắt quảng cáo 2 giờ"');
+check(!/watchForAdFree|adFreeLabel|armAdFreeEnd|rewardAdFreeHours|'adfree'/.test(ADS), 'ads.js không còn watchForAdFree / adFreeLabel / armAdFreeEnd / rewardAdFreeHours / phần thưởng adfree');
+check(!/ads_free_until'\s*,/.test(ADS) && /removeItem\('ads_free_until'\)/.test(ADS), 'ads.js chỉ còn dọn khóa ads_free_until cũ, không ghi thời hạn mới');
+const store = new Map();
+store.set('ads_free_until', String(Date.now() + 3 * 3600e3));
+let { W, Ads, P, adm } = boot(store);
+await Ads.start({ toast() {} });
+await sleep(80);
+check(!store.has('ads_free_until'), 'Bản cũ còn ads_free_until → bị xóa khi khởi động, không còn được miễn quảng cáo');
+check(Ads.adFree() === false && Ads.ready, 'Người dùng FREE: adFree() = false, AdMob đã sẵn sàng');
+check(typeof Ads.watchForAdFree === 'undefined' && typeof Ads.adFreeLabel === 'undefined', 'Ads không còn hàm xem video để tắt quảng cáo');
+
+console.log('Video thưởng: chỉ cấp khi AdMob xác nhận phần thưởng và quảng cáo đã đóng');
+check(Ads.rewardSupported() === true, 'Android + có ad unit Rewarded → bắt buộc xem video để nhận buổi');
+await sleep(30);
+let r = await Ads.showRewarded('voice');
+check(r.status === 'rewarded' && /^rw_/.test(r.token), 'Xem hết video → status rewarded + mã phần thưởng một lần', JSON.stringify(r));
+check(Ads.fullscreen === false && !Ads.fsBusy(), 'Sau khi đóng: trả lại khóa toàn màn hình (không treo nút)');
+check(adm.count('onRewardedVideoAdReward') === 0 && adm.count('onRewardedVideoAdDismissed') === 0, 'Dọn listener Reward/Dismissed đúng một lần sau mỗi quảng cáo', adm.count('onRewardedVideoAdDismissed'));
+check(Ads.redeem(r.token) === true && Ads.redeem(r.token) === false, 'Một mã phần thưởng chỉ đổi được đúng 1 lần (Promise + sự kiện không cấp trùng)');
+await sleep(30);
+adm.mode = 'skip';
+r = await Ads.showRewarded('voice');
+check(r.status === 'dismissed' && !r.token, 'Đóng quảng cáo trước khi nhận thưởng → không có mã thưởng', JSON.stringify(r));
+await sleep(30);
+adm.mode = 'event-only';
+r = await Ads.showRewarded('teacher');
+check(r.status === 'rewarded' && r.token, 'Plugin chỉ phát sự kiện Reward (Promise chưa resolve) → vẫn nhận đúng 1 phần thưởng khi quảng cáo đóng', JSON.stringify(r));
+await sleep(30);
+adm.mode = 'late-reward';
+r = await Ads.showRewarded('teacher');
+check(r.status === 'rewarded', 'Sự kiện Reward đến ngay sau Dismissed (≤ 0,4 s) vẫn được ghi nhận', JSON.stringify(r));
+await sleep(30);
+adm.mode = 'showfail';
+r = await Ads.showRewarded('voice');
+check(r.status === 'failed' && !r.token, 'Lỗi khi hiển thị → failed, không cấp thưởng', JSON.stringify(r));
+await sleep(30);
+adm.mode = 'full';
+const shows0 = adm.shows;
+const [a1, a2] = await Promise.all([Ads.showRewarded('voice'), Ads.showRewarded('voice')]);
+check(a1.status === 'rewarded' && a2.status === 'busy' && adm.shows === shows0 + 1, 'Bấm liên tục: chỉ 1 quảng cáo được mở, lần bấm thứ 2 trả busy', JSON.stringify([a1.status, a2.status, adm.shows - shows0]));
+Ads.redeem(a1.token);
+await sleep(40);
+adm.mode = 'nofill'; Ads.rewardReady = false;
+const t0 = Date.now();
+r = await Ads.showRewarded('voice');
+check((r.status === 'nofill' || r.status === 'timeout') && Date.now() - t0 < 4500, 'Không có quảng cáo để phân phối → báo nofill/timeout, không treo', JSON.stringify(r));
+adm.mode = 'full';
+Ads.premium = true;
+r = await Ads.showRewarded('voice');
+check(r.status === 'premium' && !r.token, 'PRO: không phát video thưởng');
+Ads.premium = false;
+
+console.log('Ticket teacher_session / voice_session');
+check(P.tickets.required('voice') && P.tickets.required('teacher') && !P.tickets.required('interp'), 'Chỉ Gặp giáo viên + Hội thoại Live cần ticket; Phiên dịch Live không đổi');
+check(P.tickets.grant('voice', 'rw_fake') === false && P.tickets.available('voice') === 0, 'Không thể tự cấp ticket bằng mã giả (iframe/console)');
+await sleep(30);
+r = await Ads.showRewarded('voice');
+check(P.tickets.grant('voice', r.token) === true && P.tickets.available('voice') === 1, 'Video hợp lệ → đúng 1 ticket voice_session');
+check(P.tickets.grant('voice', r.token) === false && P.tickets.available('voice') === 1, 'Dùng lại cùng mã → không cấp thêm');
+check(P.tickets.available('teacher') === 0, 'Ticket Hội thoại Live không mở khóa Gặp giáo viên');
+let ctx = {};
+let blocked = await P.beforeApi(setupReq('teacher_live'), ctx);
+check(blocked && blocked.status === 403 && decode(blocked).reward_required === true && decode(blocked).feature === 'teacher' && !ctx.ticket, 'Bắt đầu buổi giáo viên khi chỉ có ticket Live → 403 reward_required, không lấy nhầm ticket', blocked && blocked.status);
+const usedBefore = P.quota('voice').used;
+const c1 = {}, c2 = {};
+const b1 = await P.beforeApi(setupReq('voice_live'), c1);
+const b2 = await P.beforeApi(setupReq('voice_live'), c2);
+check(b1 === null && c1.ticket && b2 && b2.status === 403, 'Hai yêu cầu cùng lúc: chỉ 1 yêu cầu đặt chỗ được ticket, yêu cầu kia bị chặn', JSON.stringify([b1 && b1.status, b2 && b2.status]));
+P.afterApi(setupReq('voice_live'), { status: 500, body: new TextEncoder().encode('{"ok":false}') }, c1);
+check(P.tickets.available('voice') === 1 && P.quota('voice').used === usedBefore, 'Kết nối/khởi tạo thất bại trước khi có session_id → hoàn ticket, không trừ lượt');
+ctx = {};
+await P.beforeApi(setupReq('voice_live'), ctx);
+P.afterApi(setupReq('voice_live'), null, ctx);
+check(P.tickets.available('voice') === 1, 'Lỗi mạng (không có phản hồi) → ticket được trả lại');
+ctx = {};
+await P.beforeApi(setupReq('voice_live'), ctx);
+P.afterApi(setupReq('voice_live'), okRes('sess-1'), ctx);
+check(P.tickets.available('voice') === 0 && P.quota('voice').used === usedBefore + 1, 'Phiên bắt đầu thành công → tiêu thụ đúng 1 ticket + 1 lượt quota');
+P.afterApi(setupReq('voice_live'), okRes('sess-1'), ctx);
+check(P.quota('voice').used === usedBefore + 1, 'Gọi lại afterApi cùng ngữ cảnh không trừ lượt / ticket lần nữa', P.quota('voice').used);
+blocked = await P.beforeApi(setupReq('voice_live'), {});
+check(blocked && blocked.status === 403, 'Một ticket không thể dùng cho phiên thứ hai');
+await P.beforeApi({ method: 'POST', url: '/api/vip/teacher/live/end', bodyText: JSON.stringify({ session_id: 'sess-1', learner_turns: 0, duration_sec: 5 }) }, {});
+check(P.tickets.available('voice') === 1, 'Buổi hỏng ngay đầu (chưa nói câu nào, < 60 s) → ticket được hoàn cùng lượt quota');
+
+console.log('Lưu bền ticket');
+ctx = {};
+await P.beforeApi(setupReq('voice_live'), ctx);
+check(JSON.parse(store.get('app_pro_tickets_v1')).some((t) => t.state === 'reserved'), 'Ticket đang đặt chỗ được ghi xuống bộ nhớ');
+({ W, Ads, P, adm } = boot(store));
+await sleep(60);
+check(P.tickets.available('voice') === 1, 'Đóng app giữa chừng: mở lại → ticket đặt chỗ trở về trạng thái chưa dùng');
+const saved = JSON.parse(store.get('app_pro_tickets_v1'));
+check(saved.every((t) => t.src === 'admob_rewarded' && t.id && t.at && t.f), 'Ticket có ID, loại, thời điểm cấp, nguồn AdMob Rewarded', JSON.stringify(saved[0]));
+
+console.log('Quota và PRO');
+const q = JSON.parse(store.get('app_pro_quota_v1'));
+q.start = Date.now(); q.used = { teacher: 0, voice: 5, interp: 0 };
+store.set('app_pro_quota_v1', JSON.stringify(q));
+({ W, Ads, P, adm } = boot(store));
+await sleep(60);
+ctx = {};
+blocked = await P.beforeApi(setupReq('voice_live'), ctx);
+check(blocked && blocked.status === 402 && P.tickets.available('voice') === 1, 'Hết lượt tháng: vẫn trả 402 (trang PRO), ticket chưa dùng được giữ nguyên', blocked && blocked.status);
+check(P.quota('voice').limit === 5 && P.quota('teacher').limit === 5 && P.quota('interp').limit === 2, 'Hạn mức không đổi: 5 / 5 / 2 lượt');
+store.set('app_pro_state_v1', JSON.stringify({ active: true, plan: 'annual', expires: Date.now() + 30 * DAY, source: 'refresh', checkedAt: Date.now() }));
+({ W, Ads, P, adm } = boot(store));
+await sleep(80);
+ctx = {};
+blocked = await P.beforeApi(setupReq('teacher_live'), ctx);
+check(P.isPro() && blocked === null && !ctx.ticket && !ctx.proFeature, 'PRO: bắt đầu buổi ngay, không cần ticket, không trừ lượt', JSON.stringify(ctx));
+check(P.tickets.required('teacher') === false && P.tickets.required('voice') === false, 'PRO: không yêu cầu video thưởng ở cả 2 tính năng');
+
+console.log('Không phải Android (trình duyệt/thử nghiệm): giữ hành vi cũ');
+store.delete('app_pro_state_v1');
+({ W, Ads, P, adm } = boot(store));
+W.Capacitor.isNativePlatform = () => false;
+check(P.tickets.required('voice') === false, 'Không có AdMob gốc → không chặn bằng video thưởng');
+({ W, Ads, P, adm } = boot(store, { ads: { enabled: false } }));
+await Ads.start({ toast() {} });
+check(P.tickets.required('voice') === false, 'Tắt quảng cáo bằng ADS_ENABLED=false → không yêu cầu video thưởng');
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

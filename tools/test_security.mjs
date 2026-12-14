@@ -73,7 +73,7 @@ check(used.length >= 1 && used.every((h) => ctx3.allowed('https://' + h + '/')),
 
 function csp(html) { const m = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)"/); return m ? Object.fromEntries(m[1].split(';').map((d) => d.trim().split(/\s+/)).filter((x) => x[0]).map((x) => [x[0], x.slice(1)])) : null; }
 const idx = csp(fs.readFileSync(path.join(ROOT, 'src', 'index.html'), 'utf8'));
-check(idx && idx['object-src'][0] === "'none'" && idx['default-src'][0] === "'self'" && idx['frame-src'].join(' ') === "'self'", 'index.html: CSP có default-src self, object-src none, frame-src self');
+check(idx && idx['object-src'][0] === "'none'" && idx['default-src'][0] === "'self'" && idx['frame-src'].join(' ') === "'self' https://www.youtube.com", 'index.html: CSP có default-src self, object-src none, frame-src chỉ self + YouTube (video hướng dẫn API key)');
 check(idx && !idx['script-src'].includes("'unsafe-inline'") && !idx['script-src'].includes("'unsafe-eval'"), "index.html: script-src không có 'unsafe-inline'/'unsafe-eval'");
 check(idx && ['https://generativelanguage.googleapis.com', 'wss://generativelanguage.googleapis.com', 'https://docs.google.com', 'https://api.cloudflare.com'].every((h) => idx['connect-src'].includes(h)), 'index.html: connect-src đủ Gemini (https+wss), Google Form, Cloudflare');
 const indexHtml = fs.readFileSync(path.join(ROOT, 'src', 'index.html'), 'utf8');

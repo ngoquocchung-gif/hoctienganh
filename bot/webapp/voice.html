@@ -107,7 +107,7 @@ const TP=window.AppWebView&&window.AppWebView.teacher||null;let tsWho='lily';
 const isBusy=()=>['connecting','live','reconnecting','ending'].includes(stateNow);
 const tAva=id=>'/webapp/'+id+'_avatar.webp';
 function renderTeacher(){const row=$('tchRow');if(!row)return;if(!TP){$('tchBox').classList.add('hide');return}const p=TP.get(),busy=isBusy();row.disabled=busy;row.setAttribute('aria-disabled',String(busy));row.innerHTML='<span class="tch-ava"><img src="'+tAva(p.id)+'" alt=""></span><span class="tch-tx"><b>'+esc(p.title)+' · '+esc(Lx('vl.voice_name',{v:p.voice}))+'</b><small>'+esc(p.voiceVi)+' · '+Lx(busy?'vl.change_later':'vl.change_now')+'</small></span><span class="tch-go">'+Lx('vl.change')+' ›</span>'}
-function renderQuota(){const el=$('tchQ'),P=window.AppWebView&&AppWebView.pro,st=P&&P.status?P.status():null;if(!el||!st){if(el)el.hidden=true;return}el.hidden=false;el.classList.toggle('pro',!!st.pro);el.textContent=st.pro?Lx('vl.quota_pro'):Lx('vl.quota_free')+' '+(st.sessionMin?Lx('vl.quota_session',{n:st.sessionMin})+' · ':'')+Lx(st.cycleDays===30?'vl.quota_month':'vl.quota_cycle',{left:st.voice.left,limit:st.voice.limit})}
+function renderQuota(){const el=$('tchQ'),P=window.AppWebView&&AppWebView.pro,st=P&&P.status?P.status():null;if(!el||!st){if(el)el.hidden=true;return}el.hidden=false;el.classList.toggle('pro',!!st.pro);const S=window.AppWebView&&AppWebView.session,ss=S&&S.status?S.status('voice'):null;el.textContent=st.pro?Lx('vl.quota_pro'):Lx('vl.quota_free')+' '+(st.sessionMin?Lx('vl.quota_session',{n:st.sessionMin})+' · ':'')+Lx(st.cycleDays===30?'vl.quota_month':'vl.quota_cycle',{left:st.voice.left,limit:st.voice.limit})+(ss&&ss.required&&ss.available?' · '+Lx('rw.ticket_ready'):'')}
 function tsRender(){if(!TP)return;const cur=TP.voiceOf(tsWho),T=TP.TEACHERS;$('tsWho').innerHTML=Object.keys(T).map(id=>'<button type="button" class="ts-t'+(id===tsWho?' on':'')+'" data-who="'+id+'" aria-pressed="'+(id===tsWho)+'"><span class="tch-ava lg"><img src="'+tAva(id)+'" alt=""></span><b>'+esc(T[id].title)+'</b><small>'+Lx(T[id].gender==='male'?'vl.male':'vl.female')+'</small></button>').join('');$('tsSub').textContent=Lx('vl.voices_of',{name:T[tsWho].title});$('tsVoices').innerHTML=TP.VOICES[tsWho].map(v=>'<button type="button" class="ts-v'+(v[0]===cur?' on':'')+'" data-voice="'+esc(v[0])+'" aria-pressed="'+(v[0]===cur)+'"><b>'+esc(v[0])+'</b><small>'+esc(v[1])+'</small></button>').join('')}
 function tsOpen(){if(!TP||isBusy())return;tsWho=TP.get().id;tsRender();$('tSheet').hidden=false;document.body.classList.add('ts-lock');try{$('tsWho').querySelector('.on').focus()}catch(e){}}
 function tsClose(){if($('tSheet').hidden)return;$('tSheet').hidden=true;document.body.classList.remove('ts-lock');renderTeacher();try{$('tchRow').focus()}catch(e){}}
@@ -159,8 +159,10 @@ ended:info=>{lastEndInfo=info;buttons('ended');startedAt=0;const sess=info&&info
 analysis:onAnalysis
 }});
 try{await client.start()}catch(e){if(client&&client.active)client.stop('error');buttons('ended');sayNotice((e&&e.message)||Lx('vl.cant_start'),true)}}
-start.onclick=()=>startSession('');
-review.onclick=()=>startSession('review');
+let unlocking=false;
+async function unlockAndStart(focus){if(unlocking||(client&&client.active))return;unlocking=true;start.disabled=true;review.disabled=true;let ok=false;try{const S=window.AppWebView&&AppWebView.session;ok=S&&S.ensure?await S.ensure('voice'):true}finally{unlocking=false;buttons(stateNow)}if(ok)startSession(focus)}
+start.onclick=()=>unlockAndStart('');
+review.onclick=()=>unlockAndStart('review');
 pauseBtn.onclick=()=>{if(!client)return;if(client.paused)client.resumeMic();else client.pause()};
 stop.onclick=()=>{if(client&&client.active)client.end()};
 window.addEventListener('pagehide',()=>{if(client&&client.active)client.stop('pagehide')});

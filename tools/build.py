@@ -235,7 +235,6 @@ ADS_FREQ = (
     ('appOpenAwaySec', 'ADS_APP_OPEN_AWAY_SEC', int, 600),
     ('appOpenMaxPerDay', 'ADS_APP_OPEN_MAX_PER_DAY', int, 1),
     ('appOpenMinGapSec', 'ADS_APP_OPEN_GAP_SEC', int, 600),
-    ('rewardAdFreeHours', 'ADS_REWARD_HOURS', float, 2),
     ('bannerDelaySec', 'ADS_BANNER_DELAY_SEC', int, 20),
 )
 
@@ -274,7 +273,7 @@ def write_ads_config():
     log('ads:', 'REAL ad units' if real else 'Google TEST ad units', '| enabled' if cfg['enabled'] else '| disabled',
         '| formats:', ', '.join(k for k in ('banner', 'interstitial', 'rewarded', 'appOpen', 'native') if (cfg.get(k) if real else True)))
     log('ads tần suất:', f"xen kẽ ≤{cfg['maxInterstitialsPerDay']}/ngày, cách {cfg['interstitialMinGapSec']}s, lần đầu sau {cfg['firstInterstitialAfterSec']}s, quiz mỗi {cfg['quizEvery']} câu",
-        f"| mở app ≤{cfg['appOpenMaxPerDay']}/ngày, rời app ≥{cfg['appOpenAwaySec']}s, cách {cfg['appOpenMinGapSec']}s | banner sau {cfg['bannerDelaySec']}s | video thưởng {cfg['rewardAdFreeHours']} giờ")
+        f"| mở app ≤{cfg['appOpenMaxPerDay']}/ngày, rời app ≥{cfg['appOpenAwaySec']}s, cách {cfg['appOpenMinGapSec']}s | banner sau {cfg['bannerDelaySec']}s | video thưởng: 1 buổi Gặp giáo viên / Hội thoại Live")
 
 
 def write_app_config(build):

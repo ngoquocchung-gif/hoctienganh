@@ -146,6 +146,52 @@
     else toast(Lx('premium.consume.dung_luot_mien_phi_cua_thang', { name: name, used: q.used, limit: q.limit, tail: tail }), 2800);
     emit();
   }
+  const TICKET_KEY = 'app_pro_tickets_v1';
+  const TICKET_FEATURES = { teacher: 1, voice: 1 };
+  const TICKET_RESTORE_MS = 10 * 60 * 1000;
+  const Tickets = {
+    list: [],
+    load() {
+      const raw = LS.get(TICKET_KEY, []);
+      const old = Date.now() - 14 * DAY;
+      this.list = (Array.isArray(raw) ? raw : []).filter((t) => t && TICKET_FEATURES[t.f] && t.id && ['ready', 'reserved', 'used'].includes(t.state) && !(t.state === 'used' && (t.usedAt || 0) < old));
+      this.list.forEach((t) => { if (t.state === 'reserved') { t.state = 'ready'; delete t.reservedAt; } });
+      this.save();
+    },
+    save() { LS.set(TICKET_KEY, this.list.slice(-40)); },
+    find(id) { return this.list.find((t) => t.id === id) || null; },
+    available(feature) { return this.list.filter((t) => t.f === feature && t.state === 'ready').length; },
+    grant(feature, token) {
+      if (!TICKET_FEATURES[feature] || !(window.Ads && window.Ads.redeem && window.Ads.redeem(token))) return null;
+      const have = this.list.find((t) => t.f === feature && t.state === 'ready');
+      if (have) return have;
+      const t = { id: 'tk_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), f: feature, at: Date.now(), state: 'ready', src: 'admob_rewarded', ad: String(token) };
+      this.list.push(t); this.save(); emit();
+      return t;
+    },
+    reserve(feature) {
+      const t = this.list.find((x) => x.f === feature && x.state === 'ready');
+      if (!t) return '';
+      t.state = 'reserved'; t.reservedAt = Date.now(); this.save();
+      return t.id;
+    },
+    commit(id, sessionId) {
+      const t = this.find(id); if (!t || t.state !== 'reserved') return;
+      t.state = 'used'; t.usedAt = Date.now(); t.session = String(sessionId); delete t.reservedAt; this.save(); emit();
+    },
+    release(id) {
+      const t = this.find(id); if (!t || t.state !== 'reserved') return;
+      t.state = 'ready'; delete t.reservedAt; this.save(); emit();
+    },
+    restore(sessionId) {
+      const t = this.list.find((x) => x.state === 'used' && x.session === String(sessionId) && Date.now() - (x.usedAt || 0) < TICKET_RESTORE_MS);
+      if (!t) return false;
+      t.state = 'ready'; delete t.session; delete t.usedAt; this.save(); emit();
+      return true;
+    },
+  };
+  Tickets.load();
+  function ticketRequired(feature) { return !!TICKET_FEATURES[feature] && !isPro() && !!(window.Ads && window.Ads.rewardSupported && window.Ads.rewardSupported()); }
   function refund(sessionId) {
     const f = sessions.get(String(sessionId)); if (!f) return false;
     sessions.delete(String(sessionId));
@@ -345,6 +391,10 @@
     const msg = Lx('premium.json402.ban_da_dung_het_luot_mien', { limit: q.limit, limit2: q.limit, name: FEATURES[feature].name, q: resetText(q) });
     return { status: 402, headers: { 'content-type': 'application/json; charset=utf-8' }, body: new TextEncoder().encode(JSON.stringify({ ok: false, pro_required: true, feature, message: msg })) };
   }
+  function jsonReward(feature) {
+    const msg = Lx('rw.need_video', { name: FEATURES[feature].name });
+    return { status: 403, headers: { 'content-type': 'application/json; charset=utf-8' }, body: new TextEncoder().encode(JSON.stringify({ ok: false, reward_required: true, feature, message: msg })) };
+  }
   function jsonUnverified() {
     const msg = Lx('premium.json_unverified.chua_kiem_tra_duoc_luot_mien');
     toast(msg, 5000);
@@ -360,7 +410,14 @@
         try { await Quota.status(true); } catch (_) {}
         if (!Quota.synced() && !Quota.recentlySynced()) return jsonUnverified();
       }
-      if (quotaOf(feature).left > 0) { ctx.proFeature = feature; return null; }
+      if (quotaOf(feature).left > 0) {
+        if (ticketRequired(feature)) {
+          const id = Tickets.reserve(feature);
+          if (!id) return jsonReward(feature);
+          ctx.ticket = id;
+        }
+        ctx.proFeature = feature; return null;
+      }
       setTimeout(() => api.openPaywall({ feature, reason: 'limit' }), 50);
       return json402(feature);
     }
@@ -369,16 +426,19 @@
       const sid = b.session_id ? String(b.session_id) : '';
       if (sid) SessionTimer.stop(sid);
       if (sid && sessions.has(sid) && !(Number(b.learner_turns) > 0) && Number(b.duration_sec) < 60) {
+        Tickets.restore(sid);
         if (refund(sid)) Quota.send({ action: 'refund', session: sid, learner_turns: Number(b.learner_turns) || 0, duration_sec: Number(b.duration_sec) || 0 });
       } else if (sid) sessions.delete(sid);
     }
     return null;
   }
   function afterApi(req, res, ctx) {
-    if (!ctx || !ctx.proFeature || !res || res.status !== 200) return;
+    if (!ctx || !ctx.proFeature || ctx.settled) return;
+    ctx.settled = true;
     let d = {};
-    try { d = JSON.parse(new TextDecoder().decode(res.body instanceof Uint8Array ? res.body : new Uint8Array(res.body || []))); } catch (_) {}
-    if (!(d && d.ok !== false && d.session_id)) return;
+    if (res && res.status === 200) { try { d = JSON.parse(new TextDecoder().decode(res.body instanceof Uint8Array ? res.body : new Uint8Array(res.body || []))); } catch (_) {} }
+    if (!(res && res.status === 200 && d && d.ok !== false && d.session_id)) { if (ctx.ticket) Tickets.release(ctx.ticket); return; }
+    if (ctx.ticket) Tickets.commit(ctx.ticket, d.session_id);
     consume(ctx.proFeature, d.session_id);
     Quota.send({ action: 'consume', feature: ctx.proFeature, session: String(d.session_id) });
     SessionTimer.start(d.session_id, ctx.proFeature);
@@ -569,6 +629,11 @@
     get config() { return Object.assign({}, CFG, { rcKey: CFG.rcKey ? '(set)' : '', quotaKey: CFG.quotaKey ? '(set)' : '' }); },
     syncNow() { return Quota.status(true); },
     isPro, isLocked, quota: quotaOf, beforeApi, afterApi, paintBadges, recheck,
+    tickets: {
+      required: ticketRequired,
+      available: (feature) => Tickets.available(String(feature || '')),
+      grant: (feature, token) => !!Tickets.grant(String(feature || ''), token),
+    },
     get ready() { return ready; },
     requirePro(feature, ctx) { if (!isLocked(feature)) return true; api.openPaywall(Object.assign({ feature, reason: 'locked' }, ctx || {})); return false; },
     status() { return { pro: isPro(), plan: state.plan, planName: planLabel(state.plan, state.lifetime), trial: !!state.trial, lifetime: !!(isPro() && state.lifetime), statusText: isPro() ? statusLine(state) : '', expires: state.expires, willRenew: state.willRenew, billing: Billing.ready, server: Quota.enabled(), serverSyncedAt: Quota.lastAt, pending: Quota.pending.length, weakDevice: Quota.weak, sessionMin: Number(CFG.freeSessionMin) || 0, refundsLeft: Math.max(0, MAX_REFUNDS - (quota.refunds || 0)), teacher: quotaOf('teacher'), voice: quotaOf('voice'), interp: quotaOf('interp'), examLocked: isLocked('exam'), cycleDays: Number(CFG.cycleDays) || 30 }; },

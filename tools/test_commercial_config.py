@@ -11,9 +11,9 @@ passed = failed = 0
 
 FREE = {'PRO_FREE_LIMIT': '5', 'PRO_FREE_INTERP': '2', 'PRO_CYCLE_DAYS': '30', 'PRO_FREE_TEACHER_MIN': '3', 'PRO_FREE_SESSION_MIN': '3', 'PRO_FREE_INTERP_MIN': '3'}
 ADS = {'ADS_INTERSTITIAL_GAP_SEC': '480', 'ADS_INTERSTITIAL_FIRST_SEC': '300', 'ADS_MAX_PER_DAY': '4', 'ADS_QUIZ_EVERY': '15', 'ADS_APP_OPEN_AWAY_SEC': '600',
-       'ADS_APP_OPEN_MAX_PER_DAY': '1', 'ADS_APP_OPEN_GAP_SEC': '600', 'ADS_REWARD_HOURS': '2', 'ADS_BANNER_DELAY_SEC': '20'}
+       'ADS_APP_OPEN_MAX_PER_DAY': '1', 'ADS_APP_OPEN_GAP_SEC': '600', 'ADS_BANNER_DELAY_SEC': '20'}
 ADS_JSON = {'interstitialMinGapSec': 480, 'firstInterstitialAfterSec': 300, 'maxInterstitialsPerDay': 4, 'quizEvery': 15, 'appOpenAwaySec': 600,
-            'appOpenMaxPerDay': 1, 'appOpenMinGapSec': 600, 'rewardAdFreeHours': 2, 'bannerDelaySec': 20}
+            'appOpenMaxPerDay': 1, 'appOpenMinGapSec': 600, 'bannerDelaySec': 20}
 
 
 def check(ok, msg, extra=''):

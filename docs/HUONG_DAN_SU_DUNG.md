@@ -239,12 +239,12 @@ _Đừng để mất tiến độ_
 <a id="14-ads"></a>
 ## 14. 📣 Quảng cáo
 
-_Vì sao có quảng cáo và cách tắt tạm thời_
+_Vì sao có quảng cáo và cách nhận buổi học bằng video_
 
 - App miễn phí nhờ quảng cáo. Thường chỉ có một dải quảng cáo nhỏ ở cuối màn hình.
 - Quảng cáo toàn màn hình chỉ xuất hiện khi bạn **vừa học xong** một phần và chuyển sang việc khác, có giới hạn số lần mỗi ngày.
 - Không có quảng cáo khi bạn đang làm bài, đang gõ, đang ghi âm, đang dùng Giáo viên AI, Hội thoại Live hay Phiên dịch.
-- Muốn học liền mạch: tab **Cá nhân** → **Quảng cáo** → **🎁 Xem 1 video → tắt quảng cáo 2 giờ**.
+- Gặp giáo viên và Hội thoại Live (bản miễn phí): khi bấm bắt đầu, xem **1 video quảng cáo ngắn** để nhận **1 buổi**. Buổi vẫn tính vào lượt miễn phí của tháng; gói PRO không cần xem.
 
 <a id="15-privacy"></a>
 ## 15. 🔒 Dữ liệu và quyền riêng tư

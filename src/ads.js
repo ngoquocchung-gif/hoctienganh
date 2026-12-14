@@ -12,7 +12,7 @@
   const DEFAULTS = Lx.map({
     enabled: true, testing: true, ...TEST_IDS,
     interstitialMinGapSec: 480, firstInterstitialAfterSec: 300, maxInterstitialsPerDay: 4,
-    quizEvery: 15, webappMinSec: 180, rewardAdFreeHours: 2, bannerDelaySec: 20,
+    quizEvery: 15, webappMinSec: 180, bannerDelaySec: 20, rewardLoadWaitSec: 15, rewardMaxShowSec: 600,
     appOpenAwaySec: 600, appOpenMaxPerDay: 1, appOpenMinGapSec: 600, appOpenMinSessions: 2, externalGraceSec: 900,
     paywallQuietSec: 120,
     nativeHome: true,
@@ -51,19 +51,28 @@
       loadAppOpen: async () => { log('appopen:load'); setTimeout(() => emit('appOpenAdLoaded', {}), 30); return { adUnitId: 'mock' }; },
       isAppOpenLoaded: async () => ({ value: true }),
       showAppOpen: async () => { log('appopen:show'); const b = box('appopen', true); emit('appOpenAdOpened', {}); b.onclick = () => { b.remove(); emit('appOpenAdClosed', {}); }; },
-      prepareRewardVideoAd: async () => { log('reward:prepare'); setTimeout(() => emit('onRewardedVideoAdLoaded', {}), 50); return {}; },
+      prepareRewardVideoAd: async () => {
+        log('reward:prepare');
+        if (window.__ADS_MOCK_REWARD__ === 'nofill') { setTimeout(() => emit('onRewardedVideoAdFailedToLoad', { code: 3 }), 30); throw new Error('No fill'); }
+        setTimeout(() => emit('onRewardedVideoAdLoaded', {}), 50); return {};
+      },
       showRewardVideoAd: async () => {
-        log('reward:show'); const b = box('rewarded', true);
-        return new Promise((res) => { b.onclick = () => { b.remove(); const r = { type: 'adfree', amount: 1 }; emit('onRewardedVideoAdReward', r); emit('onRewardedVideoAdDismissed', {}); res(r); }; });
+        log('reward:show');
+        if (window.__ADS_MOCK_REWARD__ === 'showfail') { emit('onRewardedVideoAdFailedToShow', { code: 0 }); throw new Error('Failed to show'); }
+        const b = box('rewarded', true); emit('onRewardedVideoAdShowed', {});
+        const skip = document.createElement('button'); skip.type = 'button'; skip.className = 'mock-skip'; skip.textContent = '✕'; b.appendChild(skip);
+        return new Promise((res) => {
+          skip.onclick = (e) => { e.stopPropagation(); b.remove(); emit('onRewardedVideoAdDismissed', {}); };
+          b.onclick = () => { b.remove(); const r = { type: 'session', amount: 1 }; emit('onRewardedVideoAdReward', r); res(r); emit('onRewardedVideoAdDismissed', {}); };
+        });
       },
     };
   }
 
-  const MAX_TIMER = 2147483000;
   const Ads = {
     cfg: { ...DEFAULTS }, P: null, ready: false, canRequest: false, premium: false, started: false, native: false,
     privacyRequired: false, bannerOn: false, bannerShown: false, bannerBlock: new Set(), bannerQ: Promise.resolve(),
-    interReady: false, interShowing: false, rewardReady: false, sessionStart: now(), quietUntil: 0,
+    interReady: false, interShowing: false, rewardReady: false, rewardLoading: null, rewardBusy: false, rewardFailedAt: 0, rewardTokens: new Set(), sessionStart: now(), quietUntil: 0,
     pendingBreak: null, quizSeen: 0, webappOpenedAt: 0, nativeFilled: false, nativeFailed: false,
 
     async start(host) {
@@ -80,6 +89,7 @@
       }
       const Cap = window.Capacitor;
       this.native = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
+      try { localStorage.removeItem('ads_free_until'); } catch (_) {}
       const Pro = window.AppPro;
       this.premium = Pro && Pro.ready ? !!Pro.isPro() : !!LS.get('ads_premium', false);
       LS.set('ads_premium', this.premium);
@@ -131,7 +141,6 @@
       this.startNative(this.native);
       clearTimeout(this.bannerTimer);
       this.bannerTimer = setTimeout(() => this.syncBanner(), Math.max(0, Number(this.cfg.bannerDelaySec) || 0) * 1000);
-      this.armAdFreeEnd();
     },
 
     teardown() {
@@ -159,13 +168,12 @@
       P.addListener('interstitialAdDismissed', () => { this.interShowing = false; this.noteFsEnd(); this.afterFullscreen(); this.prepareInterstitial(); });
       P.addListener('interstitialAdFailedToShow', () => { this.interShowing = false; this.afterFullscreen(); this.prepareInterstitial(); });
       P.addListener('onRewardedVideoAdLoaded', () => { this.rewardReady = true; });
-      P.addListener('onRewardedVideoAdFailedToLoad', () => { this.rewardReady = false; setTimeout(() => this.prepareReward(), 120000); });
-      P.addListener('onRewardedVideoAdDismissed', () => { this.noteFsEnd(); this.afterFullscreen(); this.prepareReward(); });
+      P.addListener('onRewardedVideoAdFailedToLoad', () => { this.rewardReady = false; this.rewardFailedAt = now(); clearTimeout(this.rewardRetry); this.rewardRetry = setTimeout(() => this.prepareReward(), 120000); });
       P.addListener('appOpenAdLoaded', () => { this.appOpenReady = true; this.appOpenLoadedAt = now(); });
       P.addListener('appOpenAdFailedToLoad', () => { this.appOpenReady = false; this.appOpenLoading = false; });
     },
 
-    adFree() { return this.premium || now() < LS.get('ads_free_until', 0); },
+    adFree() { return this.premium; },
     setPremium(on) {
       on = !!on;
       const was = this.premium;
@@ -173,11 +181,6 @@
       if (on) { this.teardown(); return; }
       if (!was || !this.started || !this.cfg.enabled) return;
       if (this.ready) this.activate(); else this.boot();
-    },
-    armAdFreeEnd() {
-      clearTimeout(this.adFreeTimer);
-      const left = LS.get('ads_free_until', 0) - now();
-      if (left > 0) this.adFreeTimer = setTimeout(() => { if (now() < LS.get('ads_free_until', 0)) this.armAdFreeEnd(); else this.activate(); }, Math.min(MAX_TIMER, left + 500));
     },
     fsBusy() { return !!(this.interShowing || this.fullscreen); },
     noteFsEnd() { this.lastFullscreenEnd = now(); LS.set('ads_last_fs_end', this.lastFullscreenEnd); },
@@ -217,8 +220,15 @@
       this.P.prepareInterstitial({ adId: this.cfg.interstitial, isTesting: !!this.cfg.testing, npa: !!this.cfg.npa }).then(() => { this.interReady = true; }).catch(() => {});
     },
     prepareReward() {
-      if (!this.ready || !this.cfg.rewarded || this.rewardReady) return;
-      this.P.prepareRewardVideoAd({ adId: this.cfg.rewarded, isTesting: !!this.cfg.testing, npa: !!this.cfg.npa }).then(() => { this.rewardReady = true; }).catch(() => {});
+      if (!this.ready || !this.cfg.rewarded || this.premium || !this.P) return Promise.resolve(false);
+      if (this.rewardReady) return Promise.resolve(true);
+      if (!this.rewardLoading) {
+        this.rewardLoading = Promise.resolve()
+          .then(() => this.P.prepareRewardVideoAd({ adId: this.cfg.rewarded, isTesting: !!this.cfg.testing, npa: !!this.cfg.npa }))
+          .then(() => { this.rewardReady = true; return true; }, () => { this.rewardReady = false; this.rewardFailedAt = now(); return false; })
+          .finally(() => { this.rewardLoading = null; });
+      }
+      return this.rewardLoading;
     },
     afterFullscreen() { this.syncBanner(); this.syncNative(); },
 
@@ -382,37 +392,54 @@
       return true;
     },
 
-    async watchForAdFree() {
-      if (!this.ready) { this.host && this.host.toast(Lx('ads.ads.quang_cao_chua_san_sang_tren')); return false; }
-      if (this.fsBusy()) return false;
-      if (!this.rewardReady) { this.prepareReward(); this.host && this.host.toast(Lx('ads.ads.dang_tai_video_thu_lai_sau')); return false; }
-      this.rewardReady = false;
-      let rewarded = false;
-      const h = this.P.addListener('onRewardedVideoAdReward', () => { rewarded = true; });
+    rewardSupported() { const Cap = window.Capacitor; return !!(this.cfg.enabled && this.cfg.rewarded && (window.__ADS_MOCK__ || (Cap && Cap.isNativePlatform && Cap.isNativePlatform()))); },
+    async waitRewardLoaded() {
+      if (this.rewardReady) return true;
+      const ms = Math.max(3, Number(this.cfg.rewardLoadWaitSec) || 15) * 1000;
+      return Promise.race([this.prepareReward(), new Promise((r) => setTimeout(() => r(this.rewardReady), ms))]);
+    },
+    async showRewarded(purpose) {
+      if (this.premium) return { status: 'premium' };
+      if (this.rewardBusy || this.fsBusy()) return { status: 'busy' };
+      this.rewardBusy = true;
       try {
-        this.fullscreen = true;
-        await this.hideBannerNow();
-        await this.pauseNative();
-        const item = await this.P.showRewardVideoAd();
-        if (item) rewarded = true;
-      } catch (e) { console.warn('[ads] reward', e); }
-      try { (await h).remove(); } catch (_) {}
+        if (!this.ready) { try { await this.boot(); } catch (_) {} }
+        if (!this.ready || !this.P || !this.cfg.rewarded || !this.canRequest) return { status: 'unavailable' };
+        if (!(await this.waitRewardLoaded())) return { status: this.rewardFailedAt && now() - this.rewardFailedAt < 60000 ? 'nofill' : 'timeout' };
+        if (this.fsBusy()) return { status: 'busy' };
+        return await this.playRewarded(purpose);
+      } finally { this.rewardBusy = false; }
+    },
+    async playRewarded(purpose) {
+      const P = this.P;
+      let earned = false, ended = '', settle;
+      const finished = new Promise((r) => { settle = r; });
+      const end = (why) => { if (!ended) { ended = why; settle(why); } };
+      const handles = [
+        P.addListener('onRewardedVideoAdReward', () => { earned = true; }),
+        P.addListener('onRewardedVideoAdDismissed', () => end('dismissed')),
+        P.addListener('onRewardedVideoAdFailedToShow', () => end('failed')),
+      ];
+      let removed = false;
+      const cleanup = async () => { if (removed) return; removed = true; for (const h of handles) { try { (await h).remove(); } catch (_) {} } };
+      this.fullscreen = true; this.rewardReady = false; this.pendingBreak = null;
+      await this.hideBannerNow();
+      await this.pauseNative();
+      try {
+        Promise.resolve(P.showRewardVideoAd()).then((r) => { if (r && Number(r.amount) > 0) earned = true; }, () => end('failed'));
+        const cap = Math.max(60, Number(this.cfg.rewardMaxShowSec) || 600) * 1000;
+        await Promise.race([finished, new Promise((r) => setTimeout(() => r(end('timeout')), cap))]);
+        if (ended === 'dismissed' && !earned) await new Promise((r) => setTimeout(r, 400));
+      } catch (e) { console.warn('[ads] reward', e); end('failed'); }
+      await cleanup();
       this.fullscreen = false; this.noteFsEnd();
-      if (rewarded) {
-        const until = Math.max(now(), LS.get('ads_free_until', 0)) + this.cfg.rewardAdFreeHours * 3600 * 1000;
-        LS.set('ads_free_until', until);
-        this.pendingBreak = null;
-        const slot = document.getElementById('nativeSlot'); if (slot) slot.hidden = true;
-        this.armAdFreeEnd();
-        this.host && this.host.toast(Lx('ads.ads.cam_on_ban_khong_quang_cao', { digit: window.AppI18n.fmt.time(until) }), 3500);
-      }
       this.afterFullscreen(); this.prepareReward();
-      return rewarded;
+      if (!earned) return { status: ended === 'failed' ? 'failed' : 'dismissed', purpose };
+      const token = 'rw_' + now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+      this.rewardTokens.add(token);
+      return { status: 'rewarded', token, purpose };
     },
-    adFreeLabel() {
-      const u = LS.get('ads_free_until', 0);
-      return now() < u ? Lx('ads.ads.dang_tat_quang_cao_den', { digit: window.AppI18n.fmt.time(u) }) : '';
-    },
+    redeem(token) { if (!token || !this.rewardTokens.has(token)) return false; this.rewardTokens.delete(token); return true; },
     async privacyOptions() { try { await this.P.showPrivacyOptionsForm(); } catch (e) { this.host && this.host.toast(Lx('ads.ads.khong_mo_duoc_tuy_chon_quyen')); } },
   };
   window.Ads = Ads;

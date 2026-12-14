@@ -91,9 +91,10 @@ def main():
         ev(away)
         check('Mở app tối đa 1 lần/ngày', log().count('appopen:show') == before + 1)
         ev("Ads.rewardReady = false; Ads.prepareReward()"); p.wait_for_timeout(200)
-        r = ev("(async()=>{ const pr = Ads.watchForAdFree(); await new Promise(r=>setTimeout(r,200)); document.querySelector('.mock-ad[data-kind=rewarded]').click(); return await pr; })()")
-        check('Video thưởng vẫn hoạt động: xem xong → tắt quảng cáo 2 giờ', r is True and ev("Number(localStorage.getItem('ads_free_until')) - Date.now() > 7100e3") and not banner_on())
-        ev("localStorage.setItem('ads_free_until','0'); Ads.activate()"); p.wait_for_timeout(500)
+        r = ev("(async()=>{ const pr = Ads.showRewarded('voice'); await new Promise(r=>setTimeout(r,200)); document.querySelector('.mock-ad[data-kind=rewarded]').click(); const x = await pr; return x.status === 'rewarded' && AppPro.tickets.grant('voice', x.token); })()")
+        p.wait_for_timeout(500)
+        check('Video thưởng vẫn hoạt động sau FREE → PRO → FREE: nhận 1 buổi Hội thoại Live, banner khôi phục', r is True and ev("AppPro.tickets.available('voice')") == 1 and banner_on())
+        check('Video thưởng không còn tắt quảng cáo theo giờ', ev("Ads.adFree() === false && localStorage.getItem('ads_free_until') === null"))
 
         ev("AppPro.devGrant(30)"); p.wait_for_timeout(400)
         check('FREE → PRO lần 2: quảng cáo tắt lại', ev('Ads.premium') and banner().count() == 0 and p.locator('#nativeSlot').is_hidden())
@@ -104,11 +105,9 @@ def main():
         ev("document.dispatchEvent(new Event('visibilitychange'))"); p.wait_for_timeout(300)
         check('PRO Trọn đời: không bao giờ bật lại quảng cáo khi còn hiệu lực', ev('AppPro.isPro() && AppPro.status().lifetime && Ads.premium') and banner().count() == 0)
 
-        ev("AppPro.devGrant(3/86400); localStorage.setItem('ads_free_until', String(Date.now() + 7000))")
-        p.wait_for_timeout(5000)
-        check('Vừa nhận 2 giờ miễn quảng cáo rồi PRO hết hạn: vẫn giữ miễn quảng cáo', ev('!Ads.premium && Ads.adFree()') and not banner_on())
-        p.wait_for_timeout(3500)
-        check('Hết thời gian miễn quảng cáo → banner tự hiện lại', banner_on())
+        ev("AppPro.devGrant(3/86400)")
+        p.wait_for_timeout(5500)
+        check('PRO hết hạn → quảng cáo bật lại ngay (không còn thời gian miễn quảng cáo theo giờ)', ev('!Ads.premium && !Ads.adFree()') and banner_on())
 
         ev("localStorage.setItem('app_pro_state_v1', JSON.stringify({active:true, plan:'dev', expires: Date.now() - 60000, source:'dev', checkedAt: Date.now() - 3600e3})); localStorage.setItem('ads_premium','true')")
         p.reload()
@@ -121,7 +120,7 @@ def main():
         ev("(async()=>{ Ads.native = true; Ads.activate(); await new Promise(r=>setTimeout(r,300)); })()"); view('home')
         check('… và quảng cáo gốc được tạo trên Trang chủ', 'create' in nat() and p.locator('#nativeSlot').is_visible())
 
-        ev("localStorage.setItem('app_pro_state_v1', JSON.stringify({active:true, plan:'dev', expires: Date.now() + 30*86400e3, source:'dev', checkedAt: Date.now()})); localStorage.setItem('ads_premium','false'); localStorage.removeItem('ads_free_until')")
+        ev("localStorage.setItem('app_pro_state_v1', JSON.stringify({active:true, plan:'dev', expires: Date.now() + 30*86400e3, source:'dev', checkedAt: Date.now()})); localStorage.setItem('ads_premium','false')")
         p.reload()
         p.wait_for_selector('#vHome:not([hidden])', timeout=120000)
         e2e.wait_js(p, 'window.Ads && Ads.started', 60000)

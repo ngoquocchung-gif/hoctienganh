@@ -77,7 +77,7 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 - `src/app.js` nhận request từ iframe, chuyển thành `Server.http(...)`.
 - Worker gọi `app_runtime.handle_http(...)`; route được dựng từ `live_webapp.add_routes(app)` (trong đó có tích hợp route 6000 từ).
 - Cầu nối có thêm `AppHost.keyCount()` → `AppWebView.keys.count()/has()` (chỉ số lượng key, không bao giờ trả key) – dùng cho banner "Chưa có API key" (`keyBanner()` trong `src/inpage.js`, chọn nội dung theo đường dẫn trang).
-- `AppHost.apiFetch` gọi `AppPro.beforeApi(req, ctx)` trước khi chuyển request: `POST /api/vip/teacher/live/setup` khi hết lượt miễn phí và chưa PRO → trả **402** JSON `{ok:false, pro_required:true, feature, message}` ngay ở vỏ app (không tới Python) và mở trang PRO; sau response 200 có `session_id` → `AppPro.afterApi` trừ một lượt. `POST /api/vip/teacher/live/end` chỉ được đọc (hoàn lượt khi `learner_turns` = 0 và `duration_sec` < 60), vẫn đi tiếp tới Python. Xem 4.16.
+- `AppHost.apiFetch` gọi `AppPro.beforeApi(req, ctx)` trước khi chuyển request: `POST /api/vip/teacher/live/setup` khi hết lượt miễn phí và chưa PRO → trả **402** JSON `{ok:false, pro_required:true, feature, message}` ngay ở vỏ app (không tới Python) và mở trang PRO; sau response 200 có `session_id` → `AppPro.afterApi` trừ một lượt. `POST /api/vip/teacher/live/end` chỉ được đọc (hoàn lượt khi `learner_turns` = 0 và `duration_sec` < 60), vẫn đi tiếp tới Python. Người dùng FREE trên Android có quảng cáo Rewarded: còn lượt nhưng không có ticket video thưởng của đúng kênh → **403** `{ok:false, reward_required:true, feature}`; có ticket → đặt chỗ, `afterApi` (chạy trong `finally`, một lần) dùng ticket khi có `session_id`, trả ticket khi lỗi. Xem 4.16 và 4.16b.
 - `/api/learning/*` (`learning_hub_web.py`) dùng cho mọi người học – KHÔNG qua `billing.is_vip`. Vỏ app gọi trực tiếp bằng `Server.http` (không thêm RPC worker); WebApp gọi bằng `fetch` qua inpage.
 - Khi thêm/sửa API, kiểm tra đủ: JS/HTML gọi API → inpage bridge → AppHost/Server → worker → app_runtime → handler Python → định dạng response.
 
@@ -213,7 +213,7 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 
 ### 4.13 Bảo mật vỏ app
 
-- CSP trong `src/index.html` và 7 trang WebApp (xem `APP_CODE_MAP.md` 10.6). `nativeHttp` chỉ cho `https://api.cloudflare.com`, `https://docs.google.com`.
+- CSP trong `src/index.html` và 7 trang WebApp (xem `APP_CODE_MAP.md` 10.6); `frame-src` của vỏ app chỉ `'self'` + `https://www.youtube.com` (video hướng dẫn API key). `nativeHttp` chỉ cho `https://api.cloudflare.com`, `https://docs.google.com`.
 - Log `[py]`, `Chat.noteError`, báo cáo lỗi đi qua `redactSecrets()` (AIza…, `?key=`, `access_token=`, `token=`, `Bearer`). Kiểm tra key dùng header `x-goog-api-key`, không đặt key trên URL.
 
 ### 4.14 Gói Pyodide và tài nguyên Android
@@ -307,12 +307,13 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 - `bot/system/live_webapp.py`
 - `bot/webapp/hoc_homnay.html`, `taobai.html`, `vip.html`, `vip_lesson_core.js`, `lesson_view.js`, `lesson_view.css`
 - `pyshims/app_runtime.py`, `src/inpage.js`, `tools/build.py` nếu đổi API, Cloudflare native HTTP, route hoặc quá trình build.
+- Giao diện đọc bài là **trang ngang** (`LessonView`: một mục = một trang `#lv-s-<id>` trong `#lvPager` scroll-snap, thanh mục `.lv-nav`, `#lvPrev/#lvPos/#lvNext`, vị trí `lv_pos_<key>`); `hoc_homnay.html` và `taobai.html` dùng chung renderer. Chi tiết: `APP_CODE_MAP.md` mục 7.13.
 
 ### I. AdMob, freemium, thông báo quảng cáo
 
 Đọc:
 - `src/ads.js`, `docs/PRO_VA_QUANG_CAO.md`
-- `src/app.js` (điểm gọi/điều kiện chặn quảng cáo)
+- `src/app.js` (điểm gọi/điều kiện chặn quảng cáo, `SessionGate`), `src/premium.js` (`Tickets`, `beforeApi/afterApi`) nếu đụng tới video thưởng (4.16b)
 - `package.json`, `package-lock.json`, `capacitor.config.json`
 - `android/app/src/main/AndroidManifest.xml`, `android/app/build.gradle`
 - `.github/workflows/android.yml` nếu giá trị cấu hình/secret đi từ CI.
@@ -444,12 +445,21 @@ Dán nguyên chỉ thị sau vào đầu yêu cầu sửa app:
 - Chống lách: đồng hồ một chiều `clock()` (lastSeen, giờ máy chủ khi vừa đồng bộ), `isPro()` trên Android chỉ tin `source ∈ {refresh,purchase,restore,listener}` + `checkedAt` ≤ 3 ngày + có `rcKey`; hoàn lượt ≤ 3/chu kỳ; `SessionTimer` giới hạn buổi miễn phí `freeMin(feature)` phút (postMessage `{type:'app-pro-timeup'}` tới `#waFrame`, `live_teacher.js` lắng nghe và gọi `end()`, 20 s sau `AppHost.closeWebApp()`); `beforeApi` là **async** (app.js `await`).
 - Máy chủ đếm lượt tùy chọn: `tools/pro-quota-worker/` (Worker + D1, `POST /v1/quota` action status/consume/refund, `X-App-Key`), cấu hình `pro.quotaUrl/quotaKey` từ `PRO_QUOTA_URL`/`PRO_QUOTA_KEY`; mã máy = SHA-256(`eat-pro-v1|vn.englishcoach.aitutor|` + ANDROID_ID) từ plugin gốc `DeviceIdentity` (`android/.../DeviceIdentityPlugin.java`, đăng ký trong `MainActivity`). Chưa đối chiếu được máy chủ ở lần cài này (hoặc > 2 ngày) → 503 `pro_unverified`. CSP `connect-src` có `https://*.workers.dev`; tên miền khác do `build.py csp_allow_quota()` thêm. `render_privacy()` thêm dòng RevenueCat/máy chủ đếm lượt khi bật. Test: `tools/test_pro_worker.mjs` (trong test_all), `tools/e2e_pro_exploits.py`.
 
+### 4.16b Video thưởng → 1 buổi Gặp giáo viên / Hội thoại Live (thay "tắt quảng cáo 2 giờ")
+
+- Đã bỏ hẳn video thưởng đổi 2 giờ không quảng cáo: không còn `watchForAdFree`, `adFreeLabel`, `armAdFreeEnd`, `rewardAdFreeHours`/`ADS_REWARD_HOURS`, nút `#fAdFree`; `Ads.adFree()` = PRO; `Ads.start()` xóa `ads_free_until` cũ.
+- Quảng cáo (`src/ads.js`): `showRewarded(purpose)` → `{status, token}`; chỉ `rewarded` khi có xác nhận phần thưởng (sự kiện Reward hoặc Promise có `amount>0`) **và** quảng cáo đã đóng; `redeem(token)` một lần; `rewardSupported()` = bật quảng cáo + có ad unit Rewarded + Android (hoặc `__ADS_MOCK__`). Dùng khóa toàn màn hình chung (`fullscreen`, `rewardBusy`).
+- Quyền (`src/premium.js`): `Tickets` lưu `app_pro_tickets_v1` (khóa `app_pro_*` – không sao lưu), hai loại độc lập `teacher`/`voice`, trạng thái `ready → reserved → used`, tối đa 1 ticket chưa dùng/loại, `reserved` trở về `ready` khi mở lại app, hoàn ticket khi buổi hỏng ngay đầu (cùng điều kiện hoàn lượt). API: `AppPro.tickets.{required, available, grant(feature, token)}` – `grant` chỉ nhận mã do `Ads` phát. Quota/lượt và thời lượng buổi KHÔNG đổi; ticket chỉ là điều kiện để bắt đầu một buổi.
+- Cổng (`src/app.js` `SessionGate.ensure(feature)`): PRO/không yêu cầu → qua; hết lượt → trang PRO (không phát quảng cáo); còn ticket → qua; còn lại hộp thoại nêu phần thưởng → `Ads.showRewarded` → `AppPro.tickets.grant`. Bridge cho trang: `AppHost.ensureSession/sessionStatus` → `AppWebView.session.ensure/status`.
+- Điểm kích hoạt: Gặp giáo viên – chỉ `startCall(t)` trong `teacher_room.js` (khám phá/chọn bài miễn phí, không quảng cáo); Hội thoại Live – `WebApp.open` chặn `voice.html` cho tới khi qua cổng (`voicePass`, `onLoad` chặn điều hướng nội bộ), không chạy xen kẽ trước đó (`navAd`); Start/Ôn tập trong `voice.html` chỉ kiểm tra ticket (phiên mới sau khi ticket đã dùng phải nhận quyền mới).
+- Chưa có Server-Side Verification (dự án không có backend nhận callback AdMob) – ticket là dữ liệu cục bộ, cùng mức tin cậy với bộ đếm lượt trên máy.
+
 ### 4.17 Luyện thi & Ngữ pháp
 
 - Trang tĩnh độc lập, không có route API mới: `bot/webapp/exam.html` (`/webapp/exam`) và `grammar.html` (`/webapp/grammar`), đăng ký ở `tools/build.py:ROUTE_MAP`, `src/app.js:ROUTES`, `bot/system/live_webapp.py` (trả file). AI gọi thẳng Gemini bằng key trên máy qua `exam_core.js` (`window.EX`), giống `vip.html`.
 - `vip.html` chỉ còn phòng giáo viên: không có `teacher=1`/`mode=teacher` → chuyển sang `exam.html`; `mapWebAppUrl` trong `src/app.js` cũng chuyển link cũ.
 - API key: tối đa 3 (`KEY_MAX` của bảng `KeySheet` trong `src/app.js` và `MAX_KEYS` trong `api-key.html` – giữ hai số khớp nhau; `appKeys()` và `EX.keys()` cắt `slice(0, 3)`). Không tự xóa key thừa của người dùng cũ – bảng/trang API key cảnh báo.
-- Quản lý API key là **bảng trượt của vỏ app** (`KeySheet`). Trang WebApp mở bảng này bằng `AppWebView.openKeys(tên trang)` → `AppHost.openKeys({from})`; trả `false` (ngoài app) thì trang tự chuyển `/webapp/api-key.html?back=…` như cũ. Bảng đóng sau khi đổi key → vỏ app tải lại trang trong khung.
+- Quản lý API key là **bảng trượt của vỏ app** (`KeySheet`; khi chưa có key có nút "🎬 Xem video hướng dẫn" → `KeyVideo`, iframe YouTube `6M6V8qOvMVM` khung 9:16, chỉ tạo khi bấm, đóng là gỡ iframe; `api-key.html` gọi cùng bảng qua `AppWebView.openKeyVideo()`). Trang WebApp mở bảng này bằng `AppWebView.openKeys(tên trang)` → `AppHost.openKeys({from})`; trả `false` (ngoài app) thì trang tự chuyển `/webapp/api-key.html?back=…` như cũ. Bảng đóng sau khi đổi key → vỏ app tải lại trang trong khung.
 - `AppHost.openTile('menu:<tên>')` (mới): WebApp mở một mục chat của gia sư (đóng WebApp rồi `Chat.tile`). Chỉ nhận mã khớp `^menu:[a-z_]+$`.
 - Chi tiết file/khóa lưu trữ: `context/APP_CODE_MAP.md` Mục 5.4–5.5.
 

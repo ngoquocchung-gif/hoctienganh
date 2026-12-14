@@ -233,14 +233,14 @@
       ],
     },
     {
-      id: 'ads', ic: '📣', c: '#64748b', t: '@@guide.sections.quang_cao', s: '@@guide.sections.vi_sao_co_quang_cao_va',
+      id: 'ads', ic: '📣', c: '#64748b', t: '@@guide.sections.quang_cao', s: '@@guide.sections.vi_sao_co_quang_cao_video',
       blocks: [
         {
           list: [
             '@@guide.sections.app_mien_phi_nho_quang_cao',
             '@@guide.sections.quang_cao_toan_man_hinh_chi',
             '@@guide.sections.khong_co_quang_cao_khi_ban',
-            '@@guide.sections.muon_hoc_lien_mach_tab_ca',
+            '@@guide.sections.xem_video_nhan_buoi',
           ],
         },
       ],

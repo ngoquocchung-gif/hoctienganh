@@ -77,6 +77,7 @@
     friendlyError(status, body) { return host && host.friendlyGeminiError ? host.friendlyGeminiError(status, body) : (Lx('inpage.common.loi_ai_http', { mang: status || Lx('inpage.common.mang') })); },
     openLink(url) { host ? host.openExternal(url) : window.open(url, '_blank'); },
     openKeys(from) { try { if (host && host.openKeys) return host.openKeys({ from: String(from || '') }) !== false; } catch (_) {} return false; },
+    openKeyVideo() { try { if (host && host.openKeyVideo) { host.openKeyVideo(); return true; } } catch (_) {} return false; },
     onBack(fn) { if (typeof fn === 'function') backHandlers.push(fn); return () => { const i = backHandlers.indexOf(fn); if (i >= 0) backHandlers.splice(i, 1); }; },
   };
 
@@ -86,6 +87,10 @@
     info(model) { try { return host && host.models ? host.models.info(model) : null; } catch (_) { return null; } },
     report(model, ok, status, category, message) { try { host && host.models && host.models.report(model, ok, status, category, message); } catch (_) {} },
     ready() { try { return !!(host && host.models && host.models.ready()); } catch (_) { return false; } },
+  };
+  window.AppWebView.session = {
+    status(feature) { try { if (host && host.sessionStatus) return host.sessionStatus(String(feature || '')); } catch (_) {} return null; },
+    ensure(feature) { try { if (host && host.ensureSession) return Promise.resolve(host.ensureSession(String(feature || ''))).then((ok) => !!ok, () => false); } catch (_) {} return Promise.resolve(true); },
   };
   window.AppWebView.keys = {
     count() {

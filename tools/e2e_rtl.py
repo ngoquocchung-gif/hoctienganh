@@ -34,7 +34,7 @@ def main():
         page.fill('#oName', 'Chung'); page.fill('#oKey', 'AIzaSyTEST_KEY_1234567890abcdef'); page.click('#oGo')
         page.wait_for_selector('#vHome:not([hidden])', timeout=60000)
         page.wait_for_function('typeof window.__appHardwareBack === "function"', timeout=60000)
-        for lang in ('ar', 'he', 'fr'):
+        for lang in ('ar', 'he', 'fr', 'de', 'ru'):
             page.evaluate('c => window.AppI18n.setUi(c)', lang)
             page.wait_for_timeout(1500)
             for skill, key in (('menu:quiz', 'qz.title'), ('menu:listening', 'ls.title'), ('menu:speaking', 'sp.title'), ('menu:writing', 'wr.title')):
@@ -44,7 +44,7 @@ def main():
                 page.wait_for_timeout(2500)
                 fr = page.query_selector('#waFrame').content_frame()
                 fr.wait_for_selector('.px-hero', timeout=30000)
-                rtl = lang != 'fr'
+                rtl = lang in ('ar', 'he')
                 state = fr.evaluate("({dir: document.documentElement.dir, lang: document.documentElement.lang, over: document.documentElement.scrollWidth - window.innerWidth, text: document.body.innerText, title: document.getElementById('exTitle').textContent})")
                 want = json.loads((I18N / ('en' if lang == 'he' else lang) / 'app.json').read_text(encoding='utf-8'))[key]
                 check(f'{lang} {skill}: chiều và ngôn ngữ', state['dir'] == ('rtl' if rtl else 'ltr') and state['lang'] == lang, f"{state['dir']} {state['lang']}")
@@ -61,7 +61,7 @@ def main():
             fr.evaluate("document.querySelector('details').open = true")
             state = fr.evaluate("({dir: document.documentElement.dir, over: document.documentElement.scrollWidth - window.innerWidth, text: document.body.innerText})")
             cat = json.loads((I18N / ('en' if lang == 'he' else lang) / 'app.json').read_text(encoding='utf-8'))
-            check(f'{lang} api-key: chiều chữ, không tràn ngang', state['dir'] == ('rtl' if lang != 'fr' else 'ltr') and state['over'] <= 1, f"{state['dir']} {state['over']}")
+            check(f'{lang} api-key: chiều chữ, không tràn ngang', state['dir'] == ('rtl' if lang in ('ar', 'he') else 'ltr') and state['over'] <= 1, f"{state['dir']} {state['over']}")
             check(f'{lang} api-key: nút theo ngôn ngữ, không còn tiếng Việt', cat['app.key_sheet.dan_key_vua_sao_chep'] in state['text'] and not VIETNAMESE.search(state['text']), ' | '.join(l for l in state['text'].split('\n') if VIETNAMESE.search(l))[:300])
             page.screenshot(path=str(e2e.SHOTS / f'rtl_{lang}_apikey.png'))
             page.evaluate('window.__appHardwareBack()'); page.wait_for_timeout(600)
@@ -71,14 +71,13 @@ def main():
             fr = page.query_selector('#waFrame').content_frame()
             fr.wait_for_selector('#view-create:not(.hide)', timeout=30000)
             state = fr.evaluate("({dir: document.documentElement.dir, over: document.documentElement.scrollWidth - window.innerWidth, text: document.body.innerText})")
-            check(f'{lang} bài học AI: chiều chữ, không tràn ngang', state['dir'] == ('rtl' if lang != 'fr' else 'ltr') and state['over'] <= 1, f"{state['dir']} {state['over']}")
+            check(f'{lang} bài học AI: chiều chữ, không tràn ngang', state['dir'] == ('rtl' if lang in ('ar', 'he') else 'ltr') and state['over'] <= 1, f"{state['dir']} {state['over']}")
             check(f'{lang} bài học AI: nút theo ngôn ngữ, không còn tiếng Việt', cat['hh.create_btn'] in state['text'] and not VIETNAMESE.search(state['text']), ' | '.join(l for l in state['text'].split('\n') if VIETNAMESE.search(l))[:300])
             page.screenshot(path=str(e2e.SHOTS / f'rtl_{lang}_lessons.png'))
             fr.evaluate("""c => { showReader(''); View.render(document.getElementById('lessonContent'), {title: 'At the cafe', level: 'A2', support_lang: c, estimated_time: 10,
                 situations: [{title: 'Counter', dialogue: [{speaker: 'A', text: 'Hello.'}]}], vocabulary: [{word: 'latte'}], practice: [{question: 'Pick one', answer: 'a', type: 'grammar'}],
                 quiz: {questions: [{question: 'Hi?', options: ['a', 'b'], answer: 'a'}]}, review: {spaced_review_days: [1, 3]}}, {key: 'rtl-' + c});
-                View.setLessonAudio(null, null, {retry: true}); View.setImage(null, '', {retry: true});
-                document.querySelectorAll('#lessonContent .lv-step').forEach(x => x.classList.add('open')); }""", lang)
+                View.setLessonAudio(null, null, {retry: true}); View.setImage(null, '', {retry: true}); }""", lang)
             page.wait_for_timeout(600)
             state = fr.evaluate("({over: document.documentElement.scrollWidth - window.innerWidth, text: document.getElementById('lessonContent').innerText})")
             check(f'{lang} đọc bài: không tràn ngang', state['over'] <= 1, str(state['over']))
@@ -86,6 +85,8 @@ def main():
             page.screenshot(path=str(e2e.SHOTS / f'rtl_{lang}_reader.png'))
             fr.evaluate("document.getElementById('readerBack').click()")
             page.evaluate('window.__appHardwareBack()'); page.wait_for_timeout(600)
+        page.evaluate("window.AppI18n.setUi('fr')")
+        page.wait_for_timeout(1500)
         page.click('#tabbar [data-view="learn"]'); page.wait_for_timeout(300)
         page.click('#vLearn [data-tile="menu:speaking"]'); page.wait_for_timeout(2500)
         fr = page.query_selector('#waFrame').content_frame()
@@ -107,6 +108,20 @@ def main():
         page.evaluate('window.__appHardwareBack()'); fr.wait_for_selector('.px-lr', timeout=30000)
         cards = fr.inner_text('.px-resume') + ' | ' + fr.locator('.px-lr .ht b').first.inner_text() + ' | ' + fr.locator('.px-lr .ht small').first.inner_text()
         check('fr Kho bài kiểm tra: tên chủ đề và số câu theo ngôn ngữ', 'Vocabulaire' in cards and 'questions' in cards, cards.replace('\n', ' | '))
+        page.evaluate('window.__appHardwareBack()'); page.wait_for_timeout(600)
+        page.evaluate("window.AppI18n.setUi('ja')")
+        page.wait_for_timeout(1500)
+        page.click('#tabbar [data-view="learn"]'); page.wait_for_timeout(300)
+        page.click('#vLearn [data-tile="menu:speaking"]'); page.wait_for_timeout(2500)
+        fr = page.query_selector('#waFrame').content_frame()
+        fr.click('[data-mode="picture"]'); fr.wait_for_selector('#mic', timeout=60000)
+        body = fr.inner_text('body')
+        ja = json.loads((I18N / 'ja' / 'bot.json').read_text(encoding='utf-8'))
+        scenes = [v for k, v in ja.items() if re.fullmatch(r'bot\.picture\.s\d\d', k)]
+        words = [v for k, v in ja.items() if re.fullmatch(r'bot\.picture\.s\d\d\.w\d', k)]
+        check('ja Mô tả hình ảnh: cảnh và nghĩa từ gợi ý bằng tiếng Nhật, không còn tiếng Việt', any(s in body for s in scenes) and sum(w in body for w in words) >= 3 and not VIETNAMESE.search(body), body.replace('\n', ' | ')[:200])
+        page.screenshot(path=str(e2e.SHOTS / 'rtl_ja_picture.png'))
+        page.evaluate('window.__appHardwareBack()'); page.wait_for_timeout(600)
         page.evaluate('window.__appHardwareBack()'); page.wait_for_timeout(600)
         check('Không có lỗi JavaScript', not errs, ' | '.join(errs)[:300])
         b.close()

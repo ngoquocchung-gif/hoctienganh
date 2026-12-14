@@ -731,8 +731,18 @@
     setStatus(Lx('rm.preparing_t', { t: TEACHER }));
     renderTranscript();
   }
+  var unlocking = false;
+  function unlockSession() {
+    var S = window.AppWebView && window.AppWebView.session;
+    return S && S.ensure ? S.ensure('teacher') : Promise.resolve(true);
+  }
   async function startCall(t) {
     if (liveActive()) { show('call'); return; }
+    if (unlocking) return;
+    unlocking = true;
+    var ok = false;
+    try { ok = await unlockSession(); } finally { unlocking = false; }
+    if (!ok || liveActive()) return;
     closeAllSheets();
     if (view !== 'call') returnView = view;
     pendingTopic = t && !t.special ? t : null;

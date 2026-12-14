@@ -486,7 +486,7 @@
     },
     async press(m, b, btn) {
       if (b.url) { openExternal(b.url); return; }
-      if (b.web_app) { if (ads()) await ads().beforeAction('nav'); WebApp.open(b.web_app, b.text); return; }
+      if (b.web_app) { await navAd(b.web_app); WebApp.open(b.web_app, b.text); return; }
       if (b.callback_data == null) return;
       if (ads()) await ads().beforeAction(IN_ACTIVITY.test(b.callback_data) ? 'answer' : 'nav');
       if (b.callback_data === 'menu:lesson') { WebApp.open(LESSON_URL, Lx('app.chat.bai_hoc_ai')); return; }
@@ -872,7 +872,7 @@
       if (!link) return;
       if (link.startsWith('cmd:')) Chat.command(link.slice(4));
       else if (link.startsWith('tile:')) Chat.tile(link.slice(5));
-      else if (link.startsWith('/webapp/')) { if (examBlocked(link)) return; (async () => { if (ads()) await ads().beforeAction('nav'); WebApp.open(link, label); })(); }
+      else if (link.startsWith('/webapp/')) { if (examBlocked(link)) return; (async () => { await navAd(link); WebApp.open(link, label); })(); }
     },
     startTask(t) {
       if (!t) return;
@@ -1212,7 +1212,7 @@
       if (el.dataset.pro) { if (window.AppPro) window.AppPro.openPaywall({ source: el.dataset.pro }); return; }
       if (el.dataset.tile) Chat.tile(el.dataset.tile);
       else if (el.dataset.cmd) Chat.command(el.dataset.cmd);
-      else if (el.dataset.webapp) { if (examBlocked(el.dataset.webapp)) return; (async () => { if (ads()) await ads().beforeAction('nav'); WebApp.open(el.dataset.webapp, ((el.querySelector('.rt b, .t-tx b, b, span') || el).textContent || '').trim()); })(); }
+      else if (el.dataset.webapp) { if (examBlocked(el.dataset.webapp)) return; (async () => { await navAd(el.dataset.webapp); WebApp.open(el.dataset.webapp, ((el.querySelector('.rt b, .t-tx b, b, span') || el).textContent || '').trim()); })(); }
       else if (el.dataset.view) UI.show(el.dataset.view);
     });
     $('views').addEventListener('click', (e) => {
@@ -1349,8 +1349,49 @@
     return '';
   }
   const frameKey = (h) => { try { const u = new URL(h, location.href); u.searchParams.delete('v'); return u.pathname + u.search; } catch (_) { return String(h || ''); } };
+  const isVoiceSrc = (src) => /^\/webapp\/voice\.html(?:[?#]|$)/.test(String(src || ''));
+  async function navAd(url) {
+    if (!ads()) return;
+    let src = ''; try { src = mapWebAppUrl(url).src; } catch (_) {}
+    if (!isVoiceSrc(src)) await ads().beforeAction('nav');
+  }
+  const SESSION_FEATURES = ['teacher', 'voice'];
+  const SessionGate = {
+    busy: false,
+    status(feature) {
+      const P = window.AppPro;
+      if (!P || !SESSION_FEATURES.includes(feature)) return { feature, pro: false, required: false, available: 0, left: 0 };
+      const q = P.quota(feature);
+      return { feature, pro: P.isPro(), required: !!P.tickets.required(feature), available: P.tickets.available(feature), left: q.left, limit: q.limit };
+    },
+    async ensure(feature, ctx) {
+      const P = window.AppPro;
+      if (!P || !SESSION_FEATURES.includes(feature) || P.isPro() || !P.tickets.required(feature)) return true;
+      if (!P.quota(feature).left) { P.openPaywall(Object.assign({ feature, reason: 'limit' }, ctx || {})); return false; }
+      if (P.tickets.available(feature)) return true;
+      if (this.busy) return false;
+      this.busy = true;
+      try {
+        const q = P.quota(feature);
+        let pick = await dialog({ title: Lx('rw.title_' + feature), message: Lx('rw.body_' + feature) + '\n\n' + Lx('rw.left', { left: q.left, limit: q.limit }) + '\n' + Lx('rw.note'),
+          buttons: [{ id: 'watch', text: Lx('rw.watch') }, { id: 'pro', type: 'cancel', text: Lx('rw.pro') }, { id: 'cancel', type: 'cancel', text: Lx('rw.later') }] });
+        for (;;) {
+          if (pick === 'pro') { P.openPaywall(Object.assign({ feature, reason: 'reward' }, ctx || {})); return false; }
+          if (pick !== 'watch') return false;
+          toast(Lx('rw.loading'), 15000);
+          const r = window.Ads ? await window.Ads.showRewarded(feature) : { status: 'unavailable' };
+          $('toast').hidden = true;
+          if (r.status === 'premium') return true;
+          if (r.status === 'rewarded' && P.tickets.grant(feature, r.token)) { toast(Lx('rw.unlocked_' + feature), 3200); return true; }
+          if (r.status === 'busy') return false;
+          const why = r.status === 'dismissed' ? 'rw.no_reward' : r.status === 'failed' ? 'rw.failed' : 'rw.unavailable';
+          pick = await dialog({ title: Lx('rw.fail_title'), message: Lx(why), buttons: [{ id: 'watch', text: Lx('rw.retry') }, { id: 'cancel', type: 'cancel', text: Lx('rw.later') }] });
+        }
+      } finally { this.busy = false; }
+    },
+  };
   const WebApp = {
-    hist: [], goingBack: false, pendingTitle: '', canReport: true,
+    hist: [], goingBack: false, pendingTitle: '', canReport: true, voicePass: false,
     setTitle(waT) {
       if (/^👩‍🏫\s*/u.test(waT)) {
         const img = document.createElement('img');
@@ -1360,8 +1401,12 @@
     },
     open(url, label) {
       if (examBlocked(url)) return;
-      if (!this.isOpen()) { this.hist = []; this.goingBack = false; }
       const { src, title } = mapWebAppUrl(url);
+      if (isVoiceSrc(src) && !this.voicePass) {
+        SessionGate.ensure('voice', { source: 'live' }).then((ok) => { if (!ok) return; this.voicePass = true; this.open(url, label); });
+        return;
+      }
+      if (!this.isOpen()) { this.hist = []; this.goingBack = false; }
       const waT = title !== 'WebApp' ? title : (label || title);
       this.setTitle(waT); this.pendingTitle = waT;
       $('webapp').hidden = false;
@@ -1374,6 +1419,8 @@
       if (!this.isOpen()) return;
       let w, href; try { w = $('waFrame').contentWindow; href = w.location.href; } catch (_) { return; }
       if (!href || href === 'about:blank') return;
+      let path = ''; try { path = new URL(href).pathname; } catch (_) {}
+      if (isVoiceSrc(path) && !this.voicePass) { this.close(); this.open('/webapp/voice', Lx('app.lesson.hoi_thoai_live')); return; }
       const H = this.hist, top = H[H.length - 1], k = frameKey(href);
       const title = this.pendingTitle || frameTitle(href) || (top && top.title) || $('waTitle').textContent || 'WebApp';
       if (this.goingBack && top) { top.href = href; this.setTitle(top.title); }
@@ -1396,7 +1443,7 @@
       return 'close';
     },
     close() {
-      $('webapp').hidden = true; $('waFrame').src = 'about:blank'; this.hist = []; this.goingBack = false; this.pendingTitle = '';
+      $('webapp').hidden = true; $('waFrame').src = 'about:blank'; this.hist = []; this.goingBack = false; this.pendingTitle = ''; this.voicePass = false;
       pushKeys();
       if (ads()) ads().onWebApp(false);
       if (UI.view === 'home') Home.refresh();
@@ -1455,19 +1502,26 @@
       const proCtx = {};
       const blocked = window.AppPro ? await window.AppPro.beforeApi(req, proCtx) : null;
       if (blocked) return blocked;
-      await waitReady();
-      let body = null;
-      if (req.bodyText != null) {
-        let t = req.bodyText;
-        if (/json/i.test((req.headers && (req.headers['content-type'] || req.headers['Content-Type'])) || '') || /^\s*[{[]/.test(t)) t = await normalizeAudioJson(t);
-        body = new TextEncoder().encode(t);
-      } else if (req.bodyBytes) body = new Uint8Array(req.bodyBytes);
-      const res = await Server.http({ method: req.method || 'GET', url: req.url, headers: req.headers || {} }, body);
-      const out = { status: res.meta.status, headers: res.meta.headers || {}, body: res.body };
-      if (proCtx.proFeature && window.AppPro) { try { window.AppPro.afterApi(req, out, proCtx); } catch (_) {} }
+      let out = null;
+      try {
+        await waitReady();
+        let body = null;
+        if (req.bodyText != null) {
+          let t = req.bodyText;
+          if (/json/i.test((req.headers && (req.headers['content-type'] || req.headers['Content-Type'])) || '') || /^\s*[{[]/.test(t)) t = await normalizeAudioJson(t);
+          body = new TextEncoder().encode(t);
+        } else if (req.bodyBytes) body = new Uint8Array(req.bodyBytes);
+        const res = await Server.http({ method: req.method || 'GET', url: req.url, headers: req.headers || {} }, body);
+        out = { status: res.meta.status, headers: res.meta.headers || {}, body: res.body };
+      } finally {
+        if (proCtx.proFeature && window.AppPro) { try { window.AppPro.afterApi(req, out, proCtx); } catch (_) {} }
+      }
       return out;
     },
     openWebApp: (u, label) => WebApp.open(u, label), closeWebApp: () => WebApp.close(), openExternal, toast,
+    sessionStatus: (feature) => SessionGate.status(String(feature || '')),
+    ensureSession: (feature) => SessionGate.ensure(String(feature || ''), { source: 'page' }),
+    openKeyVideo: () => KeyVideo.open(),
     openKeys(opts) { KeySheet.open({ from: String((opts && opts.from) || '').slice(0, 40), reload: true }); return true; },
     setTheme(m) { if (window.AppTheme) window.AppTheme.set(m); },
     teacherChanged() { Teacher.apply(); },
@@ -1789,9 +1843,9 @@
 
       ${A && A.cfg && A.cfg.enabled ? (window.AppPro && window.AppPro.isPro() ? `<h3>${ico('i-megaphone')}${Lx('app.render_settings.quang_cao')}</h3>
       <div class="group"><div class="note">${Lx('app.render_settings.ban_dang_dung_pro_app_khong')}</div>${A.privacyRequired ? Lx('app.render_settings.quyen_rieng_tu_quang_cao') : ''}</div>` : `<h3>${ico('i-megaphone')}${Lx('app.render_settings.quang_cao')}</h3>
-      <div class="group"><div class="note">${Lx('app.render_settings.ung_dung_mien_phi_nho_quang', { ad_free_label: esc(A.adFreeLabel()) })}</div>
-      <div class="btnrow"><button class="btn pri" id="fAdFree">${Lx('app.render_settings.xem_1_video_tat_quang_cao', { reward_ad_free_hours: esc(String(A.cfg.rewardAdFreeHours || 2)) })}</button>
-      <button class="btn" data-pro="settings-ads">${Lx('app.render_settings.tat_han_voi_pro')}</button>
+      <div class="group"><div class="note">${Lx('app.render_settings.ung_dung_mien_phi_nho_quang')}</div>
+      <div class="note">${Lx('rw.settings_note')}</div>
+      <div class="btnrow"><button class="btn" data-pro="settings-ads">${Lx('app.render_settings.tat_han_voi_pro')}</button>
       ${A.privacyRequired ? Lx('app.render_settings.quyen_rieng_tu_quang_cao_2') : ''}</div></div>`) : ''}
 
       <h3 id="sData">${ico('i-shield')}${Lx('app.render_settings.du_lieu_quyen_rieng_tu')}</h3>
@@ -1872,7 +1926,6 @@
       } catch (e) { out.innerHTML = `<div class="cfres no">❌ ${esc(e.message || e)}</div>`; }
       btn.disabled = false; btn.textContent = Lx('app.render_settings.thu_tao_anh_2');
     };
-    if (c.querySelector('#fAdFree')) c.querySelector('#fAdFree').onclick = async () => { await A.watchForAdFree(); renderSettings(); };
     if (c.querySelector('#fPrivacy')) c.querySelector('#fPrivacy').onclick = () => A.privacyOptions();
     on('fReport', () => Report.open('lesson'));
     on('fPolicy', () => PrivacySheet.open());
@@ -1896,6 +1949,48 @@
   }
   const KEY_MAX = 3;
   const KEY_RE = /(AIza[0-9A-Za-z_\-]{30,}|AQ\.[0-9A-Za-z_\-.]{20,})/g;
+  const KEY_VIDEO_ID = '6M6V8qOvMVM';
+  const KeyVideo = {
+    page: 'https://youtube.com/shorts/' + KEY_VIDEO_ID,
+    origin: 'https://www.youtube.com',
+    onMsg: null, timer: 0,
+    isOpen() { return !$('sheet').hidden && $('sheetCard').dataset.kind === 'key-video'; },
+    src() { return `${this.origin}/embed/${KEY_VIDEO_ID}?playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`; },
+    open(after) {
+      sheet(`${sheetHead('i-play', 'var(--c-danger)', Lx('kv.title'), Lx('kv.sub'))}
+        <div class="kv-stage"><div class="kv-frame" id="kvFrame"></div></div>
+        <div class="cfres no kv-err" id="kvErr" role="alert" hidden>${esc(Lx('kv.error'))}</div>
+        <div class="kv-alt"><span>${esc(Lx('kv.cant'))}</span><button class="btn btn-sm" type="button" data-kv="yt">${esc(Lx('kv.open_yt'))}</button></div>`, (c) => {
+        const box = c.querySelector('#kvFrame');
+        const f = document.createElement('iframe');
+        f.title = Lx('kv.title'); f.src = this.src();
+        f.setAttribute('allow', 'encrypted-media; picture-in-picture; fullscreen');
+        f.setAttribute('allowfullscreen', '');
+        f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+        f.addEventListener('load', () => { try { f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'kv', channel: 'widget' }), this.origin); } catch (_) {} });
+        box.appendChild(f);
+        c.querySelector('[data-kv="yt"]').onclick = () => { closeSheet(); openExternal(this.page); };
+        const fail = () => { const e = $('kvErr'); if (e && this.isOpen()) e.hidden = false; };
+        if (navigator.onLine === false) fail();
+        this.onMsg = (ev) => {
+          if (ev.origin !== this.origin || ev.source !== f.contentWindow) return;
+          let d = null; try { d = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data; } catch (_) { return; }
+          if (!d || typeof d !== 'object') return;
+          if (d.event === 'onError') fail();
+          else if (d.event === 'onReady' || d.event === 'infoDelivery') { clearTimeout(this.timer); this.timer = 0; }
+        };
+        window.addEventListener('message', this.onMsg);
+        clearTimeout(this.timer); this.timer = setTimeout(fail, 15000);
+        const x = c.querySelector('.sh-x'); if (x) { try { x.focus({ preventScroll: true }); } catch (_) {} }
+      }, { cls: 'tall kv-sheet', kind: 'key-video', onClose: () => { this.stop(); if (after) setTimeout(after, 0); } });
+    },
+    stop() {
+      clearTimeout(this.timer); this.timer = 0;
+      if (this.onMsg) { window.removeEventListener('message', this.onMsg); this.onMsg = null; }
+      const f = document.querySelector('#kvFrame iframe'); if (f) { f.src = 'about:blank'; f.remove(); }
+    },
+  };
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && KeyVideo.isOpen()) closeSheet(); });
   const KeySheet = {
     verdicts: {}, opts: {}, changed: false, busy: false, msg: null, confirm: '',
     list() {
@@ -1951,6 +2046,7 @@
           <small>${!n ? Lx('app.key_sheet.nap_du_3_key_moi_key') : full ? Lx('app.key_sheet.hoan_tat_app_tu_luan_phien') : Lx('app.key_sheet.them_key_nua_de_ai_chay', { n: KEY_MAX - n })}</small></div>
         ${full ? `<div class="ks-done"><span>✅</span>${Lx('app.key_sheet.hoan_tat_ai_da_san_sang')}<small>${Lx('app.key_sheet.ban_da_nap_du_3_key')}</small></div>` : `
         <div class="ks-form">
+          ${n ? '' : `<button class="btn wide ks-video" type="button" data-k="video">${esc(Lx('kv.btn'))}</button>`}
           <button class="btn pri wide" type="button" data-k="paste">${Lx('app.key_sheet.dan_key_vua_sao_chep')}</button>
           <label class="field"><span>${Lx('app.key_sheet.hoac_cham_giu_o_nay_dan')}</span><input id="ksInput" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${Lx('app.key_sheet.aiza_hoac_aq')}"></label>
           <button class="btn wide" type="button" data-k="add">${Lx('app.key_sheet.luu_key')}</button>${msg}
@@ -1980,7 +2076,8 @@
           this.say('hint', Lx('app.key_sheet.dien_thoai_chua_cho_doc_bo'));
           const i = $('ksInput'); if (i) { i.focus(); i.classList.add('pulse'); setTimeout(() => i.classList.remove('pulse'), 3600); }
         }
-      } else if (k === 'add') { const i = $('ksInput'); this.addFrom(i ? i.value : ''); }
+      } else if (k === 'video') { const back = this.opts; KeyVideo.open(() => this.open(back)); }
+      else if (k === 'add') { const i = $('ksInput'); this.addFrom(i ? i.value : ''); }
       else if (k === 'check') this.checkAll();
       else if (k === 'more') { this.msg = null; this.render(); const i = $('ksInput'); if (i) { i.scrollIntoView({ behavior: 'smooth', block: 'center' }); i.focus(); } }
       else if (k === 'del') { this.confirm = keys[Number(b.dataset.i)] || ''; this.render(); }
