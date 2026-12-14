@@ -6203,5 +6203,6 @@
 "cl.why_secret": "공유 안 됨: 레슨에 API 키나 비밀 코드가 들어 있어요.",
 "cl.why_email": "레슨에 이메일 주소가 있어요. \"다시 확인\"을 누르면 예시 주소로 바꿔 공유해요.",
 "cl.why_other": "공유 안 됨: 레슨이 조건을 충족하지 않아요 ({reason}).",
-"cl.recheck": "다시 확인"
+"cl.recheck": "다시 확인",
+"vc.prev_error": "이전 시도: {e}"
 }

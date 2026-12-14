@@ -6203,5 +6203,6 @@
 "cl.why_secret": "未分享：課程中包含 API 金鑰或機密代碼。",
 "cl.why_email": "課程中有電子郵件地址。點按「重新檢查」即可換成範例地址並分享。",
 "cl.why_other": "未分享：課程不符合條件（{reason}）。",
-"cl.recheck": "重新檢查"
+"cl.recheck": "重新檢查",
+"vc.prev_error": "上次：{e}"
 }

@@ -6203,5 +6203,6 @@
 "cl.why_secret": "Không chia sẻ: bài có chứa khóa API hoặc mã bí mật.",
 "cl.why_email": "Bài có địa chỉ email. Bấm \"Kiểm tra lại\" để thay bằng email mẫu rồi chia sẻ.",
 "cl.why_other": "Không chia sẻ: bài chưa đủ điều kiện ({reason}).",
-"cl.recheck": "Kiểm tra lại"
+"cl.recheck": "Kiểm tra lại",
+"vc.prev_error": "lần trước: {e}"
 }

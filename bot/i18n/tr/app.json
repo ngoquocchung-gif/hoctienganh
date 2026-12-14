@@ -6203,5 +6203,6 @@
 "cl.why_secret": "Paylaşılmadı: ders bir API anahtarı veya gizli kod içeriyor.",
 "cl.why_email": "Derste bir e-posta adresi var. Örnek bir adresle değiştirip paylaşmak için \"Yeniden kontrol et\"e dokun.",
 "cl.why_other": "Paylaşılmadı: ders koşulları karşılamıyor ({reason}).",
-"cl.recheck": "Yeniden kontrol et"
+"cl.recheck": "Yeniden kontrol et",
+"vc.prev_error": "önceki deneme: {e}"
 }

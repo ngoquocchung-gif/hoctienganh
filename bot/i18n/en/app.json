@@ -6203,5 +6203,6 @@
 "cl.why_secret": "Not shared: the lesson contains an API key or secret code.",
 "cl.why_email": "The lesson has an email address. Tap \"Check again\" to replace it with a sample address and share.",
 "cl.why_other": "Not shared: the lesson is not eligible ({reason}).",
-"cl.recheck": "Check again"
+"cl.recheck": "Check again",
+"vc.prev_error": "last try: {e}"
 }

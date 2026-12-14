@@ -1,4 +1,5 @@
 import asyncio
+import base64
 import re
 
 from aiohttp import web
@@ -144,6 +145,29 @@ async def check_api(request):
     return await _guard('check', run)
 
 
+async def image_api(request):
+    async def run():
+        data = await _json_body(request, _MAX_CONTENT)
+        lesson = data.get('lesson')
+        if not isinstance(lesson, dict):
+            raise ValueError('lesson')
+        from system import image as image_service, vip_lesson
+        prompt = str(data.get('image_prompt') or '').strip()[:2000] or vip_lesson.fallback_image_prompt(lesson)
+        try:
+            raw = await asyncio.wait_for(asyncio.to_thread(image_service.generate_image, prompt), timeout=config.VIP_LESSON_IMAGE_TIMEOUT_SEC)
+        except asyncio.TimeoutError:
+            return _err('image_failed', i18n.tr('bot.lesson_web.img_timeout', sec=config.VIP_LESSON_IMAGE_TIMEOUT_SEC), 502)
+        except Exception as exc:
+            msg = i18n.tr('bot.lesson_web.img_not_configured') if 'CLOUDFLARE_API_TOKEN' in str(exc) else i18n.tr('bot.lesson_web.img_service', e=vip_lesson.clean_text(exc, 240))
+            return _err('image_failed', msg, 502)
+        try:
+            mime, _ = vip_lesson.check_image(raw)
+        except ValueError as exc:
+            return _err('image_failed', str(exc)[:200], 502)
+        return _ok({'mime': mime, 'data': base64.b64encode(raw).decode('ascii')})
+    return await _guard('image', run)
+
+
 async def vocab_import_api(request):
     async def run():
         data = await _json_body(request, 128 * 1024)
@@ -166,3 +190,4 @@ def add_routes(app):
     r.add_post('/api/community/localize', localize_api)
     r.add_post('/api/community/check', check_api)
     r.add_post('/api/community/vocab/import', vocab_import_api)
+    r.add_post('/api/community/image', image_api)

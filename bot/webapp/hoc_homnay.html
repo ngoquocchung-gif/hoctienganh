@@ -442,10 +442,16 @@ async function openMine(jobId) {
 let serverConfig = null;
 function makeGemini(ctx) { return Core.createGemini({ fetch: (u, o) => fetch(u, o), getKeys: readKeys, models: ctx?.models || [], ttsModels: ctx?.tts_models || [], ttsVoices: ctx?.tts_voices || [], ttsVoiceCatalog: ctx?.tts_voice_catalog || null, limits: ctx?.limits || {}, state: geminiState, log }); }
 async function geminiForRetry() { if (!serverConfig) serverConfig = await api.get('/api/vip/lesson/config'); return makeGemini(serverConfig); }
+async function communityImage(lesson) {
+  const d = await api.post('/api/community/image', { lesson });
+  const bin = atob(d.data), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: d.mime || 'image/png' });
+}
 async function retryImage(jobId, lesson) {
   View.setImage(null, Lx('hh.img_making'), { working: true, retry: true });
   try {
-    const blob = await Core.makeImage(deps, jobId, lesson, await geminiForRetry().catch(() => null), null);
+    const blob = window.CommunityLib && CommunityLib.parseJob(jobId) ? await communityImage(lesson) : await Core.makeImage(deps, jobId, lesson, await geminiForRetry().catch(() => null), null);
     await store.saveLesson(jobId, lesson, blob).catch(() => {});
     if (shownJob === jobId) View.setImage(setUrl('image', blob));
     if (window.CommunityLib && !CommunityLib.parseJob(jobId)) CommunityLib.pushOwnAssets(store);

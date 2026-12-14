@@ -6203,5 +6203,6 @@
 "cl.why_secret": "Tidak dibagikan: pelajaran berisi kunci API atau kode rahasia.",
 "cl.why_email": "Pelajaran berisi alamat email. Ketuk \"Periksa lagi\" untuk menggantinya dengan alamat contoh lalu membagikan.",
 "cl.why_other": "Tidak dibagikan: pelajaran belum memenuhi syarat ({reason}).",
-"cl.recheck": "Periksa lagi"
+"cl.recheck": "Periksa lagi",
+"vc.prev_error": "percobaan sebelumnya: {e}"
 }

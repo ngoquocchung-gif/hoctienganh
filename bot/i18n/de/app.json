@@ -6203,5 +6203,6 @@
 "cl.why_secret": "Nicht geteilt: Die Lektion enthält einen API-Schlüssel oder Geheimcode.",
 "cl.why_email": "Die Lektion enthält eine E-Mail-Adresse. Tippe auf „Erneut prüfen“, um sie durch eine Beispieladresse zu ersetzen und zu teilen.",
 "cl.why_other": "Nicht geteilt: Die Lektion erfüllt die Bedingungen nicht ({reason}).",
-"cl.recheck": "Erneut prüfen"
+"cl.recheck": "Erneut prüfen",
+"vc.prev_error": "letzter Versuch: {e}"
 }

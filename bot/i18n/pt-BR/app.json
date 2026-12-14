@@ -6203,5 +6203,6 @@
 "cl.why_secret": "Não compartilhada: a aula contém uma chave de API ou código secreto.",
 "cl.why_email": "A aula tem um endereço de e-mail. Toque em \"Verificar de novo\" para trocá-lo por um de exemplo e compartilhar.",
 "cl.why_other": "Não compartilhada: a aula não atende aos requisitos ({reason}).",
-"cl.recheck": "Verificar de novo"
+"cl.recheck": "Verificar de novo",
+"vc.prev_error": "tentativa anterior: {e}"
 }

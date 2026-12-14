@@ -6203,5 +6203,6 @@
 "cl.why_secret": "No compartida: la lección contiene una clave de API o un código secreto.",
 "cl.why_email": "La lección tiene una dirección de correo. Toca \"Comprobar de nuevo\" para cambiarla por una de ejemplo y compartir.",
 "cl.why_other": "No compartida: la lección no cumple los requisitos ({reason}).",
-"cl.recheck": "Comprobar de nuevo"
+"cl.recheck": "Comprobar de nuevo",
+"vc.prev_error": "intento anterior: {e}"
 }

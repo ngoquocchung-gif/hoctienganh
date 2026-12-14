@@ -918,7 +918,7 @@ Chọn đúng nhóm theo yêu cầu:
 
 **Bắt buộc:**
 - `bot/system/community_library.py` (lọc riêng tư, `master_payload`, hàng chờ `community_items`, backoff, bản địa hóa `localize`/`validate_overlay`/`apply_overlay`, simhash)
-- `bot/system/community_web.py` (API `/api/community/*`, đăng ký trong `live_webapp.add_routes`)
+- `bot/system/community_web.py` (API `/api/community/*`, gồm `/api/community/image` tạo ảnh cho bài tải từ thư viện; đăng ký trong `live_webapp.add_routes`)
 - `src/community.js` (`window.AppCommunity`: client mạng duy nhất tới Worker, đồng ý, mã cài đặt, đồng bộ hàng chờ, ảnh bỏ EXIF, WAV 16 kHz mono)
 - `bot/webapp/community_lib.js` (`window.CommunityLib`: tab Cộng đồng, tải bài vào IndexedDB `cl_{master_id}_{locale}`, bản địa hóa khi thiếu, đóng góp ảnh/audio, báo cáo)
 - `tools/community-library-worker/` (`src/worker.js` route, `src/db.js` đặt chỗ + quota, `src/reconcile.js` cron đối soát, `src/config.js` ngân sách/CEFR, `src/util.js` hash/simhash/riêng tư, `migrations/0001_community_library.sql`, `wrangler.toml`, `README.md`)

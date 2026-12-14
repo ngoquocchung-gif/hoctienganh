@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import asyncio
+import base64
 import json
 import os
 import shutil
@@ -363,6 +364,37 @@ check('Thư viện bài học cộng đồng' in pv_on and 'community lesson lib
 check('Thư viện bài học cộng đồng' not in pv_off and 'no developer-operated servers' in pv_off, 'không bật thư viện → chính sách giữ nguyên')
 wf = (APP / '.github' / 'workflows' / 'android.yml').read_text(encoding='utf-8')
 check('COMMUNITY_LIBRARY_URL: ${{ vars.COMMUNITY_LIBRARY_URL }}' in wf, 'CI truyền biến COMMUNITY_LIBRARY_URL (variable, không phải secret)')
+
+print('== Tạo ảnh cho bài tải từ thư viện ==')
+import random
+import struct
+import zlib
+from system import image as image_service
+
+
+def _png(w=320, h=300):
+    rows = b''.join(b'\x00' + bytes(random.randrange(256) for _ in range(w * 3)) for _ in range(h))
+    def chunk(t, d):
+        return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
+    return b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(rows)) + chunk(b'IEND', b'')
+
+
+prompts = []
+orig_gen = image_service.generate_image
+image_service.generate_image = lambda prompt: (prompts.append(prompt), _png())[1]
+st, js = call(cw.image_api, {'lesson': {'title': 'Family chats at the playground', 'image_scene': 'Parents chatting at a playground'}})
+check(st == 200 and js['mime'] == 'image/png' and base64.b64decode(js['data'])[:4] == b'\x89PNG' and 'Parents chatting at a playground' in prompts[-1],
+      'POST /api/community/image tạo ảnh từ nội dung bài (không cần job trong Python, không tốn lượt Gemini)')
+def _boom(prompt):
+    raise RuntimeError('HTTP 500 upstream')
+image_service.generate_image = _boom
+st, js = call(cw.image_api, {'lesson': {'title': 'x'}})
+check(st == 502 and js['error'] == 'image_failed' and js.get('message'), 'dịch vụ ảnh lỗi → 502 image_failed kèm thông báo, không treo')
+check(call(cw.image_api, {'lesson': 'x'})[0] == 400, 'thiếu nội dung bài → 400')
+image_service.generate_image = lambda prompt: _png(64, 64)
+st, js = call(cw.image_api, {'lesson': {'title': 'x'}})
+check(st == 502 and js['error'] == 'image_failed', 'ảnh sai kích thước → 502 image_failed')
+image_service.generate_image = orig_gen
 
 print('== Không có dữ liệu cá nhân trong hàng chờ ==')
 c = learner.db()

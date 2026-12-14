@@ -213,7 +213,7 @@
           if (spent >= budget) { if (last) { last.budgetExhausted = true; throw last; } throw LessonError('budget', Lx('vc.kind.budget'), { calls: calls }); }
           calls++; spent++;
           try {
-            if (typeof attempt.onAttempt === 'function') { try { attempt.onAttempt(model, calls); } catch (x) {} }
+            if (typeof attempt.onAttempt === 'function') { try { attempt.onAttempt(model, calls, last); } catch (x) {} }
           var value = await attempt(model, key);
             return { value: value, model: model, keyIndex: keys().indexOf(key), calls: calls };
           } catch (e) {
@@ -726,7 +726,7 @@
         var genShow = function () { ui.step('generate', 'run', (genNote ? genNote + ' ' : '') + genInfo + Lx('vc.seconds', { n: Math.round((Date.now() - genStart) / 1000) })); };
         var genTick = setInterval(genShow, 5000);
         try {
-          var g = await gemini.generateJson(ctx.prompt + feedback, { label: 'lesson', onAttempt: function (m, n) { genInfo = m + (n > 1 ? ' · #' + n : '') + ' · '; genShow(); } });
+          var g = await gemini.generateJson(ctx.prompt + feedback, { label: 'lesson', onAttempt: function (m, n, prev) { genInfo = m + (n > 1 ? ' · #' + n : '') + ' · ' + (n > 1 && prev ? Lx('vc.prev_error', { e: explain(prev) }) + ' · ' : ''); genShow(); } });
           generated = { lesson: g.data, model: g.model };
         } catch (e) {
           clearInterval(genTick);
@@ -780,8 +780,9 @@
     result = result || { ok: false, jobId: jobId, lesson: lesson, image: 'none', saved: false, audio: { main: 'none', transcribe: 'none', alignment: 'none' } };
 
     ui.step('image', 'run');
-    try { imageBlob = await makeImage(deps, jobId, lesson, gemini, known); result.image = 'ok'; ui.image(jobId, imageBlob); ui.step('image', 'ok'); }
-    catch (e) { result.image = 'fail'; result.imageError = apiErrorVi(e, Lx('vc.what.image')); ui.step('image', 'warn', result.imageError.replace(/[.\s]*$/, '.') + ' ' + Lx('vc.image_kept')); }
+    var imgStart = Date.now(), imgTick = setInterval(function () { ui.step('image', 'run', Lx('vc.seconds', { n: Math.round((Date.now() - imgStart) / 1000) })); }, 5000);
+    try { imageBlob = await makeImage(deps, jobId, lesson, gemini, known); clearInterval(imgTick); result.image = 'ok'; ui.image(jobId, imageBlob); ui.step('image', 'ok'); }
+    catch (e) { clearInterval(imgTick); result.image = 'fail'; result.imageError = apiErrorVi(e, Lx('vc.what.image')); ui.step('image', 'warn', result.imageError.replace(/[.\s]*$/, '.') + ' ' + Lx('vc.image_kept')); }
 
     ui.step('save', 'run');
     try { await deps.store.saveLesson(jobId, lesson, imageBlob); result.saved = true; ui.step('save', 'ok', Lx('vc.saved')); }

@@ -6203,5 +6203,6 @@
 "cl.why_secret": "Non partagée : la leçon contient une clé API ou un code secret.",
 "cl.why_email": "La leçon contient une adresse e-mail. Touchez « Vérifier à nouveau » pour la remplacer par une adresse d’exemple et partager.",
 "cl.why_other": "Non partagée : la leçon ne remplit pas les conditions ({reason}).",
-"cl.recheck": "Vérifier à nouveau"
+"cl.recheck": "Vérifier à nouveau",
+"vc.prev_error": "essai précédent : {e}"
 }
