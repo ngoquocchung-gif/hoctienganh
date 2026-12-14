@@ -164,8 +164,8 @@
     return changes;
   }
 
-  async function afterAudio(jobId, store) {
-    const j = parseJob(jobId); if (!j || state().consent !== 'granted') return null;
+  async function afterAudio(jobId, store, target) {
+    const j = target || parseJob(jobId); if (!j || state().consent !== 'granted') return null;
     const row = await store.getLesson(jobId); const rec = await store.getAudio(jobId);
     if (!row || !rec || !rec.audioBlob || !rec.audioTimeline || rec.communityAudioId) return null;
     const core = window.VipLessonCore;
@@ -193,6 +193,32 @@
       return Lx('cl.img_failed', { reason: errorText(r) });
     }
     return Lx('cl.img_filled');
+  }
+
+  let pushing = null;
+  function pushOwnAssets(store, cloud) {
+    if (pushing || state().consent !== 'granted' || !state().enabled) return pushing || Promise.resolve(0);
+    pushing = (async () => {
+      let n = 0;
+      const map = cloud || await statusMap();
+      for (const it of Object.values(map)) {
+        const m = /^vip:(.+)$/.exec(it.local_ref || ''); if (!m || it.cloud_sync_status !== 'published' || !it.cloud_master_id) continue;
+        const jobId = m[1], target = { id: it.cloud_master_id, locale: it.support_lang || locale() };
+        const row = await store.getLesson(jobId); if (!row) continue;
+        const done = (row.lesson.community && row.lesson.community.own_image) || '';
+        if (row.imageBlob && !done) {
+          const r = await call('contributeImage', target.id, IMG_SLOTS[0], row.imageBlob);
+          if (r.ok || r.error === 'already_filled') {
+            row.lesson.community = Object.assign({}, row.lesson.community, { master_lesson_id: target.id, own_image: r.ok ? 'shared' : 'filled' });
+            await store.saveLesson(jobId, row.lesson, row.imageBlob); n++;
+          }
+        }
+        const rec = await store.getAudio(jobId);
+        if (rec && rec.audioBlob && rec.audioTimeline && !rec.communityAudioId && await afterAudio(jobId, store, target) !== null) n++;
+      }
+      return n;
+    })().catch(() => 0).finally(() => { pushing = null; });
+    return pushing;
   }
 
   async function report(target) {
@@ -298,5 +324,5 @@
     return { show() { banner(); if (!rows.length) load(true); }, reload: () => load(true) };
   }
 
-  window.CommunityLib = { mount, offerLesson, statusMap, shareAgain, shareLesson, whyText, parseJob, afterAudio, afterImage, refresh, applyOverlay, state, report };
+  window.CommunityLib = { mount, offerLesson, statusMap, shareAgain, shareLesson, whyText, pushOwnAssets, parseJob, afterAudio, afterImage, refresh, applyOverlay, state, report };
 })();

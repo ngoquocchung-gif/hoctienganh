@@ -370,6 +370,7 @@ let mineRows = [], minePage = 1;
 async function renderMine() {
   const box = $('lessonLibrary'); mineRows = await store.allLessons();
   const cloud = window.CommunityLib ? await CommunityLib.statusMap() : {};
+  if (window.CommunityLib) CommunityLib.pushOwnAssets(store, cloud);
   const q = $('mineSearch').value.trim().toLowerCase(), lv = mineLevel();
   const rows = mineRows.filter(r => match({ ...(r.lesson || {}), title: r.title, level: r.level }, q, lv)), pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   minePage = Math.min(Math.max(1, minePage), pages);
@@ -447,6 +448,7 @@ async function retryImage(jobId, lesson) {
     const blob = await Core.makeImage(deps, jobId, lesson, await geminiForRetry().catch(() => null), null);
     await store.saveLesson(jobId, lesson, blob).catch(() => {});
     if (shownJob === jobId) View.setImage(setUrl('image', blob));
+    if (window.CommunityLib && !CommunityLib.parseJob(jobId)) CommunityLib.pushOwnAssets(store);
     if (window.CommunityLib && CommunityLib.parseJob(jobId)) { const m = await CommunityLib.afterImage(jobId, blob, store); if (m && shownJob === jobId) readerStatus(m); const now = await store.getLesson(jobId); if (now && now.imageBlob && shownJob === jobId) View.setImage(setUrl('image', now.imageBlob)); }
   } catch (e) { if (shownJob === jobId) View.setImage(null, '⚠️ ' + Core.apiErrorVi(e, Lx('vc.what.image')), { retry: true }); }
 }
@@ -470,7 +472,7 @@ function onLessonAudio(jobId, p) {
   if (shownJob !== jobId) return;
   if (p.phase === 'tts') View.setLessonAudio(null, null, { working: true });
   else if (p.phase === 'tts_done') View.setLessonAudio(setUrl('audio-main', p.blob), null, { syncing: true, durationMs: p.durationMs, note: p.saved ? '' : Lx('hh.audio_unsaved') });
-  else if (p.phase === 'done') { View.setLessonAudio(urls['audio-main'] || '', p.timeline || null, { canRetrySync: true }); if (window.CommunityLib && CommunityLib.parseJob(jobId)) CommunityLib.afterAudio(jobId, store).then(m => { if (m && shownJob === jobId) readerStatus(m); }).catch(() => {}); }
+  else if (p.phase === 'done') { View.setLessonAudio(urls['audio-main'] || '', p.timeline || null, { canRetrySync: true }); if (window.CommunityLib && CommunityLib.parseJob(jobId)) CommunityLib.afterAudio(jobId, store).then(m => { if (m && shownJob === jobId) readerStatus(m); }).catch(() => {}); else if (window.CommunityLib) CommunityLib.pushOwnAssets(store); }
   else if (p.phase === 'error' && p.stage === 'sync') View.setLessonAudio(urls['audio-main'] || '', null, { canRetrySync: true, note: '⚠️ ' + (p.message || Lx('hh.sync_failed')) });
   else if (p.phase === 'error' && p.keptAudio) store.getAudio(jobId).then(rec => { if (shownJob === jobId) showStoredAudio(jobId, rec); });
   else if (p.phase === 'error') View.setLessonAudio(null, null, { retry: true, note: Lx('hh.audio_failed', { e: p.message || Lx('hh.unknown_error') }) });

@@ -20,7 +20,7 @@ from system import community_library as cl
 from playwright.sync_api import sync_playwright
 
 WEB = APP / 'bot' / 'webapp'
-ORIGIN = 'http://app.test'
+ORIGIN = 'https://app.test'
 LIB = 'https://lib.e2e.workers.dev'
 VI = json.loads((APP / 'bot' / 'i18n' / 'vi' / 'app.json').read_text(encoding='utf-8'))
 I18N_STUB = ('<script>window.AppI18n={t:(k,v)=>String(' + json.dumps(VI, ensure_ascii=False).replace('</', '<\\/') +
@@ -78,7 +78,8 @@ def route_app(route):
         body = req.post_data_json if req.method == 'POST' else None
         STATE['py'].append((req.method, path, body))
         if path == '/api/community/items':
-            return jresp(route, {'ok': True, 'items': [{'local_ref': 'vip:job_private', 'cloud_sync_status': 'not_eligible', 'last_error': 'private:personal_reference'}]})
+            return jresp(route, {'ok': True, 'items': [{'local_ref': 'vip:job_private', 'cloud_sync_status': 'not_eligible', 'last_error': 'private:personal_reference'},
+                                                        {'local_ref': 'vip:job_pub', 'cloud_sync_status': 'published', 'cloud_master_id': STATE.get('mid', ''), 'support_lang': 'vi'}]})
         if path == '/api/community/enqueue':
             return jresp(route, {'ok': True, 'eligible': True, 'status': 'sync_pending', 'id': 9})
         if path == '/api/community/localize':
@@ -120,6 +121,7 @@ def main():
         seeded = json.loads(urllib.request.urlopen(req, timeout=10).read())
         check(seeded.get('ok') and seeded.get('master_lesson_id', '').startswith('master_a2_travel_'), f"Worker cục bộ nhận bài mẫu ({seeded.get('master_lesson_id')})")
         mid = seeded.get('master_lesson_id', '')
+        STATE['mid'] = mid
 
         def route_lib(route):
             r = route.request
@@ -131,7 +133,7 @@ def main():
             b = pw.chromium.launch()
             ctx = b.new_context(viewport={'width': 400, 'height': 860}, bypass_csp=True)
             ctx.add_init_script(BRIDGE)
-            ctx.route(re.compile(r'^http://app\.test/.*'), route_app)
+            ctx.route(re.compile(r'^https://app\.test/.*'), route_app)
             ctx.route(re.compile(r'^https://lib\.e2e\.workers\.dev/.*'), route_lib)
             page = ctx.new_page()
             errs = []
@@ -195,6 +197,26 @@ def main():
             page.wait_for_function(f"document.getElementById('mineMeta').textContent === {json.dumps(VI['cl.status_sync_pending'])}", timeout=8000)
             enq = [x for x in STATE['py'] if x[1] == '/api/community/enqueue']
             check(enq and enq[-1][2]['local_ref'] == 'vip:job_old' and enq[-1][2]['content']['title'] == 'Old lesson', 'Chia sẻ bài cũ → gửi bài vào hàng chờ, báo "Chờ đồng bộ"')
+            page.evaluate("""(async () => {
+              const c = document.createElement('canvas'); c.width = 320; c.height = 200; const g = c.getContext('2d'); g.fillStyle = '#3a7'; g.fillRect(0, 0, 320, 200); g.fillStyle = '#fff'; g.fillRect(40, 40, 120, 80);
+              const img = await new Promise((r) => c.toBlob(r, 'image/png'));
+              const n = 24000, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf), w = (o, t) => { for (let i = 0; i < 4; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+              w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 24000, true); v.setUint32(28, 48000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+              for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.round(6000 * Math.sin(i / 15)), true);
+              const L = { title: 'At the railway station', level: 'A2', place: 'station', introduction_en: 'x', dialogue: [{ speaker: 'A', text: 'Hello' }] };
+              await store.saveLesson('job_pub', L, img);
+              await store.saveLessonAudio('job_pub', new Blob([buf], { type: 'audio/wav' }), { audioTimeline: { segments: [{ id: 's1', start_ms: 0, end_ms: 900 }] }, voiceProfile: { male_voice_id: 'Puck' }, ttsModel: 'tts-test', audioDurationMs: 1000, ttsStatus: 'ok' });
+              await renderMine(); })()""")
+            pushed = None
+            for _ in range(40):
+                pushed = page.evaluate("(async () => { const r = await store.getAudio('job_pub'); const l = await store.getLesson('job_pub'); return [r && r.communityAudioId || '', (l.lesson.community || {}).own_image || '']; })()")
+                if all(pushed):
+                    break
+                page.wait_for_timeout(500)
+            man = json.loads(urllib.request.urlopen(base + f'/v1/library/master/{mid}/manifest?locale=vi', timeout=5).read())
+            au = json.loads(urllib.request.urlopen(base + f'/v1/library/vi/lessons/{mid}/audio', timeout=5).read())
+            check(man.get('master', {}).get('image_count') == 1 and (man.get('assets') or [{}])[0].get('asset_slot') == 'cover_image', 'bài của người tạo đã xuất bản → ảnh của họ được đưa lên làm ảnh chung (cover_image)')
+            check(bool(au.get('audio') or au.get('items')), 'audio bài của người tạo được đưa lên kho audio tiếng Việt')
             check(not errs, 'không có lỗi console' + (': ' + ' | '.join(errs[:3]) if errs else ''))
             check(not [p for p in STATE['missing'] if not p.endswith(('.css', '.png', '.svg', '.woff2'))], f"không thiếu route ({STATE['missing'][:5]})")
             b.close()
