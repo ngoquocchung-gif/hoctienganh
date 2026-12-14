@@ -557,9 +557,9 @@ async def vip_lesson_library(request):
         with learner.LOCK:
             c = learner.db()
             if level:
-                rows = c.execute("SELECT id,level,category,theme,title,content_json,created_at,usage_count,place,situation FROM shared_lessons WHERE status='published' AND level=? ORDER BY id DESC", (level,)).fetchall()
+                rows = c.execute("SELECT id,level,category,theme,title,content_json,created_at,usage_count,place,situation,image_path FROM shared_lessons WHERE status='published' AND level=? ORDER BY id DESC", (level,)).fetchall()
             else:
-                rows = c.execute("SELECT id,level,category,theme,title,content_json,created_at,usage_count,place,situation FROM shared_lessons WHERE status='published' ORDER BY id DESC").fetchall()
+                rows = c.execute("SELECT id,level,category,theme,title,content_json,created_at,usage_count,place,situation,image_path FROM shared_lessons WHERE status='published' ORDER BY id DESC").fetchall()
             c.close()
         out=[]
         for row in rows:
@@ -568,9 +568,13 @@ async def vip_lesson_library(request):
             blob=' '.join(str(content.get(k) or row[k] or '') for k in ('title','category','theme','place','situation','introduction_vi','introduction_en')).lower()
             if q and q not in blob:
                 continue
-            out.append({'id':int(row['id']),'level':row['level'],'category':row['category'],'theme':row['theme'],'title':row['title'],'place':row['place'],'situation':row['situation'],'created_at':row['created_at'],'usage_count':row['usage_count'],'introduction_vi':content.get('introduction_vi'),'introduction_en':content.get('introduction_en')})
+            out.append({'id':int(row['id']),'level':row['level'],'category':row['category'],'theme':row['theme'],'title':row['title'],'place':row['place'],'situation':row['situation'],'created_at':row['created_at'],'usage_count':row['usage_count'],'introduction_vi':content.get('introduction_vi'),'introduction_en':content.get('introduction_en'),'image_path':row['image_path'] or ''})
         total=len(out); start=(page-1)*page_size
-        return web.json_response({'ok':True,'items':out[start:start+page_size],'total':total,'page':page,'page_size':page_size,'pages':max(1,(total+page_size-1)//page_size)})
+        page_items=out[start:start+page_size]
+        for item in page_items:
+            path=item.pop('image_path','')
+            item['has_image']=bool(path) and Path(path).is_file()
+        return web.json_response({'ok':True,'items':page_items,'total':total,'page':page,'page_size':page_size,'pages':max(1,(total+page_size-1)//page_size)})
     except web.HTTPException as exc:
         return _json_http_error(exc.status, exc.text or i18n.tr('bot.lesson_web.library_read'))
     except Exception as exc:

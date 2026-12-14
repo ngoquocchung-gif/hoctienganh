@@ -303,9 +303,23 @@ function renderWarehouse() {
   box.innerHTML = slice.map(x => x.own ? ownTile(x.r) : libTile(x)).join('');
   box.querySelectorAll('[data-own]').forEach(b => b.onclick = () => openMine(b.dataset.own));
   box.querySelectorAll('[data-lib]').forEach(b => b.onclick = () => openWarehouseLesson(b.dataset.lib));
+  libThumbs(box);
+}
+const libThumbCache = new Map();
+let libThumbObs = null;
+async function showLibThumb(el) {
+  const id = el.dataset.libimg; let u = libThumbCache.get(id);
+  if (!u) { const b = await api.blob(`/api/vip/lesson/library/${encodeURIComponent(id)}/asset/image`).catch(() => null); if (!b) return; u = URL.createObjectURL(b); libThumbCache.set(id, u); }
+  el.innerHTML = `<img src="${u}" alt="">`;
+}
+function libThumbs(root) {
+  const els = [...root.querySelectorAll('.ico[data-libimg]')];
+  if (!('IntersectionObserver' in window)) { els.forEach(showLibThumb); return; }
+  libThumbObs = libThumbObs || new IntersectionObserver((list) => list.forEach((x) => { if (x.isIntersecting) { libThumbObs.unobserve(x.target); showLibThumb(x.target); } }), { rootMargin: '200px' });
+  els.forEach((el) => { if (libThumbCache.has(el.dataset.libimg)) showLibThumb(el); else libThumbObs.observe(el); });
 }
 function libTile(r) {
-  return `<button type="button" class="tile" data-lib="${esc(r.id)}"><div class="top"><div class="ico">${iconFor(r)}</div><div style="min-width:0"><div class="t">${esc(r.title || 'English Lesson')}</div><div class="m"><span class="lvl">${esc(r.level || '')}</span>${esc(r.place || r.category || r.theme || '')}</div></div></div>${r.introduction_vi || r.introduction_en ? `<div class="d">${esc(r.introduction_vi || r.introduction_en)}</div>` : ''}${progressHtml('lib:' + r.id)}</button>`;
+  return `<button type="button" class="tile" data-lib="${esc(r.id)}"><div class="top"><div class="ico"${r.has_image ? ` data-libimg="${esc(r.id)}"` : ''}>${iconFor(r)}</div><div style="min-width:0"><div class="t">${esc(r.title || 'English Lesson')}</div><div class="m"><span class="lvl">${esc(r.level || '')}</span>${esc(r.place || r.category || r.theme || '')}</div></div></div>${r.introduction_vi || r.introduction_en ? `<div class="d">${esc(r.introduction_vi || r.introduction_en)}</div>` : ''}${progressHtml('lib:' + r.id)}</button>`;
 }
 function ownTile(r) {
   const L = r.lesson || {}, thumb = r.imageBlob ? setUrl('kthumb-' + r.jobId, r.imageBlob) : '', intro = L.introduction_vi || L.introduction_en || '';

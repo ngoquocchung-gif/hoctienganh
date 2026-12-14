@@ -312,7 +312,8 @@ async function search(env, url, cfg) {
     if (Number(ts) && /^master_[a-z0-9_]+$/.test(cid || '')) { where.push('(m.published_at < ? OR (m.published_at = ? AND m.master_lesson_id < ?))'); args.push(Number(ts), Number(ts), cid); }
   }
   const sql = `SELECT m.*, l.localization_id AS l_id, l.title AS l_title, l.summary AS l_summary, l.source_content_version AS l_src,
-      (SELECT COUNT(*) FROM localized_audio a WHERE a.master_lesson_id = m.master_lesson_id AND a.support_lang = ? AND a.status = 'published') AS audio_n
+      (SELECT COUNT(*) FROM localized_audio a WHERE a.master_lesson_id = m.master_lesson_id AND a.support_lang = ? AND a.status = 'published') AS audio_n,
+      (SELECT s.asset_id FROM master_assets s WHERE s.master_lesson_id = m.master_lesson_id AND s.status = 'published' ORDER BY CASE s.asset_slot WHEN 'cover_image' THEN 0 WHEN 'main_illustration' THEN 1 ELSE 2 END, s.created_at LIMIT 1) AS cover_id
     FROM master_lessons m
     LEFT JOIN localized_lessons l ON l.localization_id = (SELECT x.localization_id FROM localized_lessons x WHERE x.master_lesson_id = m.master_lesson_id AND x.support_lang = ? AND x.status = 'published' ORDER BY x.source_content_version DESC, x.translation_version DESC LIMIT 1)
     WHERE ${where.join(' AND ')}
@@ -326,6 +327,7 @@ async function search(env, url, cfg) {
     localization_stale: !!row.l_id && row.l_src < row.content_version,
     audio_status: audioNeeded(row.content_type) ? (row.audio_n > 0 ? 'complete' : 'missing_audio') : 'not_needed',
     resource_status: resourceStatus(row, row.audio_n, false),
+    cover_url: row.cover_id ? `/v1/library/blob/asset/${row.cover_id}` : '',
   }));
   const last = rows.length > limit ? items[items.length - 1] : null;
   return ok({ items, next_cursor: last ? `${last.published_at}~${last.master_lesson_id}` : null });

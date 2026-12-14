@@ -195,6 +195,24 @@
     return Lx('cl.img_filled');
   }
 
+  const coverCache = new Map();
+  let coverObs = null;
+  async function showCover(el) {
+    const url = el.dataset.cover; if (!url) return;
+    let u = coverCache.get(url);
+    if (!u) {
+      const b = await call('blob', url).catch(() => null);
+      if (!b || !(b.size > 0)) return;
+      u = URL.createObjectURL(b); coverCache.set(url, u);
+    }
+    el.innerHTML = `<img src="${u}" alt="">`;
+  }
+  function covers(root) {
+    const els = [...root.querySelectorAll('.ico[data-cover]')];
+    if (!('IntersectionObserver' in window)) { els.forEach(showCover); return; }
+    coverObs = coverObs || new IntersectionObserver((list) => list.forEach((x) => { if (x.isIntersecting) { coverObs.unobserve(x.target); showCover(x.target); } }), { rootMargin: '200px' });
+    els.forEach((el) => { if (coverCache.has(el.dataset.cover)) showCover(el); else coverObs.observe(el); });
+  }
   let pushing = null;
   function pushOwnAssets(store, cloud) {
     if (pushing || state().consent !== 'granted' || !state().enabled) return pushing || Promise.resolve(0);
@@ -288,9 +306,10 @@
         const desc = r.localized_summary || r.summary;
         const dl = !mine ? `<button type="button" data-act="download">${esc(Lx('cl.btn_download'))}</button>` : fresh ? `<button type="button" data-act="update">${esc(Lx('cl.btn_update'))}</button>` : `<button type="button" disabled>${esc(Lx('cl.btn_downloaded'))}</button>`;
         const img = NEEDS_IMAGE.includes(r.content_type) && !(r.image_count > 0) ? `<button type="button" data-act="image">${esc(Lx('cl.btn_add_image'))}</button>` : '';
-        return `<div class="tile cl-tile" data-cl="${esc(r.master_lesson_id)}"><div class="top"><div class="ico">${p.iconFor(r)}</div><div style="min-width:0"><div class="t">${esc(title)}</div><div class="m"><span class="lvl">${esc(r.cefr)}</span>${esc(Lx('cl.type_' + r.content_type))} · ${esc(Lx('cl.downloads', { n: r.downloads || 0 }))}</div></div></div>${desc ? `<div class="d">${esc(desc)}</div>` : ''}<div class="cl-pills">${pills(r)}</div><div class="acts"><button type="button" data-act="view">${esc(Lx('cl.btn_view'))}</button><button type="button" class="go" data-act="learn">${esc(Lx('cl.btn_learn'))}</button>${dl}${img}<button type="button" class="cl-flag" data-act="report" aria-label="${esc(Lx('cl.btn_report'))}">🚩</button></div></div>`;
+        return `<div class="tile cl-tile" data-cl="${esc(r.master_lesson_id)}"><div class="top"><div class="ico"${r.cover_url ? ` data-cover="${esc(r.cover_url)}"` : ''}>${p.iconFor(r)}</div><div style="min-width:0"><div class="t">${esc(title)}</div><div class="m"><span class="lvl">${esc(r.cefr)}</span>${esc(Lx('cl.type_' + r.content_type))} · ${esc(Lx('cl.downloads', { n: r.downloads || 0 }))}</div></div></div>${desc ? `<div class="d">${esc(desc)}</div>` : ''}<div class="cl-pills">${pills(r)}</div><div class="acts"><button type="button" data-act="view">${esc(Lx('cl.btn_view'))}</button><button type="button" class="go" data-act="learn">${esc(Lx('cl.btn_learn'))}</button>${dl}${img}<button type="button" class="cl-flag" data-act="report" aria-label="${esc(Lx('cl.btn_report'))}">🚩</button></div></div>`;
       }).join('');
       $('clMore').classList.toggle('hide', !cursor);
+      covers($('clGrid'));
       $('clGrid').querySelectorAll('[data-act]').forEach((b) => { b.onclick = () => act(b.closest('[data-cl]').dataset.cl, b.dataset.act, b); });
     }
     async function act(id, what, btn) {
