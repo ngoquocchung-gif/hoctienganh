@@ -914,6 +914,21 @@ Chọn đúng nhóm theo yêu cầu:
 - Quy tắc: dữ liệu `*_vi` là nguồn, chỉ đọc; không đổi ID/tiến độ; ≤20 mục mỗi lượt AI; không dịch hàng loạt 6000 từ. `tools/build.py` vá đúng chuỗi trong `modules/mindmap.js` (`const k = Math.min(1.1, …)`, `st.k = k;`).
 - Test: `tools/test_v6_l10n.py`.
 
+### 7.26. Thư viện bài học cộng đồng (Cloudflare R2 + D1 + Worker)
+
+**Bắt buộc:**
+- `bot/system/community_library.py` (lọc riêng tư, `master_payload`, hàng chờ `community_items`, backoff, bản địa hóa `localize`/`validate_overlay`/`apply_overlay`, simhash)
+- `bot/system/community_web.py` (API `/api/community/*`, đăng ký trong `live_webapp.add_routes`)
+- `src/community.js` (`window.AppCommunity`: client mạng duy nhất tới Worker, đồng ý, mã cài đặt, đồng bộ hàng chờ, ảnh bỏ EXIF, WAV 16 kHz mono)
+- `bot/webapp/community_lib.js` (`window.CommunityLib`: tab Cộng đồng, tải bài vào IndexedDB `cl_{master_id}_{locale}`, bản địa hóa khi thiếu, đóng góp ảnh/audio, báo cáo)
+- `tools/community-library-worker/` (`src/worker.js` route, `src/db.js` đặt chỗ + quota, `src/reconcile.js` cron đối soát, `src/config.js` ngân sách/CEFR, `src/util.js` hash/simhash/riêng tư, `migrations/0001_community_library.sql`, `wrangler.toml`, `README.md`)
+
+**Mở rộng:** `src/app.js` (`AppHost.community`, `CommunitySheet`, công tắc `#fCommunity` ở Cá nhân → Dữ liệu & quyền riêng tư, `AppCommunity.attach` trong `onReady`), `src/inpage.js` (`AppWebView.community`), `src/index.html` (nạp `community.js` trước `premium.js`), `bot/webapp/hoc_homnay.html` (tab `data-view="community"`, `#view-community`, huy hiệu trạng thái ở Bài học của tôi, móc `afterAudio`/`afterImage`/`offerLesson`), `bot/webapp/taobai.html` (`offerLesson`), `bot/system/lesson_factory.py` (ảnh tùy chọn, `offer_shared_lesson`), `bot/system/learner.py` (cột `cloud_*` của `shared_lessons`, `main_noimage`), `bot/system/practice_web.py` (`offer_practice`), `bot/system/vocab6000_l10n.py` (`offer_vocab`, `import_entries`), `src/backup_pack.js` (`app_cl_*` không sao lưu), `tools/build.py` (`community.url`, CSP, `render_privacy`, `PY_APP_PREFIXES` có `cl.`), `.github/workflows/android.yml` (`COMMUNITY_LIBRARY_URL`), catalog `cl.*` 17 ngôn ngữ.
+
+**Quy tắc:** phân vùng theo `support_lang`; chỉ trường `*_vi` được bản địa hóa, nội dung tiếng Anh bảo vệ (Worker trả `protected_paths`); không gửi dữ liệu cá nhân (xem AI_CONTEXT_CORE 4.21); thuật toán simhash/canonical JSON phải giống nhau giữa `util.js` và `community_library.py`; đổi `bot/i18n/registry.json` thì chạy `gen_locales.mjs`; không đưa secret Cloudflare vào app.
+
+**Test:** `tools/test_community_worker.mjs`, `tools/test_community_client.mjs`, `tools/test_community_library.py`, ca thiếu ảnh trong `tools/test_lesson_single_audio.py` (đều trong `npm test`); trình duyệt: `python3 tools/e2e_community.py` (tab Cộng đồng trên `hoc_homnay.html` + Worker cục bộ `dev_server.mjs`, cần Playwright).
+
 ### 7.23. Build APK/AAB, app icon, splash, signing, Play Store
 
 | Yêu cầu | Bắt buộc |
@@ -943,7 +958,8 @@ Script này:
 
 - Lấy Python source từ `bot/system/`, `bot/commands/` và `pyshims/` để đóng vào `bot.zip`; thêm `bot/models.json` và `shims/app_build.json` (`APP_VERSION_NAME`, `APP_VERSION_CODE`).
 - **Không** đưa data 6000 từ vào `bot.zip`; data chỉ nằm ở `www/webapp/vocab6000/data/` và được đọc lười qua HTTP.
-- Chép `src/backup_pack.js`, `src/premium.js`, `models.json` và chỉ các file Pyodide trong `PYODIDE_FILES` (không có `ssl`/`libopenssl`) vào `www/`.
+- `write_app_config()` ghi thêm `community: {url}` từ `COMMUNITY_LIBRARY_URL` (chỉ nhận `https://`); `csp_allow_quota()` thêm tên miền riêng của Worker thư viện vào `connect-src`; `render_privacy()` thêm dòng thư viện cộng đồng khi có URL.
+- Chép `src/backup_pack.js`, `src/premium.js`, `src/community.js`, `models.json` và chỉ các file Pyodide trong `PYODIDE_FILES` (không có `ssl`/`libopenssl`) vào `www/`.
 - `apply_patches()`: đoạn gốc không còn → WARN khi chạy tay, `PatchError` (exit 1) khi `CI=true` hoặc `STRICT_PATCHES=1`.
 - Copy WebApp từ `bot/webapp/` sang output `www/webapp/` và patch URL.
 - Chèn `inpage.js` vào trang HTML.
@@ -1042,6 +1058,7 @@ Không nạp mặc định:
 | Đa ngôn ngữ | `python3 tools/test_i18n.py`, `node tools/test_i18n.mjs` (trong `npm test`) | Catalog 40 ngôn ngữ đủ khóa/placeholder, fallback, tr/enum/LazyText, nhận ngôn ngữ máy, chọn tay được giữ, RTL |
 | 6000 từ theo ngôn ngữ giải thích (GĐ5) | `python3 tools/test_v6_l10n.py` (trong `npm test`) | Test 6 fr → ja → fr (dùng lại cache, tiến độ không đổi), lô ≤20, offline, xóa cache, `l10n.js` chạy thật |
 | Gia sư AI giải thích đúng ngôn ngữ (GĐ4) | `python3 tools/test_language_context.py` (trong `npm test`) | `language_context`, hồ sơ L1 17 ngôn ngữ, prompt giao diện fr/giải thích fr, ja/en (toàn English), vi/fr/ja/ko/es khác nhau thực chất, `build_context`, `levelMix`/`EX.lang` (JS thật qua node), `vip.html` không còn "Vietnamese" cứng |
+| Thư viện bài học cộng đồng | `node --no-warnings tools/test_community_worker.mjs`, `node --no-warnings tools/test_community_client.mjs`, `python3 tools/test_community_library.py` (trong `npm test`) | Worker (D1 `node:sqlite`, R2 trong bộ nhớ): master/dedup hash + simhash, bản địa hóa theo `support_lang`, ảnh theo ô, audio theo locale + cache key, từ vựng, quota CEFR/nhóm/locale, đặt chỗ đồng thời, đối soát, kiểm duyệt; client `src/community.js` ↔ Worker; Python: lọc riêng tư, hàng chờ local-first + backoff, bản địa hóa, API `/api/community/*`; `python3 tools/e2e_community.py` (Playwright): tab Cộng đồng tìm/lọc, tải về IndexedDB, Học ngay, nhãn "Từ cộng đồng", đồng ý, báo cáo |
 | Đóng gói | `python3 tools/test_packaging.py` | Gói Pyodide ↔ PYODIDE_FILES, resource Android (thay cho Gradle khi không có SDK) |
 | Đo kích thước / khởi động | `python3 tools/measure.py --label X`, `python3 tools/measure_boot.py --runs 3 --label X` | So sánh trước/sau (ghi `test-shots/*.json`) |
 

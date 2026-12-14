@@ -493,6 +493,31 @@ check(pub2 is None and len(posts) == 1 and n_b2 == 0, f'HTTP 400: bỏ bài, KH�
 check(not any(staging_root.iterdir()) if staging_root.exists() else True, 'lỗi TTS: thư mục staging được dọn')
 check(main.read_bytes() == old_bytes and learner.get_shared_lesson(int(pub['id']))['audio_main_path'] == str(main), 'audio hợp lệ đã có không bị ghi đè')
 
+print('Kho bài: thiếu ảnh không chặn xuất bản')
+
+
+def no_image(scene, level):
+    raise RuntimeError('image quota')
+
+
+lesson_factory.image.lesson_image = no_image
+reset_tts()
+GEN.update(title='Asking for directions', level='A2')
+pub3 = lesson_factory.generate_one('A2', teacher='lily')
+row3 = learner.get_shared_lesson(int(pub3['id'])) if pub3 else {}
+main3 = Path(row3.get('audio_main_path') or '/nonexistent')
+check(bool(pub3) and main3.is_file() and not row3.get('image_path') and not (main3.parent / 'lesson.jpg').exists(),
+      'tạo ảnh lỗi: bài vẫn được xuất bản với lesson_main.wav, không có ảnh')
+check(learner.shared_lesson_assets_ready(row3) and learner.staged_asset_kind(main3.parent) == 'main_noimage', 'bài thiếu ảnh vẫn đủ asset (main_noimage)')
+learner.clean_incomplete_shared_lessons()
+check(learner.get_shared_lesson(int(pub3['id'])) is not None, 'dọn bài thiếu asset không xóa bài chỉ thiếu ảnh')
+c = learner.db()
+cl_row = c.execute("SELECT cloud_sync_status, content_type, cefr FROM community_items WHERE local_ref=?", (f"shared:{int(pub3['id'])}",)).fetchone()
+c.close()
+check(cl_row is not None and cl_row['cloud_sync_status'] == 'local_only' and cl_row['cefr'] == 'A2',
+      'bài mới được đưa vào hàng chờ thư viện cộng đồng ở trạng thái local_only khi chưa đồng ý chia sẻ')
+lesson_factory.image.lesson_image = lambda scene, level: b'\xff\xd8' + b'J' * 4000
+
 print('Validator kho bài (Pipeline A)')
 
 

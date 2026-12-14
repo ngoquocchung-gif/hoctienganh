@@ -755,7 +755,7 @@ body.typing .rec{bottom:calc(120px + env(safe-area-inset-bottom))}
 .ks-note{margin:12px 2px 0}
 .ks .pulse{animation:pulse 1.2s ease-in-out 3}
 .doc-sheet{font-size:15px;line-height:1.6;color:var(--c-text);overflow-wrap:anywhere}
-.doc-sheet h1{font-size:19px;margin:8px 0 4px}.doc-sheet h2{font-size:17px;margin:20px 0 6px}.doc-sheet h3{font-size:15.5px;margin:16px 0 4px}
+.doc-sheet h1{font-size:19px;margin:8px 0 4px}.doc-sheet h2{font-size:17px;margin:20px 0 6px}.doc-sheet h3{font-size:15.5px;margin:16px 0 4px}.doc-sheet h4{font-size:15px;margin:14px 0 2px}
 .doc-sheet .meta{color:var(--c-muted);font-size:13px}
 .doc-sheet .card{background:var(--c-surface-2);border:1px solid var(--c-border);border-radius:14px;padding:12px 14px;margin:10px 0}
 .doc-sheet table{width:100%;border-collapse:collapse;font-size:13.5px}.doc-sheet th,.doc-sheet td{border-top:1px solid var(--c-border);padding:7px 5px;text-align:start;vertical-align:top}.doc-sheet th{color:var(--c-muted);font-weight:600}

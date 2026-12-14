@@ -22,7 +22,7 @@ PYODIDE_FILES = [
     'pillow-11.3.0-cp313-cp313-pyemscripten_2025_0_wasm32.whl', 'pyodide_http-0.2.2-py3-none-any.whl',
 ]
 PY_SKIP_DIRS = {'__pycache__', 'tests', 'tools', 'logs', 'temp', '.git', 'data'}
-PY_APP_PREFIXES = ('pw.', 'wp.', 'sp.', 'wr.', 'v6.l10n.')
+PY_APP_PREFIXES = ('pw.', 'wp.', 'sp.', 'wr.', 'v6.l10n.', 'cl.')
 
 ROUTE_MAP = {
     'api-key': 'api-key.html', 'voice': 'voice.html', 'translator': 'translator.html', 'taobai': 'taobai.html',
@@ -293,13 +293,16 @@ def write_app_config(build):
                   'freeSessionMin': _int('PRO_FREE_SESSION_MIN', 4), 'freeTeacherMin': _int('PRO_FREE_TEACHER_MIN', 4), 'freeInterpMin': _int('PRO_FREE_INTERP_MIN', 4),
                   'lockExam': env('PRO_LOCK_EXAM').strip().lower() not in ('0', 'false', 'no', 'off'),
                   'quotaUrl': env('PRO_QUOTA_URL').rstrip('/'), 'quotaKey': env('PRO_QUOTA_KEY')}
+    cl_url = env('COMMUNITY_LIBRARY_URL').rstrip('/')
+    cfg['community'] = {'url': cl_url if re.match(r'^https://[^\s/]+', cl_url) else ''}
     (WWW / 'app.config.json').write_text(json.dumps(cfg, ensure_ascii=False), encoding='utf-8')
-    (WWW / 'privacy.html').write_text(render_privacy(env('DEVELOPER_NAME'), env('CONTACT_EMAIL'), cfg['pro']), encoding='utf-8')
+    (WWW / 'privacy.html').write_text(render_privacy(env('DEVELOPER_NAME'), env('CONTACT_EMAIL'), cfg['pro'], cfg['community']), encoding='utf-8')
     log('gói PRO:', 'thanh toán Google Play qua RevenueCat' if cfg['pro']['rcKey'] else 'CHƯA có REVENUECAT_ANDROID_KEY → chỉ chạy lượt miễn phí',
         '| số cuộc gọi miễn phí: ' + ', '.join(f"{n} {('không giới hạn' if not v else f'{v} lượt/{cfg['pro']['cycleDays']} ngày')}" for n, v in (('giáo viên', cfg['pro']['freeLimit']), ('Hội thoại Live', cfg['pro']['freeLimit']), ('Phiên dịch Live', cfg['pro']['freeInterp']))),
         f"| cuộc gọi miễn phí tối đa {cfg['pro']['freeTeacherMin'] or '∞'} phút với giáo viên / {cfg['pro']['freeSessionMin'] or '∞'} phút Hội thoại Live / {cfg['pro']['freeInterpMin'] or '∞'} phút Phiên dịch Live",
         '| Luyện thi IELTS/SAT: ' + ('CHỈ PRO (không dùng thử)' if cfg['pro']['lockExam'] else 'mở cho mọi người (PRO_LOCK_EXAM=0)'))
     log('đếm lượt PRO:', ('máy chủ ' + cfg['pro']['quotaUrl']) if cfg['pro']['quotaUrl'] else 'CHỈ trên máy + sao lưu Google (không chặn hẳn gỡ/cài lại khi tắt sao lưu hoặc xóa dữ liệu – nên đặt PRO_QUOTA_URL)')
+    log('thư viện cộng đồng:', ('Cloudflare Worker ' + cfg['community']['url']) if cfg['community']['url'] else 'TẮT (COMMUNITY_LIBRARY_URL trống hoặc không phải https) – bài học chỉ lưu trên máy')
     log('báo cáo AI:', 'gửi vào Google Form' if 'reportForm' in cfg else ('lưu trên máy + email' if cfg['reportEmail'] else 'CHỈ lưu trên máy (nên đặt REPORT_FORM_ID/REPORT_FORM_ENTRY)'))
     if not env('CONTACT_EMAIL'):
         log('CẢNH BÁO: chưa đặt CONTACT_EMAIL → chính sách quyền riêng tư trong app thiếu email liên hệ (CH Play yêu cầu).')
@@ -313,10 +316,16 @@ def csp_allow_quota(html, url):
     return html.replace('connect-src \'self\'', f"connect-src 'self' {m.group(1)}", 1)
 
 
-def render_privacy(developer='', email='', pro=None):
+def render_privacy(developer='', email='', pro=None, community=None):
     t = (APP / 'src' / 'privacy.html').read_text(encoding='utf-8')
     pro = pro or {}
+    community = community or {}
     rows, en = [], []
+    if community.get('url'):
+        rows.append('<tr><td>Thư viện bài học cộng đồng của nhà phát triển (Cloudflare R2 + D1)</td>'
+                    '<td>Chỉ khi bạn bật “Chia sẻ nội dung học AI với cộng đồng”: nội dung giáo dục do AI tạo (bài học, bài tập, câu hỏi, đáp án, giải thích, từ vựng, bản dịch phần giải thích, ảnh minh họa, audio bài học) và một mã cài đặt ngẫu nhiên đã mã hóa một chiều. Không gửi lịch sử trò chuyện, cuộc gọi Live, ghi âm/giọng nói, bài viết của bạn, điểm số, tiến độ, hồ sơ, API key hay thông tin đăng nhập.</td>'
+                    '<td>Lưu một bản dùng chung để người học khác dùng lại mà không phải tạo lại bằng AI; chống trùng, chống spam, kiểm duyệt. Bạn có thể tắt chia sẻ bất cứ lúc nào; nội dung đã chia sẻ là nội dung giáo dục ẩn danh và có thể được giữ trong thư viện.</td></tr>')
+        en.append('If you turn on "Share AI-generated learning content with the community", eligible AI-generated educational content (lessons, exercises, questions, answers, explanations, vocabulary, translated explanations, illustrations and lesson audio) and a one-way hashed random installation ID are stored on the developer\'s Cloudflare server (R2 + D1) so other learners can reuse it. Chat history, Live sessions, recordings, your own writing, scores, progress, profile, API keys and login data are never sent.')
     if pro.get('rcKey'):
         rows.append('<tr><td>Google Play Billing &amp; RevenueCat (khi mua gói PRO)<br><a href="https://www.revenuecat.com/privacy">Quyền riêng tư RevenueCat</a></td>'
                     '<td>Mã giao dịch Google Play, gói đã mua, thời hạn, một mã người dùng ẩn danh do RevenueCat tạo. Không gửi tên, email hay dữ liệu học tập.</td>'
@@ -327,7 +336,10 @@ def render_privacy(developer='', email='', pro=None):
                     '<td>Mã máy đã mã hóa một chiều (SHA-256 của Android ID, không gửi mã gốc), tính năng dùng (giáo viên/Hội thoại Live/Phiên dịch Live), mã cuộc gọi Live và thời điểm. Không gửi tên, email, API key hay nội dung hội thoại.</td>'
                     '<td>Đếm lượt miễn phí và chống gian lận. Bộ đếm giữ tới hết chu kỳ; mã cuộc gọi xóa sau 30 ngày.</td></tr>')
         en.append('To count free sessions and prevent abuse, a one-way hashed device ID (SHA-256 of the Android ID), the feature used, the Live session ID and a timestamp are sent to the developer\'s Cloudflare server; session IDs are deleted after 30 days.')
-    servers = ' The only developer-operated server is used to count free sessions.' if pro.get('quotaUrl') else ' There are no developer-operated servers.'
+    servers = (' Developer-operated servers: ' + ', '.join(x for x, on in (('free-session counter', pro.get('quotaUrl')), ('community lesson library', community.get('url'))) if on) + '.') if (pro.get('quotaUrl') or community.get('url')) else ' There are no developer-operated servers.'
+    if community.get('url'):
+        t = t.replace('Ứng dụng không có tài khoản và không có máy chủ riêng.',
+                      'Ứng dụng không có tài khoản. Máy chủ của nhà phát triển không lưu tiến độ học hay API key; thư viện cộng đồng chỉ nhận nội dung học do AI tạo khi bạn bật chia sẻ.')
     t = t.replace('__PRO_ROWS__', ''.join(rows)).replace('__EN_SERVERS__', servers + (' ' + ' '.join(en) if en else ''))
     return (t.replace('__DEVELOPER__', developer or '[TÊN NHÀ PHÁT TRIỂN]').replace('__CONTACT_EMAIL__', email or '[EMAIL LIÊN HỆ]')
              .replace('__UPDATED__', time.strftime('%d/%m/%Y')))
@@ -348,10 +360,11 @@ def main():
     write_ads_config()
     app_cfg = write_app_config(build)
     build_i18n()
-    for f in ('index.html', 'tokens.css', 'app.css', 'app.js', 'pretty.js', 'guide.js', 'ads.js', 'worker.js', 'inpage.js', 'backup_pack.js', 'persist.js', 'premium.js', 'theme.js', 'i18n.js'):
+    for f in ('index.html', 'tokens.css', 'app.css', 'app.js', 'pretty.js', 'guide.js', 'ads.js', 'worker.js', 'inpage.js', 'backup_pack.js', 'persist.js', 'premium.js', 'community.js', 'theme.js', 'i18n.js'):
         t = (APP / 'src' / f).read_text(encoding='utf-8').replace('__BUILD__', build)
         if f == 'index.html':
             t = csp_allow_quota(t, (app_cfg.get('pro') or {}).get('quotaUrl', ''))
+            t = csp_allow_quota(t, (app_cfg.get('community') or {}).get('url', ''))
         (WWW / f).write_text(t, encoding='utf-8')
     admob_js = APP / 'node_modules' / '@capacitor-community' / 'admob' / 'dist' / 'plugin.js'
     if admob_js.exists():

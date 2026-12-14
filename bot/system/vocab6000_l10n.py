@@ -3,7 +3,7 @@ import json
 import re
 import time
 
-from system import config, i18n, language, vocab6000 as v6, vocab6000_ai as vai
+from system import community_library, config, i18n, language, vocab6000 as v6, vocab6000_ai as vai
 from system.i18n import tr
 
 SOURCE = 'vi'
@@ -210,7 +210,27 @@ def ensure(chat_id, word_ids=(), texts=(), lang=None, generate=None):
             raise vai.Unavailable(tr('bot.vocab6000_l10n.ensure.khong_tao_duoc', lang=i18n.name_of(lang, 'native'))) from exc
         _store(lang, fresh)
         have.update(fresh)
+        community_library.offer_vocab(lang, version(), {k: v for k, v in fresh.items() if not k.startswith('t:')})
     return _split(have)
+
+
+def import_entries(lang, items):
+    lang = i18n.match(lang) if lang else None
+    if not lang or lang == SOURCE or not isinstance(items, dict):
+        raise ValueError('lang')
+    index = v6.index()
+    entries = {}
+    for wid, it in list(items.items())[:BATCH * 5]:
+        if wid not in index or not isinstance(it, dict) or str(it.get('version') or '') != version():
+            continue
+        c = it.get('content') if isinstance(it.get('content'), dict) else {}
+        gloss = _text(c.get('meaning'), 160)
+        if not gloss or community_library.private_hits(' '.join(str(x) for x in c.values())):
+            continue
+        other = c.get('other') if isinstance(c.get('other'), list) else []
+        entries[wid] = {'meaning': gloss, 'other': [x for x in (_text(v, 120) for v in other[:6]) if x], 'note': _text(c.get('note'), 300), 'example': _text(c.get('example'), 300)}
+    _store(lang, entries)
+    return len(entries)
 
 
 def try_ensure(chat_id, word_ids=(), lang=None, generate=None):

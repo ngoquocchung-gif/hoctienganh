@@ -653,12 +653,20 @@ async def vip_lesson_library_detail(request):
             return _json_http_error(409, i18n.tr('bot.lesson_web.library_incomplete'))
         lesson=shared.get('content') or {}
         base=f'/api/vip/lesson/library/{lesson_id}/asset'
+        try:
+            _vip_asset_path(shared, 'image')
+            has_image=True
+        except web.HTTPException:
+            has_image=False
         out={
             'ok':True,
             'lesson':lesson,
-            'image_url':f'{base}/image',
+            'image_url':f'{base}/image' if has_image else '',
+            'image_status':'complete' if has_image else 'missing_image',
             'source':'warehouse',
-            'lesson_id':lesson_id
+            'lesson_id':lesson_id,
+            'cloud_master_id':shared.get('cloud_master_id') or '',
+            'cloud_sync_status':shared.get('cloud_sync_status') or ''
         }
         if shared.get('audio_en_path'):
             out['audio_en_url']=f'{base}/audio_en'
@@ -1215,3 +1223,5 @@ def add_routes(app):
     learning_hub_web.add_routes(app)
     from system import practice_web
     practice_web.add_routes(app)
+    from system import community_web
+    community_web.add_routes(app)

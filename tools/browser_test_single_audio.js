@@ -4,7 +4,7 @@ const http = require('http'), fs = require('fs'), path = require('path'), assert
 let playwright;
 try { playwright = require('playwright'); } catch (e) { try { playwright = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright')); } catch (x) { console.log('SKIP: chưa cài playwright'); process.exit(0); } }
 const WEB = path.join(__dirname, '..', 'bot', 'webapp');
-const MAP = { '/webapp/hoc-homnay': 'hoc_homnay.html', '/webapp/taobai': 'taobai.html', '/webapp/vip-lesson-core.js': 'vip_lesson_core.js', '/webapp/lesson-view.js': 'lesson_view.js', '/webapp/lesson-view.css': 'lesson_view.css' };
+const MAP = { '/webapp/hoc-homnay': 'hoc_homnay.html', '/webapp/taobai': 'taobai.html', '/webapp/vip-lesson-core.js': 'vip_lesson_core.js', '/webapp/lesson-view.js': 'lesson_view.js', '/webapp/lesson-view.css': 'lesson_view.css', '/webapp/community_lib.js': 'community_lib.js' };
 const srv = http.createServer((req, res) => {
   const u = req.url.split('?')[0], f = MAP[u];
   if (u === '/blank') { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end('<!doctype html><title>b</title>'); }

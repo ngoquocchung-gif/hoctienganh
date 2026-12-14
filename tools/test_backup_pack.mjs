@@ -66,6 +66,7 @@ for (const compress of [true, false]) {
   const ls = { get length() { return Object.keys(data).length; }, key: (i) => Object.keys(data)[i], getItem: (k) => data[k] };
   const out = EB.filterLocalStorage(ls);
   check(Object.keys(out).sort().join(',') === 'app_models_snapshot,app_name,app_onboarded', `localStorage xuất ra không có key/token (${Object.keys(out).join(', ')})`);
+  check(['app_cl_install_v1', 'app_cl_consent_v1', 'app_cl_counted_v1'].every((k) => EB.isSecretKey(k)) && !EB.isSecretKey('app_cl'), 'mã cài đặt / đồng ý thư viện cộng đồng không vào bản sao lưu');
 }
 
 {

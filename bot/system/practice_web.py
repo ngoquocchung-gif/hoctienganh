@@ -11,7 +11,7 @@ import time
 
 from aiohttp import web
 
-from system import config, i18n, language, learner
+from system import community_library, config, i18n, language, learner
 from system.live_webapp import _current_user, _json_body
 
 _NO_CACHE = {'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0', 'Pragma': 'no-cache', 'Expires': '0'}
@@ -314,9 +314,14 @@ def _scene_for(ch):
 
 
 def _scene_text(scene_en, scene_vi, vocab):
-    if i18n.support() == 'vi':
+    lang = i18n.support()
+    if lang == 'vi':
         return scene_vi, vocab
-    return scene_en, [(w, '') for w, _ in vocab]
+    idx = next((i for i, sc in enumerate(PICTURE_SCENES, 1) if sc[0] == scene_en), 0)
+    if not idx:
+        return scene_en, [(w, '') for w, _ in vocab]
+    key = f'bot.picture.s{idx:02d}'
+    return i18n.tr(key, _lang=lang), [(w, i18n.tr(f'{key}.w{j}', _lang=lang)) for j, (w, _) in enumerate(vocab, 1)]
 
 
 def _image_file(challenge_id):
@@ -430,6 +435,7 @@ async def speaking_new_api(request):
                 from commands import speaking as cmd
                 ch = await cmd._new_challenge(uid, 'free')
                 sid = learner.start_speaking_session(uid, ch, mode='free')
+                await asyncio.to_thread(community_library.offer_practice, 'speaking', ch, level)
                 out = {'session_id': sid, 'kind': 'task', 'level': level, 'challenge': _challenge_dict(ch)}
         return _ok(_speak_fields(out, level))
     return await _guard('speaking_new', run)
@@ -543,7 +549,9 @@ async def listening_new_api(request):
             except cmd.ListeningError as exc:
                 raise _UserError('generate_failed', str(exc), 502)
         learner.start_listening_attempt(attempt_id)
-        return _ok(_listening_payload(learner.get_listening_attempt(attempt_id), mp3))
+        att = learner.get_listening_attempt(attempt_id)
+        await asyncio.to_thread(community_library.offer_practice, 'listening', dict(att or {}, id=f"L{(att or {}).get('lesson_id') or attempt_id}"), level)
+        return _ok(_listening_payload(att, mp3))
     return await _guard('listening_new', run)
 
 
@@ -611,6 +619,7 @@ async def writing_new_api(request):
             ch = await cmd._new_challenge(uid, mode)
             attempt_id = learner.start_writing_attempt(uid, ch)
         level = _clean_level(ch.get('level'), _student(uid)['level'])
+        await asyncio.to_thread(community_library.offer_practice, 'writing', ch, level)
         return _ok(_writing_payload(attempt_id, ch, mode, level))
     return await _guard('writing_new', run)
 
@@ -820,7 +829,9 @@ async def quiz_start_api(request):
             if learner.quiz_bank_stats(level, bank)['fresh'] < count:
                 try:
                     batch = await asyncio.to_thread(ai.generate_json, cmd._question_prompt(level, QUIZ_TOPICS[key], cmd._BATCH_SIZE), 120)
-                    learner.save_quiz_batch(level, bank, cmd._normalize_batch(batch))
+                    normalized = cmd._normalize_batch(batch)
+                    learner.save_quiz_batch(level, bank, normalized)
+                    await asyncio.to_thread(community_library.offer_practice, 'quiz', {'title': f'{key.capitalize()} quiz', 'topic': key, 'questions': normalized}, level)
                 except Exception as exc:
                     if learner.quiz_bank_count(level, bank) < 5:
                         raise

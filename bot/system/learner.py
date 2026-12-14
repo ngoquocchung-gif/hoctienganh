@@ -118,6 +118,8 @@ def _migrate_shared_lessons(c):
         'place_id': 'TEXT', 'place': 'TEXT', 'place_category': 'TEXT',
         'situation_id': 'TEXT', 'situation': 'TEXT',
         'audio_main_path': 'TEXT', 'audio_timeline_json': 'TEXT', 'audio_format': 'TEXT',
+        'cloud_master_id': 'TEXT', 'cloud_sync_status': 'TEXT', 'content_version': 'INTEGER DEFAULT 1',
+        'library_locale': 'TEXT', 'asset_manifest_version': 'INTEGER DEFAULT 0',
     }
     cols = {row['name'] for row in c.execute('PRAGMA table_info(shared_lessons)').fetchall()}
     for col, definition in definitions.items():
@@ -316,6 +318,8 @@ def init_db():
         teacher_memory.ensure_schema(c)
         from system import learning_hub
         learning_hub.ensure_schema(c)
+        from system import community_library
+        community_library.ensure_schema(c)
         c.commit(); c.close()
 
     cleanup_shared_lesson_integrity()
@@ -1064,7 +1068,7 @@ def reconcile_factory_inventory_from_filesystem():
             vi = find_asset(d, ('guide_vi.mp3', 'audio_vi.mp3', 'vietnamese.mp3', 'vi.mp3'))
             img = find_asset(d, ('lesson.jpg', 'lesson.jpeg', 'lesson.png', 'image.jpg', 'image.png'))
             main = find_asset(d, MAIN_AUDIO_NAMES)
-            ok = bool(img and ((en and vi) or main))
+            ok = bool((en and vi) or main)
             if ok:
                 complete += 1
             else:
@@ -1308,6 +1312,8 @@ def commit_shared_lesson_atomic(level, category, theme, title, content, content_
                     'audio_main_path': str(final_dir / MAIN_AUDIO_NAMES[0]),
                     'image_path': str(final_dir / 'lesson.jpg'),
                 }
+            elif kind == 'main_noimage':
+                paths = {'audio_main_path': str(final_dir / MAIN_AUDIO_NAMES[0])}
             else:
                 paths = {
                     'audio_en_path': str(final_dir / 'lesson_en.mp3'),
@@ -1316,14 +1322,14 @@ def commit_shared_lesson_atomic(level, category, theme, title, content, content_
                 }
             if not all(Path(v).exists() and Path(v).stat().st_size > 1024 for v in paths.values()):
                 raise RuntimeError('final required asset verification failed during commit')
-            if kind == 'main':
+            if kind in ('main', 'main_noimage'):
                 c.execute("""UPDATE shared_lessons
                              SET audio_main_path=?, audio_format=?, audio_timeline_json=?, audio_voice=?, image_path=?,
                                  status='published', published_at=?
                              WHERE id=?""",
                           (paths['audio_main_path'], str(audio_meta.get('audio_format') or 'wav'),
                            audio_meta.get('audio_timeline_json'), audio_meta.get('audio_voice'),
-                           paths['image_path'], time.time(), lesson_id))
+                           paths.get('image_path'), time.time(), lesson_id))
             else:
                 c.execute("""UPDATE shared_lessons
                              SET audio_en_path=?, audio_vi_path=?, image_path=?, status='published', published_at=?
@@ -1429,8 +1435,7 @@ def clean_incomplete_shared_lessons():
         targets = [row for row in rows if not (
             str(row['status'] or '').lower() == 'published'
             and _lesson_text_complete(row)
-            and _asset_ok(row, 'image_path')
-            and (all(_asset_ok(row, field) for field in ('audio_en_path', 'audio_vi_path')) or _asset_ok(row, 'audio_main_path'))
+            and ((_asset_ok(row, 'image_path') and all(_asset_ok(row, field) for field in ('audio_en_path', 'audio_vi_path'))) or _asset_ok(row, 'audio_main_path'))
         )]
 
         for row in targets:
@@ -1710,11 +1715,9 @@ def shared_lesson_assets_ready(shared):
     if not shared or str(shared.get("status") or "").lower() != "published":
         return False
     shared = repair_shared_lesson_assets(shared)
-    if not _asset_file_ok(shared.get("image_path")):
-        return False
-    if _asset_file_ok(shared.get("audio_en_path")) and _asset_file_ok(shared.get("audio_vi_path")):
+    if _asset_file_ok(shared.get("audio_main_path")):
         return True
-    return _asset_file_ok(shared.get("audio_main_path"))
+    return _asset_file_ok(shared.get("image_path")) and _asset_file_ok(shared.get("audio_en_path")) and _asset_file_ok(shared.get("audio_vi_path"))
 
 
 def _asset_file_ok(raw):
@@ -1741,6 +1744,8 @@ def staged_asset_kind(folder):
         return 'main'
     if ok(LEGACY_ASSET_NAMES):
         return 'legacy'
+    if ok(MAIN_AUDIO_NAMES):
+        return 'main_noimage'
     return None
 
 

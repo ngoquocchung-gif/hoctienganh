@@ -1,0 +1,334 @@
+#!/usr/bin/env python3
+import asyncio
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import types
+from pathlib import Path
+
+APP = Path(__file__).resolve().parent.parent
+TMP = Path(tempfile.mkdtemp(prefix='community_'))
+sys.dont_write_bytecode = True
+sys.path[:0] = [str(APP / 'bot'), str(APP / 'pyshims')]
+sys.modules.setdefault('appbridge', types.ModuleType('appbridge'))
+
+import logging
+logging.disable(logging.CRITICAL)
+from system import config, learner
+
+learner.DB_PATH = TMP / 'test.db'
+learner._DB_INITIALIZED = False
+config.GEMINI_KEYS = []
+learner.init_db()
+
+from system import community_library as cl, community_web as cw, vocab6000_l10n as l10n
+
+results = []
+
+
+def check(ok, msg):
+    results.append(bool(ok))
+    print(('  ✓ ' if ok else '  ✗ ') + msg)
+
+
+class Req:
+    def __init__(self, body=None, query=None):
+        self._b = body
+        self.query = query or {}
+        self.content_length = len(json.dumps(body)) if body is not None else None
+
+    async def json(self):
+        return self._b if self._b is not None else {}
+
+
+def call(handler, body=None, query=None):
+    r = asyncio.run(handler(Req(body, query)))
+    body = r.body if isinstance(r.body, str) else r.body.decode('utf-8')
+    return r.status, json.loads(body)
+
+
+def row(ref):
+    c = learner.db()
+    try:
+        r = c.execute('SELECT * FROM community_items WHERE local_ref=?', (ref,)).fetchone()
+        return dict(r) if r else None
+    finally:
+        c.close()
+
+
+def lesson(title='Ordering coffee at a busy cafe', extra=''):
+    return {
+        'title': title, 'level': 'A2', 'category': 'daily', 'situation': 'Ordering a drink',
+        'introduction_en': f'Today you will learn how to order coffee politely at a busy cafe {extra}.',
+        'introduction_vi': 'Hôm nay bạn học cách gọi cà phê lịch sự ở quán đông khách.',
+        'vocabulary': [{'word': w, 'meaning_vi': f'nghĩa của {w}', 'example': f'Could I have a {w} please, with some milk on the side?'} for w in ('latte', 'receipt', 'takeaway', 'counter')],
+        'situations': [{'title': 'At the counter', 'context_vi': 'Bạn đứng ở quầy và gọi món.', 'context_en': 'You stand at the counter.',
+                        'dialogue': [{'speaker': 'Barista', 'text': 'Hi there, what can I get for you today?'}, {'speaker': 'Guest', 'text': 'I would like a large latte to take away, please.'}]}],
+        'grammar_point': {'title': 'Would like', 'explanation_vi': 'Dùng "would like" để gọi món lịch sự.', 'examples': ['I would like a latte.']},
+        'study_guide_vi': {'intro': 'Nghe hội thoại trước.', 'steps': ['Đọc từ mới.', 'Luyện nói theo.']},
+        'quiz': [{'question': 'Which is more polite?', 'options': ['I want coffee.', 'I would like a coffee, please.'], 'answer': 'B', 'explanation_vi': 'Câu B lịch sự hơn.'}],
+        'image_path': '/data/lesson_assets/9/lesson.jpg', 'audio_timeline': {'x': 1}, 'user_answers': ['A'], 'score': 80, 'feedback': 'Good job Minh',
+        'voice_profile': {'male_voice_id': 'Puck'}, 'support_lang': 'vi', '_cache': 1,
+    }
+
+
+print('== Route và tiện ích ==')
+app = types.SimpleNamespace(router=types.SimpleNamespace(routes=[]))
+app.router.add_get = lambda p, h: app.router.routes.append(('GET', p, h))
+app.router.add_post = lambda p, h: app.router.routes.append(('POST', p, h))
+cw.add_routes(app)
+paths = {(m, p) for m, p, _ in app.router.routes}
+for m, p in [('GET', '/api/community/state'), ('POST', '/api/community/consent'), ('GET', '/api/community/outbox'), ('POST', '/api/community/outbox/result'),
+             ('POST', '/api/community/enqueue'), ('POST', '/api/community/retry'), ('POST', '/api/community/downloaded'), ('GET', '/api/community/items'),
+             ('POST', '/api/community/localize'), ('POST', '/api/community/check'), ('POST', '/api/community/vocab/import')]:
+    check((m, p) in paths, f'route {m} {p}')
+c = learner.db()
+cols = {r[1] for r in c.execute('PRAGMA table_info(shared_lessons)').fetchall()}
+tables = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+c.close()
+check({'cloud_master_id', 'cloud_sync_status', 'content_version', 'library_locale', 'asset_manifest_version'} <= cols, 'shared_lessons có thêm cột đồng bộ cộng đồng (migration không xóa cột cũ)')
+check({'community_items', 'community_meta'} <= tables, 'bảng community_items / community_meta được tạo')
+learner._DB_INITIALIZED = False
+learner.init_db()
+check(True, 'init_db chạy lại an toàn (migration idempotent)')
+
+print('== Tách nội dung học / phần giải thích, quyền riêng tư ==')
+doc = cl.strip_personal(lesson())
+check(not ({'image_path', 'audio_timeline', 'user_answers', 'score', 'feedback', 'voice_profile', 'support_lang', '_cache'} & set(doc)),
+      'strip_personal bỏ đường dẫn ảnh/audio, câu trả lời, điểm, nhận xét, voice profile, khóa nội bộ')
+sp = cl.support_paths(doc)
+check('introduction_vi' in sp and 'vocabulary.0.meaning_vi' in sp and 'study_guide_vi.steps.1' in sp and 'quiz.0.explanation_vi' in sp,
+      f'support_paths lấy mọi chuỗi giải thích, kể cả object study_guide_vi ({len(sp)} chuỗi)')
+check(not any(k.endswith(('introduction_en', 'example', 'text', 'question')) for k in sp), 'support_paths không đụng nội dung tiếng Anh cần học')
+eng = cl.learning_text(doc)
+check('would like a large latte' in eng and 'Hôm nay' not in eng, 'learning_text chỉ gồm nội dung tiếng Anh')
+check(cl.private_hits('mail me at minh.nguyen@gmail.com') == ['email'] and cl.private_hits('write to anna@example.com') == [],
+      'private_hits: bắt email thật, bỏ qua email ví dụ @example.com')
+check(cl.private_hits('key AIza' + 'x' * 30) == ['api_key'] and cl.private_hits('sk-' + 'a' * 24) == ['api_key'], 'private_hits: bắt API key Gemini / OpenAI')
+check(cl.private_hits('Hello Minh, good job', names=['Minh']) == ['personal_reference'] and cl.private_hits('Hello Minh', names=['Mi']) == [],
+      'private_hits: bắt tên người học, bỏ qua tên quá ngắn')
+check(cl.content_hash({'b': 1, 'a': [1, 2]}) == cl.content_hash({'a': [1, 2], 'b': 1}), 'content_hash ổn định theo thứ tự khóa')
+
+print('== master_payload ==')
+pl, why = cl.master_payload('lesson', lesson(), 'a2', 'vi')
+check(pl and why == '' and pl['cefr'] == 'A2' and pl['source_support_lang'] == 'vi' and pl['learning_lang'] == 'en' and 'score' not in pl['source_content'],
+      'bài hợp lệ → payload master (CEFR chuẩn hóa, support_lang, learning_lang=en, đã lọc dữ liệu cá nhân)')
+check(cl.master_payload('lesson', lesson(), 'Z9', 'vi')[1] == 'cefr' and cl.master_payload('exam', lesson(), 'A1', 'vi')[1] == 'cefr',
+      'CEFR sai hoặc IELTS/SAT ở A1 → không đủ điều kiện')
+check(cl.master_payload('lesson', lesson(), 'A2', 'xx-zz')[1] == 'support_lang' and cl.master_payload('chat', lesson(), 'A2', 'vi')[1] == 'content_type',
+      'ngôn ngữ giải thích hoặc loại nội dung không hỗ trợ → từ chối')
+check(cl.master_payload('lesson', {'title': 'Hi', 'introduction_en': 'Hello there.'}, 'A1', 'vi')[1] == 'too_short', 'bài quá ngắn → too_short')
+leak = lesson()
+leak['introduction_vi'] = 'Liên hệ minh.nguyen@gmail.com để hỏi bài.'
+check(cl.master_payload('lesson', leak, 'A2', 'vi')[1].startswith('private:email'), 'bài chứa email thật → private:email')
+check(cl.master_payload('lesson', lesson(), 'A2', 'vi', names=['Barista'])[1] == 'private:personal_reference', 'bài chứa tên người học → không chia sẻ')
+big = lesson()
+big['vocabulary'] = [{'word': f'w{i}', 'meaning_vi': 'x' * 400, 'example': 'An example sentence for the word.'} for i in range(800)]
+check(cl.master_payload('lesson', big, 'A2', 'vi')[1] == 'too_large', 'bài vượt kích thước → too_large')
+
+print('== Simhash Python = Worker JS ==')
+texts = ['I would like a large latte to take away please', 'Could you tell me the way to the station', '', 'one']
+node = r'''import { simhash, hamming, canonical } from %s;
+const t = JSON.parse(process.argv[1]);
+console.log(JSON.stringify({ s: t.map(simhash), h: hamming(simhash(t[0]), simhash(t[1])), c: canonical({ b: 1, a: [1, 'é'] }) }));''' % json.dumps((APP / 'tools' / 'community-library-worker' / 'src' / 'util.js').as_uri())
+try:
+    out = json.loads(subprocess.run(['node', '--input-type=module', '-e', node, json.dumps(texts)], capture_output=True, text=True, timeout=60).stdout)
+    check(out['s'] == [cl.simhash(t) for t in texts], 'simhash 64-bit giống hệt giữa Python và Worker')
+    check(out['h'] == cl.hamming(cl.simhash(texts[0]), cl.simhash(texts[1])), 'hamming giống nhau')
+    check(out['c'] == cl.canonical({'b': 1, 'a': [1, 'é']}), 'canonical JSON giống nhau (hash nội dung khớp server)')
+except Exception as exc:
+    check(False, f'không chạy được node để so simhash: {exc}')
+a = cl.simhash('I would like a large latte to take away please')
+b = cl.simhash('I would like a large latte to take away, please!')
+check(cl.hamming(a, b) <= 3 and cl.hamming(a, cl.simhash('The weather in London is cold and rainy in winter')) > 3, 'simhash: câu gần giống → khoảng cách nhỏ; câu khác → lớn')
+
+print('== Đồng ý chia sẻ và hàng chờ local-first ==')
+check(cl.consent() == 'unset', 'mặc định chưa hỏi đồng ý')
+r1 = cl.offer('vip:job1', 'lesson', lesson(), 'A2', 'vi')
+check(r1['ok'] and r1['status'] == 'local_only' and cl.due() == [], 'chưa đồng ý → bài chỉ lưu local_only, không có gì để gửi')
+r_bad = cl.offer('vip:job_bad', 'lesson', {'title': 'Hi'}, 'A2', 'vi')
+check(not r_bad['ok'] and row('vip:job_bad')['cloud_sync_status'] == 'not_eligible', 'bài không đủ điều kiện → not_eligible, không gửi')
+cl.set_consent('granted')
+check(cl.retry('vip:job1')['cloud_sync_status'] == 'sync_pending', 'sau khi đồng ý: chia sẻ lại bài local_only → sync_pending')
+r2 = cl.offer('vip:job2', 'lesson', lesson('Paying the bill at a restaurant', 'and then pay the bill'), 'B1', 'vi')
+check(r2['status'] == 'sync_pending' and len(cl.due()) == 2, 'đã đồng ý → bài mới vào hàng chờ đồng bộ')
+check(cl.offer('vip:job2', 'lesson', lesson(), 'B1', 'vi')['id'] == r2['id'], 'gửi lại cùng local_ref không tạo bản trùng')
+cl.set_consent('denied')
+check(row('vip:job2')['cloud_sync_status'] == 'local_only' and cl.due() == [] and cl.retry('vip:job2') is None,
+      'tắt chia sẻ → bài đang chờ trở về local_only, không gửi, không cho đồng bộ lại')
+cl.set_consent('granted')
+cl.retry('vip:job2')
+
+print('== Kết quả đồng bộ, backoff, không retry vô hạn ==')
+now = 1_800_000_000.0
+item = row('vip:job1')
+out = cl.record_result(item['id'], {'ok': True, 'master_lesson_id': 'master_a2_daily_000001', 'content_version': 1}, now)
+check(out['cloud_sync_status'] == 'published' and out['cloud_master_id'] == 'master_a2_daily_000001', 'publish ok → published + lưu master_lesson_id')
+twin = cl.enqueue('practice:twin', dict(cl.master_payload('lesson', lesson(), 'A2', 'vi')[0]))
+check(twin['cloud_sync_status'] == 'duplicate' and twin['cloud_master_id'] == 'master_a2_daily_000001', 'nội dung trùng hash bài đã publish → dùng lại master, không gửi lại')
+j2 = row('vip:job2')['id']
+out = cl.record_result(j2, {'ok': False, 'error': 'network_error'}, now)
+check(out['cloud_sync_status'] == 'sync_pending' and out['next_retry_at'] == now + 60 and cl.due(now=now) == [], 'lỗi mạng → thử lại sau 60 giây (backoff), chưa đến hạn')
+for i in range(cl.MAX_ATTEMPTS - 1):
+    out = cl.record_result(j2, {'ok': False, 'error': 'internal'}, now)
+check(out['cloud_sync_status'] == 'failed' and out['attempts'] == cl.MAX_ATTEMPTS, f'sau {cl.MAX_ATTEMPTS} lần lỗi → failed, dừng thử lại')
+check(cl.retry('vip:job2')['attempts'] == 0, 'người dùng bấm Đồng bộ lại → đặt lại số lần thử')
+check(cl.record_result(j2, {'ok': False, 'error': 'rate_limited'}, now)['next_retry_at'] == now + 3600, 'rate_limited → chờ 1 giờ')
+check(cl.record_result(j2, {'ok': False, 'error': 'daily_limit'}, now)['next_retry_at'] > now, 'daily_limit → chờ sang ngày mới (UTC)')
+check(cl.record_result(j2, {'ok': False, 'error': 'paused'}, now)['next_retry_at'] == now + 6 * 3600, 'thư viện tạm dừng → chờ 6 giờ')
+q = cl.record_result(j2, {'ok': False, 'error': 'level_quota_full'}, now)
+check(q['cloud_sync_status'] == 'quota_full' and q['next_retry_at'] == 0 and cl.due(now=now + 10 ** 7) == [], 'hết quota → quota_full, KHÔNG thử lại')
+r3 = cl.offer('vip:job3', 'lesson', lesson('Booking a hotel room by phone', 'when you call a hotel'), 'B1', 'vi')
+rej = cl.record_result(r3['id'], {'ok': False, 'error': 'invalid_content', 'reason': 'quality'}, now)
+check(rej['cloud_sync_status'] == 'rejected' and 'quality' in rej['last_error'], 'server từ chối nội dung → rejected, không thử lại')
+r4 = cl.offer('vip:job4', 'lesson', lesson('Buying a train ticket', 'at the station ticket office'), 'B1', 'vi')
+check(cl.record_result(r4['id'], {'ok': False, 'error': 'duplicate', 'master_lesson_id': 'master_b1_daily_000002'})['cloud_sync_status'] == 'duplicate',
+      'server báo trùng → duplicate (đã có trong thư viện)')
+summ = cl.summary()
+check(summ.get('published') == 1 and summ.get('not_eligible') == 1, f'summary đếm theo trạng thái ({summ})')
+
+print('== Bài kho chung (shared_lessons) ==')
+c = learner.db()
+c.execute("INSERT INTO shared_lessons(id,level,title,content_json,content_hash,status,created_at,published_at) VALUES(77,'A2','Ordering coffee',?,'h77','published',1,1)",
+          (json.dumps(lesson('Ordering coffee in the morning', 'before work')),))
+c.commit()
+c.close()
+res = cl.offer_shared_lesson(learner.get_shared_lesson(77))
+sh = learner.get_shared_lesson(77)
+check(res['ok'] and sh.get('cloud_sync_status') == 'sync_pending', 'bài kho chung được đưa vào hàng chờ và ghi trạng thái vào shared_lessons')
+cl.record_result(row('shared:77')['id'], {'ok': True, 'master_lesson_id': 'master_a2_daily_000009'})
+check(learner.get_shared_lesson(77).get('cloud_master_id') == 'master_a2_daily_000009', 'publish xong → shared_lessons.cloud_master_id được cập nhật')
+
+print('== Bài luyện tập ==')
+quiz = {'id': 'q1', 'title': 'Daily routines quiz', 'questions': [{'question': f'Question {i}: which verb fits the daily routine sentence here?', 'options': ['go', 'goes', 'going'], 'answer': 'B',
+                                                                   'explanation': 'Ngôi thứ ba số ít thêm -es.'} for i in range(6)], 'user_answers': ['A'] * 6, 'score': 3}
+dq = cl.practice_doc('quiz', quiz)
+check(all('explanation_vi' in x and 'explanation' not in x for x in dq['questions']) and 'user_answers' not in dq and 'score' not in dq,
+      'quiz: giải thích thành explanation_vi (để bản địa hóa), không mang câu trả lời/điểm của người học')
+wr = {'id': 'w1', 'title': 'Email to a friend', 'prompt_en': 'Write an email to a friend about your last holiday by the sea, with at least three details.',
+      'prompt_vi': 'Viết email kể về kỳ nghỉ.', 'requirements': ['Use the past simple for finished actions', 'Write between 80 and 100 words', 'Finish with a friendly question'],
+      'grammar_focus': 'past simple', 'essay': 'My name is Minh and I live at 12 Le Loi', 'feedback': 'ok'}
+dw = cl.practice_doc('writing', wr)
+check('essay' not in dw and 'feedback' not in dw and dw['prompt_en'].startswith('Write an email'), 'writing: chỉ chia sẻ đề bài AI, không gửi bài viết và nhận xét của người học')
+res = cl.offer_practice('writing', wr, 'B1', 'vi')
+check(res['ok'] and row('practice:writing:w1')['content_type'] == 'writing', 'offer_practice writing vào hàng chờ')
+check(cl.offer_practice('quiz', quiz, 'A2', 'vi')['ok'], 'offer_practice quiz vào hàng chờ')
+
+print('== Từ vựng 6000 ==')
+cl.set_consent('denied')
+check(cl.offer_vocab('ja', 3, {'w1': {'meaning': 'りんご'}}) == 0, 'chưa đồng ý → không đưa nghĩa từ vựng lên')
+cl.set_consent('granted')
+n = cl.offer_vocab('ja', 3, {'w1': {'meaning': 'りんご', 'example': 'I eat an apple.'}, 't:temp': {'meaning': 'x'}, 'w2': {'meaning': ''}, 'w3': {'meaning': 'a@gmail.com'}})
+check(n == 1 and row('vocab:ja:w1:3')['kind'] == 'vocab', 'offer_vocab: chỉ từ có nghĩa hợp lệ, bỏ từ tạm và dữ liệu cá nhân')
+ids = list(l10n.v6.index())[:2] if hasattr(l10n, 'v6') else []
+if ids:
+    ver = l10n.version()
+    got = l10n.import_entries('ja', {ids[0]: {'version': ver, 'content': {'meaning': 'テスト', 'other': ['試験'], 'example': 'This is a test.'}},
+                                     ids[1]: {'version': 'old', 'content': {'meaning': '古い'}}, 'not_a_word': {'version': ver, 'content': {'meaning': 'x'}}})
+    check(got == 1, 'import_entries: chỉ nhận từ có trong danh sách 6000 và đúng phiên bản')
+    try:
+        l10n.import_entries('xx-yy', {})
+        check(False, 'import_entries từ chối ngôn ngữ không hỗ trợ')
+    except ValueError:
+        check(True, 'import_entries từ chối ngôn ngữ không hỗ trợ')
+
+print('== Bản địa hóa phần giải thích ==')
+master = cl.strip_personal(lesson())
+src = cl.support_paths(master)
+JA = {k: f'日本語の説明{i}です。' for i, k in enumerate(src)}
+good = dict(JA)
+ok, probs, score = cl.validate_overlay(master, good, 'ja', 'vi')
+check(ok and probs == [] and score == 100, 'overlay tiếng Nhật đầy đủ → hợp lệ')
+check('protected_paths' in cl.validate_overlay(master, dict(good, **{'introduction_en': '英語'}), 'ja', 'vi')[1], 'sửa trường tiếng Anh → protected_paths')
+part = dict(list(good.items())[:2])
+check('incomplete' in cl.validate_overlay(master, part, 'ja', 'vi')[1], 'thiếu chuỗi → incomplete')
+check('wrong_script' in cl.validate_overlay(master, {k: 'English text here' for k in src}, 'ja', 'vi')[1], 'tiếng Nhật nhưng chữ Latin → wrong_script')
+check('mixed_language' in cl.validate_overlay(master, {k: 'Hôm nay học bài mới về cà phê' for k in src}, 'es', 'vi')[1], 'bản es lẫn tiếng Việt → mixed_language')
+check('untranslated' in cl.validate_overlay(master, dict(src), 'fr', 'vi')[1] or 'mixed_language' in cl.validate_overlay(master, dict(src), 'fr', 'vi')[1],
+      'copy nguyên bản gốc → bị từ chối')
+applied = cl.apply_overlay(master, good)
+check(applied['introduction_vi'] == good['introduction_vi'] and applied['introduction_en'] == master['introduction_en'] and applied['vocabulary'][0]['example'] == master['vocabulary'][0]['example'],
+      'apply_overlay chỉ thay phần giải thích, giữ nguyên tiếng Anh')
+check(cl.apply_overlay(master, {'introduction_en': 'hack', 'vocabulary.9.meaning_vi': 'x'})['introduction_en'] == master['introduction_en'], 'apply_overlay bỏ qua đường dẫn lạ')
+calls = []
+
+
+def fake(prompt):
+    items = json.loads(prompt.split('Items:\n', 1)[1].split('\nReturn JSON', 1)[0])
+    calls.append(len(items))
+    return {'items': [{'p': x['p'], 't': JA[x['p']]} for x in items], 'title': '喫茶店で注文 (Ordering coffee)', 'summary': '丁寧な注文を学びます。'}
+
+
+loc = cl.localize(master, {'title': master['title'], 'cefr': 'A2', 'content_type': 'lesson'}, 'ja', 'vi', generate=fake, chunk=5)
+check(loc['ok'] and loc['overlay'] == JA and sum(calls) == len(src) and len(calls) > 1, f'localize chia lô ({calls}), ghép overlay đầy đủ, hợp lệ')
+check(loc['title'].startswith('喫茶店') and loc['quality_score'] == 100, 'localize trả về tiêu đề/tóm tắt theo ngôn ngữ đích')
+check(cl.localize(master, {}, 'vi', 'vi', generate=fake)['source_locale'] is True, 'ngôn ngữ đích = ngôn ngữ gốc → dùng bản gốc, không gọi AI')
+prompt = cl._localize_prompt({'title': 'X', 'cefr': 'A2', 'english': 'Hello'}, [{'p': 'a', 's': 'b'}], 'ja', 'vi')
+check('Japanese' in prompt and 'Keep every English word' in prompt and 'do not translate word by word' in prompt, 'prompt bản địa hóa: giáo viên bản ngữ, giữ tiếng Anh, không dịch máy')
+
+print('== API Python ==')
+st, js = call(cw.state_api)
+check(st == 200 and js['consent'] == 'granted' and 'lesson' in js['content_types'], 'GET state')
+check(call(cw.consent_api, {'state': 'maybe'})[0] == 400, 'consent trạng thái lạ → 400')
+check(call(cw.enqueue_api, {'local_ref': '../etc', 'content_type': 'lesson', 'content': lesson(), 'cefr': 'A2'})[0] == 400, 'enqueue local_ref lạ → 400')
+st, js = call(cw.enqueue_api, {'local_ref': 'vip:api1', 'content_type': 'lesson', 'content': lesson('Asking the way to the museum', 'in a new city'), 'cefr': 'A2', 'support_lang': 'vi'})
+check(st == 200 and js['status'] == 'sync_pending', 'enqueue hợp lệ')
+st, js = call(cw.outbox_api, query={'limit': '50'})
+check(st == 200 and any(x['local_ref'] == 'vip:api1' for x in js['items']) and all('payload' in x for x in js['items']), 'outbox trả các mục đến hạn kèm payload')
+api1 = row('vip:api1')['id']
+st, js = call(cw.outbox_result_api, {'id': api1, 'result': {'ok': True, 'master_lesson_id': 'master_a2_travel_000003'}})
+check(st == 200 and js['item']['cloud_sync_status'] == 'published' and 'payload' not in js['item'], 'outbox/result cập nhật trạng thái')
+check(call(cw.outbox_result_api, {'id': 999999, 'result': {}})[0] == 404, 'outbox/result id lạ → 404')
+check(call(cw.downloaded_api, {'master_lesson_id': 'evil/../x'})[0] == 400, 'downloaded master id lạ → 400')
+st, js = call(cw.downloaded_api, {'master_lesson_id': 'master_b1_work_000004', 'locale': 'ja', 'title': 'Meeting', 'content_version': 2, 'cefr': 'B1'})
+check(st == 200 and js['item']['origin'] == 'downloaded' and js['item']['library_locale'] == 'ja', 'downloaded ghi bài tải từ thư viện')
+st, js = call(cw.items_api, query={'origin': 'downloaded'})
+check(st == 200 and [x['cloud_master_id'] for x in js['items']] == ['master_b1_work_000004'], 'items lọc bài đã tải')
+st, js = call(cw.check_api, {'content_type': 'lesson', 'content': lesson(), 'cefr': 'A2', 'support_lang': 'vi'})
+check(st == 200 and js['eligible'] is True, 'check: bài đủ điều kiện')
+st, js = call(cw.localize_api, {'master': 'x'})
+check(st == 400, 'localize thiếu master → 400')
+st, js = call(cw.consent_api, {'state': 'denied'})
+check(st == 200 and js['consent'] == 'denied' and call(cw.retry_api, {'local_ref': 'vip:job1'})[0] == 409, 'tắt chia sẻ qua API → retry bị từ chối 409')
+
+print('== Build: cấu hình, CSP, chính sách quyền riêng tư ==')
+import importlib.util
+spec = importlib.util.spec_from_file_location('build_mod', APP / 'tools' / 'build.py')
+build = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(build)
+build.WWW = TMP / 'www'
+build.WWW.mkdir()
+build.render_privacy = lambda *a, **k: ''
+build.log = lambda *a, **k: None
+for url, want in (('https://lib.example.com/', 'https://lib.example.com'), ('http://lib.example.com', ''), ('', '')):
+    os.environ['COMMUNITY_LIBRARY_URL'] = url
+    build.write_app_config('t')
+    got = json.loads((build.WWW / 'app.config.json').read_text(encoding='utf-8')).get('community', {}).get('url')
+    check(got == want, f'COMMUNITY_LIBRARY_URL={url!r} → community.url={got!r}')
+os.environ.pop('COMMUNITY_LIBRARY_URL', None)
+cfg_text = (build.WWW / 'app.config.json').read_text(encoding='utf-8')
+check('INSTALL_SALT' not in cfg_text and 'ADMIN_TOKEN' not in cfg_text and 'CF_API_TOKEN' not in cfg_text, 'app.config.json không chứa secret của Worker')
+html = "<meta content=\"connect-src 'self' https://*.workers.dev\">"
+check("connect-src 'self' https://lib.example.com" in build.csp_allow_quota(html, 'https://lib.example.com') and build.csp_allow_quota(html, 'https://x.workers.dev') == html,
+      'CSP thêm tên miền riêng của Worker, *.workers.dev đã có sẵn')
+spec.loader.exec_module(build)
+pv_on = build.render_privacy('Dev', 'dev@example.com', {}, {'url': 'https://lib.example.com'})
+pv_off = build.render_privacy('Dev', 'dev@example.com', {}, {})
+check('Thư viện bài học cộng đồng' in pv_on and 'community lesson library' in pv_on and 'không có máy chủ riêng' not in pv_on, 'chính sách trong app có dòng thư viện cộng đồng khi bật')
+check('Thư viện bài học cộng đồng' not in pv_off and 'no developer-operated servers' in pv_off, 'không bật thư viện → chính sách giữ nguyên')
+wf = (APP / '.github' / 'workflows' / 'android.yml').read_text(encoding='utf-8')
+check('COMMUNITY_LIBRARY_URL: ${{ vars.COMMUNITY_LIBRARY_URL }}' in wf, 'CI truyền biến COMMUNITY_LIBRARY_URL (variable, không phải secret)')
+
+print('== Không có dữ liệu cá nhân trong hàng chờ ==')
+c = learner.db()
+blob = ' '.join(r[0] or '' for r in c.execute('SELECT payload_json FROM community_items').fetchall())
+c.close()
+check('Good job Minh' not in blob and 'user_answers' not in blob and 'lesson.jpg' not in blob and 'Le Loi' not in blob and '"score"' not in blob,
+      'payload trong hàng chờ không chứa nhận xét, câu trả lời, đường dẫn file, bài viết hay điểm của người học')
+
+shutil.rmtree(TMP, ignore_errors=True)
+print(f'\n{sum(results)} passed, {len(results) - sum(results)} failed')
+sys.exit(0 if all(results) else 1)

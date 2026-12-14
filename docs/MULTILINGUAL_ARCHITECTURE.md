@@ -50,6 +50,13 @@ src/i18n.js ── chọn ngôn ngữ ── Lang.sync() ── Server.call('set
 - Ngôn ngữ khác: `bot/system/vocab6000_l10n.py` tạo nghĩa/ví dụ/tên chủ đề bằng Gemini khi mở nhóm từ (≤ 20 mục mỗi lượt, `VOCAB6000_L10N_PER_HOUR`), cache SQLite `v6_l10n`. API `/api/v6/l10n`; WebApp `modules/l10n.js`.
 - Không có key hoặc offline: từ, IPA, ví dụ tiếng Anh vẫn dùng được; tên chủ đề hiện tiếng Anh, nghĩa hiện "chưa có nghĩa". Không hiện tiếng Việt thay thế. Tiến độ và SRS không phụ thuộc ngôn ngữ.
 
+## 5b. Thư viện bài học cộng đồng theo ngôn ngữ giải thích
+
+- Thư viện (`tools/community-library-worker/`) lưu **một bản gốc** mỗi bài (nội dung tiếng Anh + phần giải thích theo ngôn ngữ của người đóng góp) và **phân vùng theo `support_lang`**, không theo ngôn ngữ giao diện: bản bản địa hóa (`locales/{support_lang}/lessons/...`), audio (`locales/{support_lang}/audio/...`) và nghĩa 6000 từ (`locales/{support_lang}/vocab/...`). Danh sách locale lấy từ `bot/i18n/registry.json`; không có bản theo ngôn ngữ của người học thì không lùi về tiếng Việt.
+- Bản bản địa hóa là overlay: chỉ các chuỗi dưới khóa `*_vi` (tên lịch sử của "ngôn ngữ giải thích") được viết lại; nội dung tiếng Anh, đáp án, IPA giữ nguyên (máy chủ từ chối overlay sửa trường khác). AI viết lại như giáo viên bản ngữ của `support_lang`, không dịch từng chữ và không đi qua ngôn ngữ trung gian (`community_library.localize`); bản được kiểm tra đủ chuỗi, đúng hệ chữ, không lẫn tiếng Việt, không chép nguyên bản gốc.
+- Audio được tạo từ bản đã bản địa hóa và dùng lại cho người cùng `support_lang` khi trùng script, cặp giọng và model TTS.
+- Chi tiết: `context/AI_CONTEXT_CORE.md` 4.21.
+
 ## 6. Nâng cấp từ bản cũ và sao lưu
 
 - Người dùng cũ (đã có `app_onboarded`) không phải onboarding lại. Chưa có `app_lang` thì coi như chưa chọn: tự theo điện thoại; máy tiếng Việt vẫn thấy tiếng Việt như cũ, máy ngôn ngữ khác thấy hộp báo một lần (`LangSheet.upgradeNotice()` trong `src/app.js`, khóa `app.lang.upgrade_*`) để giữ ngôn ngữ mới hoặc chọn lại. Mặc định `'vi'` cũ trong SQLite không được coi là lựa chọn.
@@ -75,6 +82,7 @@ Thêm một ngôn ngữ đầy đủ: thêm vào `registry.json` (`status: full`
 | `python3 tools/test_language_context.py` | Prompt AI theo ngôn ngữ giải thích |
 | `python3 tools/test_v6_l10n.py` | Nghĩa 6000 từ theo ngôn ngữ, cache, offline |
 | `node tools/test_audio_l10n.mjs`, `python3 tools/test_rtl.py` | Giọng đọc theo ngôn ngữ; CSS logical cho RTL |
+| `python3 tools/test_community_library.py`, `node --no-warnings tools/test_community_worker.mjs` | Thư viện cộng đồng: overlay theo `support_lang`, kiểm tra hệ chữ/lẫn tiếng Việt, phân vùng locale |
 | `RUN_E2E=1 bash tools/test_all.sh` | Thêm `e2e_offline.py`, `e2e_backup.py`, `e2e_contrast.py` (de/ru/ar/th/hi/ja/ko/zh) trên trình duyệt; cần Playwright và `www/` đã build |
 
 Tải catalog: mỗi `app.json` 380–680 KB, parse 3–5 ms, fetch cục bộ ≤ 17 ms (đo trên Chromium headless, chưa đo trên Android thật).
@@ -82,7 +90,7 @@ Tải catalog: mỗi `app.json` 380–680 KB, parse 3–5 ms, fetch cục bộ �
 ## 9. Giới hạn hiện tại
 
 - Bản dịch do Claude viết, chưa có người bản ngữ duyệt; nên nhờ rà ít nhất es, pt-BR, ja, ko, de, fr trước khi phát hành rộng.
-- Tên tình huống nhập vai trong `bot/system/situations.py` (khoảng 200 chuỗi) vẫn là dữ liệu tiếng Việt.
-- Đề "Mô tả hình ảnh" chưa có nghĩa theo ngôn ngữ khác (hiện cảnh tiếng Anh).
+- Tên tình huống nhập vai và đề Mô tả hình ảnh đã có đủ 17 ngôn ngữ; giá trị lưu trong CSDL/kho bài vẫn là tiếng Việt gốc (chỉ dịch lúc hiển thị). Đề Mô tả hình ảnh cũ không thuộc 16 cảnh có sẵn vẫn hiện tiếng Anh.
+- Giá PRO theo tiền tệ vùng chỉ có khi Google Play trả giá (trên máy thật); ngoài cửa hàng app hiện giá gốc VND.
 - Chuỗi đã lưu trong lịch sử (tiêu đề Luyện thi, tên nhánh Tái tạo Mindmap, báo cáo tuần) giữ ngôn ngữ lúc tạo.
 - Chưa xem RTL, chữ dài và font CJK/Thai/Devanagari trên Android thật (nhất là Android 8–9).

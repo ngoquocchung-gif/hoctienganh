@@ -1,0 +1,22 @@
+name = "eat-community-library"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+BUCKET_NAME = "eat-community-library"
+R2_LIBRARY_BUDGET_BYTES = "8000000000"
+OTHER_R2_USAGE_BYTES = "0"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "eat-community-library"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "eat-community-library"
+database_id = "DIEN_DATABASE_ID_SAU_KHI_TAO"
+migrations_dir = "migrations"
+
+[triggers]
+crons = ["*/30 * * * *"]

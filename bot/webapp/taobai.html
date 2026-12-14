@@ -72,6 +72,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 
 <script src="/webapp/vip-lesson-core.js"></script>
 <script src="/webapp/lesson-view.js"></script>
+<script src="community_lib.js"></script>
 <script>
 'use strict';
 const Core = window.VipLessonCore;
@@ -241,6 +242,7 @@ function afterRun(result, request) {
   actionsEl.innerHTML = '';
   if (result.ok) {
     forgetActive(result.jobId);
+    if (window.CommunityLib) store.getLesson(result.jobId).then(r => r && CommunityLib.offerLesson(result.jobId, r.lesson)).catch(() => {});
     const extras = [];
     if (result.image !== 'ok') extras.push(Lx('hh.part_image'));
     const au = audioSummary(result.audio);

@@ -80,6 +80,8 @@ def route_app(route):
         return route.fulfill(status=204, body='')
     if path == '/webapp/lesson-view.js':
         return route.fulfill(status=200, content_type='text/javascript', body=(WEB / 'lesson_view.js').read_text())
+    if path == '/webapp/community_lib.js':
+        return route.fulfill(status=200, content_type='text/javascript', body=(WEB / 'community_lib.js').read_text())
     if path == '/api/vip/lesson/library':
         items = [{'id': 77, 'level': 'A2', 'title': 'Ordering coffee', 'category': 'roleplay'}, {'id': 50, 'level': 'A2', 'title': 'Old lesson', 'category': 'roleplay'}]
         return jresp(route, {'ok': True, 'items': items, 'total': 2, 'page': 1, 'pages': 1})

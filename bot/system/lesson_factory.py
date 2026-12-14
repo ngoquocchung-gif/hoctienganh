@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from system import ai, config, image, language, learner, lesson_engine, tts
-from system import lesson_audio, voice_catalog
+from system import community_library, lesson_audio, voice_catalog
 from system.situations import SITUATIONS
 
 LEVELS = ("A1", "A2", "B1", "B2", "C1", "C2")
@@ -683,11 +683,16 @@ def generate_one(level: str, cycle_id: str | None = None, teacher: Any = None) -
 
             if not config.LESSON_FACTORY_PREGENERATE_AUDIO:
                 raise RuntimeError("LESSON_FACTORY_PREGENERATE_AUDIO must be true")
-            if not config.LESSON_FACTORY_PREGENERATE_IMAGE:
-                raise RuntimeError("LESSON_FACTORY_PREGENERATE_IMAGE must be true")
 
             audio_meta = _write_audio_assets(staging, data, level, teacher)
-            _write_image_asset(staging, data, level)
+            image_status = "missing_image"
+            if config.LESSON_FACTORY_PREGENERATE_IMAGE:
+                try:
+                    _write_image_asset(staging, data, level)
+                    image_status = "complete"
+                except Exception as exc:
+                    (staging / "lesson.jpg").unlink(missing_ok=True)
+                    config.logger.warning("[LessonFactory] image skipped level=%s attempt=%d: %s", level, attempt, str(exc)[:200])
 
             if not lesson_audio.is_synchronized(data):
                 raise RuntimeError("lesson audio/transcript synchronization verification failed")
@@ -715,9 +720,10 @@ def generate_one(level: str, cycle_id: str | None = None, teacher: Any = None) -
                 similarity_max=max_similarity, lesson_id=published.get("id"),
             )
             config.logger.info(
-                "[LessonFactory] COMPLETE/PUBLISHED id=%s level=%s title=%s score=%.1f | text+%s+image+db=OK",
-                published.get("id"), level, data.get("title"), score, "audio_main" if published.get("audio_main_path") else "audio_en+audio_vi",
+                "[LessonFactory] COMPLETE/PUBLISHED id=%s level=%s title=%s score=%.1f | text+%s+image=%s+db=OK",
+                published.get("id"), level, data.get("title"), score, "audio_main" if published.get("audio_main_path") else "audio_en+audio_vi", image_status,
             )
+            community_library.offer_shared_lesson(published)
             return published
         except tts.TTSExhaustedError as exc:
             learner.record_generation_attempt(
