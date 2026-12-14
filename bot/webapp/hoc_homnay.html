@@ -90,6 +90,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .cl-tile .cl-flag{background:transparent;padding:7px 8px;margin-inline-start:auto}
 .cl-badge{display:inline-block;margin-inline-end:6px;padding:1px 7px;border-radius:999px;font-size:11.5px;font-weight:800;background:var(--c-surface-2,#f0f2f8);color:var(--c-text-2,#363d55)}
 .cl-badge.s-published,.cl-badge.s-duplicate{background:color-mix(in srgb,var(--c-success-fill,#16a34a) 16%,transparent);color:var(--c-success,#15803d)}
+button.cl-badge{border:0;cursor:pointer;font-family:inherit;min-height:0;width:auto}
 .cl-badge.s-failed,.cl-badge.s-quota_full{background:color-mix(in srgb,var(--c-warning,#b45309) 14%,transparent);color:var(--c-warning,#b45309)}
 </style>
 </head>
@@ -384,12 +385,21 @@ async function renderMine() {
   }
   box.innerHTML = slice.map(r => {
     const L = r.lesson || {}, thumb = r.imageBlob ? setUrl('thumb-' + r.jobId, r.imageBlob) : '';
-    const dl = window.CommunityLib && CommunityLib.parseJob(r.jobId), cs = (cloud['vip:' + r.jobId] || {}).cloud_sync_status || '';
-    const badge = dl ? `<span class="cl-badge s-published">${esc(Lx('cl.downloaded_tag'))}</span>` : cs ? `<span class="cl-badge s-${esc(cs)}">${esc(Lx('cl.status_' + cs))}</span>` : '';
-    const share = !dl && (cs === 'local_only' || cs === 'failed') ? `<button type="button" class="secondary" data-share="${esc(r.jobId)}">${esc(Lx(cs === 'failed' ? 'cl.retry' : 'cl.share_this'))}</button>` : '';
+    const dl = window.CommunityLib && CommunityLib.parseJob(r.jobId), ci = cloud['vip:' + r.jobId] || {}, cs = ci.cloud_sync_status || '';
+    const why = cs === 'not_eligible' ? CommunityLib.whyText(ci.last_error) : '';
+    const badge = dl ? `<span class="cl-badge s-published">${esc(Lx('cl.downloaded_tag'))}</span>` : why ? `<button type="button" class="cl-badge s-${esc(cs)}" data-why="${esc(why)}">${esc(Lx('cl.status_' + cs))} ⓘ</button>` : cs ? `<span class="cl-badge s-${esc(cs)}">${esc(Lx('cl.status_' + cs))}</span>` : '';
+    const share = !window.CommunityLib || dl ? '' : (cs === 'local_only' || cs === 'failed') ? `<button type="button" class="secondary" data-share="${esc(r.jobId)}">${esc(Lx(cs === 'failed' ? 'cl.retry' : 'cl.share_this'))}</button>`
+      : (cs === '' || cs === 'not_eligible') && CommunityLib.state().enabled ? `<button type="button" class="secondary" data-offer="${esc(r.jobId)}">${esc(Lx(cs ? 'cl.recheck' : 'cl.share_this'))}</button>` : '';
     return `<div class="tile"><div class="top"><div class="ico">${thumb ? `<img src="${thumb}" alt="">` : iconFor(L)}</div><div style="min-width:0"><div class="t">${esc(r.title || 'English Lesson')}</div><div class="m">${badge}<span class="lvl">${esc(r.level || '')}</span>${esc(fmtDate(r.createdAt))}${L.place ? ' · ' + esc(L.place) : ''}</div></div></div>${progressHtml('job:' + r.jobId)}<div class="acts"><button type="button" class="go" data-open="${esc(r.jobId)}">${esc(Lx('hh.study'))}</button>${share}<button type="button" class="secondary" data-del="${esc(r.jobId)}">${esc(Lx('hh.delete'))}</button></div></div>`;
   }).join('');
   box.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openMine(b.dataset.open));
+  box.querySelectorAll('[data-why]').forEach(b => b.onclick = () => { $('mineMeta').textContent = b.dataset.why; });
+  box.querySelectorAll('[data-offer]').forEach(b => b.onclick = async () => {
+    b.disabled = true; const row = mineRows.find(x => x.jobId === b.dataset.offer);
+    const r = row ? await CommunityLib.shareLesson(row.jobId, row.lesson) : null;
+    $('mineMeta').textContent = !r ? '' : r.status === 'not_eligible' ? CommunityLib.whyText(r.reason) : Lx('cl.status_' + (r.status === 'local_only' ? 'sync_pending' : r.status));
+    const keep = $('mineMeta').textContent; await renderMine(); if (keep) $('mineMeta').textContent = keep;
+  });
   box.querySelectorAll('[data-share]').forEach(b => b.onclick = async () => { b.disabled = true; const r = await CommunityLib.shareAgain('vip:' + b.dataset.share); $('mineMeta').textContent = r ? Lx('cl.status_sync_pending') : ''; renderMine(); });
   box.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
     if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = Lx('hh.delete_confirm'); setTimeout(() => { if (b.isConnected) { b.dataset.armed = ''; b.textContent = Lx('hh.delete'); } }, 4000); return; }

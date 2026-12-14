@@ -6198,5 +6198,10 @@
 "cl.err_internal": "社群資料庫發生錯誤，請重試。",
 "cl.err_need_consent": "請先開啟社群分享。",
 "cl.err_localize": "暫時無法產生翻譯。你仍可用原始內容學習。",
-"cl.downloads": "⬇ {n}"
+"cl.downloads": "⬇ {n}",
+"cl.why_personal": "未分享：課程中包含你的名字。",
+"cl.why_secret": "未分享：課程中包含 API 金鑰或機密代碼。",
+"cl.why_email": "課程中有電子郵件地址。點按「重新檢查」即可換成範例地址並分享。",
+"cl.why_other": "未分享：課程不符合條件（{reason}）。",
+"cl.recheck": "重新檢查"
 }

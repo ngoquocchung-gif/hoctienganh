@@ -6198,5 +6198,10 @@
 "cl.err_internal": "Si è verificato un errore nella biblioteca della community. Riprova.",
 "cl.err_need_consent": "Attiva prima la condivisione con la community.",
 "cl.err_localize": "Impossibile creare la traduzione ora. Puoi studiare il contenuto originale.",
-"cl.downloads": "⬇ {n}"
+"cl.downloads": "⬇ {n}",
+"cl.why_personal": "Non condivisa: la lezione contiene il tuo nome.",
+"cl.why_secret": "Non condivisa: la lezione contiene una chiave API o un codice segreto.",
+"cl.why_email": "La lezione contiene un indirizzo email. Tocca \"Controlla di nuovo\" per sostituirlo con uno di esempio e condividere.",
+"cl.why_other": "Non condivisa: la lezione non soddisfa i requisiti ({reason}).",
+"cl.recheck": "Controlla di nuovo"
 }

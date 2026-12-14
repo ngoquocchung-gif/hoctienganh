@@ -6198,5 +6198,10 @@
 "cl.err_internal": "Topluluk kütüphanesinde bir hata oluştu. Lütfen tekrar dene.",
 "cl.err_need_consent": "Önce toplulukla paylaşımı aç.",
 "cl.err_localize": "Çeviri şu an oluşturulamadı. Orijinal içerikle çalışabilirsin.",
-"cl.downloads": "⬇ {n}"
+"cl.downloads": "⬇ {n}",
+"cl.why_personal": "Paylaşılmadı: ders adını içeriyor.",
+"cl.why_secret": "Paylaşılmadı: ders bir API anahtarı veya gizli kod içeriyor.",
+"cl.why_email": "Derste bir e-posta adresi var. Örnek bir adresle değiştirip paylaşmak için \"Yeniden kontrol et\"e dokun.",
+"cl.why_other": "Paylaşılmadı: ders koşulları karşılamıyor ({reason}).",
+"cl.recheck": "Yeniden kontrol et"
 }

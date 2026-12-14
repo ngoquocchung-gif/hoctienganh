@@ -6198,5 +6198,10 @@
 "cl.err_internal": "Perpustakaan komunitas mengalami galat. Coba lagi.",
 "cl.err_need_consent": "Aktifkan dulu berbagi dengan komunitas.",
 "cl.err_localize": "Terjemahan belum bisa dibuat sekarang. Kamu tetap bisa belajar dengan konten asli.",
-"cl.downloads": "⬇ {n}"
+"cl.downloads": "⬇ {n}",
+"cl.why_personal": "Tidak dibagikan: pelajaran berisi namamu.",
+"cl.why_secret": "Tidak dibagikan: pelajaran berisi kunci API atau kode rahasia.",
+"cl.why_email": "Pelajaran berisi alamat email. Ketuk \"Periksa lagi\" untuk menggantinya dengan alamat contoh lalu membagikan.",
+"cl.why_other": "Tidak dibagikan: pelajaran belum memenuhi syarat ({reason}).",
+"cl.recheck": "Periksa lagi"
 }

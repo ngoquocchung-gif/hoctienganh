@@ -6198,5 +6198,10 @@
 "cl.err_internal": "The community library hit an error. Please try again.",
 "cl.err_need_consent": "Turn on community sharing first.",
 "cl.err_localize": "Couldn't create the translation right now. You can still study the original.",
-"cl.downloads": "⬇ {n}"
+"cl.downloads": "⬇ {n}",
+"cl.why_personal": "Not shared: the lesson contains your name.",
+"cl.why_secret": "Not shared: the lesson contains an API key or secret code.",
+"cl.why_email": "The lesson has an email address. Tap \"Check again\" to replace it with a sample address and share.",
+"cl.why_other": "Not shared: the lesson is not eligible ({reason}).",
+"cl.recheck": "Check again"
 }

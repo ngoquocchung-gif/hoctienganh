@@ -6198,5 +6198,10 @@
 "cl.err_internal": "커뮤니티 라이브러리에서 오류가 났어요. 다시 시도해 주세요.",
 "cl.err_need_consent": "먼저 커뮤니티 공유를 켜 주세요.",
 "cl.err_localize": "지금은 번역을 만들지 못했어요. 원본으로 학습할 수 있어요.",
-"cl.downloads": "⬇ {n}"
+"cl.downloads": "⬇ {n}",
+"cl.why_personal": "공유 안 됨: 레슨에 내 이름이 들어 있어요.",
+"cl.why_secret": "공유 안 됨: 레슨에 API 키나 비밀 코드가 들어 있어요.",
+"cl.why_email": "레슨에 이메일 주소가 있어요. \"다시 확인\"을 누르면 예시 주소로 바꿔 공유해요.",
+"cl.why_other": "공유 안 됨: 레슨이 조건을 충족하지 않아요 ({reason}).",
+"cl.recheck": "다시 확인"
 }

@@ -6198,5 +6198,10 @@
 "cl.err_internal": "In der Community-Bibliothek ist ein Fehler aufgetreten. Bitte erneut versuchen.",
 "cl.err_need_consent": "Aktiviere zuerst das Teilen mit der Community.",
 "cl.err_localize": "Die Übersetzung konnte gerade nicht erstellt werden. Du kannst mit dem Original lernen.",
-"cl.downloads": "⬇ {n}"
+"cl.downloads": "⬇ {n}",
+"cl.why_personal": "Nicht geteilt: Die Lektion enthält deinen Namen.",
+"cl.why_secret": "Nicht geteilt: Die Lektion enthält einen API-Schlüssel oder Geheimcode.",
+"cl.why_email": "Die Lektion enthält eine E-Mail-Adresse. Tippe auf „Erneut prüfen“, um sie durch eine Beispieladresse zu ersetzen und zu teilen.",
+"cl.why_other": "Nicht geteilt: Die Lektion erfüllt die Bedingungen nicht ({reason}).",
+"cl.recheck": "Erneut prüfen"
 }

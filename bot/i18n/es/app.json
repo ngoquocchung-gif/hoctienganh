@@ -6198,5 +6198,10 @@
 "cl.err_internal": "La biblioteca de la comunidad tuvo un error. Inténtalo de nuevo.",
 "cl.err_need_consent": "Primero activa el uso compartido con la comunidad.",
 "cl.err_localize": "No se pudo crear la traducción ahora. Puedes estudiar el contenido original.",
-"cl.downloads": "⬇ {n}"
+"cl.downloads": "⬇ {n}",
+"cl.why_personal": "No compartida: la lección contiene tu nombre.",
+"cl.why_secret": "No compartida: la lección contiene una clave de API o un código secreto.",
+"cl.why_email": "La lección tiene una dirección de correo. Toca \"Comprobar de nuevo\" para cambiarla por una de ejemplo y compartir.",
+"cl.why_other": "No compartida: la lección no cumple los requisitos ({reason}).",
+"cl.recheck": "Comprobar de nuevo"
 }

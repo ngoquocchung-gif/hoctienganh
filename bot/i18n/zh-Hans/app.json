@@ -6198,5 +6198,10 @@
 "cl.err_internal": "社区资料库出错了，请重试。",
 "cl.err_need_consent": "请先开启社区分享。",
 "cl.err_localize": "暂时无法生成翻译。你仍可用原始内容学习。",
-"cl.downloads": "⬇ {n}"
+"cl.downloads": "⬇ {n}",
+"cl.why_personal": "未分享：课程中包含你的名字。",
+"cl.why_secret": "未分享：课程中包含 API 密钥或机密代码。",
+"cl.why_email": "课程中有电子邮件地址。点按“重新检查”即可替换为示例地址并分享。",
+"cl.why_other": "未分享：课程不符合条件（{reason}）。",
+"cl.recheck": "重新检查"
 }

@@ -84,7 +84,7 @@ async def enqueue_api(request):
         res = await asyncio.to_thread(cl.offer, ref, str(data.get('content_type') or ''), data.get('content'), data.get('cefr'), support,
                                       title=str(data.get('title') or ''), category=str(data.get('category') or ''),
                                       topic=str(data.get('topic') or ''), quality=data.get('quality_score') or 0)
-        return _ok(res)
+        return _ok({**{k: v for k, v in res.items() if k != 'ok'}, 'eligible': bool(res.get('ok'))})
     return await _guard('enqueue', run)
 
 

@@ -6198,5 +6198,10 @@
 "cl.err_internal": "Thư viện cộng đồng gặp lỗi, vui lòng thử lại.",
 "cl.err_need_consent": "Hãy bật chia sẻ với cộng đồng trước.",
 "cl.err_localize": "Chưa tạo được bản dịch lúc này. Bạn vẫn có thể học bằng nội dung gốc.",
-"cl.downloads": "⬇ {n}"
+"cl.downloads": "⬇ {n}",
+"cl.why_personal": "Không chia sẻ: bài có chứa tên của bạn.",
+"cl.why_secret": "Không chia sẻ: bài có chứa khóa API hoặc mã bí mật.",
+"cl.why_email": "Bài có địa chỉ email. Bấm \"Kiểm tra lại\" để thay bằng email mẫu rồi chia sẻ.",
+"cl.why_other": "Không chia sẻ: bài chưa đủ điều kiện ({reason}).",
+"cl.recheck": "Kiểm tra lại"
 }

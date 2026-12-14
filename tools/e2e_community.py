@@ -78,7 +78,9 @@ def route_app(route):
         body = req.post_data_json if req.method == 'POST' else None
         STATE['py'].append((req.method, path, body))
         if path == '/api/community/items':
-            return jresp(route, {'ok': True, 'items': []})
+            return jresp(route, {'ok': True, 'items': [{'local_ref': 'vip:job_private', 'cloud_sync_status': 'not_eligible', 'last_error': 'private:personal_reference'}]})
+        if path == '/api/community/enqueue':
+            return jresp(route, {'ok': True, 'eligible': True, 'status': 'sync_pending', 'id': 9})
         if path == '/api/community/localize':
             return jresp(route, {'ok': False, 'error': 'ai_failed', 'message': 'no key'}, 502)
         return jresp(route, {'ok': True})
@@ -179,6 +181,20 @@ def main():
             page.click(f'[data-cl="{mid}"] [data-act="report"]')
             page.wait_for_function(f"document.getElementById('clMeta').textContent.includes({json.dumps(VI['cl.report_done'])})", timeout=10000)
             check(True, 'báo cáo bài gửi tới Worker')
+            page.click('.tab[data-view="mine"]')
+            page.evaluate("""(async () => {
+              const L = { title: 'Private lesson', level: 'A1', place: 'park', introduction_en: 'x' };
+              await store.saveLesson('job_private', L, null); await store.saveLesson('job_old', Object.assign({}, L, { title: 'Old lesson' }), null);
+              await renderMine(); })()""")
+            page.wait_for_timeout(500)
+            page.click('[data-why]')
+            check(page.inner_text('#mineMeta') == VI['cl.why_personal'], 'bấm nhãn "Riêng tư ⓘ" → hiện lý do không chia sẻ')
+            check(page.locator('[data-offer="job_private"]').inner_text() == VI['cl.recheck'] and page.locator('[data-offer="job_old"]').inner_text() == VI['cl.share_this'],
+                  'bài "Riêng tư" có nút Kiểm tra lại; bài tạo trước bản cập nhật có nút Chia sẻ bài này')
+            page.click('[data-offer="job_old"]')
+            page.wait_for_function(f"document.getElementById('mineMeta').textContent === {json.dumps(VI['cl.status_sync_pending'])}", timeout=8000)
+            enq = [x for x in STATE['py'] if x[1] == '/api/community/enqueue']
+            check(enq and enq[-1][2]['local_ref'] == 'vip:job_old' and enq[-1][2]['content']['title'] == 'Old lesson', 'Chia sẻ bài cũ → gửi bài vào hàng chờ, báo "Chờ đồng bộ"')
             check(not errs, 'không có lỗi console' + (': ' + ' | '.join(errs[:3]) if errs else ''))
             check(not [p for p in STATE['missing'] if not p.endswith(('.css', '.png', '.svg', '.woff2'))], f"không thiếu route ({STATE['missing'][:5]})")
             b.close()

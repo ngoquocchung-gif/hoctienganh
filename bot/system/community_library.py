@@ -213,6 +213,16 @@ def private_hits(text, names=()):
     return sorted(set(hits))
 
 
+def redact_mail(doc):
+    if isinstance(doc, dict):
+        return {k: redact_mail(v) for k, v in doc.items()}
+    if isinstance(doc, list):
+        return [redact_mail(x) for x in doc]
+    if isinstance(doc, str):
+        return _PRIVATE[0][1].sub(lambda m: m.group(0) if _FAKE_MAIL.search(m.group(0)) else 'contact@example.com', doc)
+    return doc
+
+
 def strip_personal(doc):
     if isinstance(doc, dict):
         return {k: strip_personal(v) for k, v in doc.items() if k not in DROP_KEYS and not str(k).startswith('_')}
@@ -242,8 +252,8 @@ def master_payload(content_type, content, cefr, support_lang, title='', category
         return None, 'support_lang'
     if not isinstance(content, dict):
         return None, 'content'
-    clean = strip_personal(copy.deepcopy(content))
-    title = _clean(title or clean.get('title'), 160)
+    clean = redact_mail(strip_personal(copy.deepcopy(content)))
+    title = redact_mail(_clean(title or clean.get('title'), 160))
     if not title:
         return None, 'title'
     english = learning_text(clean)
@@ -355,8 +365,10 @@ def enqueue(local_ref, payload, kind='master', origin='created', status=None):
     c = _db()
     try:
         old = c.execute('SELECT * FROM community_items WHERE local_ref=?', (local_ref,)).fetchone()
-        if old:
+        if old and old['cloud_sync_status'] != 'not_eligible':
             return _row(old)
+        if old:
+            c.execute('DELETE FROM community_items WHERE local_ref=?', (local_ref,))
         twin = c.execute("SELECT cloud_master_id, cloud_sync_status FROM community_items WHERE content_hash=? AND kind=? AND cloud_master_id IS NOT NULL LIMIT 1",
                          (digest, kind)).fetchone()
         cloud = twin['cloud_master_id'] if twin else None
@@ -376,8 +388,10 @@ def mark_not_eligible(local_ref, content_type, reason, title=''):
     now = time.time()
     c = _db()
     try:
-        c.execute('''INSERT OR IGNORE INTO community_items(local_ref,kind,content_type,title,cloud_sync_status,last_error,created_at,updated_at)
-                     VALUES(?, 'master', ?, ?, 'not_eligible', ?, ?, ?)''', (local_ref, content_type, _clean(title, 160), str(reason)[:200], now, now))
+        c.execute('''INSERT INTO community_items(local_ref,kind,content_type,title,cloud_sync_status,last_error,created_at,updated_at)
+                     VALUES(?, 'master', ?, ?, 'not_eligible', ?, ?, ?)
+                     ON CONFLICT(local_ref) DO UPDATE SET last_error=excluded.last_error, updated_at=excluded.updated_at
+                     WHERE community_items.cloud_sync_status='not_eligible' ''', (local_ref, content_type, _clean(title, 160), str(reason)[:200], now, now))
         c.commit()
     finally:
         c.close()

@@ -61,6 +61,18 @@
       return r;
     } catch (_) { return null; }
   }
+  function whyText(reason) {
+    const r = String(reason || '');
+    if (/personal_reference/.test(r)) return Lx('cl.why_personal');
+    if (/api_key|token|url_secret/.test(r)) return Lx('cl.why_secret');
+    if (/email/.test(r)) return Lx('cl.why_email');
+    return Lx('cl.why_other', { reason: r.replace(/^private:/, '') || '?' });
+  }
+  async function shareLesson(jobId, lesson) {
+    if (!lesson || !jobId || parseJob(jobId)) return null;
+    if (state().consent !== 'granted' && (await askConsent()) !== 'granted') return null;
+    return offerLesson(jobId, lesson);
+  }
   async function statusMap() { try { const d = await py('GET', '/api/community/items'); const m = {}; (d.items || []).forEach((x) => { m[x.local_ref] = x; }); return m; } catch (_) { return {}; } }
   async function shareAgain(localRef) {
     if (state().consent !== 'granted' && (await askConsent()) !== 'granted') return null;
@@ -286,5 +298,5 @@
     return { show() { banner(); if (!rows.length) load(true); }, reload: () => load(true) };
   }
 
-  window.CommunityLib = { mount, offerLesson, statusMap, shareAgain, parseJob, afterAudio, afterImage, refresh, applyOverlay, state, report };
+  window.CommunityLib = { mount, offerLesson, statusMap, shareAgain, shareLesson, whyText, parseJob, afterAudio, afterImage, refresh, applyOverlay, state, report };
 })();

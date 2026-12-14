@@ -123,7 +123,11 @@ check(cl.master_payload('lesson', lesson(), 'A2', 'xx-zz')[1] == 'support_lang' 
 check(cl.master_payload('lesson', {'title': 'Hi', 'introduction_en': 'Hello there.'}, 'A1', 'vi')[1] == 'too_short', 'bài quá ngắn → too_short')
 leak = lesson()
 leak['introduction_vi'] = 'Liên hệ minh.nguyen@gmail.com để hỏi bài.'
-check(cl.master_payload('lesson', leak, 'A2', 'vi')[1].startswith('private:email'), 'bài chứa email thật → private:email')
+leak['situations'][0]['dialogue'][0]['text'] = 'Please email ranger.station@nationalpark.gov or info@example.com today.'
+pl_mail, why_mail = cl.master_payload('lesson', leak, 'A2', 'vi')
+blob_mail = json.dumps(pl_mail, ensure_ascii=False) if pl_mail else ''
+check(pl_mail and why_mail == '' and 'gmail.com' not in blob_mail and 'nationalpark.gov' not in blob_mail and 'contact@example.com' in blob_mail and 'info@example.com' in blob_mail,
+      'email trong bài được thay bằng email mẫu (giữ email @example.com), bài vẫn chia sẻ được')
 check(cl.master_payload('lesson', lesson(), 'A2', 'vi', names=['Barista'])[1] == 'private:personal_reference', 'bài chứa tên người học → không chia sẻ')
 big = lesson()
 big['vocabulary'] = [{'word': f'w{i}', 'meaning_vi': 'x' * 400, 'example': 'An example sentence for the word.'} for i in range(800)]
@@ -161,6 +165,23 @@ check(row('vip:job2')['cloud_sync_status'] == 'local_only' and cl.due() == [] an
       'tắt chia sẻ → bài đang chờ trở về local_only, không gửi, không cho đồng bộ lại')
 cl.set_consent('granted')
 cl.retry('vip:job2')
+
+print('== Kiểm tra lại bài "Riêng tư" ==')
+named = lesson('Meeting Barista Tom at the cafe', 'with Tom')
+old_learner = cl.names_to_hide
+cl.names_to_hide = lambda: ['Barista']
+r_n = cl.offer('vip:named2', 'lesson', named, 'A2', 'vi')
+check(r_n['status'] == 'not_eligible' and 'personal_reference' in row('vip:named2')['last_error'], 'bài có tên người học → not_eligible, lưu lý do')
+cl.names_to_hide = lambda: []
+r_n2 = cl.offer('vip:named2', 'lesson', named, 'A2', 'vi')
+check(r_n2['ok'] and row('vip:named2')['cloud_sync_status'] == 'sync_pending' and not row('vip:named2')['last_error'], 'Kiểm tra lại khi bài đã hợp lệ → vào hàng chờ, không còn lý do cũ')
+cl.names_to_hide = old_learner
+cl.mark_not_eligible('vip:named2', 'lesson', 'too_short')
+check(row('vip:named2')['cloud_sync_status'] == 'sync_pending', 'mark_not_eligible không ghi đè mục đang chờ đồng bộ')
+c = learner.db()
+c.execute("DELETE FROM community_items WHERE local_ref='vip:named2'")
+c.commit()
+c.close()
 
 print('== Kết quả đồng bộ, backoff, không retry vô hạn ==')
 now = 1_800_000_000.0
@@ -275,7 +296,9 @@ check(st == 200 and js['consent'] == 'granted' and 'lesson' in js['content_types
 check(call(cw.consent_api, {'state': 'maybe'})[0] == 400, 'consent trạng thái lạ → 400')
 check(call(cw.enqueue_api, {'local_ref': '../etc', 'content_type': 'lesson', 'content': lesson(), 'cefr': 'A2'})[0] == 400, 'enqueue local_ref lạ → 400')
 st, js = call(cw.enqueue_api, {'local_ref': 'vip:api1', 'content_type': 'lesson', 'content': lesson('Asking the way to the museum', 'in a new city'), 'cefr': 'A2', 'support_lang': 'vi'})
-check(st == 200 and js['status'] == 'sync_pending', 'enqueue hợp lệ')
+check(st == 200 and js['status'] == 'sync_pending' and js['eligible'] is True, 'enqueue hợp lệ')
+st, js = call(cw.enqueue_api, {'local_ref': 'vip:api_short', 'content_type': 'lesson', 'content': {'title': 'Hi'}, 'cefr': 'A2', 'support_lang': 'vi'})
+check(st == 200 and js['eligible'] is False and js['status'] == 'not_eligible' and js['reason'] == 'too_short', 'enqueue bài không đủ điều kiện → 200 kèm lý do (app hiện được lý do)')
 st, js = call(cw.outbox_api, query={'limit': '50'})
 check(st == 200 and any(x['local_ref'] == 'vip:api1' for x in js['items']) and all('payload' in x for x in js['items']), 'outbox trả các mục đến hạn kèm payload')
 api1 = row('vip:api1')['id']
