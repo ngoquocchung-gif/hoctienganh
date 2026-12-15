@@ -286,14 +286,14 @@ def master_payload(content_type, content, cefr, support_lang, title='', category
     return {
         'content_type': content_type, 'schema_version': SCHEMA_VERSION, 'cefr': cefr,
         'category': _clean(category or clean.get('category'), 60), 'topic': _clean(topic or clean.get('situation') or clean.get('theme'), 120),
-        'title': title, 'summary': _clean(summary or clean.get('introduction_en') or clean.get('prompt_en') or '', 300),
+        'title': title, 'summary': _clean(summary or clean.get('introduction_en') or clean.get('situation_context') or clean.get('prompt_en') or '', 300),
         'learning_lang': 'en', 'source_support_lang': support, 'source_content': clean, 'quality_score': round(min(100.0, q), 1),
     }, ''
 
 
 def estimate_quality(content_type, doc):
     if content_type == 'lesson':
-        keys = ('vocabulary', 'situations', 'grammar_point', 'quiz', 'introduction_en')
+        keys = ('vocabulary', 'situations', 'grammar_point', 'quiz', 'learning_objectives')
         have = sum(1 for k in keys if doc.get(k))
         return 40 + 12 * have
     if content_type == 'quiz':

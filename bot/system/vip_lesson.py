@@ -170,9 +170,8 @@ def choose_descriptor(level, topic, prior):
 def build_prompt(d, user_id=None, brief=None, prior=None, personal_block=''):
     ctx = language.language_context()
     d.setdefault('support_lang', ctx['support'])
-    S = 'simple English' if language.english_only(ctx) else ctx['support_name_en']
     memory = lesson_factory._compact_generation_memory(prior or [], max_items=12) if prior else ''
-    prompt = lesson_factory._prompt(d, memory)
+    prompt = lesson_factory._prompt(d, memory, with_intro=False)
     topic = str(d.get('topic') or '').strip() if d.get('category') == 'custom' else ''
     if topic:
         if d.get('open_context'):
@@ -191,18 +190,7 @@ def build_prompt(d, user_id=None, brief=None, prior=None, personal_block=''):
                '- "characters" is required: every turn in situations[].dialogue names its character_id, speaker and gender exactly as in "characters".\n'
                '- It must be a genuinely new lesson for this learner. Do not reuse the titles, sub-situations, vocabulary sets or '
                'grammar focus listed under PREVIOUS LESSON MEMORY.\n'
-               '- Every listed key must be present and filled in. Keep explanations compact.\n'
-               f'- ALSO add one extra key "study_guide_vi": a study guide in {S} (the key name is historical) written ONLY for this lesson, as an object with\n'
-               f'  "approach" (2-6 words in {S} naming the teaching angle you chose for THIS lesson, e.g. a story, a role-play mission, '
-               'a detective game, a 3-minute challenge, shadowing, a mistake hunt, a mind map, teach-a-friend),\n'
-               f'  "hook" (1-2 lively sentences in {S} that open the lesson with a concrete detail of its place, people or problem),\n'
-               f'  "steps" (3-5 objects with "title" and "action": short instructions in {S} that tell the learner exactly what to do, '
-               'each naming real words, sentences or characters from this lesson; the steps follow the chosen approach),\n'
-               f'  "speaking_coach" (3-5 sentences in {S} that a teacher would SAY ALOUD to coach the speaking practice; quote 1-2 '
-               f'English sentences from the lesson the learner should say and the feeling and intonation to copy from the dialogue; adapt the amount of {S} support to the level),\n'
-               f'  "challenge" (one sentence in {S}: a small final challenge that proves mastery).\n'
-               '  Choose a different approach and different wording every time. Never open with a stock phrase such as "Now we will", '
-               'never reuse a fixed template, never write generic advice that would fit any lesson.\n')
+               '- Every listed key must be present and filled in. Keep explanations compact.\n')
     if personal_block:
         prompt += '\n\n' + personal_block + '\n'
     return prompt
@@ -326,11 +314,9 @@ def repair_and_validate(data: Any, d: dict[str, Any]) -> tuple[bool, str, dict, 
     data['title'] = _s(data.get('title'))
     if not data['title']:
         return False, 'missing_title', data, repaired
-    data['introduction_vi'], data['introduction_en'] = _s(data.get('introduction_vi')), _s(data.get('introduction_en'))
-    if not (data['introduction_vi'] or data['introduction_en']):
-        return False, 'missing_introduction', data, repaired
-    if spec['vietnamese'] and not data['introduction_vi']:
-        return False, 'missing_vietnamese_support:introduction_vi', data, repaired
+    for k in ('introduction_vi', 'introduction_en'):
+        if k in data:
+            data[k] = _s(data[k])
 
     vocab = []
     for item in data.get('vocabulary') if isinstance(data.get('vocabulary'), list) else []:

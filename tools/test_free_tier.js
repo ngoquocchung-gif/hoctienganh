@@ -131,6 +131,58 @@ test('căn thời gian audio: transcribe mới nhất không miễn phí → th�
   assert.strictEqual(r.model, 'gemini-3.5-transcribe'); assert.deepStrictEqual(reported, ['gemini-4-transcribe']);
 });
 
+test('model mới nhất bị 503 → dùng model kế, nhớ "đang quá tải": lần sau (và lần viết lại) xếp model đó cuối, báo registry 1 lần', async () => {
+  const f = makeFetch({ 'gemini-4-hydrogen': { status: 503, message: 'This model is currently experiencing high demand.', apiStatus: 'UNAVAILABLE' } });
+  const busy = [];
+  const g = gem(f, { reportBusy: m => busy.push(m) });
+  const r = await g.generateJson('make a lesson', { maxCalls: 6 });
+  assert.strictEqual(r.model, 'gemini-3.8-flash');
+  assert.deepStrictEqual(f.calls.map(c => c.model), ['gemini-4-hydrogen', 'gemini-4-hydrogen', 'gemini-3.8-flash'], 'thử lại đúng 1 lần khi lỗi trả về nhanh');
+  assert.deepStrictEqual(busy, ['gemini-4-hydrogen']);
+  const n = f.calls.length;
+  const r2 = await g.generateJson('rewrite', { maxCalls: 6 });
+  assert.strictEqual(r2.model, 'gemini-3.8-flash');
+  assert.strictEqual(f.calls.length, n + 1, 'lần viết lại không chờ lại model đang quá tải');
+  assert.deepStrictEqual(busy, ['gemini-4-hydrogen']);
+});
+test('503 sau khi đã chờ lâu (≥ 20 giây) → không thử lại cùng model', async () => {
+  const clock = { t: 1000000 };
+  const f0 = makeFetch({});
+  const f = async (url, init) => {
+    if (/gemini-4-hydrogen/.test(url)) { clock.t += 90000; f0.calls.push({ model: 'gemini-4-hydrogen' }); return resp(503, { error: { message: 'high demand', status: 'UNAVAILABLE' } }); }
+    return f0(url, init);
+  };
+  const g = gem(f, { now: () => clock.t, reportBusy() {} });
+  const r = await g.generateJson('x', { maxCalls: 6 });
+  assert.strictEqual(r.model, 'gemini-3.8-flash');
+  assert.deepStrictEqual(f0.calls.map(c => c.model), ['gemini-4-hydrogen', 'gemini-3.8-flash']);
+});
+test('hết 10 phút: model từng quá tải được thử lại', async () => {
+  const clock = { t: 5000000 };
+  const f = makeFetch({ 'gemini-4-hydrogen': { status: 503, message: 'high demand', apiStatus: 'UNAVAILABLE' } });
+  const g = gem(f, { now: () => clock.t, reportBusy() {} });
+  await g.generateJson('x', { maxCalls: 6 });
+  f.calls.length = 0;
+  clock.t += 11 * 60 * 1000;
+  await g.generateJson('y', { maxCalls: 6 });
+  assert.strictEqual(f.calls[0].model, 'gemini-4-hydrogen');
+});
+test('mọi model đều 503 → vẫn thử hết trong ngân sách, báo lỗi quá tải rõ ràng (không treo)', async () => {
+  const rules = {}; ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'].forEach(m => { rules[m] = { status: 503, message: 'high demand', apiStatus: 'UNAVAILABLE' }; });
+  const f = makeFetch(rules);
+  const g = gem(f, { reportBusy() {} });
+  await assert.rejects(g.generateJson('x', { maxCalls: 6 }), e => e.kind === 'overloaded' || e.kind === 'server');
+  assert.ok(f.calls.length <= 6);
+});
+test('timeout (AbortError) cũng đánh dấu model là đang quá tải', async () => {
+  const busy = [];
+  const f0 = makeFetch({});
+  const f = async (url, init) => { if (/gemini-4-hydrogen/.test(url)) { const e = new Error('aborted'); e.name = 'AbortError'; throw e; } return f0(url, init); };
+  const g = gem(f, { reportBusy: m => busy.push(m) });
+  const r = await g.generateJson('x', { maxCalls: 6 });
+  assert.strictEqual(r.model, 'gemini-3.8-flash'); assert.deepStrictEqual(busy, ['gemini-4-hydrogen']);
+});
+
 (async () => {
   for (const t of tests) {
     try { await t.fn(); passed++; console.log('  ✓ ' + t.name); }

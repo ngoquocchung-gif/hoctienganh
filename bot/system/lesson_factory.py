@@ -199,7 +199,8 @@ def custom_descriptor(topic: str, level: str, unmatched_open: bool = False) -> d
     }
 
 
-def _prompt(d: dict[str, Any], generation_memory: str = "") -> str:
+def _prompt(d: dict[str, Any], generation_memory: str = "", with_intro: bool = True) -> str:
+    intro_keys = "introduction_vi, introduction_en, " if with_intro else ""
     level = d["level"]
     ctx = language.language_context({"level": level})
     S = "simple English" if language.english_only(ctx) else ctx["support_name_en"]
@@ -273,7 +274,7 @@ ANTI-DUPLICATE RULE:
 Create a genuinely new lesson, not a rewrite of any previous lesson above. Change the teaching angle, sub-situations, examples, vocabulary emphasis, grammar focus and dialogue flow. Do not merely rename people or change a few sentences. The specified place and situation remain the anchor, but the lesson must teach a different practical interaction.
 
 Return JSON with exactly these keys:
-place, place_category, place_id, situation, situation_id, situation_context, title, category, level, difficulty, estimated_time, learning_objectives, skill_difficulty, focus, introduction_vi, introduction_en, vocabulary, grammar_point, pronunciation, characters, situations, dialogue, listening, speaking, writing, practice, practice_question, quiz, review, assessment, speaking_prompt, image_scene, lesson_tip
+place, place_category, place_id, situation, situation_id, situation_context, title, category, level, difficulty, estimated_time, learning_objectives, skill_difficulty, focus, {intro_keys}vocabulary, grammar_point, pronunciation, characters, situations, dialogue, listening, speaking, writing, practice, practice_question, quiz, review, assessment, speaking_prompt, image_scene, lesson_tip
 
 Field requirements:
 - In open context mode, place, place_category, situation and situation_context are selected by the AI and must be specific, realistic and internally consistent. Write them in English, and ALSO add one extra key "situation_label": the same situation as a short learner-facing label (at most 8 words) written in {S}.

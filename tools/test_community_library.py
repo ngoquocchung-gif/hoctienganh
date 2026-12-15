@@ -124,6 +124,12 @@ check(cl.master_payload('lesson', lesson(), 'Z9', 'vi')[1] == 'cefr' and cl.mast
 check(cl.master_payload('lesson', lesson(), 'A2', 'xx-zz')[1] == 'support_lang' and cl.master_payload('chat', lesson(), 'A2', 'vi')[1] == 'content_type',
       'ngôn ngữ giải thích hoặc loại nội dung không hỗ trợ → từ chối')
 check(cl.master_payload('lesson', {'title': 'Hi', 'introduction_en': 'Hello there.'}, 'A1', 'vi')[1] == 'too_short', 'bài quá ngắn → too_short')
+no_intro = lesson()
+no_intro.pop('introduction_en'); no_intro.pop('introduction_vi')
+no_intro['situation_context'] = 'You are ordering a drink at the counter.'
+pl_ni, why_ni = cl.master_payload('lesson', no_intro, 'A2', 'vi')
+check(pl_ni and why_ni == '' and pl_ni['summary'] == 'You are ordering a drink at the counter.' and pl_ni['quality_score'] >= cl.MIN_QUALITY,
+      'bài VIP mới không còn phần giới thiệu: vẫn đủ điều kiện, mô tả lấy từ bối cảnh tình huống')
 leak = lesson()
 leak['introduction_vi'] = 'Liên hệ minh.nguyen@gmail.com để hỏi bài.'
 leak['situations'][0]['dialogue'][0]['text'] = 'Please email ranger.station@nationalpark.gov or info@example.com today.'

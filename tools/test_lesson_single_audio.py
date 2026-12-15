@@ -305,6 +305,20 @@ conf_v['situations'][2]['dialogue'][1]['gender'] = 'male'
 ok_c, why_c, _, _ = vip_lesson.repair_and_validate(conf_v, {'level': 'A1', 'open_context': True})
 check(not ok_c and 'gender_conflict' in why_c and vip_lesson.reason_text(why_c) == vip_lesson.i18n.tr('bot.lesson_web.r_bad_characters') != vip_lesson.i18n.tr('bot.lesson_web.r_other'), f'VIP xung đột giới tính: từ chối, có lý do riêng ({why_c[:60]})')
 
+def without_intro(extra=None):
+    r = json.loads(json.dumps(raw_v))
+    r.pop('introduction_vi'); r.pop('introduction_en')
+    r.update(extra or {})
+    return vip_lesson.repair_and_validate(r, {'level': 'A1', 'open_context': True, 'support_lang': 'fr'})
+
+
+check(without_intro()[1] != 'missing_introduction' and vip_lesson.repair_and_validate(json.loads(json.dumps(raw_v)), {'level': 'A1', 'open_context': True})[2]['introduction_vi'] == 'Hôm nay học gọi đồ uống.',
+      'VIP: thiếu giới thiệu không còn là lý do loại bài; nếu AI có viết thì vẫn giữ')
+prompt_i = vip_lesson.build_prompt(vip_lesson.choose_descriptor('A1', '', []))
+check('introduction_vi' not in prompt_i and 'introduction_en' not in prompt_i and 'study_guide_vi' not in prompt_i and '"characters" is required' in prompt_i,
+      'prompt VIP không còn đòi phần giới thiệu và Lộ trình (không hiển thị, không đọc), vẫn đòi characters')
+check('introduction_vi, introduction_en' in lesson_factory._prompt(lesson_factory._descriptor('A1')), 'prompt Kho bài/Telegram giữ nguyên phần giới thiệu')
+
 print('Test 11 — cá tính khác nhau, cùng giọng')
 two_m = lesson_of([(TOM, DAVID)])
 sc2 = lesson_audio.build_main_script(two_m)
@@ -553,6 +567,13 @@ good['dialogue'] = [dict(t) for s in good['situations'] for t in s['dialogue']]
 ok_g, score_g, why_g = real_validate(good, {'level': 'A1', 'open_context': True})
 check(ok_g and why_g == 'ok' and good['dialogue'] == [t for s in good['situations'] for t in s['dialogue']] and all('[' not in t['text'] for t in good['dialogue'])
       and [c['voice_channel'] for c in good['characters']] == ['S2', 'S1'], f'validator: bài đúng được nhận, dialogue[] dựng lại từ situations, characters có voice_channel ({why_g})')
+vip_in = full_lesson()
+vip_in.pop('introduction_vi', None)
+vip_in.pop('introduction_en', None)
+vip_in.pop('study_guide_vi', None)
+ok_vi, why_vi, data_vi, rep_vi = vip_lesson.repair_and_validate(vip_in, {'level': 'A1', 'open_context': True})
+check(ok_vi and 'introduction' not in rep_vi and 'introduction_vi' not in data_vi and 'introduction_en' not in data_vi and 'study_guide_vi' not in data_vi,
+      f'VIP không có phần giới thiệu và không có Lộ trình vẫn đạt kiểm tra, không bị bổ sung nội dung thừa ({why_vi})')
 g2 = full_lesson()
 g2['situations'][1]['dialogue'][0]['gender'] = 'male'
 g2['situations'][1]['dialogue'][0]['character_id'] = 'c2'

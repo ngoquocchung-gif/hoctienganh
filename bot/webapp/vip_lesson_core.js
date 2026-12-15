@@ -23,6 +23,7 @@
     return e;
   }
 
+  var BUSY_MS = 10 * 60 * 1000, SLOW_FAIL_MS = 20000;
   var ZERO_LIMIT = /limit:\s*0(?!\d)|(?:no|not available (?:on|in|for)|not (?:included|supported) (?:in|on|for)) (?:the )?free[ _-]?tier|free[ _-]?tier (?:is )?(?:not (?:available|supported|included)|unavailable)/i;
   var NEEDS_BILLING = /only (?:accessible|available) (?:to|for) (?:billed|paid)|(?:requires?|needs?) (?:a )?(?:paid|billing)|billing (?:account )?(?:is )?(?:required|must be)|enable billing|paid (?:plan|tier|account)s? (?:only|required)/i;
   function isNoFree(status, message) {
@@ -148,12 +149,14 @@
     if (!m || !m.report || !model || !(ok || status === 400 || status === 403 || status === 404)) return;
     try { m.report(model, !!ok, status || 0, '', String(message || '').slice(0, 200)); } catch (e) {}
   }
-  function reportNoFree(model) {
+  function reportFixed(model, status, message) {
     var m = appModels();
     if (!m || !m.report || !model) return;
     var cat = /tts/i.test(model) ? 'tts' : /transcribe/i.test(model) ? 'transcribe' : 'text';
-    try { m.report(model, false, 429, cat, 'HTTP 429 free tier unavailable (limit: 0) model=' + model); } catch (e) {}
+    try { m.report(model, false, status, cat, message + ' model=' + model); } catch (e) {}
   }
+  function reportNoFree(model) { reportFixed(model, 429, 'HTTP 429 free tier unavailable (limit: 0)'); }
+  function reportBusy(model) { reportFixed(model, 503, 'HTTP 503 model busy'); }
 
   function countUsage(model, body, ok) {
     try {
@@ -176,7 +179,7 @@
     var limits = Object.assign({ max_output_tokens: 32768, text_timeout_ms: 240000, tts_timeout_ms: 120000, max_gemini_calls: 6 }, options.limits || {});
     var state = options.state || {};
     state.badKeys = state.badKeys || {}; state.deadModels = state.deadModels || {}; state.quota = state.quota || {};
-    state.noJsonMode = state.noJsonMode || {}; state.ttsShape = state.ttsShape || {}; state.denied = state.denied || {}; state.rr = state.rr || 0;
+    state.noJsonMode = state.noJsonMode || {}; state.ttsShape = state.ttsShape || {}; state.denied = state.denied || {}; state.busy = state.busy || {}; state.rr = state.rr || 0;
     var now = options.now || Date.now;
 
     function keys() {
@@ -187,6 +190,8 @@
     function usableKeys() { return keys().filter(function (k) { return !state.badKeys[k]; }); }
     function alive(models) { return (models || []).map(function (m) { return String(m || '').trim(); }).filter(function (m, i, a) { return m && a.indexOf(m) === i && !(state.deadModels[m] > now()); }); }
     function quotaBlocked(key, model) { return (state.quota[key + '|' + model] || 0) > now(); }
+    function isBusy(model) { return (state.busy[model] || 0) > now(); }
+    function markBusy(model) { state.busy[model] = now() + BUSY_MS; (options.reportBusy || reportBusy)(model); }
     function markNoFree(model, key, e) {
       state.denied[key + '|' + model] = true;
       var all = usableKeys().every(function (k) { return state.denied[k + '|' + model]; });
@@ -225,6 +230,7 @@
       if (!keys().length) throw LessonError('no_key', Lx('vc.kind.no_key'));
       var order = alive(models);
       if (!order.length) throw LessonError('no_model', Lx('vc.kind.no_model'));
+      order = order.filter(function (m) { return !isBusy(m); }).concat(order.filter(isBusy));
       for (var mi = 0; mi < order.length; mi++) {
         var model = order[mi], retriedServer = false, retriedParse = false;
         var ks = rotate(usableKeys());
@@ -235,6 +241,7 @@
           if (state.badKeys[key] || quotaBlocked(key, model) || state.denied[key + '|' + model]) { ki++; continue; }
           if (spent >= budget) { if (last) { last.budgetExhausted = true; throw last; } throw LessonError('budget', Lx('vc.kind.budget'), { calls: calls }); }
           calls++; spent++;
+          var startedAt = now();
           try {
             if (typeof attempt.onAttempt === 'function') { try { attempt.onAttempt(model, calls, last); } catch (x) {} }
           var value = await attempt(model, key);
@@ -253,10 +260,11 @@
             if (kind === 'forbidden') { state.denied[key + '|' + model] = true; ki++; continue; }
             if (kind === 'bad_request') { if (bump('bad') >= 2) throw e; break; }
             if (kind === 'server' || kind === 'overloaded') {
-              if (!retriedServer && bump('server') <= 2) { retriedServer = true; await sleep(1500); continue; }
+              if (!retriedServer && bump('server') <= 2 && now() - startedAt < SLOW_FAIL_MS) { retriedServer = true; await sleep(1500); continue; }
+              markBusy(model);
               break;
             }
-            if (kind === 'timeout') { if (bump('timeout') >= 2) throw e; break; }
+            if (kind === 'timeout') { markBusy(model); if (bump('timeout') >= 2) throw e; break; }
             if (kind === 'network') { if (bump('network') >= 2) throw e; await sleep(1000); continue; }
             if (kind === 'max_tokens') { if (bump('max_tokens') >= 2) throw e; break; }
             if (kind === 'bad_json' || kind === 'empty' || kind === 'bad_audio') { if (!retriedParse) { retriedParse = true; continue; } break; }

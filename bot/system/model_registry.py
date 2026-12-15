@@ -52,6 +52,8 @@ _STATE: dict = {
 }
 _UNAVAILABLE: dict[str, float] = {}
 _DEMOTED: dict[str, float] = {}
+_BUSY: dict[str, float] = {}
+BUSY_TTL = 600
 _PROVEN: set[str] = set()
 _PERSIST = {'load': None, 'save': None}
 
@@ -308,6 +310,38 @@ def mark_not_free(mid: str, reason: str = ''):
             pass
 
 
+_BUSY_RE = re.compile(r'high[ _]demand|overloaded|currently unavailable|try again later|server (?:is )?busy', re.I)
+
+
+def is_busy_error(status, message: str = '') -> bool:
+    try:
+        st = int(status or 0)
+    except Exception:
+        st = 0
+    if st == 503:
+        return True
+    return st in (0, 500) and bool(_BUSY_RE.search(str(message or '')) or re.search(r'HTTP 503', str(message or '')))
+
+
+def is_busy(mid: str) -> bool:
+    with _LOCK:
+        t = _BUSY.get(mid)
+        if t is None:
+            return False
+        if time.time() - t < BUSY_TTL:
+            return True
+        _BUSY.pop(mid, None)
+        return False
+
+
+def mark_busy(mid: str) -> None:
+    with _LOCK:
+        fresh = mid not in _BUSY
+        _BUSY[mid] = time.time()
+    if fresh:
+        _LOG.warning('[ModelRegistry] model=%s đang quá tải (503) → tạm xếp cuối %d phút', mid, BUSY_TTL // 60)
+
+
 def report(mid: str, ok: bool, status=0, message: str = ''):
     if not mid:
         return
@@ -317,10 +351,14 @@ def report(mid: str, ok: bool, status=0, message: str = ''):
         if ok:
             _PROVEN.add(mid)
             _DEMOTED.pop(mid, None)
+            _BUSY.pop(mid, None)
             (_STATE.get('not_free') or {}).pop(mid, None)
             return
     if is_no_free_error(st, message):
         mark_not_free(mid, message)
+        return
+    if is_busy_error(st, message):
+        mark_busy(mid)
         return
     if st == 404 or is_gone_error(message):
         mark_unavailable(mid, message or f'HTTP {st}')
@@ -401,6 +439,7 @@ def pick(category: str, profile: str | None = None, today: str | None = None) ->
         demoted = {m for m in alive if m in _DEMOTED}
     ordered = [m for m in alive if m not in demoted] + [m for m in alive if m in demoted]
     ordered = free_first(ordered)
+    ordered = [m for m in ordered if not is_busy(m)] + [m for m in ordered if is_busy(m)]
     pin = os.getenv(f'GEMINI_MODEL_PIN_{category.upper()}', '').strip().removeprefix('models/')
     if pin:
         ordered = [pin] + [m for m in ordered if m != pin]
@@ -570,6 +609,7 @@ def refresh(keys, force: bool = False, allow_search: bool = True, now: float | N
     if force:
         with _LOCK:
             _STATE['not_free'] = {}
+            _BUSY.clear()
     merged, working = {}, []
     for k in keys:
         cat, ok = fetch_catalog(k)
@@ -700,6 +740,7 @@ def reset_state():
         _STATE.update(catalog={}, at=0.0, search_at=0.0, search_ids={}, source='seed', checked_at=0.0, last_error='', tops={}, switches=[], search_paid=[], search_free=[], not_free={})
         _UNAVAILABLE.clear()
         _DEMOTED.clear()
+        _BUSY.clear()
         _PROVEN.clear()
 
 

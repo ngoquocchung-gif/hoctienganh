@@ -341,6 +341,50 @@ check(reg.is_not_free('gemini-4-hydrogen') and reg.is_not_free('gemini-4-argon')
 sent2.clear()
 ai.generate('lesson 2', profile='newest')
 check(sent2 == ['gemini-3.9-flash-preview'], f'lần sau không gọi lại model không miễn phí → {sent2}')
+
+BUSY_MSG = 'HTTP 503: This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later. UNAVAILABLE'
+check(reg.is_busy_error(503, '') and reg.is_busy_error(0, BUSY_MSG) and reg.is_busy_error(0, 'Gemini HTTP 503: x'), 'nhận ra lỗi quá tải (503 / high demand)')
+check(not reg.is_busy_error(429, RATE_MSG) and not reg.is_busy_error(404, 'not found') and not reg.is_busy_error(400, 'bad request'), '429 thường / 404 / 400 không bị coi là quá tải')
+net = fresh(Net(CATALOG, search_answer='{}'))
+reg.refresh(KEYS, force=True, now=7_000_000)
+top = reg.pick('text', 'newest')
+reg.report(top[0], False, 503, BUSY_MSG)
+busy_order = reg.pick('text', 'newest')
+check(reg.is_busy(top[0]) and busy_order[-1] == top[0] and busy_order[0] == top[1] and set(busy_order) == set(top),
+      f'model bị 503 xếp CUỐI (không bị xóa), model mới nhất kế tiếp lên đầu → {busy_order[:2]}…{busy_order[-1]}')
+check(not reg.is_unavailable(top[0]) and not reg.is_not_free(top[0]), '503 không bị nhầm với "không tồn tại" hay "không miễn phí"')
+reg._BUSY[top[0]] = time.time() - reg.BUSY_TTL - 1
+check(reg.pick('text', 'newest')[0] == top[0] and not reg.is_busy(top[0]), f'hết {reg.BUSY_TTL // 60} phút: model mới nhất được thử lại')
+reg.report(top[0], False, 0, BUSY_MSG)
+reg.report(top[0], True)
+check(not reg.is_busy(top[0]) and reg.pick('text', 'newest')[0] == top[0], 'gọi thành công → xóa dấu quá tải')
+reg.report(top[0], False, 503, BUSY_MSG)
+reg.refresh(KEYS, force=True, now=7_000_000 + 99 * 3600)
+check(not reg.is_busy(top[0]), 'làm mới bắt buộc xóa dấu quá tải')
+for mid in reg.pick('text', 'newest'):
+    reg.report(mid, False, 503, BUSY_MSG)
+check(reg.pick('text', 'newest') == top, 'mọi model đều quá tải → vẫn trả đủ danh sách theo thứ tự cũ (không rỗng)')
+reg._BUSY.clear()
+
+sent3 = []
+
+
+def fake_post_busy(url, headers=None, json=None, timeout=None):
+    model = url.split('/models/')[1].split(':')[0]
+    sent3.append(model)
+    if model == top[0]:
+        return Resp(503, {'error': {'code': 503, 'message': 'This model is currently experiencing high demand.', 'status': 'UNAVAILABLE'}})
+    return Resp(200, {'candidates': [{'content': {'parts': [{'text': 'OK ' + model}]}, 'finishReason': 'STOP'}]})
+
+
+ai._PAIR_COOLDOWN.clear()
+ai._KEY_COOLDOWN.clear()
+ai.requests.post = fake_post_busy
+out = ai.generate('lesson', profile='newest')
+check(out == 'OK ' + top[1] and sent3[0] == top[0] and reg.is_busy(top[0]), f'ai.generate: model mới nhất 503 → dùng model kế tiếp và nhớ là đang quá tải → {sent3}')
+sent3.clear()
+ai.generate('lesson 2', profile='newest')
+check(sent3 == [top[1]], f'lần sau không chờ lại model đang quá tải → {sent3}')
 WWW = APP / 'www'
 if (WWW / 'index.html').exists():
     allowed = {'models.json', 'webapp/vip.html', 'webapp/vip_lesson_core.js', 'webapp/live_translator.js', 'webapp/live_interpreter.js', 'webapp/exam_core.js'}
