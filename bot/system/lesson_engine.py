@@ -4,66 +4,11 @@ from datetime import datetime
 from typing import Any
 
 from system import language, learner
-from system.situations import SITUATIONS
 
 RELEVANCE_CLAIM_MIN = 3
 _GENERIC_WORDS = {'use', 'using', 'correctly', 'real', 'sentences', 'sentence', 'english', 'improve', 'independently',
                   'learner', 'other', 'and', 'the', 'with', 'not', 'for', 'more', 'about', 'verb', 'verbs', 'noun', 'nouns',
                   'word', 'words', 'form', 'forms', 'love', 'loves', 'likes', 'enjoys', 'interested', 'wants'}
-
-LESSON_CATALOG = [
-    ("everyday", "👋 Làm quen & giới thiệu", "introducing yourself, meeting someone new"),
-    ("everyday", "💬 Small Talk", "casual conversation with friends or colleagues"),
-    ("everyday", "🏠 Cuộc sống gia đình", "family, routines and home life"),
-    ("everyday", "🛒 Mua sắm", "shopping, prices, sizes and asking for help"),
-    ("everyday", "🍔 Nhà hàng", "ordering food, preferences and paying the bill"),
-    ("everyday", "☕ Quán cà phê", "ordering drinks and casual conversation"),
-    ("everyday", "🚕 Taxi & đi lại", "taking a taxi and explaining a destination"),
-    ("everyday", "🗺️ Hỏi đường", "asking for and giving directions"),
-    ("everyday", "📞 Gọi điện thoại", "making and answering everyday phone calls"),
-    ("everyday", "🏨 Khách sạn", "checking in, requests and hotel problems"),
-    ("travel", "✈️ Sân bay", "airport check-in, security and boarding"),
-    ("travel", "🧳 Du lịch", "planning a trip and talking about travel experiences"),
-    ("travel", "🚆 Ga tàu & phương tiện công cộng", "tickets, schedules and getting around a city"),
-    ("business", "💼 Giao tiếp công sở", "everyday workplace communication"),
-    ("business", "🤝 Gặp khách hàng", "welcoming clients and understanding their needs"),
-    ("business", "📧 Email công việc", "writing short, natural professional emails"),
-    ("business", "🗣️ Cuộc họp", "joining a meeting, giving opinions and agreeing/disagreeing"),
-    ("business", "📊 Thuyết trình", "opening and explaining a short presentation"),
-    ("business", "💰 Đàm phán", "prices, terms and reaching an agreement"),
-    ("business", "👔 Phỏng vấn xin việc", "answering common interview questions"),
-    ("language", "📚 Từ vựng theo chủ đề", "useful vocabulary in a practical theme"),
-    ("language", "🧩 Cụm từ thông dụng", "common English phrases used naturally in conversation"),
-    ("language", "🗣️ Phrasal Verbs", "high-frequency phrasal verbs in context"),
-    ("language", "💡 Idioms", "useful everyday idioms without overly difficult language"),
-    ("language", "⚠️ Lỗi người Việt hay mắc", "common mistakes caused by the learner's first language, and how to correct them"),
-    ("language", "🔤 Ngữ pháp thực tế", "one grammar point taught through real conversation"),
-    ("language", "🔊 Phát âm", "pronunciation patterns and practical speaking drills"),
-    ("interactive", "❓ Quiz từ vựng", "vocabulary questions with short explanations"),
-    ("interactive", "🧠 Quiz ngữ pháp", "grammar questions based on real situations"),
-    ("interactive", "🎧 Nghe & trả lời", "a short listening-style dialogue followed by questions"),
-    ("interactive", "🖼️ Nhìn ảnh & mô tả", "describe a visual scene using useful English"),
-    ("interactive", "🔀 Sắp xếp câu", "rebuild natural English sentences"),
-    ("interactive", "🕵️ Tìm lỗi sai", "spot and fix common English mistakes"),
-    ("interactive", "⚡ Phản xạ nhanh", "short rapid-response speaking prompts"),
-    ("interactive", "🎭 Roleplay", "a realistic roleplay with the learner as one character"),
-    ("interactive", "🗣️ Speaking Challenge", "a focused speaking challenge with increasing difficulty"),
-    ("realworld", "📰 Tin tức tiếng Anh đơn giản", "a current-events style topic explained in accessible English"),
-    ("realworld", "🌎 Văn hóa", "culture and everyday customs in an English-speaking context"),
-    ("realworld", "💻 Công nghệ", "technology and digital life"),
-    ("realworld", "💵 Tài chính & kinh doanh", "simple finance/business English appropriate to the level"),
-    ("realworld", "🎬 Phim & giải trí", "movies, music and entertainment"),
-    ("realworld", "🍳 Đời sống & sở thích", "hobbies, food, weekends and personal interests"),
-]
-
-
-for _s in SITUATIONS:
-    LESSON_CATALOG.append((
-        "roleplay",
-        f"{_s['category_label']} · {_s['title']}",
-        f"real-world English conversation: {_s['title']}",
-    ))
-
 
 LEVEL_GUIDANCE = {
     "A1": "very simple sentences, basic vocabulary, short dialogue, lots of support in the learner's explanation language",

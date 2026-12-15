@@ -550,9 +550,62 @@ async def listening_new_api(request):
                 raise _UserError('generate_failed', str(exc), 502)
         learner.start_listening_attempt(attempt_id)
         att = learner.get_listening_attempt(attempt_id)
-        await asyncio.to_thread(community_library.offer_practice, 'listening', dict(att or {}, id=f"L{(att or {}).get('lesson_id') or attempt_id}"), level)
+        lesson_id = (att or {}).get('lesson_id')
+        await asyncio.to_thread(community_library.offer_practice, 'listening', dict(att or {}, id=f'L{lesson_id}' if lesson_id else f'A{attempt_id}'), level)
         return _ok(_listening_payload(att, mp3))
     return await _guard('listening_new', run)
+
+
+_MASTER_ID = re.compile(r'^master_[a-z0-9_]{3,80}$')
+
+
+async def listening_cloud_api(request):
+    async def run():
+        uid = _uid(request)
+        level = _clean_level(request.query.get('level'), _student(uid)['level'])
+        support = language.language_context().get('support') or 'en'
+        await asyncio.to_thread(learner.assign_listening_support, support)
+        await asyncio.to_thread(community_library.offer_existing_listening)
+        ids = await asyncio.to_thread(learner.listening_cloud_ids, support)
+        return _ok({'level': level, 'locale': support, 'exclude': ids})
+    return await _guard('listening_cloud', run)
+
+
+async def listening_import_api(request):
+    async def run():
+        uid = _uid(request)
+        data = await _json_body(request, _MAX_AUDIO_BODY + 256 * 1024)
+        level = _clean_level(data.get('level'), _student(uid)['level'])
+        master = data.get('master') if isinstance(data.get('master'), dict) else {}
+        mid = str(master.get('master_lesson_id') or '')
+        if not _MASTER_ID.match(mid):
+            raise _UserError('invalid', _t('pw.no_data'), 400)
+        audio = data.get('audio') if isinstance(data.get('audio'), dict) else {}
+        raw = b''
+        if audio.get('data'):
+            try:
+                raw = base64.b64decode(str(audio['data']), validate=True)
+            except (binascii.Error, ValueError):
+                raw = b''
+        try:
+            duration = float(audio.get('duration_ms') or 0) / 1000.0 or None
+        except (TypeError, ValueError):
+            duration = None
+        voice = audio.get('voice') if isinstance(audio.get('voice'), str) else ''
+        from commands import listening as cmd
+        async with _lock('listening_new'):
+            try:
+                attempt_id, lesson_id, mp3, had_audio, support = await cmd.import_cloud(uid, level, mid, data.get('content'), raw, voice, duration)
+            except ValueError:
+                raise _UserError('invalid', _t('pw.no_data'), 422)
+            except cmd.ListeningError as exc:
+                raise _UserError('generate_failed', str(exc), 502)
+        await asyncio.to_thread(community_library.record_listening_download, lesson_id, mid, support, level, str(master.get('title') or ''),
+                                str(audio.get('audio_id') or '') if had_audio else '')
+        learner.start_listening_attempt(attempt_id)
+        att = learner.get_listening_attempt(attempt_id)
+        return _ok(dict(_listening_payload(att, mp3), source='community', master_lesson_id=mid))
+    return await _guard('listening_import', run)
 
 
 async def listening_answer_api(request):
@@ -1169,6 +1222,8 @@ def add_routes(app):
     app.router.add_post('/api/practice/speaking/new', speaking_new_api)
     app.router.add_post('/api/practice/speaking/evaluate', speaking_evaluate_api)
     app.router.add_post('/api/practice/listening/new', listening_new_api)
+    app.router.add_get('/api/practice/listening/cloud', listening_cloud_api)
+    app.router.add_post('/api/practice/listening/import', listening_import_api)
     app.router.add_post('/api/practice/listening/answer', listening_answer_api)
     app.router.add_get('/api/practice/listening/history', listening_history_api)
     app.router.add_post('/api/practice/writing/new', writing_new_api)

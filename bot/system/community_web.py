@@ -43,16 +43,6 @@ async def state_api(request):
     return await _guard('state', run)
 
 
-async def consent_api(request):
-    async def run():
-        data = await _json_body(request, _MAX_SMALL)
-        state = str(data.get('state') or '')
-        if state not in ('granted', 'denied', 'unset'):
-            raise ValueError('state')
-        return _ok(await asyncio.to_thread(cl.set_sharing, state))
-    return await _guard('consent', run)
-
-
 async def outbox_api(request):
     async def run():
         try:
@@ -75,6 +65,26 @@ async def outbox_result_api(request):
     return await _guard('outbox_result', run)
 
 
+async def audio_outbox_api(request):
+    async def run():
+        try:
+            limit = int(request.query.get('limit') or 2)
+        except (TypeError, ValueError):
+            limit = 2
+        return _ok({'items': await asyncio.to_thread(cl.audio_due, max(1, min(4, limit)))})
+    return await _guard('audio_outbox', run)
+
+
+async def audio_result_api(request):
+    async def run():
+        data = await _json_body(request, _MAX_SMALL)
+        row = await asyncio.to_thread(cl.record_audio_result, int(data.get('id') or 0), data.get('result') or {})
+        if not row:
+            return _err('not_found', '', 404)
+        return _ok({'item': row})
+    return await _guard('audio_result', run)
+
+
 async def enqueue_api(request):
     async def run():
         data = await _json_body(request, _MAX_CONTENT)
@@ -94,7 +104,7 @@ async def retry_api(request):
         data = await _json_body(request, _MAX_SMALL)
         row = await asyncio.to_thread(cl.retry, str(data.get('local_ref') or ''))
         if not row:
-            return _err('not_allowed', i18n.tr('cl.err_need_consent', _ns='app'), 409)
+            return _err('not_found', '', 404)
         row.pop('payload', None)
         return _ok({'item': row})
     return await _guard('retry', run)
@@ -114,25 +124,6 @@ async def items_api(request):
         origin = str(request.query.get('origin') or '')
         return _ok({'items': await asyncio.to_thread(cl.items, origin or None)})
     return await _guard('items', run)
-
-
-async def localize_api(request):
-    async def run():
-        data = await _json_body(request, _MAX_CONTENT)
-        master = data.get('master')
-        if not isinstance(master, dict):
-            raise ValueError('master')
-        meta = data.get('meta') if isinstance(data.get('meta'), dict) else {}
-        locale = data.get('locale') or language.language_context().get('support')
-        try:
-            res = await asyncio.to_thread(cl.localize, master, meta, locale, data.get('source_locale'))
-        except ValueError:
-            raise
-        except Exception as exc:
-            config.logger.warning('[Community] localize failed: %s', str(exc)[:200])
-            return _err('ai_failed', i18n.tr('cl.err_localize', _ns='app'), 502)
-        return _ok(res)
-    return await _guard('localize', run)
 
 
 async def check_api(request):
@@ -180,14 +171,14 @@ async def vocab_import_api(request):
 def add_routes(app):
     r = app.router
     r.add_get('/api/community/state', state_api)
-    r.add_post('/api/community/consent', consent_api)
     r.add_get('/api/community/outbox', outbox_api)
     r.add_post('/api/community/outbox/result', outbox_result_api)
+    r.add_get('/api/community/audio_outbox', audio_outbox_api)
+    r.add_post('/api/community/audio_outbox/result', audio_result_api)
     r.add_post('/api/community/enqueue', enqueue_api)
     r.add_post('/api/community/retry', retry_api)
     r.add_post('/api/community/downloaded', downloaded_api)
     r.add_get('/api/community/items', items_api)
-    r.add_post('/api/community/localize', localize_api)
     r.add_post('/api/community/check', check_api)
     r.add_post('/api/community/vocab/import', vocab_import_api)
     r.add_post('/api/community/image', image_api)

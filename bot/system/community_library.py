@@ -1,3 +1,4 @@
+import base64
 import copy
 import hashlib
 import json
@@ -19,6 +20,8 @@ BACKOFF = (60, 300, 1800, 7200, 43200, 86400)
 MAX_ATTEMPTS = len(BACKOFF)
 NO_RETRY = {'invalid_content', 'invalid_locale', 'too_large', 'invalid_request', 'forbidden', 'pending_review'}
 QUOTA_ERRORS = {'quota_full', 'category_quota_full', 'level_quota_full', 'locale_quota_full', 'audio_quota_full', 'image_quota_full'}
+AUDIO_STATUSES = ('', 'published', 'quota_full', 'rejected', 'failed', 'missing')
+MAX_AUDIO_UPLOAD = 12 * 1024 * 1024
 STATUSES = ('local_only', 'sync_pending', 'published', 'duplicate', 'rejected', 'quota_full', 'failed', 'not_eligible')
 
 DROP_KEYS = {
@@ -44,14 +47,6 @@ _PRIVATE = (
 _FAKE_MAIL = re.compile(r'@(?:[\w-]+\.)*(?:example\.(?:com|net|org)|[\w-]+\.(?:example|test|invalid))$', re.I)
 _STOP = {'the', 'a', 'an', 'and', 'or', 'to', 'of', 'in', 'on', 'at', 'is', 'are', 'i', 'you', 'it', 'for', 'with', 'be', 'this', 'that',
          'do', 'can', 'my', 'your', 'we', 'he', 'she', 'they'}
-_SCRIPT = {
-    'Jpan': re.compile(r'[぀-ヿ一-鿿]'), 'Kore': re.compile(r'[가-힯ᄀ-ᇿ]'),
-    'Hans': re.compile(r'[一-鿿]'), 'Hant': re.compile(r'[一-鿿]'), 'Arab': re.compile(r'[؀-ۿݐ-ݿ]'),
-    'Hebr': re.compile(r'[֐-׿]'), 'Cyrl': re.compile(r'[Ѐ-ӿ]'), 'Thai': re.compile(r'[฀-๿]'),
-    'Deva': re.compile(r'[ऀ-ॿ]'), 'Beng': re.compile(r'[ঀ-৿]'), 'Grek': re.compile(r'[Ͱ-Ͽ]'),
-}
-_VI_MARKS = re.compile(r'[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]', re.I)
-
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS community_items(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -82,22 +77,32 @@ CREATE INDEX IF NOT EXISTS idx_community_items_status ON community_items(cloud_s
 CREATE INDEX IF NOT EXISTS idx_community_items_cloud ON community_items(cloud_master_id);
 CREATE TABLE IF NOT EXISTS community_meta(key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at REAL NOT NULL);
 '''
+_EXTRA_COLUMNS = (('audio_status', "TEXT NOT NULL DEFAULT ''"), ('audio_attempts', 'INTEGER NOT NULL DEFAULT 0'), ('audio_next_retry', 'REAL NOT NULL DEFAULT 0'))
 
 _SCHEMA_READY = False
 
 
-def ensure_schema(c):
+def ensure_schema(c, key=True):
     global _SCHEMA_READY
-    if _SCHEMA_READY:
+    if _SCHEMA_READY and _SCHEMA_READY == key:
         return
     c.executescript(SCHEMA)
-    _SCHEMA_READY = True
+    have = {r[1] for r in c.execute('PRAGMA table_info(community_items)').fetchall()}
+    for col, definition in _EXTRA_COLUMNS:
+        if col not in have:
+            c.execute(f'ALTER TABLE community_items ADD COLUMN {col} {definition}')
+    if not c.execute("SELECT 1 FROM community_meta WHERE key='always_share_v1'").fetchone():
+        now = time.time()
+        c.execute("UPDATE community_items SET cloud_sync_status='sync_pending', attempts=0, next_retry_at=0, updated_at=? WHERE cloud_sync_status='local_only' AND origin='created'", (now,))
+        c.execute("INSERT OR REPLACE INTO community_meta(key,value,updated_at) VALUES('always_share_v1','1',?)", (now,))
+    c.commit()
+    _SCHEMA_READY = key
 
 
 def _db():
     from system import learner
     c = learner.db()
-    ensure_schema(c)
+    ensure_schema(c, str(learner.DB_PATH))
     return c
 
 
@@ -347,21 +352,7 @@ def set_meta(key, value):
 
 
 def consent():
-    return get_meta('consent', 'unset')
-
-
-def set_consent(state):
-    state = state if state in ('granted', 'denied', 'unset') else 'unset'
-    set_meta('consent', state)
-    set_meta('consent_at', time.time())
-    if state != 'granted':
-        c = _db()
-        try:
-            c.execute("UPDATE community_items SET cloud_sync_status='local_only', updated_at=? WHERE cloud_sync_status='sync_pending'", (time.time(),))
-            c.commit()
-        finally:
-            c.close()
-    return state
+    return 'granted'
 
 
 def _row(r):
@@ -376,7 +367,7 @@ def _row(r):
 def enqueue(local_ref, payload, kind='master', origin='created', status=None):
     now = time.time()
     digest = content_hash(payload.get('source_content') if kind == 'master' else payload)
-    st = status or ('sync_pending' if consent() == 'granted' else 'local_only')
+    st = status or 'sync_pending'
     c = _db()
     try:
         old = c.execute('SELECT * FROM community_items WHERE local_ref=?', (local_ref,)).fetchone()
@@ -490,7 +481,7 @@ def offer_practice(kind, item, level, support_lang=None):
 
 def offer_vocab(lang, version, entries):
     lang = canonical_locale(lang)
-    if not lang or not entries or consent() != 'granted':
+    if not lang or not entries:
         return 0
     n = 0
     for wid, data in entries.items():
@@ -507,8 +498,6 @@ def offer_vocab(lang, version, entries):
 
 def due(limit=5, now=None):
     now = now or time.time()
-    if consent() != 'granted':
-        return []
     c = _db()
     try:
         rows = c.execute("SELECT * FROM community_items WHERE cloud_sync_status='sync_pending' AND next_retry_at<=? ORDER BY kind='vocab', id LIMIT ?",
@@ -563,12 +552,19 @@ def record_result(item_id, result, now=None):
     ref = out.get('local_ref') or ''
     if ref.startswith('shared:') and out.get('cloud_sync_status') in ('published', 'duplicate', 'quota_full', 'rejected', 'failed'):
         _link_shared(int(ref.split(':', 1)[1]), out.get('cloud_master_id'), out['cloud_sync_status'])
+    lid = listening_lesson_id(ref)
+    if lid and out.get('cloud_master_id') and out.get('cloud_sync_status') in ('published', 'duplicate'):
+        from system import learner
+        learner.link_listening_cloud(lid, out['cloud_master_id'])
     return out
 
 
+def listening_lesson_id(local_ref):
+    m = re.match(r'^practice:listening:L(\d+)$', str(local_ref or ''))
+    return int(m.group(1)) if m else 0
+
+
 def retry(local_ref):
-    if consent() != 'granted':
-        return None
     c = _db()
     try:
         c.execute("UPDATE community_items SET cloud_sync_status='sync_pending', attempts=0, next_retry_at=0, updated_at=? WHERE local_ref=? AND cloud_sync_status IN ('failed','local_only')",
@@ -578,10 +574,6 @@ def retry(local_ref):
         return _row(row) if row else None
     finally:
         c.close()
-
-
-def set_sharing(state):
-    return {'consent': set_consent(state)}
 
 
 def record_download(info):
@@ -637,121 +629,125 @@ def summary():
         c.close()
 
 
-def apply_overlay(doc, overlay):
-    out = copy.deepcopy(doc)
-    for path, value in (overlay or {}).items():
-        parts = str(path).split('.')
-        if not any(is_support_key(p) for p in parts):
+def record_listening_download(lesson_id, master_id, locale, cefr='', title='', audio_id=''):
+    if not re.match(r'^master_[a-z0-9_]{3,80}$', str(master_id or '')):
+        raise ValueError('master_lesson_id')
+    locale = canonical_locale(locale) or ''
+    ref = f'practice:listening:L{int(lesson_id)}'
+    now = time.time()
+    c = _db()
+    try:
+        old = c.execute('SELECT id FROM community_items WHERE local_ref=?', (ref,)).fetchone()
+        if old:
+            c.execute('UPDATE community_items SET cloud_master_id=COALESCE(cloud_master_id, ?), updated_at=? WHERE id=?', (master_id, now, old['id']))
+        else:
+            c.execute('''INSERT INTO community_items(local_ref,kind,content_type,cefr,support_lang,title,origin,cloud_master_id,cloud_sync_status,library_locale,
+                         audio_id,audio_status,created_at,updated_at) VALUES(?, 'master', 'listening', ?, ?, ?, 'downloaded', ?, 'published', ?, ?, ?, ?, ?)''',
+                      (ref, str(cefr or '')[:2], locale, _clean(title, 160), master_id, locale, str(audio_id or '')[:80], 'published' if audio_id else '', now, now))
+        c.commit()
+        return _row(c.execute('SELECT * FROM community_items WHERE local_ref=?', (ref,)).fetchone())
+    finally:
+        c.close()
+
+
+def _audio_file(lesson):
+    from pathlib import Path
+    raw = str((lesson or {}).get('audio_path') or '')
+    if not raw:
+        return None
+    path = Path(raw)
+    if not path.is_absolute():
+        path = config.ROOT / path
+    try:
+        if path.exists() and 1024 <= path.stat().st_size <= MAX_AUDIO_UPLOAD:
+            return path
+    except OSError:
+        return None
+    return None
+
+
+def audio_due(limit=2, now=None):
+    now = now or time.time()
+    from system import learner
+    c = _db()
+    try:
+        rows = c.execute("""SELECT * FROM community_items WHERE kind='master' AND content_type='listening' AND cloud_master_id IS NOT NULL
+                            AND audio_status='' AND audio_next_retry<=? AND cloud_sync_status='published'
+                            ORDER BY id LIMIT ?""", (now, max(1, min(10, int(limit)) * 3))).fetchall()
+        rows = [_row(r) for r in rows]
+    finally:
+        c.close()
+    out = []
+    for r in rows:
+        lid = listening_lesson_id(r['local_ref'])
+        lesson = learner.get_listening_lesson(lid) if lid else None
+        path = _audio_file(lesson)
+        if not lesson or not path:
+            if not lesson:
+                record_audio_result(r['id'], {'ok': False, 'error': 'missing'})
             continue
-        cur = out
-        ok = True
-        for p in parts[:-1]:
-            if isinstance(cur, list) and p.isdigit() and int(p) < len(cur):
-                cur = cur[int(p)]
-            elif isinstance(cur, dict) and p in cur:
-                cur = cur[p]
-            else:
-                ok = False
-                break
-        last = parts[-1]
-        if not ok or not isinstance(value, str):
+        data = path.read_bytes()
+        if not (data[:3] == b'ID3' or (len(data) > 1 and data[0] == 0xFF and (data[1] & 0xE0) == 0xE0)):
+            record_audio_result(r['id'], {'ok': False, 'error': 'missing'})
             continue
-        if isinstance(cur, list) and last.isdigit() and int(last) < len(cur) and isinstance(cur[int(last)], str):
-            cur[int(last)] = value
-        elif isinstance(cur, dict) and isinstance(cur.get(last), str):
-            cur[last] = value
+        duration = lesson.get('audio_duration')
+        out.append({
+            'id': r['id'], 'master_id': r['cloud_master_id'], 'locale': r['support_lang'] or r.get('library_locale') or '',
+            'mime': 'audio/mpeg', 'data': base64.b64encode(data).decode('ascii'),
+            'script_hash': hashlib.sha256(str(lesson.get('transcript') or '').encode('utf-8')).hexdigest(),
+            'voice_profile': {'voice': str(lesson.get('audio_voice') or 'default')[:60], 'level': str(lesson.get('level') or '')[:2]},
+            'tts_model': 'app-listening-tts', 'duration_ms': int(float(duration) * 1000) if duration else 0,
+        })
+        if len(out) >= limit:
+            break
     return out
 
 
-def script_ok(locale, values, min_len=4):
-    info = i18n.info(locale) or {}
-    vals = [v for v in values if isinstance(v, str) and len(v.strip()) >= min_len]
-    if not vals:
-        return False, 'empty'
-    rx = _SCRIPT.get(info.get('script') or '') or (_SCRIPT['Hans'] if locale in ('zh-Hans', 'zh-Hant') else None)
-    if rx and sum(1 for v in vals if rx.search(v)) / len(vals) < 0.6:
-        return False, 'wrong_script'
-    if locale != 'vi' and sum(1 for v in vals if _VI_MARKS.search(v)) / len(vals) > 0.2:
-        return False, 'mixed_language'
-    return True, ''
+def record_audio_result(item_id, result, now=None):
+    now = now or time.time()
+    result = result if isinstance(result, dict) else {}
+    err = str(result.get('error') or '')
+    c = _db()
+    try:
+        row = c.execute('SELECT * FROM community_items WHERE id=?', (int(item_id),)).fetchone()
+        if not row:
+            return None
+        attempts = int(row['audio_attempts'] or 0) + 1
+        fields = {'audio_attempts': attempts, 'updated_at': now}
+        dup = result.get('audio') if isinstance(result.get('audio'), dict) else {}
+        if result.get('ok') or err == 'duplicate':
+            fields.update(audio_status='published', audio_next_retry=0, audio_id=str(result.get('audio_id') or dup.get('audio_id') or row['audio_id'] or '')[:80])
+        elif err == 'missing':
+            fields.update(audio_status='missing', audio_next_retry=0)
+        elif err in QUOTA_ERRORS:
+            fields.update(audio_status='quota_full', audio_next_retry=0)
+        elif err in NO_RETRY or err == 'not_found':
+            fields.update(audio_status='rejected', audio_next_retry=0)
+        elif err == 'daily_limit':
+            fields.update(audio_next_retry=_next_midnight(now))
+        elif attempts >= MAX_ATTEMPTS:
+            fields.update(audio_status='failed', audio_next_retry=0)
+        else:
+            fields.update(audio_next_retry=now + BACKOFF[min(attempts - 1, len(BACKOFF) - 1)])
+        sets = ', '.join(f'{k}=?' for k in fields)
+        c.execute(f'UPDATE community_items SET {sets} WHERE id=?', (*fields.values(), int(item_id)))
+        c.commit()
+        out = _row(c.execute('SELECT * FROM community_items WHERE id=?', (int(item_id),)).fetchone())
+        out.pop('payload', None)
+        return out
+    finally:
+        c.close()
 
 
-def validate_overlay(master, overlay, locale, source_locale=None):
-    src = support_paths(master)
-    problems = []
-    if not isinstance(overlay, dict):
-        return False, ['overlay'], 0
-    extra = [k for k in overlay if k not in src]
-    missing = [k for k in src if not isinstance(overlay.get(k), str) or not overlay[k].strip()]
-    if extra:
-        problems.append('protected_paths')
-    if missing:
-        problems.append('incomplete')
-    long_ = [k for k in src if isinstance(overlay.get(k), str) and len(overlay[k]) > len(src[k]) * 4 + 300]
-    if long_:
-        problems.append('length')
-    values = [overlay[k] for k in src if isinstance(overlay.get(k), str)]
-    ok, why = script_ok(locale, values)
-    if not ok:
-        problems.append(why)
-    if source_locale and source_locale != locale and src:
-        same = sum(1 for k in src if isinstance(overlay.get(k), str) and overlay[k].strip() == src[k].strip() and re.search(r'[^\W\d_]{4,}', src[k]))
-        if same / len(src) > 0.3:
-            problems.append('untranslated')
-    if private_hits('\n'.join(values)):
-        problems.append('private_data')
-    score = max(0, 100 - 25 * len(problems) - (40 if missing else 0))
-    return not problems, problems, score
-
-
-def _localize_prompt(meta, items, locale, source_locale):
-    ctx = dict(language.language_context(), support=locale, support_name_en=i18n.name_of(locale, 'en'),
-               support_native=i18n.name_of(locale, 'native'), l1_profile=language.l1_profile(locale))
-    name = ctx['support_name_en']
-    src_name = i18n.name_of(source_locale, 'en') if source_locale else 'the source language'
-    return f'''{language.prompt_block(ctx=ctx, areas=('grammar', 'vocabulary', 'pronunciation'), limit=3)}
-
-You are an experienced native {name}-speaking teacher of English. Rewrite the teacher explanations of an English lesson for {language.learner_phrase(ctx)}.
-The lesson: "{meta.get('title', '')}" (CEFR {meta.get('cefr', '')}, {meta.get('content_type', 'lesson')}).
-English learning content of the lesson (context only, never change it): {json.dumps(meta.get('english', '')[:1500], ensure_ascii=False)}
-Each item has "p" (an id you must copy unchanged) and "s" (a teacher explanation written in {src_name}).
-Write "t": the same teaching idea expressed naturally in {name}, the way a good {name}-speaking teacher explains it to a learner at this CEFR level.
-Think about how {name} speakers think and the mistakes they typically make; do not translate word by word and do not pass through another language.
-Keep every English word, phrase, example sentence, answer letter, IPA and quoted English exactly as written. Never add information that is not in "s".
-Items:
-{json.dumps(items, ensure_ascii=False)}
-Return JSON {{"items": [{{"p": "...", "t": "..."}}], "title": "<lesson title explained in {name}, keep English words>", "summary": "<one sentence in {name}>"}}.'''
-
-
-def localize(master, meta, locale, source_locale, generate=None, chunk=60):
-    locale = canonical_locale(locale)
-    if not locale:
-        raise ValueError('invalid_locale')
-    if source_locale and locale == canonical_locale(source_locale):
-        return {'ok': True, 'source_locale': True, 'overlay': {}, 'problems': [], 'quality_score': 100}
-    if generate is None:
-        from system import ai
-
-        def generate(prompt):
-            return ai.generate_json(prompt, 180, max_output_tokens=8192)
-    src = support_paths(master)
-    keys = list(src)
-    meta = dict(meta or {}, english=learning_text(master))
-    overlay, title, summary_text = {}, '', ''
-    for attempt in range(2):
-        todo = [k for k in keys if k not in overlay]
-        if not todo:
-            break
-        for i in range(0, len(todo), chunk):
-            part = todo[i:i + chunk]
-            raw = generate(_localize_prompt(meta, [{'p': k, 's': src[k]} for k in part], locale, source_locale))
-            rows = raw.get('items') if isinstance(raw, dict) else raw
-            for it in rows if isinstance(rows, list) else []:
-                if isinstance(it, dict) and it.get('p') in src and isinstance(it.get('t'), str) and it['t'].strip():
-                    overlay[it['p']] = it['t'].strip()[:len(src[it['p']]) * 4 + 300]
-            if isinstance(raw, dict):
-                title = title or _clean(raw.get('title'), 160)
-                summary_text = summary_text or _clean(raw.get('summary'), 300)
-    ok, problems, score = validate_overlay(master, overlay, locale, canonical_locale(source_locale))
-    return {'ok': ok, 'overlay': overlay, 'title': title, 'summary': summary_text, 'problems': problems, 'quality_score': score,
-            'missing': [k for k in keys if k not in overlay][:10]}
+def offer_existing_listening(limit=200):
+    if get_meta('listening_backfill_v1') == '1':
+        return 0
+    from system import learner
+    n = 0
+    for row in learner.listening_lessons_without_cloud(limit):
+        doc = dict(row, questions=row.get('questions') or [], vocabulary=row.get('vocabulary') or [], id=f"L{row['id']}")
+        res = offer_practice('listening', doc, row.get('level'), support_lang=row.get('support_lang') or None)
+        if res and res.get('ok'):
+            n += 1
+    set_meta('listening_backfill_v1', '1')
+    return n
