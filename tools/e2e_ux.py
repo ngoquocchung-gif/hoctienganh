@@ -190,6 +190,28 @@ def main():
         check('Trang Gemini API Key (WebApp): kiểm tra key hiện lý do tiếng Việt từ bảng lỗi chung', '✅ dùng được' in st and 'key không đúng' in st and GOOD not in st and BAD not in st, st.replace('\n', ' | ')[:240])
         fe = fr.evaluate("AppWebView.friendlyError(429, '{\"error\":{\"status\":\"RESOURCE_EXHAUSTED\"}}')")
         check('AppWebView.friendlyError(429) → câu tiếng Việt từ bảng lỗi chung', '429' in fe and 'giới hạn' in fe and 'Đợi' in fe and 'key' in fe.lower(), fe)
+        page.evaluate('window.__appHardwareBack()')
+        page.wait_for_timeout(600)
+        for code in ('de', 'ru', 'ar'):
+            page.evaluate('c => window.AppI18n.setUi(c)', code)
+            page.wait_for_timeout(1200)
+            page.click('#tabbar [data-view=settings]')
+            page.wait_for_selector('#fStorageBox', timeout=10000)
+            if not page.evaluate("document.querySelector('#fStorageBox').open"):
+                page.click('#fStorageBox > summary')
+            page.wait_for_selector('#fPrune', timeout=30000)
+            page.wait_for_timeout(500)
+            cat = json.loads((APP / 'bot' / 'i18n' / code / 'app.json').read_text(encoding='utf-8'))
+            st = page.evaluate("""() => ({lang: document.documentElement.lang, dir: document.documentElement.dir,
+                over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+                storage: document.getElementById('fStorage').innerText,
+                cut: [...document.querySelectorAll('#tabbar button, #vSettings button')].filter(b => b.offsetParent && b.scrollWidth - b.clientWidth > 1).map(b => b.innerText.trim().slice(0, 30))})""")
+            want = cat['app.render_storage_box.tong_app_dang_dung'].split('{')[0].strip()
+            check(f'{code}: đổi ngôn ngữ lúc chạy → <html lang/dir> đúng, mục Dung lượng theo ngôn ngữ mới', st['lang'] == code and st['dir'] == ('rtl' if code == 'ar' else 'ltr') and want in st['storage'], f"{st['lang']} {st['dir']} {st['storage'][:80]!r}")
+            check(f'{code}: Cá nhân không tràn ngang, nút không bị cắt chữ', st['over'] <= 1 and not st['cut'], f"{st['over']} {st['cut'][:4]}")
+            page.screenshot(path=str(SHOTS / f'ux_lang_{code}.png'))
+        page.evaluate("window.AppI18n.setUi('vi')")
+        page.wait_for_timeout(800)
         check('Không có hộp thoại alert/confirm gốc của WebView', not native, str(native))
         bad_errs = [e for e in errs if 'net::ERR_INTERNET_DISCONNECTED' not in e and 'Failed to load resource' not in e]
         check('Không có lỗi JS/CSP trên trang', not bad_errs, ' | '.join(bad_errs)[:400])

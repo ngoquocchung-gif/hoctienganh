@@ -514,8 +514,8 @@ check(learner.get_shared_lesson(int(pub3['id'])) is not None, 'dọn bài thiế
 c = learner.db()
 cl_row = c.execute("SELECT cloud_sync_status, content_type, cefr FROM community_items WHERE local_ref=?", (f"shared:{int(pub3['id'])}",)).fetchone()
 c.close()
-check(cl_row is not None and cl_row['cloud_sync_status'] == 'local_only' and cl_row['cefr'] == 'A2',
-      'bài mới được đưa vào hàng chờ thư viện cộng đồng ở trạng thái local_only khi chưa đồng ý chia sẻ')
+check(cl_row is not None and cl_row['cloud_sync_status'] == 'sync_pending' and cl_row['cefr'] == 'A2',
+      'bài mới tự vào hàng chờ đồng bộ thư viện cộng đồng (luôn chia sẻ, không cần hỏi)')
 lesson_factory.image.lesson_image = lambda scene, level: b'\xff\xd8' + b'J' * 4000
 
 print('Validator kho bài (Pipeline A)')

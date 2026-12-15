@@ -1,9 +1,9 @@
-import { readConfig, groupLimit, localeCap } from './config.js';
+import { readConfig, localeBudget } from './config.js';
 import { dayKey } from './util.js';
 
 export const ACTIVE = ['reserved', 'uploading', 'uploaded'];
 
-export const WRITE_COST = { master: 14, revise: 8, localization: 9, asset: 10, audio: 10, vocab: 6, report: 4, download: 3, reserve: 6 };
+export const WRITE_COST = { master: 14, revise: 8, asset: 10, audio: 10, vocab: 6, report: 4, download: 3, reserve: 6 };
 
 export async function loadSettings(db) {
   const out = {};
@@ -23,13 +23,9 @@ export async function configFor(env) {
 
 export function limitFor(cfg, key) {
   if (key === 'total') return { bytes: cfg.EFFECTIVE_BUDGET_BYTES, count: 0 };
-  if (key.startsWith('group:')) return { bytes: groupLimit(cfg, key.slice(6)), count: 0 };
-  if (key === 'pool:l10n') return { bytes: cfg.L10N_SHARED_POOL_BYTES, count: 0 };
-  if (key === 'pool:audio') return { bytes: cfg.AUDIO_SHARED_POOL_BYTES, count: 0 };
-  if (key.startsWith('l10n:')) return { bytes: localeCap(cfg, 'l10n', key.slice(5)), count: 0 };
-  if (key.startsWith('audio:')) return { bytes: localeCap(cfg, 'audio', key.slice(6)), count: 0 };
+  if (key.startsWith('locale:')) return { bytes: localeBudget(cfg, key.slice(7)), count: 0 };
   if (key.startsWith('count:')) {
-    const [, type, cefr] = key.split(':');
+    const [, , type, cefr] = key.split(':');
     return { bytes: 0, count: (cfg.QUOTAS[type] && cfg.QUOTAS[type][cefr]) || 0 };
   }
   if (key.startsWith('vocab:')) return { bytes: 0, count: cfg.VOCAB_PER_LOCALE };
@@ -54,10 +50,7 @@ export async function readRows(db, keys) {
 
 export function errorForKey(key, cfg) {
   if (key === 'total' || key === 'd1') return 'quota_full';
-  if (key === 'group:master_json') return 'quota_full';
-  if (key === 'group:images') return 'image_quota_full';
-  if (key === 'group:l10n' || key.startsWith('l10n:') || key === 'pool:l10n' || key.startsWith('vocab:')) return 'locale_quota_full';
-  if (key === 'group:audio' || key.startsWith('audio:') || key === 'pool:audio') return 'audio_quota_full';
+  if (key.startsWith('locale:') || key.startsWith('vocab:')) return 'locale_quota_full';
   if (key.startsWith('count:')) return limitFor(cfg, key).count > 0 ? 'level_quota_full' : 'category_quota_full';
   return 'quota_full';
 }
@@ -177,7 +170,7 @@ export async function getReservation(db, id) {
 
 export function dailyStmt(db, now, op, bytes = 0) {
   const cost = WRITE_COST[op] || 4;
-  const pub = ['master', 'localization', 'vocab'].includes(op) ? 1 : 0;
+  const pub = ['master', 'vocab'].includes(op) ? 1 : 0;
   const up = ['asset', 'audio'].includes(op) ? 1 : 0;
   return db.prepare(`INSERT INTO library_daily (day, writes, publishes, uploads, upload_bytes) VALUES (?, ?, ?, ?, ?)
     ON CONFLICT(day) DO UPDATE SET writes = writes + excluded.writes, publishes = publishes + excluded.publishes, uploads = uploads + excluded.uploads, upload_bytes = upload_bytes + excluded.upload_bytes`)

@@ -1,5 +1,5 @@
 import { configFor, release, settingStmt } from './db.js';
-import { finalizeMaster, finalizeLocalization } from './worker.js';
+import { finalizeMaster } from './worker.js';
 
 const DAY = 86400000;
 
@@ -81,10 +81,10 @@ export async function reconcile(env, now, opts = {}) {
   const cfg = await configFor(env);
   const due = await env.DB.prepare("SELECT * FROM library_reservations WHERE state IN ('reserved', 'uploading', 'uploaded') AND expires_at < ? ORDER BY expires_at LIMIT 40").bind(now).all();
   for (const res of due.results || []) {
-    if (res.state === 'uploaded' && (res.kind === 'master' || res.kind === 'localization') && res.object_key) {
+    if (res.state === 'uploaded' && res.kind === 'master' && res.object_key) {
       const head = await env.BUCKET.head(res.object_key);
       if (head) {
-        const r = res.kind === 'master' ? await finalizeMaster(env, cfg, res, now) : await finalizeLocalization(env, cfg, res, now);
+        const r = await finalizeMaster(env, cfg, res, now);
         if (r.status === 200) { out.finalized++; continue; }
       }
     }

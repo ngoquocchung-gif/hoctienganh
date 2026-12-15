@@ -1,3 +1,5 @@
+import { LOCALES } from './locales.js';
+
 export const GB = 1000000000;
 export const MB = 1000000;
 export const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
@@ -35,20 +37,13 @@ export const DEFAULTS = {
   LIBRARY_BUDGET_BYTES: 8 * GB,
   OTHER_R2_USAGE_BYTES: 0,
   SAFETY_RESERVE_BYTES: 2 * GB,
-  GROUP_MASTER_BYTES: 0.8 * GB,
-  GROUP_IMAGE_BYTES: 1.8 * GB,
-  GROUP_L10N_BYTES: 0.8 * GB,
-  GROUP_AUDIO_BYTES: 4.1 * GB,
-  GROUP_RESERVE_BYTES: 0.5 * GB,
-  L10N_LOCALE_SOFT_CAP_BYTES: 60 * MB,
-  L10N_SHARED_POOL_BYTES: 200 * MB,
-  AUDIO_LOCALE_SOFT_CAP_BYTES: 400 * MB,
-  AUDIO_SHARED_POOL_BYTES: 600 * MB,
+  LOCALE_BUDGET_MAIN_BYTES: 1 * GB,
+  LOCALE_BUDGET_FULL_BYTES: 350 * MB,
+  LOCALE_BUDGET_PARTIAL_BYTES: 50 * MB,
   VOCAB_PER_LOCALE: 6000,
   D1_BUDGET_BYTES: 350 * MB,
   D1_DAILY_WRITE_BUDGET: 80000,
   MAX_MASTER_BYTES: 262144,
-  MAX_L10N_BYTES: 196608,
   MAX_VOCAB_BYTES: 4096,
   MAX_IMAGE_BYTES: 1500000,
   MAX_AUDIO_BYTES: 15000000,
@@ -90,26 +85,40 @@ export function readConfig(env, settings = {}) {
   }
   c.QUOTAS = quotas;
   let caps = {};
-  try { caps = typeof settings.LOCALE_CAPS === 'string' ? JSON.parse(settings.LOCALE_CAPS) : (settings.LOCALE_CAPS || {}); } catch (_) { caps = {}; }
+  const rawCaps = settings.LOCALE_CAPS !== undefined ? settings.LOCALE_CAPS : env.LOCALE_CAPS;
+  try { caps = typeof rawCaps === 'string' ? JSON.parse(rawCaps) : (rawCaps || {}); } catch (_) { caps = {}; }
   c.LOCALE_CAPS = caps && typeof caps === 'object' ? caps : {};
   c.PAUSED = String(settings.PAUSED || env.LIBRARY_PAUSED || '') === '1';
   return c;
 }
 
-export function groupLimit(c, group) {
-  return {
-    master_json: c.GROUP_MASTER_BYTES,
-    images: c.GROUP_IMAGE_BYTES,
-    l10n: c.GROUP_L10N_BYTES,
-    audio: c.GROUP_AUDIO_BYTES,
-    overflow: c.GROUP_RESERVE_BYTES,
-  }[group] || 0;
+export const MAIN_LOCALES = ['vi'];
+
+export function localeTier(locale) {
+  if (MAIN_LOCALES.includes(locale)) return 'main';
+  const info = LOCALES[locale];
+  if (!info) return '';
+  return info.status === 'full' ? 'full' : 'partial';
 }
 
-export function localeCap(c, kind, locale) {
-  const own = c.LOCALE_CAPS && c.LOCALE_CAPS[kind] && c.LOCALE_CAPS[kind][locale];
-  if (own !== undefined && Number.isFinite(Number(own))) return Math.max(0, Number(own));
-  return kind === 'audio' ? c.AUDIO_LOCALE_SOFT_CAP_BYTES : c.L10N_LOCALE_SOFT_CAP_BYTES;
+export function localeBudget(c, locale) {
+  const own = c.LOCALE_CAPS && c.LOCALE_CAPS[locale];
+  if (own !== undefined && own !== null && Number.isFinite(Number(own))) return Math.max(0, Number(own));
+  const tier = localeTier(locale);
+  if (tier === 'main') return c.LOCALE_BUDGET_MAIN_BYTES;
+  if (tier === 'full') return c.LOCALE_BUDGET_FULL_BYTES;
+  if (tier === 'partial') return c.LOCALE_BUDGET_PARTIAL_BYTES;
+  return 0;
+}
+
+export function localeBudgets(c) {
+  const out = {};
+  for (const l of Object.keys(LOCALES)) out[l] = localeBudget(c, l);
+  return out;
+}
+
+export function sumLocaleBudgets(c) {
+  return Object.values(localeBudgets(c)).reduce((s, n) => s + n, 0);
 }
 
 export function theoreticalMaxItems(quotas = CONTENT_TYPES) {

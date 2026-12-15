@@ -16,7 +16,14 @@ const FS = {
 };
 const store = new Map();
 globalThis.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
-globalThis.Capacitor = { isNativePlatform: () => true, Plugins: { Filesystem: FS } };
+const bs = new Map();
+let bsFail = false;
+const PersistStore = {
+  async save({ key, data }) { if (bsFail) throw new Error('store_failed'); if (Buffer.byteLength(data) > 4096) throw new Error('too_big'); bs.set(key, data); },
+  async load({ key }) { if (bsFail) throw new Error('load_failed'); return bs.has(key) ? { data: bs.get(key) } : {}; },
+};
+let bsInstalled = true;
+globalThis.Capacitor = { isNativePlatform: () => true, isPluginAvailable: (n) => n !== 'PersistStore' || bsInstalled, Plugins: { Filesystem: FS, get PersistStore() { return bsInstalled ? PersistStore : undefined; } } };
 
 const P = require('../src/persist.js');
 const dec = (b64) => JSON.parse(Buffer.from(b64, 'base64').toString('utf8'));
@@ -60,6 +67,25 @@ const huge = await P.saveContent({ length: P.MAX_PACK + 1 });
 check(!huge.ok && huge.reason === 'too_big' && files.get('eat_persist/content.eatbackup') === before, 'gói quá lớn (> 18 MB, sát giới hạn 25 MB của Google) → bỏ qua, giữ bản cũ');
 check(!(await P.saveContent(new Uint8Array(0))).ok, 'gói rỗng → bỏ qua');
 
+check(bs.has('keys') && JSON.parse(bs.get('keys')).gemini.length === 0 && bs.has('quota'), 'key và bộ đếm cũng được ghi vào Block Store (sống sót khi gỡ app)');
+files.clear();
+const afterWipe = await P.loadKeys();
+check(afterWipe && afterWipe.gemini.length === 0 && (await P.loadQuota()).used.voice === 10, 'mất hết file (gỡ app) nhưng Block Store còn → vẫn đọc lại được key và bộ đếm');
+await P.saveKeys({ gemini: ['AIzaNEW1', 'AIzaNEW2'] });
+files.clear();
+check((await P.loadKeys()).gemini.join() === 'AIzaNEW1,AIzaNEW2', 'cài lại: lấy lại đúng danh sách key mới nhất từ Block Store');
+await P.saveKeys({ gemini: ['AIzaNEW1', 'AIzaNEW2', 'AIzaNEW3'] });
+const oldFile = files.get('eat_persist/keys.json');
+bs.set('keys', JSON.stringify({ at: 1, gemini: ['AIzaSTALE'] }));
+check((await P.loadKeys()).gemini.length === 3 && files.get('eat_persist/keys.json') === oldFile, 'file và Block Store lệch nhau → lấy bản mới hơn theo thời điểm ghi');
+bsFail = true;
+await P.saveKeys({ gemini: ['AIzaONLYFILE'] });
+check(JSON.parse(Buffer.from(files.get('eat_persist/keys.json'), 'base64').toString()).gemini[0] === 'AIzaONLYFILE' && (await P.loadKeys()).gemini[0] === 'AIzaONLYFILE', 'Block Store lỗi → vẫn ghi/đọc bằng file (không làm hỏng luồng cũ)');
+bsFail = false;
+bsInstalled = false;
+await P.saveKeys({ gemini: ['AIzaNOBS'] });
+check((await P.loadKeys()).gemini[0] === 'AIzaNOBS', 'bản app chưa có plugin PersistStore → chỉ dùng file');
+bsInstalled = true;
 globalThis.Capacitor = { isNativePlatform: () => false };
 check(!P.available() && !P.ready() && (await P.loadKeys()) === null, 'chạy trên trình duyệt (không phải app Android) → không làm gì');
 

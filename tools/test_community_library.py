@@ -82,10 +82,12 @@ app.router.add_get = lambda p, h: app.router.routes.append(('GET', p, h))
 app.router.add_post = lambda p, h: app.router.routes.append(('POST', p, h))
 cw.add_routes(app)
 paths = {(m, p) for m, p, _ in app.router.routes}
-for m, p in [('GET', '/api/community/state'), ('POST', '/api/community/consent'), ('GET', '/api/community/outbox'), ('POST', '/api/community/outbox/result'),
+for m, p in [('GET', '/api/community/state'), ('GET', '/api/community/outbox'), ('POST', '/api/community/outbox/result'),
+             ('GET', '/api/community/audio_outbox'), ('POST', '/api/community/audio_outbox/result'),
              ('POST', '/api/community/enqueue'), ('POST', '/api/community/retry'), ('POST', '/api/community/downloaded'), ('GET', '/api/community/items'),
-             ('POST', '/api/community/localize'), ('POST', '/api/community/check'), ('POST', '/api/community/vocab/import')]:
+             ('POST', '/api/community/check'), ('POST', '/api/community/vocab/import')]:
     check((m, p) in paths, f'route {m} {p}')
+check(('POST', '/api/community/consent') not in paths and ('POST', '/api/community/localize') not in paths, 'không còn API hỏi đồng ý và API dịch bài sang ngôn ngữ khác')
 c = learner.db()
 cols = {r[1] for r in c.execute('PRAGMA table_info(shared_lessons)').fetchall()}
 tables = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
@@ -150,22 +152,34 @@ a = cl.simhash('I would like a large latte to take away please')
 b = cl.simhash('I would like a large latte to take away, please!')
 check(cl.hamming(a, b) <= 3 and cl.hamming(a, cl.simhash('The weather in London is cold and rainy in winter')) > 3, 'simhash: câu gần giống → khoảng cách nhỏ; câu khác → lớn')
 
-print('== Đồng ý chia sẻ và hàng chờ local-first ==')
-check(cl.consent() == 'unset', 'mặc định chưa hỏi đồng ý')
+print('== Luôn chia sẻ (không hỏi đồng ý), hàng chờ local-first ==')
+check(cl.consent() == 'granted' and not hasattr(cl, 'set_consent'), 'luôn chia sẻ: không còn bước hỏi/tắt chia sẻ')
+c = learner.db()
+c.execute("INSERT INTO community_items(local_ref,kind,content_type,cefr,support_lang,title,content_hash,payload_json,origin,cloud_sync_status,created_at,updated_at) VALUES('vip:old_local','master','lesson','A2','vi','Old','h-old','{}','created','local_only',1,1)")
+c.execute("DELETE FROM community_meta WHERE key='always_share_v1'")
+c.commit()
+c.close()
+cl._SCHEMA_READY = False
+check(row('vip:old_local') is not None and cl.get_meta('always_share_v1') == '1' and row('vip:old_local')['cloud_sync_status'] == 'sync_pending',
+      'bài cũ "Chỉ trên máy" (do trước đây chưa đồng ý) tự chuyển sang chờ đồng bộ một lần')
+c = learner.db()
+c.execute("DELETE FROM community_items WHERE local_ref='vip:old_local'")
+c.commit()
+c.close()
 r1 = cl.offer('vip:job1', 'lesson', lesson(), 'A2', 'vi')
-check(r1['ok'] and r1['status'] == 'local_only' and cl.due() == [], 'chưa đồng ý → bài chỉ lưu local_only, không có gì để gửi')
+check(r1['ok'] and r1['status'] == 'sync_pending' and [x['local_ref'] for x in cl.due()] == ['vip:job1'], 'bài AI mới vào thẳng hàng chờ đồng bộ')
 r_bad = cl.offer('vip:job_bad', 'lesson', {'title': 'Hi'}, 'A2', 'vi')
 check(not r_bad['ok'] and row('vip:job_bad')['cloud_sync_status'] == 'not_eligible', 'bài không đủ điều kiện → not_eligible, không gửi')
-cl.set_consent('granted')
-check(cl.retry('vip:job1')['cloud_sync_status'] == 'sync_pending', 'sau khi đồng ý: chia sẻ lại bài local_only → sync_pending')
 r2 = cl.offer('vip:job2', 'lesson', lesson('Paying the bill at a restaurant', 'and then pay the bill'), 'B1', 'vi')
-check(r2['status'] == 'sync_pending' and len(cl.due()) == 2, 'đã đồng ý → bài mới vào hàng chờ đồng bộ')
+check(r2['status'] == 'sync_pending' and len(cl.due()) == 2, 'bài thứ hai cũng vào hàng chờ')
 check(cl.offer('vip:job2', 'lesson', lesson(), 'B1', 'vi')['id'] == r2['id'], 'gửi lại cùng local_ref không tạo bản trùng')
-cl.set_consent('denied')
-check(row('vip:job2')['cloud_sync_status'] == 'local_only' and cl.due() == [] and cl.retry('vip:job2') is None,
-      'tắt chia sẻ → bài đang chờ trở về local_only, không gửi, không cho đồng bộ lại')
-cl.set_consent('granted')
-cl.retry('vip:job2')
+fr = cl.offer('vip:job_fr', 'lesson', lesson('Commander un café à Paris', 'in Paris'), 'A2', 'fr')
+check(fr['ok'] and row('vip:job_fr')['support_lang'] == 'fr' and json.loads(row('vip:job_fr')['payload_json'])['source_support_lang'] == 'fr',
+      'bài tạo bằng tiếng Pháp được gắn nhãn fr (vào thư viện tiếng Pháp, không dịch)')
+c = learner.db()
+c.execute("DELETE FROM community_items WHERE local_ref='vip:job_fr'")
+c.commit()
+c.close()
 
 print('== Tên mặc định "Bạn"/"You" không làm bài thành Riêng tư ==')
 learner.set_user_identity(1, display_name='Bạn')
@@ -217,6 +231,7 @@ for i in range(cl.MAX_ATTEMPTS - 1):
     out = cl.record_result(j2, {'ok': False, 'error': 'internal'}, now)
 check(out['cloud_sync_status'] == 'failed' and out['attempts'] == cl.MAX_ATTEMPTS, f'sau {cl.MAX_ATTEMPTS} lần lỗi → failed, dừng thử lại')
 check(cl.retry('vip:job2')['attempts'] == 0, 'người dùng bấm Đồng bộ lại → đặt lại số lần thử')
+check(cl.retry('vip:not_here') is None, 'đồng bộ lại mục không tồn tại → None')
 check(cl.record_result(j2, {'ok': False, 'error': 'rate_limited'}, now)['next_retry_at'] == now + 3600, 'rate_limited → chờ 1 giờ')
 check(cl.record_result(j2, {'ok': False, 'error': 'daily_limit'}, now)['next_retry_at'] > now, 'daily_limit → chờ sang ngày mới (UTC)')
 check(cl.record_result(j2, {'ok': False, 'error': 'paused'}, now)['next_retry_at'] == now + 6 * 3600, 'thư viện tạm dừng → chờ 6 giờ')
@@ -259,9 +274,6 @@ check(res['ok'] and row('practice:writing:w1')['content_type'] == 'writing', 'of
 check(cl.offer_practice('quiz', quiz, 'A2', 'vi')['ok'], 'offer_practice quiz vào hàng chờ')
 
 print('== Từ vựng 6000 ==')
-cl.set_consent('denied')
-check(cl.offer_vocab('ja', 3, {'w1': {'meaning': 'りんご'}}) == 0, 'chưa đồng ý → không đưa nghĩa từ vựng lên')
-cl.set_consent('granted')
 n = cl.offer_vocab('ja', 3, {'w1': {'meaning': 'りんご', 'example': 'I eat an apple.'}, 't:temp': {'meaning': 'x'}, 'w2': {'meaning': ''}, 'w3': {'meaning': 'a@gmail.com'}})
 check(n == 1 and row('vocab:ja:w1:3')['kind'] == 'vocab', 'offer_vocab: chỉ từ có nghĩa hợp lệ, bỏ từ tạm và dữ liệu cá nhân')
 ids = list(l10n.v6.index())[:2] if hasattr(l10n, 'v6') else []
@@ -276,44 +288,62 @@ if ids:
     except ValueError:
         check(True, 'import_entries từ chối ngôn ngữ không hỗ trợ')
 
-print('== Bản địa hóa phần giải thích ==')
-master = cl.strip_personal(lesson())
-src = cl.support_paths(master)
-JA = {k: f'日本語の説明{i}です。' for i, k in enumerate(src)}
-good = dict(JA)
-ok, probs, score = cl.validate_overlay(master, good, 'ja', 'vi')
-check(ok and probs == [] and score == 100, 'overlay tiếng Nhật đầy đủ → hợp lệ')
-check('protected_paths' in cl.validate_overlay(master, dict(good, **{'introduction_en': '英語'}), 'ja', 'vi')[1], 'sửa trường tiếng Anh → protected_paths')
-part = dict(list(good.items())[:2])
-check('incomplete' in cl.validate_overlay(master, part, 'ja', 'vi')[1], 'thiếu chuỗi → incomplete')
-check('wrong_script' in cl.validate_overlay(master, {k: 'English text here' for k in src}, 'ja', 'vi')[1], 'tiếng Nhật nhưng chữ Latin → wrong_script')
-check('mixed_language' in cl.validate_overlay(master, {k: 'Hôm nay học bài mới về cà phê' for k in src}, 'es', 'vi')[1], 'bản es lẫn tiếng Việt → mixed_language')
-check('untranslated' in cl.validate_overlay(master, dict(src), 'fr', 'vi')[1] or 'mixed_language' in cl.validate_overlay(master, dict(src), 'fr', 'vi')[1],
-      'copy nguyên bản gốc → bị từ chối')
-applied = cl.apply_overlay(master, good)
-check(applied['introduction_vi'] == good['introduction_vi'] and applied['introduction_en'] == master['introduction_en'] and applied['vocabulary'][0]['example'] == master['vocabulary'][0]['example'],
-      'apply_overlay chỉ thay phần giải thích, giữ nguyên tiếng Anh')
-check(cl.apply_overlay(master, {'introduction_en': 'hack', 'vocabulary.9.meaning_vi': 'x'})['introduction_en'] == master['introduction_en'], 'apply_overlay bỏ qua đường dẫn lạ')
-calls = []
-
-
-def fake(prompt):
-    items = json.loads(prompt.split('Items:\n', 1)[1].split('\nReturn JSON', 1)[0])
-    calls.append(len(items))
-    return {'items': [{'p': x['p'], 't': JA[x['p']]} for x in items], 'title': '喫茶店で注文 (Ordering coffee)', 'summary': '丁寧な注文を学びます。'}
-
-
-loc = cl.localize(master, {'title': master['title'], 'cefr': 'A2', 'content_type': 'lesson'}, 'ja', 'vi', generate=fake, chunk=5)
-check(loc['ok'] and loc['overlay'] == JA and sum(calls) == len(src) and len(calls) > 1, f'localize chia lô ({calls}), ghép overlay đầy đủ, hợp lệ')
-check(loc['title'].startswith('喫茶店') and loc['quality_score'] == 100, 'localize trả về tiêu đề/tóm tắt theo ngôn ngữ đích')
-check(cl.localize(master, {}, 'vi', 'vi', generate=fake)['source_locale'] is True, 'ngôn ngữ đích = ngôn ngữ gốc → dùng bản gốc, không gọi AI')
-prompt = cl._localize_prompt({'title': 'X', 'cefr': 'A2', 'english': 'Hello'}, [{'p': 'a', 's': 'b'}], 'ja', 'vi')
-check('Japanese' in prompt and 'Keep every English word' in prompt and 'do not translate word by word' in prompt, 'prompt bản địa hóa: giáo viên bản ngữ, giữ tiếng Anh, không dịch máy')
+print('== Luyện nghe: thư viện theo ngôn ngữ, bài nghe + audio lên cộng đồng ==')
+TR = ' '.join(['Good morning everyone, this is the city tour bus and we leave at nine from the main square near the old clock tower.'] * 3)
+QS = [{'question': f'Question {i} about the tour?', 'options': ['At nine', 'At ten', 'At noon', 'At one'], 'answer': 'A', 'explanation': 'Người nói nói chín giờ.'} for i in range(4)]
+VOC = [{'word': 'tour', 'meaning': 'chuyến tham quan'}]
+lv_vi, created = learner.create_listening_lesson('A2', 'City tour', 'travel', 'On a bus', TR, QS, VOC, '', 'Kore', 42.0, support_lang='vi')
+lv_ja, _ = learner.create_listening_lesson('A2', 'City tour JA', 'travel', 'On a bus', TR + ' Thanks.', QS, VOC, '', 'Kore', 42.0, support_lang='ja')
+old, _ = learner.create_listening_lesson('A2', 'Old lesson', 'travel', 'On a bus', TR + ' Bye.', QS, VOC)
+check(created and lv_vi['support_lang'] == 'vi' and lv_ja['support_lang'] == 'ja' and old['support_lang'] == '', 'bài nghe lưu nhãn ngôn ngữ giải thích')
+check(learner.assign_listening_support('vi') == 1 and learner.get_listening_lesson(old['id'])['support_lang'] == 'vi', 'bài nghe cũ chưa có nhãn được gán ngôn ngữ hiện tại (một lần)')
+seen_vi = {learner.claim_unseen_listening_lesson(990, 'A2', 'vi')['id'] for _ in range(6)}
+check(seen_vi <= {lv_vi['id'], old['id']} and learner.claim_unseen_listening_lesson(990, 'A2', 'ja')['id'] == lv_ja['id'],
+      'bài chưa nghe trên máy chỉ lấy đúng ngôn ngữ (vi không lấy bài ja)')
+check(learner.find_similar_listening_lesson('A2', 'City tour JA', 'travel', 'On a bus', TR + ' Thanks.', QS, VOC, support_lang='vi')['id'] != lv_ja['id'],
+      'kiểm tra trùng chỉ so với bài cùng ngôn ngữ')
+mp3 = b'ID3' + bytes(4000)
+apath = TMP / 'listen_vi.mp3'
+apath.write_bytes(mp3)
+learner.update_listening_lesson_audio(lv_vi['id'], str(apath), 'Kore', 42.0)
+res = cl.offer_practice('listening', dict(lv_vi, questions=QS, vocabulary=VOC, id=f"L{lv_vi['id']}"), 'A2', 'vi')
+ref = f"practice:listening:L{lv_vi['id']}"
+check(res['ok'] and row(ref)['content_type'] == 'listening' and row(ref)['cloud_sync_status'] == 'sync_pending', 'bài nghe AI vào hàng chờ đưa lên cộng đồng')
+check(cl.audio_due() == [], 'chưa có master trên cộng đồng → chưa gửi audio')
+cl.record_result(row(ref)['id'], {'ok': True, 'master_lesson_id': 'master_a2_listening_000010'})
+check(learner.get_listening_lesson(lv_vi['id'])['cloud_master_id'] == 'master_a2_listening_000010' and learner.listening_cloud_ids('vi') == ['master_a2_listening_000010'] and learner.listening_cloud_ids('ja') == [],
+      'publish xong → bài nghe trên máy nhớ id cộng đồng (để không lấy lại bài đã luyện), tách theo ngôn ngữ')
+due_a = cl.audio_due()
+check(len(due_a) == 1 and due_a[0]['master_id'] == 'master_a2_listening_000010' and due_a[0]['locale'] == 'vi' and due_a[0]['mime'] == 'audio/mpeg'
+      and base64.b64decode(due_a[0]['data']) == mp3 and len(due_a[0]['script_hash']) == 64 and due_a[0]['duration_ms'] == 42000,
+      'audio bài nghe (mp3) vào hàng chờ gửi lên thư viện của đúng ngôn ngữ')
+au = cl.record_audio_result(due_a[0]['id'], {'ok': False, 'error': 'network_error'}, 1_800_000_000.0)
+check(au['audio_status'] == '' and au['audio_next_retry'] == 1_800_000_060.0 and cl.audio_due(now=1_800_000_000.0) == [], 'lỗi mạng khi gửi audio → thử lại sau (backoff)')
+au = cl.record_audio_result(due_a[0]['id'], {'ok': True, 'audio_id': 'au_123'})
+check(au['audio_status'] == 'published' and au['audio_id'] == 'au_123' and cl.audio_due(now=2_000_000_000.0) == [], 'gửi audio xong → không gửi lại')
+check(cl.record_audio_result(due_a[0]['id'], {'ok': False, 'error': 'locale_quota_full'})['audio_status'] == 'quota_full', 'ngăn ngôn ngữ đầy → quota_full, không thử lại')
+dl, _ = learner.create_listening_lesson('A2', 'From cloud', 'travel', 'On a bus', TR + ' Cloud.', QS, VOC, '', '', None, support_lang='vi', cloud_master_id='master_a2_listening_000077')
+d1 = cl.record_listening_download(dl['id'], 'master_a2_listening_000077', 'vi', 'A2', 'From cloud', '')
+check(d1['origin'] == 'downloaded' and d1['audio_status'] == '' and cl.audio_due() == [], 'bài tải từ cộng đồng chưa có audio, chưa tạo giọng → chờ')
+p2 = TMP / 'cloud.mp3'
+p2.write_bytes(mp3)
+learner.update_listening_lesson_audio(dl['id'], str(p2), 'Puck', 30.0)
+due_b = cl.audio_due()
+check([x['master_id'] for x in due_b] == ['master_a2_listening_000077'], 'máy tạo giọng đọc cho bài cộng đồng thiếu audio → góp audio lên')
+d2 = cl.record_listening_download(lv_ja['id'], 'master_a2_listening_000088', 'ja', 'A2', 'JA', 'au_9')
+check(d2['audio_status'] == 'published', 'bài tải về đã có audio → không gửi lại')
+check(call(cw.audio_outbox_api, query={'limit': '9'})[1]['items'][0]['master_id'] == 'master_a2_listening_000077', 'GET audio_outbox')
+st, js = call(cw.audio_result_api, {'id': due_b[0]['id'], 'result': {'ok': False, 'error': 'duplicate', 'audio': {'audio_id': 'au_dup'}}})
+check(st == 200 and js['item']['audio_status'] == 'published' and js['item']['audio_id'] == 'au_dup', 'POST audio_outbox/result: audio đã có trên cộng đồng → coi như xong')
+check(call(cw.audio_result_api, {'id': 999999, 'result': {}})[0] == 404, 'audio_outbox/result id lạ → 404')
+learner.create_listening_lesson('B1', 'Never shared', 'work', 'Office', TR + ' Office.', QS, VOC, '', '', None, support_lang='vi')
+cl.set_meta('listening_backfill_v1', '')
+n_back = cl.offer_existing_listening()
+check(n_back >= 1 and cl.offer_existing_listening() == 0, 'bài nghe cũ chưa từng chia sẻ được đưa lên cộng đồng một lần')
 
 print('== API Python ==')
 st, js = call(cw.state_api)
 check(st == 200 and js['consent'] == 'granted' and 'lesson' in js['content_types'], 'GET state')
-check(call(cw.consent_api, {'state': 'maybe'})[0] == 400, 'consent trạng thái lạ → 400')
 check(call(cw.enqueue_api, {'local_ref': '../etc', 'content_type': 'lesson', 'content': lesson(), 'cefr': 'A2'})[0] == 400, 'enqueue local_ref lạ → 400')
 st, js = call(cw.enqueue_api, {'local_ref': 'vip:api1', 'content_type': 'lesson', 'content': lesson('Asking the way to the museum', 'in a new city'), 'cefr': 'A2', 'support_lang': 'vi'})
 check(st == 200 and js['status'] == 'sync_pending' and js['eligible'] is True, 'enqueue hợp lệ')
@@ -329,13 +359,10 @@ check(call(cw.downloaded_api, {'master_lesson_id': 'evil/../x'})[0] == 400, 'dow
 st, js = call(cw.downloaded_api, {'master_lesson_id': 'master_b1_work_000004', 'locale': 'ja', 'title': 'Meeting', 'content_version': 2, 'cefr': 'B1'})
 check(st == 200 and js['item']['origin'] == 'downloaded' and js['item']['library_locale'] == 'ja', 'downloaded ghi bài tải từ thư viện')
 st, js = call(cw.items_api, query={'origin': 'downloaded'})
-check(st == 200 and [x['cloud_master_id'] for x in js['items']] == ['master_b1_work_000004'], 'items lọc bài đã tải')
+check(st == 200 and [x['cloud_master_id'] for x in js['items'] if x['content_type'] == 'lesson'] == ['master_b1_work_000004'] and all(x['origin'] == 'downloaded' for x in js['items']), 'items lọc bài đã tải')
 st, js = call(cw.check_api, {'content_type': 'lesson', 'content': lesson(), 'cefr': 'A2', 'support_lang': 'vi'})
 check(st == 200 and js['eligible'] is True, 'check: bài đủ điều kiện')
-st, js = call(cw.localize_api, {'master': 'x'})
-check(st == 400, 'localize thiếu master → 400')
-st, js = call(cw.consent_api, {'state': 'denied'})
-check(st == 200 and js['consent'] == 'denied' and call(cw.retry_api, {'local_ref': 'vip:job1'})[0] == 409, 'tắt chia sẻ qua API → retry bị từ chối 409')
+check(call(cw.retry_api, {'local_ref': 'vip:nothing'})[0] == 404, 'retry mục lạ → 404')
 
 print('== Build: cấu hình, CSP, chính sách quyền riêng tư ==')
 import importlib.util
@@ -361,6 +388,7 @@ spec.loader.exec_module(build)
 pv_on = build.render_privacy('Dev', 'dev@example.com', {}, {'url': 'https://lib.example.com'})
 pv_off = build.render_privacy('Dev', 'dev@example.com', {}, {})
 check('Thư viện bài học cộng đồng' in pv_on and 'community lesson library' in pv_on and 'không có máy chủ riêng' not in pv_on, 'chính sách trong app có dòng thư viện cộng đồng khi bật')
+check('luôn' in pv_on and 'always' in pv_on and 'tắt chia sẻ' not in pv_on and 'bản dịch' not in pv_on and 'theo ngôn ngữ' in pv_on, 'chính sách nói rõ: luôn chia sẻ nội dung AI, lưu theo từng ngôn ngữ, không còn tùy chọn tắt')
 check('Thư viện bài học cộng đồng' not in pv_off and 'no developer-operated servers' in pv_off, 'không bật thư viện → chính sách giữ nguyên')
 wf = (APP / '.github' / 'workflows' / 'android.yml').read_text(encoding='utf-8')
 check('COMMUNITY_LIBRARY_URL: ${{ vars.COMMUNITY_LIBRARY_URL }}' in wf, 'CI truyền biến COMMUNITY_LIBRARY_URL (variable, không phải secret)')

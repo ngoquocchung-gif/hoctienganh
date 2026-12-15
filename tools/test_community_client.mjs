@@ -35,7 +35,7 @@ function load(url, env) {
   const win = { addEventListener: (t, f) => { listeners[t] = f; } };
   const ctx = vm.createContext({
     window: win, localStorage: memStorage(), fetch: fetchStub, crypto: globalThis.crypto, TextEncoder, TextDecoder, URL, URLSearchParams,
-    Blob, Response, Headers, AbortController, setTimeout: () => 0, clearTimeout: () => {}, console, DataView, Uint8Array, Int16Array, Float32Array, Promise, JSON, Math, Date, Object, Array, Map, Set, String, Number,
+    Blob, Response, Headers, AbortController, atob: globalThis.atob, setTimeout: () => 0, clearTimeout: () => {}, console, DataView, Uint8Array, Int16Array, Float32Array, Promise, JSON, Math, Date, Object, Array, Map, Set, String, Number,
   });
   vm.runInContext(SRC, ctx, { filename: 'community.js' });
   return { C: win.AppCommunity, ls: ctx.localStorage, seen };
@@ -76,7 +76,7 @@ function wav(rate, channels, seconds) {
   return out;
 }
 
-console.log('\nCấu hình và đồng ý');
+console.log('\nCấu hình (luôn chia sẻ)');
 {
   const { C } = load(null, null);
   await C.ready;
@@ -89,27 +89,29 @@ console.log('\nCấu hình và đồng ý');
 const env = { DB: createD1(), BUCKET: createR2(), INSTALL_SALT: 'salt-for-client-test', ADMIN_TOKEN: 'x'.repeat(32) };
 const { C, ls, seen } = load(BASE, env);
 await C.ready;
-check(C.enabled() && C.consent() === 'unset' && C.state().url === 'lib.example.workers.dev', 'URL https hợp lệ → bật, chưa hỏi đồng ý');
+check(C.enabled() && C.consent() === 'granted' && C.state().consent === 'granted' && !('setConsent' in C) && C.state().url === 'lib.example.workers.dev', 'URL https hợp lệ → bật, luôn chia sẻ (không có bước hỏi/tắt)');
 const id1 = C.installId();
 check(/^[A-Za-z0-9_-]{16,128}$/.test(id1) && C.installId() === id1 && ls.getItem('app_cl_install_v1') === id1, 'mã cài đặt ngẫu nhiên, ổn định, lưu cục bộ');
 const hostCalls = [];
 const outbox = [];
 const results = new Map();
+const audioBox = [];
+const audioResults = new Map();
 const host = async (method, url, body) => {
   hostCalls.push([method, url, body]);
   if (url.startsWith('/api/community/outbox?')) return { ok: true, items: outbox.filter((x) => !results.has(x.id)) };
   if (url === '/api/community/outbox/result') { results.set(body.id, body.result); return { ok: true }; }
+  if (url.startsWith('/api/community/audio_outbox?')) return { ok: true, items: audioBox.filter((x) => !audioResults.has(x.id)) };
+  if (url === '/api/community/audio_outbox/result') { audioResults.set(body.id, body.result); return { ok: true }; }
   return { ok: true };
 };
-C.attach(host);
-await new Promise((r) => setImmediate(r));
-check(hostCalls.some(([m, u, b]) => u === '/api/community/consent' && b.state === 'unset'), 'attach đồng bộ trạng thái đồng ý xuống Python');
-let r0 = await C.syncOnce();
-check(r0.ran === false, 'chưa đồng ý → không đồng bộ');
 let changes = 0;
 C.onChange(() => changes++);
-await C.setConsent('granted');
-check(C.consent() === 'granted' && JSON.parse(ls.getItem('app_cl_consent_v1')).state === 'granted' && changes === 1, 'đồng ý được lưu và báo thay đổi');
+C.attach(host);
+await new Promise((r) => setImmediate(r));
+check(!hostCalls.some(([m, u]) => u === '/api/community/consent'), 'attach không còn gửi trạng thái đồng ý');
+const r0 = await C.syncOnce();
+check(r0.ran === true && r0.done === 0 && changes === 0, 'đồng bộ chạy ngay, không cần đồng ý (hàng chờ trống → không báo thay đổi)');
 
 console.log('\nĐồng bộ hàng chờ → Worker');
 const [p1, p2] = pyPayloads();
@@ -125,12 +127,14 @@ check(!seen.some((x) => /authorization/i.test(Object.keys(x.headers).join(',')))
 const mid = res1.master_lesson_id;
 
 console.log('\nTìm kiếm, tải, báo cáo');
-const sr = await C.api.search({ cefr: 'A2', q: 'railway' });
-check(sr.ok && sr.items.some((x) => x.master_lesson_id === mid), 'search tìm thấy bài vừa đóng góp', sr);
+const sr = await C.api.search({ locale: 'vi', cefr: 'A2', q: 'railway' });
+check(sr.ok && sr.items.some((x) => x.master_lesson_id === mid), 'search thư viện tiếng Việt tìm thấy bài vừa đóng góp', sr);
+const srJa = await C.api.search({ locale: 'ja', cefr: 'A2' });
+check(srJa.ok && srJa.items.length === 0, 'thư viện tiếng Nhật không thấy bài tiếng Việt', srJa);
 const les = await C.api.lesson('vi', mid);
-check(les.ok && les.source_locale === true && les.content.vocabulary.length === 4, 'lấy bài theo ngôn ngữ nguồn', les.error);
+check(les.ok && les.source_locale === true && les.content.vocabulary.length === 4, 'lấy bài trong thư viện của ngôn ngữ bài', les.error);
 const ja = await C.api.lesson('ja', mid);
-check(ja.ok && !ja.localized_content && ja.source_locale === false, 'ngôn ngữ chưa có bản → trả bài gốc, client tự bản địa hóa', ja.error);
+check(!ja.ok && ja.error === 'not_found' && !('publishLocalization' in C.api), 'ngôn ngữ khác → not_found, không có luồng dịch bài', ja);
 const d1 = await C.api.countDownload(mid);
 const d2 = await C.api.countDownload(mid);
 check(d1.ok && d2.counted === false, 'đếm lượt tải một lần mỗi máy');
@@ -152,16 +156,32 @@ check(a1.ok && a1.status === 'published' && /^au_/.test(a1.audio_id), 'publishAu
 const a2 = await C.api.publishAudio('vi', mid, { bytes: big, mime: 'audio/wav', timeline: tl, script: ['Hello'], voice_profile: voice, tts_model: 'gemini-tts', duration_ms: 1200 });
 check(a2.ok === false && a2.error === 'duplicate' && a2.audio && a2.audio.audio_id === a1.audio_id, 'cùng script + giọng + model → dùng lại audio đã có', a2);
 const a3 = await C.api.publishAudio('ja', mid, { bytes: big, mime: 'audio/wav', script: ['Hello'], voice_profile: voice, tts_model: 'gemini-tts' });
-check(a3.ok === false && a3.reason === 'localization_required', 'audio cho ngôn ngữ chưa có bản địa hóa bị từ chối', a3);
+check(a3.ok === false && a3.reason === 'other_locale', 'không thêm audio ngôn ngữ khác vào bài tiếng Việt', a3);
 const blobOk = await C.api.blob(a1.url);
 check(blobOk && blobOk.size === small.bytes.length, 'tải lại audio từ thư viện đúng kích thước');
 
-console.log('\nTắt chia sẻ');
-outbox.push({ id: 4, kind: 'master', local_ref: 'vip:d', payload: p2 });
-await C.setConsent('denied');
-const s2 = await C.syncOnce();
-check(C.consent() === 'denied' && s2.ran === false && !results.has(4), 'tắt chia sẻ → không gửi gì thêm');
-check(hostCalls.some(([m, u, b]) => u === '/api/community/consent' && b.state === 'denied'), 'trạng thái tắt được báo xuống Python');
+console.log('\nLuyện nghe: bài nghe + audio mp3 lên thư viện, lấy ngẫu nhiên bài chưa luyện');
+const lp = JSON.parse(JSON.stringify(p1));
+lp.content_type = 'listening';
+lp.title = 'A short tour announcement';
+lp.source_content = { title: 'A short tour announcement', topic: 'travel', situation: 'On a tour bus', transcript: 'Good morning everyone, welcome aboard the city tour bus. We leave at nine from the main square, and our first stop is the old market by the river. Please keep your tickets with you.', questions: [{ question: 'When does the bus leave?', options: ['At nine', 'At ten', 'At noon', 'At one'], answer: 'A', explanation: 'Người nói nói chín giờ.' }], vocabulary: [{ word: 'aboard', meaning: 'trên xe' }] };
+outbox.push({ id: 5, kind: 'master', local_ref: 'practice:listening:L1', payload: lp });
+const mp3 = new Uint8Array(3000); mp3.set([0x49, 0x44, 0x33]);
+const s3 = await C.syncOnce();
+const lres = results.get(5);
+check(s3.ran && lres && lres.ok, 'bài nghe AI được đưa lên thư viện', lres);
+audioBox.push({ id: 5, master_id: lres.master_lesson_id, locale: 'vi', mime: 'audio/mpeg', data: Buffer.from(mp3).toString('base64'), script_hash: 'a'.repeat(64), voice_profile: { voice: 'Kore' }, tts_model: 'app-listening-tts', duration_ms: 42000 });
+const s4 = await C.syncOnce();
+const ares = audioResults.get(5);
+check(s4.ran && ares && ares.ok && /^au_/.test(ares.audio_id), 'syncOnce gửi audio mp3 của bài nghe từ hàng chờ audio và báo kết quả về Python', ares);
+const pick = await C.api.random('vi', 'listening', 'A2', []);
+check(pick.ok && pick.item && pick.item.master.master_lesson_id === lres.master_lesson_id && pick.item.content.transcript && pick.item.manifest.audio.length === 1 && pick.item.manifest.audio[0].mime_type === 'audio/mpeg', 'random: lấy bài nghe trong thư viện vi kèm audio', pick);
+const none = await C.api.random('vi', 'listening', 'A2', [lres.master_lesson_id]);
+check(none.ok && none.item === null, 'đã luyện hết → item null (app sẽ nhờ AI tạo bài mới)', none);
+const nja = await C.api.random('ja', 'listening', 'A2', []);
+check(nja.ok && nja.item === null, 'thư viện ja không có bài nghe tiếng Việt');
+const blobA = await C.api.blob(pick.item.manifest.audio[0].url);
+check(blobA && blobA.size === 3000, 'tải audio bài nghe về máy');
 
 console.log(`\n${pass} passed, ${failN} failed`);
 process.exit(failN ? 1 : 0);

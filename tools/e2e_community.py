@@ -27,10 +27,8 @@ I18N_STUB = ('<script>window.AppI18n={t:(k,v)=>String(' + json.dumps(VI, ensure_
              '[k]||k).replace(/\\{(\\w+)\\}/g,(m,n)=>v&&n in v?v[n]:(n==="support_lang"?"Tiếng Việt":m)),apply(r){(r||document).querySelectorAll("[data-i18n]").forEach(e=>{e.textContent=this.t(e.dataset.i18n)});(r||document).querySelectorAll("[data-i18n-attr]").forEach(e=>e.dataset.i18nAttr.split(";").forEach(p=>{const[a,k]=p.split(":");if(a&&k)e.setAttribute(a.trim(),this.t(k.trim()))}))},support:()=>"vi",ui:()=>"vi",'
              'nameOf:(c)=>c==="vi"?"Tiếng Việt":c,onChange(){},fmt:{date:(d)=>d.toLocaleDateString("vi-VN")}};</script>')
 BRIDGE = (APP / 'src' / 'community.js').read_text(encoding='utf-8') + """
-window.__asked = 0;
 window.AppWebView = { community: {
   state: () => window.AppCommunity.state(),
-  askConsent: async () => { window.__asked++; return window.AppCommunity.setConsent('granted'); },
   call: (name, ...args) => window.AppCommunity.api[name](...args),
   sync: () => window.AppCommunity.syncOnce(),
 }, showConfirm: (m, cb) => cb(true), showPopup: (p, cb) => cb(p.buttons[0].id) };
@@ -82,8 +80,6 @@ def route_app(route):
                                                         {'local_ref': 'vip:job_pub', 'cloud_sync_status': 'published', 'cloud_master_id': STATE.get('mid', ''), 'support_lang': 'vi'}]})
         if path == '/api/community/enqueue':
             return jresp(route, {'ok': True, 'eligible': True, 'status': 'sync_pending', 'id': 9})
-        if path == '/api/community/localize':
-            return jresp(route, {'ok': False, 'error': 'ai_failed', 'message': 'no key'}, 502)
         return jresp(route, {'ok': True})
     if path.startswith('/api/vip/lesson/library'):
         return jresp(route, {'ok': True, 'items': [], 'total': 0, 'page': 1, 'pages': 1})
@@ -146,7 +142,9 @@ def main():
             tile = page.inner_text(f'[data-cl="{mid}"]')
             check('At the railway station' in tile and VI['cl.img_missing'] in tile and VI['cl.audio_missing'] in tile and VI['cl.btn_download'] in tile,
                   'thẻ bài: tiêu đề, chưa có ảnh, chưa có audio, nút Tải về')
-            check(VI['cl.banner_ask'] in page.inner_text('#clNote'), 'chưa đồng ý → banner mời bật chia sẻ')
+            check(not page.inner_text('#clNote').strip() and page.locator('[data-f="mine_lang"]').count() == 0, 'luôn chia sẻ: không còn banner hỏi đồng ý, không còn bộ lọc "Có bản dịch"')
+            st = page.evaluate("[...new Set([...document.querySelectorAll('.cl-tile .cl-pill')].map(x => x.textContent))]")
+            check(not [x for x in st if 'Chưa có bản' in x or 'Bản dịch' in x], f'thẻ bài không còn nhãn bản dịch ({st})')
             if os.environ.get('E2E_SHOT'):
                 page.screenshot(path=os.environ['E2E_SHOT'], full_page=True)
             page.fill('#clSearch', 'zzzz không có')
@@ -167,18 +165,12 @@ def main():
             page.click(f'[data-cl="{mid}"] [data-act="learn"]')
             page.wait_for_function("!document.getElementById('lessonCard').classList.contains('hide') && document.querySelector('#lessonContent .lv')", timeout=15000)
             reader = page.inner_text('#lessonCard')
-            check('At the railway station' in reader and 'platform' in reader and VI['cl.src_community'] in reader, 'Học ngay: mở bài tải về trong trình đọc bài, nguồn "Thư viện cộng đồng"')
-            page.click('#readerBack')
+            check('At the railway station' in reader and 'Welcome to the railway station' in reader, 'Học ngay: mở bài tải về trong trình đọc bài (bắt đầu ở phần Hội thoại)')
+            page.click('#lvBack')
             page.click('.tab[data-view="mine"]')
             page.wait_for_timeout(800)
             mine = page.inner_text('#view-mine')
             check('At the railway station' in mine and VI['cl.downloaded_tag'] in mine, 'Bài học của tôi có bài tải về, gắn nhãn "Từ cộng đồng"')
-            page.click('.tab[data-view="community"]')
-            page.click('#clConsent')
-            page.wait_for_function("window.AppCommunity.consent() === 'granted'", timeout=5000)
-            check(page.evaluate('window.__asked') == 1 and not page.inner_text('#clNote').strip(), 'bấm "Tìm hiểu" → hỏi đồng ý, banner ẩn sau khi bật')
-            page.click('.tab[data-view="mine"]')
-            page.wait_for_timeout(500)
             page.click('.tab[data-view="community"]')
             page.click(f'[data-cl="{mid}"] [data-act="report"]')
             page.wait_for_function(f"document.getElementById('clMeta').textContent.includes({json.dumps(VI['cl.report_done'])})", timeout=10000)
@@ -193,6 +185,9 @@ def main():
             check(page.inner_text('#mineMeta') == VI['cl.why_personal'], 'bấm nhãn "Riêng tư ⓘ" → hiện lý do không chia sẻ')
             check(page.locator('[data-offer="job_private"]').inner_text() == VI['cl.recheck'] and page.locator('[data-offer="job_old"]').inner_text() == VI['cl.share_this'],
                   'bài "Riêng tư" có nút Kiểm tra lại; bài tạo trước bản cập nhật có nút Chia sẻ bài này')
+            auto = [x for x in STATE['py'] if x[1] == '/api/community/enqueue' and x[2]['local_ref'] == 'vip:job_old']
+            check(auto and auto[0][2]['content']['title'] == 'Old lesson' and not [x for x in STATE['py'] if x[1] == '/api/community/enqueue' and x[2]['local_ref'] in ('vip:job_private', 'vip:job_pub')],
+                  'mở "Bài học của tôi" → bài cũ chưa chia sẻ tự vào hàng chờ (bài Riêng tư/đã xuất bản không gửi lại)')
             page.click('[data-offer="job_old"]')
             page.wait_for_function(f"document.getElementById('mineMeta').textContent === {json.dumps(VI['cl.status_sync_pending'])}", timeout=8000)
             enq = [x for x in STATE['py'] if x[1] == '/api/community/enqueue']

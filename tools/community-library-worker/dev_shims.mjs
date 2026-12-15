@@ -10,9 +10,9 @@ export function migrations() {
   return fs.readdirSync(path.join(DIR, 'migrations')).filter((f) => f.endsWith('.sql')).sort().map((f) => fs.readFileSync(path.join(DIR, 'migrations', f), 'utf8'));
 }
 
-export function createD1(file = ':memory:') {
+export function createD1(file = ':memory:', opts = {}) {
   const sql = new DatabaseSync(file);
-  for (const m of migrations()) sql.exec(m);
+  for (const m of migrations().slice(0, opts.upto ?? Infinity)) sql.exec(m);
   const stats = { reads: 0, writes: 0, queries: 0 };
   const rowsOf = (q) => /^\s*(SELECT|WITH)\b/i.test(q) || /\bRETURNING\b/i.test(q);
   function prepare(q) {
