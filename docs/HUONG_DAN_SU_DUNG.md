@@ -68,7 +68,7 @@ Lưu ý: lượt miễn phí được tính **theo dự án (project), không th
 
 ### Ảnh minh họa cho bài tự tạo (không bắt buộc)
 
-**Bài học AI → Tạo bài mới** (tab Học tập) có thể kèm ảnh minh họa. Ảnh được tạo ngay trên điện thoại của bạn bằng dịch vụ **Cloudflare Workers AI** (mô hình FLUX.2), dùng tài khoản Cloudflare miễn phí của bạn, có hạn mức miễn phí mỗi ngày. Không có Cloudflare thì bài học vẫn đầy đủ, chỉ không có ảnh.
+**Bài học AI → Tạo bài học mới** (tab Học tập) có thể kèm ảnh minh họa. Ảnh được tạo ngay trên điện thoại của bạn bằng dịch vụ **Cloudflare Workers AI** (mô hình FLUX.2), dùng tài khoản Cloudflare miễn phí của bạn, có hạn mức miễn phí mỗi ngày. Không có Cloudflare thì bài học vẫn đầy đủ, chỉ không có ảnh.
 
 1. **Mở Cloudflare** – Đăng ký hoặc đăng nhập tại `dash.cloudflare.com`.
 2. **Lấy token và Account ID** – Vào mục **AI → Workers AI** → **Use REST API** → **Create a Workers AI API Token** → **Create API Token** → **Copy API Token**. Trên cùng trang, sao chép giá trị **Account ID**.
@@ -82,7 +82,7 @@ _Những việc nên làm ngay lần đầu_
 
 1. **Mở app lần đầu** – Nhập tên bạn muốn giáo viên gọi (không bắt buộc), rồi bấm **Bắt đầu thôi**. API key chỉ cần khi bạn bắt đầu học bài hoặc trò chuyện với gia sư AI: lúc đó app sẽ nhắc, và bạn có thể thêm key bất cứ lúc nào ở tab **Cá nhân**. Lần mở đầu tiên app cần **10–40 giây** để nạp "bộ não" gia sư; những lần sau nhanh hơn.
 2. **Đặt trình độ và mục tiêu** – Tab **Cá nhân** → **Thay đổi hồ sơ học** → **🇬🇧 Trình độ** và **🎯 Mục tiêu**. Gia sư dựa vào đây để chọn độ khó của bài.
-3. **Học bài đầu tiên** – Tab **Học tập** → **Bài học AI → Tạo bài mới**: gia sư soạn bài theo trình độ và chủ đề bạn chọn, kèm ảnh minh họa và audio.
+3. **Học bài đầu tiên** – Tab **Học tập** → **Bài học AI → Tạo bài học mới**: gia sư soạn bài theo trình độ và chủ đề bạn chọn, kèm ảnh minh họa và audio.
 4. **Bắt đầu lộ trình 6000 từ** – Ở **Trang chủ** bấm ô **Từ vựng** → **Học từ mới**. Khi có từ đến hạn, hãy bấm **Ôn từ đến hạn** trước: ôn xong rồi mới học từ mới để nhớ lâu hơn.
 5. **Hẹn giờ học mỗi ngày** – Tab **Cá nhân** → **Học tập & nhắc học** → **Giờ nhận từ mới mỗi ngày** → chọn giờ (app bật lịch ngay). Khi điện thoại hỏi quyền thông báo, chọn **Cho phép**.
 
@@ -94,7 +94,7 @@ _Bản đồ nhanh của app_
 Thanh dưới cùng có 5 khu vực. Màn Bài học và Hướng dẫn mở ra từ các khu vực này; nút ← ở góc trên quay lại đúng chỗ bạn vừa ở.
 
 - 🏠 **Trang chủ** – gọn trong một màn: khối màu trên cùng có lời chào và trình độ của bạn. Chỉ khi cần mới hiện **Tiếp tục học** (bài dở), **Ôn tập ngay** (mục đến hạn) và tin gia sư gửi. Bên dưới: 4 ô **Luyện nhanh** (Từ vựng, Luyện nói, Luyện nghe, Bài học AI), thẻ giáo viên AI và 2 bài học gần đây.
-- 📘 **Học tập** – vuốt ngang giữa 2 trang, có thanh tab ở trên: **Luyện kỹ năng** (Ngữ pháp, Nghe, Nói, Viết, Kiểm tra) và **Bài học AI** (Bài của tôi · Tạo bài mới). Bài học theo trình độ, Kế hoạch hôm nay và Ôn tập tổng hợp nằm ở **Tiến độ**; Từ vựng nằm ở ô **Từ vựng** của Trang chủ. Chấm đỏ trên tab = gia sư vừa gửi nội dung mới.
+- 📘 **Học tập** – vuốt ngang giữa 2 trang, có thanh tab ở trên: **Luyện kỹ năng** (Ngữ pháp, Nghe, Nói, Viết, Kiểm tra) và **Bài học AI** (Bài học của tôi · Tạo bài học mới). Bài học theo trình độ, Kế hoạch hôm nay và Ôn tập tổng hợp nằm ở **Tiến độ**; Từ vựng nằm ở ô **Từ vựng** của Trang chủ. Chấm đỏ trên tab = gia sư vừa gửi nội dung mới.
 - 💬 **Gia sư AI** – nói chuyện với AI: **Gặp giáo viên** (cô Lily), nhóm **Nói chuyện với AI** (Hội thoại Live, Phiên dịch Live) và **Luyện thi IELTS & SAT**. Tạo bài bằng AI nằm ở Học tập → Bài học AI.
 - 📈 **Tiến độ** – tổng quan (chuỗi ngày, từ đã học, mục cần ôn, trình độ → mục tiêu), 7 ngày qua so với tuần trước, điểm từng kỹ năng, **điểm cần cải thiện** (lỗi hay lặp, từ hay quên, ngữ pháp thường sai) và lộ trình 6000 từ. Chỉ hiện số liệu thật đã ghi nhận.
 - 👤 **Cá nhân** – thanh chuyển nhanh tới 6 nhóm: **Hồ sơ**, **Học tập & nhắc học**, **Giao diện** (chế độ Sáng / Tối / Tự động theo máy – áp dụng cho mọi trang), **Dịch vụ AI** (API key, ảnh minh họa), **Dữ liệu** (sao lưu – khôi phục, báo cáo, quyền riêng tư) và **Trợ giúp**; mục Quảng cáo khi bật.
@@ -124,8 +124,8 @@ _Bài có sẵn, bài của bạn, tạo bài mới_
 
 Tab **Học tập** → **Bài học AI**. Trang này có 3 tab (bấm thẳng mục tương ứng ở Học tập để mở đúng tab):
 
-- **📦 Bài của tôi**: các bài bạn đã tạo, lưu vĩnh viễn trên điện thoại cho đến khi bạn tự xóa hoặc gỡ app.
-- **✨ Tạo bài**: gõ chủ đề muốn học (ví dụ "gọi món ở quán cà phê"), hoặc để trống để gia sư tự chọn, rồi bấm **🚀 Tạo bài mới**. Mất khoảng 30–90 giây.
+- **📦 Bài học của tôi**: các bài bạn đã tạo, lưu vĩnh viễn trên điện thoại cho đến khi bạn tự xóa hoặc gỡ app.
+- **✨ Tạo bài học mới**: gõ chủ đề muốn học (ví dụ "gọi món ở quán cà phê"), hoặc để trống để gia sư tự chọn, rồi bấm **🚀 Tạo bài học mới**. Mất khoảng 30–90 giây.
 
 Mỗi bài được chia thành lộ trình nhiều phần đánh số: Hội thoại → Từ vựng → Ngữ pháp → Phát âm → Luyện tập → Nói → Viết → Mini quiz → Ôn tập. Học xong phần nào bấm **✓ Xong phần này**, app tự mở phần tiếp theo và lưu tiến độ.
 
@@ -175,7 +175,7 @@ _Nói chuyện trực tiếp bằng giọng nói_
 - 🌐 **Phiên dịch**: chọn hai ngôn ngữ (ví dụ Tiếng Việt ⇄ Anh) rồi bấm **🎙️ Bắt đầu phiên dịch**; mỗi người nói ngôn ngữ của mình, app đọc bản dịch ngay. Nên dùng tai nghe. Bản miễn phí có **2 lượt mỗi tháng**, PRO không giới hạn.
 - 🎓 **Luyện thi IELTS & SAT** (tab Gia sư AI → Luyện thi): chọn IELTS hoặc Digital SAT, luyện từng kỹ năng hoặc thi thử, có chấm điểm ước tính. Đây là tính năng **chỉ dành cho gói PRO**, không có lượt dùng thử – bản miễn phí sẽ thấy màn hình mời nâng cấp.
 - 🎭 **Đóng vai, Hỏi gia sư và Chat chữ**: nằm trong **Gặp giáo viên** (thanh trên cùng: Hỏi gia sư, Tình huống, Chat). Không còn ô riêng ở Trang chủ hay tab Gia sư AI để tránh trùng lặp.
-- ✨ **Tạo bài học bằng AI**: tab Học tập → Bài học AI → Tạo bài mới (bài có ảnh minh họa và audio).
+- ✨ **Tạo bài học bằng AI**: tab Học tập → Bài học AI → Tạo bài học mới (bài có ảnh minh họa và audio).
 
 > 💡 Lần đầu dùng, cho phép quyền **micro**. Đeo tai nghe để tránh tiếng vọng, ngồi nơi yên tĩnh và dùng Wi-Fi hoặc 4G ổn định. Các trang này mở toàn màn hình; bấm ✕ ở góc trên để đóng.
 

@@ -452,14 +452,14 @@ Hai giao diện tạo bài khác nhau nhưng dùng chung một số thành phầ
 
 | Luồng | Frontend | Dịch vụ chính |
 |---|---|---|
-| Bài học AI (Bài của tôi / Tạo bài / Cộng đồng) | `hoc_homnay.html` | `vip_lesson_core.js`, `lesson_view.js/css` |
+| Bài học AI (Bài học của tôi / Tạo bài học mới / Cộng đồng) | `hoc_homnay.html` | `vip_lesson_core.js`, `lesson_view.js/css` |
 | Xưởng tạo bài từng bước | `taobai.html` | `vip_lesson_core.js`, `lesson_view.js/css` |
 | Job, trạng thái, thư viện, ảnh, lưu bài | — | `bot/system/vip_lesson.py` |
 | API endpoints và HTML serving | — | `bot/system/live_webapp.py` |
 | Sinh prompt/lesson, lịch tạo lesson | — | `lesson_factory.py`, `ai.py`, `teacher.py`, có thể `image.py` |
 | Tạo ảnh | Frontend gọi API | `image.py` + Cloudflare/native HTTP integration ở `app_runtime.py` |
 
-**`hoc_homnay.html` từ 15/12/2026 chỉ còn 3 tab: "📦 Bài của tôi" (mặc định, có `#resume`), "Tạo bài", "🌍 Cộng đồng".** Đã bỏ tab "Thư viện bài" (`#view-today`, `loadWarehouse`/`loadOwn`/`renderWarehouse`, `libTile`/`ownTile`) và nút sang Xưởng tạo bài; `?tab=today` rơi về `mine`. Bài người học tạo vẫn lưu ở IndexedDB `english_coach_vip_audio` store `lessons` và mở bằng `openMine()`; bài tạo ở Xưởng tạo bài (cùng store) cũng hiện ở "Bài của tôi". Tạo xong: nút "📦 Xem trong Bài của tôi". Trang `taobai.html` và route của nó vẫn còn nhưng không có lối vào từ giao diện. `/api/vip/lesson/library` còn ở server nhưng WebApp này không gọi nữa.
+**`hoc_homnay.html` từ 15/12/2026 chỉ còn 3 tab: "📦 Bài học của tôi" (mặc định, có `#resume`), "✨ Tạo bài học mới", "🌍 Cộng đồng".** Danh sách ở "Bài học của tôi" và "Cộng đồng" là lưới thẻ (`.grid` 2 cột, `.tile.lc`): khung ảnh 4:3 `.lc-media` (ảnh bìa/ảnh bài trong `.ico`, không có ảnh thì emoji `iconFor` trên nền gradient `gradFor()` g0–g5), nhãn trình độ/trạng thái nổi trên ảnh (`.lc-tags`), thân thẻ `.lc-body` (tiêu đề, ngày, tiến độ, nút). Thẻ cộng đồng dựng trong `community_lib.js` (`render()`, giữ `.cl-tile`, `[data-cl]`, `.ico[data-cover]`, `data-act`), nhận thêm `gradFor` từ `mount()`. Tab tạo bài: khung đầu `.mk-hero`, ô chủ đề, gợi ý chủ đề `IDEAS` (tiếng Anh, bấm để điền), nút lớn `#start`; thanh tiến độ `#progressBox` chỉ hiện khi bắt đầu tạo. Đã bỏ tab "Thư viện bài" (`#view-today`, `loadWarehouse`/`loadOwn`/`renderWarehouse`, `libTile`/`ownTile`) và nút sang Xưởng tạo bài; `?tab=today` rơi về `mine`. Bài người học tạo vẫn lưu ở IndexedDB `english_coach_vip_audio` store `lessons` và mở bằng `openMine()`; bài tạo ở Xưởng tạo bài (cùng store) cũng hiện ở "Bài học của tôi". Tạo xong: nút "📦 Xem trong Bài học của tôi". Trang `taobai.html` và route của nó vẫn còn nhưng không có lối vào từ giao diện. `/api/vip/lesson/library` còn ở server nhưng WebApp này không gọi nữa.
 
 **Không gộp hai kho bài hoặc hai luồng lưu chỉ vì nhãn giao diện tương tự.** Khi sửa, truy vết endpoint và hàm save/load thực tế để biết bài đang lưu ở đâu.
 

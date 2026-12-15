@@ -124,7 +124,7 @@ def main():
         page.wait_for_timeout(400)
         fr.click('.tab[data-view="create"]'); page.wait_for_timeout(300)
         back()
-        check('Bài học AI: Back ở tab "Tạo bài" → về tab "Bài của tôi"', frame().evaluate("!document.getElementById('view-mine').classList.contains('hide')"))
+        check('Bài học AI: Back ở tab "Tạo bài học mới" → về tab "Bài học của tôi"', frame().evaluate("!document.getElementById('view-mine').classList.contains('hide')"))
         back()
         check('Back ở tab đầu → đóng trang', not is_open())
 

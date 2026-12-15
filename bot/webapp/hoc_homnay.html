@@ -22,7 +22,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .page-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 2px 12px}
 .page-head p{margin:2px 0 0}
 .tabs{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--c-surface-2,#f0f2f8);margin-bottom:12px}
-.tabs button{flex:1;min-width:0;padding:10px 4px;background:transparent;color:var(--c-muted,#5b6378);font-size:14px}
+.tabs button{flex:1;min-width:0;min-height:46px;padding:6px 4px;background:transparent;color:var(--c-muted,#5b6378);font-size:13.5px;line-height:1.25;overflow-wrap:anywhere}
 .tabs button.active{background:var(--c-surface,#fff);color:var(--c-primary,var(--c-primary-fill,#4f46e5));box-shadow:0 1px 4px #0000001a}
 .filters{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
 .levels{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
@@ -30,7 +30,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .levels button{flex:none;padding:6px 14px;border-radius:999px;background:var(--c-surface-2,#f0f2f8);color:var(--c-text-2,#363d55);font-size:13.5px;min-height:36px}
 .levels button.on{background:var(--c-primary-fill,#4f46e5);color:#fff}
 .meta-line{font-size:13px;color:var(--c-muted,#5b6378);margin:0 2px 8px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
 .tile{display:flex;flex-direction:column;gap:6px;text-align:start;width:100%;background:var(--c-surface,#fff);border:1px solid var(--c-border,#e3e6ef);border-radius:16px;padding:12px;min-width:0;color:inherit;font-weight:400;position:relative}
 .tile:active{transform:scale(.99)}
 .tile .top{display:flex;gap:10px;align-items:center}
@@ -46,7 +46,48 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .tile .acts{display:flex;gap:6px;margin-top:2px}
 .tile .acts button{padding:7px 12px;font-size:13.5px;min-height:38px}
 .tile .acts .go{background:var(--c-primary-fill,#4f46e5);color:#fff}
+.lc{padding:0;gap:0;overflow:hidden;border-radius:18px;box-shadow:0 2px 12px #0000001a}
+.lc-media{position:relative;aspect-ratio:4/3;overflow:hidden;background:linear-gradient(135deg,#6366f1,#8b5cf6)}
+.lc-media.g1{background:linear-gradient(135deg,#0ea5e9,#6366f1)}
+.lc-media.g2{background:linear-gradient(135deg,#f97316,#ec4899)}
+.lc-media.g3{background:linear-gradient(135deg,#10b981,#0ea5e9)}
+.lc-media.g4{background:linear-gradient(135deg,#ec4899,#8b5cf6)}
+.lc-media.g5{background:linear-gradient(135deg,#f59e0b,#ef4444)}
+.lc-media .ico{position:absolute;inset:0;width:100%;height:100%;border-radius:0;background:transparent;font-size:48px;text-shadow:0 3px 10px #0000004d}
+.lc-media::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#00000066 0,#0000 42%)}
+.lc-tags{position:absolute;z-index:1;top:8px;inset-inline:8px;display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
+.lc-tags .lvl{margin:0;padding:2px 9px;font-size:12px;background:#ffffffeb;color:#312e81;box-shadow:0 1px 4px #0003}
+.lc-tags .cl-badge{margin:0;padding:2px 8px;background:#fffffff0;box-shadow:0 1px 4px #0003;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:68%}
+.lc-body{display:flex;flex-direction:column;gap:6px;flex:1;padding:10px 11px 11px;min-width:0}
+.lc .t{font-size:14.5px;min-height:calc(2 * 1.35em)}
+.lc .m{margin:0}
+.lc .acts{flex-wrap:wrap;margin-top:auto;padding-top:2px}
+.lc .acts button{flex:1 1 auto;min-width:0;white-space:nowrap;background:var(--c-surface-2,#f0f2f8);color:var(--c-text,#141a2e);padding:7px 8px;font-size:13.5px}
+.lc .acts .go{flex:1 1 0;background:var(--c-primary-fill,#4f46e5);color:#fff}
+.lc .acts [data-del]{flex:0 0 auto}
+.cl-tile .acts .go,.cl-tile .acts [data-act=image]{flex:1 1 100%}
+.lc .acts .cl-flag{flex:0 0 auto;margin:0;margin-inline-start:auto;background:transparent;padding:7px 10px}
+.mk-hero{position:relative;overflow:hidden;border-radius:22px;padding:22px 18px 18px;margin-bottom:12px;color:#fff;background:linear-gradient(135deg,#4f46e5 0,#7c3aed 55%,#db2777 100%);box-shadow:0 8px 24px #4f46e555}
+.mk-hero::before,.mk-hero::after{content:"";position:absolute;border-radius:50%;background:#ffffff1f;pointer-events:none}
+.mk-hero::before{width:170px;height:170px;inset-inline-end:-50px;top:-60px}
+.mk-hero::after{width:110px;height:110px;inset-inline-end:40px;bottom:-60px;background:#ffffff14}
+.mk-spark{position:relative;display:inline-grid;place-items:center;width:54px;height:54px;border-radius:16px;background:#ffffff2e;font-size:30px;margin-bottom:10px;box-shadow:inset 0 0 0 1px #ffffff40}
+.mk-hero h2{position:relative;margin:0 0 6px;font-size:24px;line-height:1.2;color:#fff}
+.mk-hero p{position:relative;margin:0;font-size:14.5px;line-height:1.5;color:#ffffffeb}
+.mk-feats{position:relative;display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.mk-feats>span{padding:5px 11px;border-radius:999px;background:#ffffff2e;font-size:12.5px;font-weight:700;box-shadow:inset 0 0 0 1px #ffffff33}
+.mk-form{padding:18px 16px}
+.mk-form label.f{margin-top:0}
+.mk-form input{padding:13px 14px;font-size:16px;border-width:1.5px;border-radius:14px}
+.mk-try{font-size:13px;font-weight:700;color:var(--c-muted,#5b6378);margin:14px 2px 8px}
+.mk-ideas{display:flex;flex-wrap:wrap;gap:8px}
+.mk-ideas button{padding:8px 13px;border-radius:999px;background:var(--c-surface-2,#f0f2f8);color:var(--c-text-2,#363d55);font-size:13.5px;font-weight:600;box-shadow:inset 0 0 0 1px var(--c-border,#e3e6ef)}
+.mk-ideas button.on{background:var(--c-primary-soft,#eef0ff);color:var(--c-primary,#4f46e5);box-shadow:inset 0 0 0 1.5px var(--c-primary,#4f46e5)}
+button.mk-go{margin-top:18px;min-height:54px;font-size:17px;border-radius:16px;background:linear-gradient(135deg,#4f46e5,#7c3aed);box-shadow:0 6px 16px #4f46e55c}
+button.mk-go:active{transform:scale(.985)}
+button.mk-go:disabled{box-shadow:none}
 .lvl{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--c-primary-fill,#4f46e5);color:#fff;font-size:11.5px;font-weight:800;margin-inline-end:4px}
+.grid>.empty{grid-column:1/-1}
 .empty{padding:22px 14px;text-align:center;color:var(--c-muted,#5b6378);background:var(--c-surface-2,#f0f2f8);border-radius:16px;line-height:1.55}
 .empty .big{font-size:34px;display:block;margin-bottom:6px}
 .pager{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:12px}
@@ -55,7 +96,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .resume small{display:block;font-weight:500;opacity:.9;font-size:12.5px}
 .resume b{display:block;font-size:15px;line-height:1.35}
 .resume .go{margin-inline-start:auto;font-size:22px}
-.progress{height:8px;background:var(--c-surface-3,#e7eaf3);border-radius:99px;overflow:hidden;margin-top:14px}
+.progress{height:8px;background:var(--c-surface-3,#e7eaf3);border-radius:99px;overflow:hidden;margin-top:16px}
 .progress .fill{height:100%;width:0;background:var(--c-primary-fill,#4f46e5);transition:width .3s}
 .status{white-space:pre-wrap;line-height:1.5;margin-top:10px;font-size:14.5px;overflow-wrap:anywhere}
 .danger{color:var(--c-danger,#c81e1e)}.ok{color:var(--c-success,#15803d)}.warn{color:var(--c-warning,#b45309)}
@@ -99,14 +140,14 @@ button.cl-badge{border:0;cursor:pointer;font-family:inherit;min-height:0;width:a
   <section id="shell">
     <div class="page-head"><div><h1 data-i18n="hh.title">📚 Bài học AI</h1><p class="muted" data-i18n="hh.subtitle">Chọn một bài, học theo từng bước và đánh dấu tiến độ.</p></div></div>
       <div class="tabs" role="tablist">
-        <button class="tab active" data-view="mine" role="tab" data-i18n="hh.tab_mine">📦 Bài của tôi</button>
-        <button class="tab" data-view="create" role="tab" data-i18n="hh.tab_create">✨ Tạo bài</button>
+        <button class="tab active" data-view="mine" role="tab" data-i18n="hh.tab_mine">📦 Bài học của tôi</button>
+        <button class="tab" data-view="create" role="tab" data-i18n="hh.tab_create">✨ Tạo bài học mới</button>
         <button class="tab" data-view="community" role="tab" data-i18n="cl.tab">🌍 Cộng đồng</button>
       </div>
 
     <section id="view-mine" class="view">
       <button type="button" class="resume hide" id="resume"></button>
-      <div class="filters"><input id="mineSearch" type="search" placeholder="🔎 Tìm trong bài của tôi..." data-i18n-attr="placeholder:hh.search_mine"><div class="levels" id="mineLevels"></div></div>
+      <div class="filters"><input id="mineSearch" type="search" placeholder="🔎 Tìm trong bài học của tôi..." data-i18n-attr="placeholder:hh.search_mine"><div class="levels" id="mineLevels"></div></div>
       <div class="meta-line" id="mineMeta"></div>
       <div id="lessonLibrary" class="grid"></div>
       <div class="pager"><button class="secondary" id="minePrev" data-i18n="hh.prev">‹ Trước</button><span id="minePageInfo" class="muted">1 / 1</span><button class="secondary" id="mineNext" data-i18n="hh.next">Sau ›</button></div>
@@ -122,15 +163,21 @@ button.cl-badge{border:0;cursor:pointer;font-family:inherit;min-height:0;width:a
     </section>
 
     <section id="view-create" class="view hide">
-      <div class="card">
-        <h2 data-i18n="hh.create_title">✨ Tạo bài mới bằng AI</h2>
-        <p class="muted" style="margin:0" data-i18n="hh.create_desc">AI viết bài theo trình độ và tiến độ của bạn, kèm ảnh minh họa và audio. Bài mới được lưu trên máy và nằm trong “Bài của tôi”.</p>
+      <div class="mk-hero">
+        <span class="mk-spark" aria-hidden="true">✨</span>
+        <h2 data-i18n="hh.create_title">Tạo bài học mới</h2>
+        <p data-i18n="hh.create_desc">AI soạn bài riêng cho trình độ của bạn, kèm hình minh họa và audio. Bài mới được lưu trên máy, nằm trong “Bài học của tôi”.</p>
+        <div class="mk-feats"><span>📖 <span data-i18n="hh.feat_lesson">Bài đọc và hội thoại</span></span><span>🖼️ <span data-i18n="hh.feat_image">Hình minh họa</span></span><span>🎧 <span data-i18n="hh.feat_audio">Audio giọng đọc</span></span></div>
+      </div>
+      <div class="card mk-form">
         <label class="f" for="topic" data-i18n="hh.topic_label">Chủ đề (không bắt buộc)</label>
         <input id="topic" maxlength="160" placeholder="Ví dụ: check-in khách sạn, phỏng vấn xin việc..." data-i18n-attr="placeholder:hh.topic_ph">
-        <button class="primary" id="start" style="margin-top:12px" data-i18n="hh.create_btn">🚀 Tạo bài mới</button>
-        <div class="progress"><div class="fill" id="bar"></div></div>
+        <div class="mk-try" data-i18n="hh.topic_try">Gợi ý chủ đề</div>
+        <div class="mk-ideas" id="ideas"></div>
+        <button class="primary mk-go" id="start" data-i18n="hh.create_btn">🚀 Tạo bài học mới</button>
+        <div class="progress hide" id="progressBox"><div class="fill" id="bar"></div></div>
         <ol class="steps hide" id="steps"></ol>
-        <div id="status" class="status muted" data-i18n="hh.create_hint">Nhập chủ đề (hoặc để trống) rồi bấm Tạo bài mới.</div>
+        <div id="status" class="status muted" data-i18n="hh.create_hint">Chọn một gợi ý hoặc gõ chủ đề (có thể để trống), rồi bấm Tạo bài học mới.</div>
         <div class="actions" id="actions"></div>
       </div>
     </section>
@@ -154,7 +201,7 @@ const $ = id => document.getElementById(id);
 const Lx = (k, v) => window.AppI18n.t(k, v);
 const statusEl = $('status'), bar = $('bar'), startBtn = $('start'), topicEl = $('topic'), actionsEl = $('actions');
 const LS_KEYS = 'english_coach_gemini_keys', LS_KEY_LEGACY = 'english_coach_gemini_key', LS_LAST = 'english_coach_vip_last_job', LS_ACTIVE = 'english_coach_vip_active_job', LS_DRAFT = 'english_coach_vip_draft_', LS_OPEN = 'lv_last_open';
-const PAGE_SIZE = 12, LEVELS = ['', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+const PAGE_SIZE = 12, IDEAS = [['🏨', 'Hotel check-in'], ['💼', 'Job interview'], ['🍜', 'Ordering at a restaurant'], ['✈️', 'At the airport'], ['🛒', 'Shopping for clothes'], ['🩺', 'Visiting the doctor']], LEVELS = ['', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 const geminiState = {};
 let busy = false, currentView = 'mine', openKey = '', shownJob = '';
 const urls = {};
@@ -172,6 +219,7 @@ function setUrl(slot, blob) { if (urls[slot]) { try { URL.revokeObjectURL(urls[s
 function readKeys() { const out = [], add = k => { k = String(k || '').trim(); if (k && !out.includes(k)) out.push(k); }; ls(() => { const v = JSON.parse(localStorage.getItem(LS_KEYS) || '[]'); if (Array.isArray(v)) v.forEach(add); }); ls(() => add(localStorage.getItem(LS_KEY_LEGACY))); return out; }
 function fmtDate(ts) { try { return window.AppI18n.fmt.date(new Date(ts), { dateStyle: 'short' }); } catch (e) { return ''; } }
 const CAT_ICON = [[/food|restaurant|cafe|coffee|ăn|nhà hàng/i, '🍜'], [/hotel|travel|airport|du lịch|sân bay|khách sạn/i, '✈️'], [/shop|market|mua|siêu thị/i, '🛒'], [/work|office|job|interview|công việc|phỏng vấn/i, '💼'], [/health|doctor|hospital|pharma|bệnh|thuốc/i, '🩺'], [/school|class|study|trường|học/i, '🎓'], [/bank|money|tiền|ngân hàng/i, '🏦'], [/fire|police|emergency|cứu hỏa|khẩn/i, '🚒'], [/home|family|nhà|gia đình/i, '🏠'], [/sport|gym|thể thao/i, '⚽'], [/tech|phone|computer|điện thoại|máy tính/i, '💻']];
+function gradFor(t) { let h = 0; for (const c of String(t || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return 'g' + (h % 6); }
 function iconFor(r) { const t = [r.category, r.theme, r.place, r.title].join(' '); for (const [rx, ic] of CAT_ICON) if (rx.test(t)) return ic; return '📘'; }
 
 function apiError(status, data, kind, message) { return { httpStatus: status, data: data || {}, kind: kind || '', message: message || (data && data.message) || ('HTTP ' + status) }; }
@@ -288,7 +336,7 @@ async function renderMine() {
     const badge = dl ? `<span class="cl-badge s-published">${esc(Lx('cl.downloaded_tag'))}</span>` : why ? `<button type="button" class="cl-badge s-${esc(cs)}" data-why="${esc(why)}">${esc(Lx('cl.status_' + cs))} ⓘ</button>` : cs ? `<span class="cl-badge s-${esc(cs)}">${esc(Lx('cl.status_' + cs))}</span>` : '';
     const share = !window.CommunityLib || dl ? '' : (cs === 'local_only' || cs === 'failed') ? `<button type="button" class="secondary" data-share="${esc(r.jobId)}">${esc(Lx(cs === 'failed' ? 'cl.retry' : 'cl.share_this'))}</button>`
       : (cs === '' || cs === 'not_eligible') && CommunityLib.state().enabled ? `<button type="button" class="secondary" data-offer="${esc(r.jobId)}">${esc(Lx(cs ? 'cl.recheck' : 'cl.share_this'))}</button>` : '';
-    return `<div class="tile"><div class="top"><div class="ico">${thumb ? `<img src="${thumb}" alt="">` : iconFor(L)}</div><div style="min-width:0"><div class="t">${esc(r.title || 'English Lesson')}</div><div class="m">${badge}<span class="lvl">${esc(r.level || '')}</span>${esc(fmtDate(r.createdAt))}${L.place ? ' · ' + esc(L.place) : ''}</div></div></div>${progressHtml('job:' + r.jobId)}<div class="acts"><button type="button" class="go" data-open="${esc(r.jobId)}">${esc(Lx('hh.study'))}</button>${share}<button type="button" class="secondary" data-del="${esc(r.jobId)}">${esc(Lx('hh.delete'))}</button></div></div>`;
+    return `<div class="tile lc"><div class="lc-media ${gradFor(r.title)}"><div class="ico">${thumb ? `<img src="${thumb}" alt="">` : iconFor(L)}</div><div class="lc-tags"><span class="lvl">${esc(r.level || '')}</span>${badge}</div></div><div class="lc-body"><div class="t">${esc(r.title || 'English Lesson')}</div><div class="m">${esc(fmtDate(r.createdAt))}${L.place ? ' · ' + esc(L.place) : ''}</div>${progressHtml('job:' + r.jobId)}<div class="acts"><button type="button" class="go" data-open="${esc(r.jobId)}">${esc(Lx('hh.study'))}</button>${share}<button type="button" data-del="${esc(r.jobId)}">${esc(Lx('hh.delete'))}</button></div></div></div>`;
   }).join('');
   box.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openMine(b.dataset.open));
   box.querySelectorAll('[data-why]').forEach(b => b.onclick = () => { $('mineMeta').textContent = b.dataset.why; });
@@ -406,7 +454,7 @@ function audioSummary(a) {
 
 const ICON = { pending: '○', run: '⏳', ok: '✅', warn: '⚠️', fail: '❌', skip: '➖' };
 const PCT = { vip: 6, prepare: 12, generate: 20, validate: 60, image: 70, save: 82, audio: 88, sync: 95, done: 100 };
-function resetSteps() { $('steps').innerHTML = Core.STEPS.map((s, i) => `<li id="step-${s.id}" class="pending"><span class="ico">${ICON.pending}</span><span class="txt">${i + 1}. <span data-i18n="hh.step_${s.id}">${esc(Lx('hh.step_' + s.id))}</span><span class="detail"></span></span></li>`).join(''); $('steps').classList.remove('hide'); bar.style.width = '2%'; actionsEl.innerHTML = ''; }
+function resetSteps() { $('steps').innerHTML = Core.STEPS.map((s, i) => `<li id="step-${s.id}" class="pending"><span class="ico">${ICON.pending}</span><span class="txt">${i + 1}. <span data-i18n="hh.step_${s.id}">${esc(Lx('hh.step_' + s.id))}</span><span class="detail"></span></span></li>`).join(''); $('steps').classList.remove('hide'); $('progressBox').classList.remove('hide'); bar.style.width = '2%'; actionsEl.innerHTML = ''; }
 const ui = {
   step(id, st, text) {
     const li = $('step-' + id); if (!li) return;
@@ -457,6 +505,11 @@ async function run(request) {
   else action(Lx('hh.retry_step'), () => run({ topic: request.topic || '', resumeJobId: result.jobId || request.resumeJobId || '', requestId: Core.uid() }));
 }
 startBtn.onclick = () => run({ topic: topicEl.value.trim(), requestId: Core.uid() });
+function markIdea() { $('ideas').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === topicEl.value.trim())); }
+$('ideas').innerHTML = IDEAS.map(([e, t]) => `<button type="button" data-t="${esc(t)}">${e} ${esc(t)}</button>`).join('');
+$('ideas').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; topicEl.value = b.dataset.t; markIdea(); };
+topicEl.addEventListener('input', markIdea);
+markIdea();
 
 function renderResume() {
   const el = $('resume'), o = ls(() => JSON.parse(localStorage.getItem(LS_OPEN) || 'null'), null);
@@ -487,7 +540,7 @@ function previewCommunity(lesson, manifest, note, imageFn, audioFn) {
   audioFn().then(a => { if (openKey !== key) return; if (a && a.blob) View.setLessonAudio(setUrl('audio-main', a.blob), a.timeline || null, { durationMs: (a.meta && a.meta.duration_ms) || 0 }); else View.setLessonAudio(null, null, { note: Lx('cl.audio_missing'), fallbackSpeak: true }); });
 }
 const Comm = window.CommunityLib ? CommunityLib.mount({
-  store, iconFor, levelChips,
+  store, iconFor, gradFor, levelChips,
   preview: previewCommunity,
   open: (jobId) => openMine(jobId),
   async makeImage(jobId) { await openMine(jobId); const row = await store.getLesson(jobId); if (row) retryImage(jobId, row.lesson); },
