@@ -6,13 +6,12 @@
   const NEEDS_IMAGE = ['lesson', 'dialogue'];
   const NEEDS_AUDIO = ['lesson', 'listening', 'speaking', 'dialogue'];
   const IMG_SLOTS = ['cover_image', 'main_illustration'];
-  const ASKED = 'app_cl_asked_v1';
   const esc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   const bridge = () => W.community || null;
   const locale = () => (window.AppI18n && window.AppI18n.support()) || 'en';
   const langName = (code) => { try { return window.AppI18n.nameOf ? window.AppI18n.nameOf(code) : code; } catch (_) { return code; } };
 
-  function state() { const b = bridge(); try { return b ? b.state() : { enabled: false, consent: 'unset' }; } catch (_) { return { enabled: false, consent: 'unset' }; } }
+  function state() { const b = bridge(); try { return b ? b.state() : { enabled: false, consent: 'granted' }; } catch (_) { return { enabled: false, consent: 'granted' }; } }
   function call(name, ...args) { const b = bridge(); return b ? Promise.resolve(b.call(name, ...args)).catch(() => ({ ok: false, error: 'network_error' })) : Promise.resolve({ ok: false, error: 'disabled' }); }
   async function py(method, path, body) {
     const r = await fetch(path, { method, headers: { 'Content-Type': 'application/json', 'X-App-Session': W.initData || 'app-local' }, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -20,26 +19,8 @@
     if (!r.ok || d.ok === false) { const e = new Error(d.message || ('HTTP ' + r.status)); e.data = d; throw e; }
     return d;
   }
-  async function askConsent() { const b = bridge(); if (!b) return 'unset'; try { return await b.askConsent(); } catch (_) { return state().consent; } }
   async function sha256(text) { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)); return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, '0')).join(''); }
 
-  function applyOverlay(doc, overlay) {
-    const out = JSON.parse(JSON.stringify(doc || {}));
-    Object.entries(overlay || {}).forEach(([path, value]) => {
-      if (typeof value !== 'string') return;
-      const parts = String(path).split('.');
-      if (!parts.some((p) => /_vi$/.test(p))) return;
-      let cur = out;
-      for (let i = 0; i < parts.length - 1; i++) {
-        const p = parts[i];
-        cur = cur && typeof cur === 'object' && Object.prototype.hasOwnProperty.call(cur, p) ? cur[p] : null;
-        if (!cur) return;
-      }
-      const last = parts[parts.length - 1];
-      if (cur && typeof cur === 'object' && typeof cur[last] === 'string') cur[last] = value;
-    });
-    return out;
-  }
   const jobIdFor = (id, loc) => 'cl_' + id + '_' + loc;
   function parseJob(jobId) { const m = /^cl_(master_[a-z0-9_]+)_([A-Za-z-]+)$/.exec(String(jobId || '')); return m ? { id: m[1], locale: m[2] } : null; }
   function errorText(r) {
@@ -53,11 +34,9 @@
   async function offerLesson(jobId, lesson) {
     if (!lesson || !jobId || parseJob(jobId)) return null;
     try {
-      const r = await py('POST', '/api/community/enqueue', { local_ref: 'vip:' + jobId, content_type: 'lesson', content: lesson, cefr: lesson.level, title: lesson.title || '', category: lesson.category || '', topic: lesson.situation || lesson.place || '' });
-      const st = state();
-      if (st.enabled && st.consent === 'unset') { let asked = false; try { asked = !!localStorage.getItem(ASKED); localStorage.setItem(ASKED, '1'); } catch (_) {} if (!asked) await askConsent(); }
-      if (r && r.status === 'local_only' && state().consent === 'granted') await py('POST', '/api/community/retry', { local_ref: 'vip:' + jobId });
-      const b = bridge(); if (b && b.sync && state().consent === 'granted') b.sync();
+      const r = await py('POST', '/api/community/enqueue', { local_ref: 'vip:' + jobId, content_type: 'lesson', content: lesson, cefr: lesson.level, title: lesson.title || '', category: lesson.category || '', topic: lesson.situation || lesson.place || '', support_lang: lesson.support_lang || '' });
+      if (r && r.status === 'local_only') await py('POST', '/api/community/retry', { local_ref: 'vip:' + jobId });
+      const b = bridge(); if (b && b.sync) b.sync();
       return r;
     } catch (_) { return null; }
   }
@@ -70,44 +49,31 @@
   }
   async function shareLesson(jobId, lesson) {
     if (!lesson || !jobId || parseJob(jobId)) return null;
-    if (state().consent !== 'granted' && (await askConsent()) !== 'granted') return null;
     return offerLesson(jobId, lesson);
+  }
+  let offering = null;
+  function offerMissing(rows, cloud) {
+    if (offering || !state().enabled) return offering || Promise.resolve(0);
+    const todo = (rows || []).filter((r) => r && r.lesson && !parseJob(r.jobId) && !(cloud || {})['vip:' + r.jobId]).slice(0, 20);
+    if (!todo.length) return Promise.resolve(0);
+    offering = (async () => { let n = 0; for (const r of todo) { if (await offerLesson(r.jobId, r.lesson)) n++; } return n; })().catch(() => 0).finally(() => { offering = null; });
+    return offering;
   }
   async function statusMap() { try { const d = await py('GET', '/api/community/items'); const m = {}; (d.items || []).forEach((x) => { m[x.local_ref] = x; }); return m; } catch (_) { return {}; } }
   async function shareAgain(localRef) {
-    if (state().consent !== 'granted' && (await askConsent()) !== 'granted') return null;
     try { const r = await py('POST', '/api/community/retry', { local_ref: localRef }); const b = bridge(); if (b && b.sync) b.sync(); return r; } catch (_) { return null; }
   }
 
-  async function localized(id, opts) {
+  async function localized(id) {
     const loc = locale();
     const r = await call('lesson', loc, id, true);
     if (!r || !r.ok) return { error: r };
     const master = r.manifest.master;
-    let overlay = r.localized_content ? r.localized_content.overlay : null;
-    let loc10n = r.localization;
-    let note = '';
-    let title = (r.localized_content && r.localized_content.title) || '';
-    if (!r.source_locale && (!overlay || (loc10n && loc10n.stale))) {
-      if (opts && opts.onStage) opts.onStage(Lx('cl.localizing', { support_lang: langName(loc) }));
-      try {
-        const lr = await py('POST', '/api/community/localize', { master: r.content, meta: { title: master.title, cefr: master.cefr, content_type: master.content_type }, locale: loc, source_locale: master.source_support_lang });
-        if (lr.ok && lr.overlay && Object.keys(lr.overlay).length) {
-          overlay = lr.overlay; title = lr.title || title;
-          note = Lx('cl.localized_local', { support_lang: langName(loc) });
-          if (state().consent === 'granted') {
-            const pub = await call('publishLocalization', loc, id, { source_content_version: master.content_version, translation_version: 1, learning_lang: master.learning_lang, quality_score: lr.quality_score, content: { overlay, title: lr.title || '', summary: lr.summary || '' } });
-            if (pub.ok) { loc10n = pub.localization; note = Lx('cl.localized_saved', { support_lang: langName(loc) }); }
-            else if (pub.error === 'duplicate' && pub.localization) { const again = await call('lesson', loc, id, true); if (again.ok && again.localized_content) { overlay = again.localized_content.overlay; loc10n = again.localization; note = ''; } }
-          }
-        } else if (!overlay) note = Lx('cl.source_lang_note', { lang: langName(master.source_support_lang) });
-      } catch (_) { if (!overlay) note = Lx('cl.localize_failed', { support_lang: langName(loc) }); }
-    }
-    const lesson = overlay ? applyOverlay(r.content, overlay) : r.content;
+    const lesson = r.content;
     lesson.title = lesson.title || master.title;
     lesson.level = lesson.level || master.cefr;
-    lesson.community = { master_lesson_id: id, locale: loc, content_version: master.content_version, asset_manifest_version: master.asset_manifest_version, localization_id: loc10n ? loc10n.localization_id : '', localized_title: title, audio_id: '' };
-    return { lesson, manifest: r.manifest, note, master };
+    lesson.community = { master_lesson_id: id, locale: loc, content_version: master.content_version, asset_manifest_version: master.asset_manifest_version, audio_id: '' };
+    return { lesson, manifest: r.manifest, note: '', master };
   }
 
   async function imageFrom(manifest) {
@@ -126,8 +92,8 @@
     } catch (_) { return null; }
   }
 
-  async function download(id, store, opts) {
-    const got = await localized(id, opts);
+  async function download(id, store) {
+    const got = await localized(id);
     if (got.error) return got;
     const jobId = jobIdFor(id, locale());
     const img = await imageFrom(got.manifest);
@@ -137,7 +103,7 @@
     if (au && au.blob) {
       await store.saveLessonAudio(jobId, au.blob, { audioTimeline: au.timeline, voiceProfile: au.meta.voice_profile || null, ttsModel: au.meta.tts_model_version || '', audioDurationMs: au.meta.duration_ms || 0, ttsStatus: 'ok', lastTtsStatus: 'ok', communityAudioId: au.meta.audio_id });
     }
-    py('POST', '/api/community/downloaded', { master_lesson_id: id, locale: locale(), local_ref: jobId, title: got.lesson.title, cefr: got.master.cefr, content_type: got.master.content_type, content_version: got.master.content_version, asset_manifest_version: got.master.asset_manifest_version, localization_id: got.lesson.community.localization_id, audio_id: got.lesson.community.audio_id }).catch(() => {});
+    py('POST', '/api/community/downloaded', { master_lesson_id: id, locale: locale(), local_ref: jobId, title: got.lesson.title, cefr: got.master.cefr, content_type: got.master.content_type, content_version: got.master.content_version, asset_manifest_version: got.master.asset_manifest_version, audio_id: got.lesson.community.audio_id }).catch(() => {});
     call('countDownload', id);
     return { ok: true, jobId, note: got.note, hasImage: !!img, hasAudio: !!au };
   }
@@ -160,18 +126,17 @@
       const au = await audioFrom(m);
       if (au) { await store.saveLessonAudio(jobId, au.blob, { audioTimeline: au.timeline, voiceProfile: a.voice_profile || null, ttsModel: a.tts_model_version || '', audioDurationMs: a.duration_ms || 0, ttsStatus: 'ok', lastTtsStatus: 'ok', communityAudioId: a.audio_id }); changes.push('audio'); }
     }
-    if (changes.length) py('POST', '/api/community/downloaded', { master_lesson_id: j.id, locale: j.locale, local_ref: jobId, title: row.title, cefr: m.master.cefr, content_type: m.master.content_type, content_version: c.content_version || 1, asset_manifest_version: m.master.asset_manifest_version, localization_id: c.localization_id || '', audio_id: a ? a.audio_id : '' }).catch(() => {});
+    if (changes.length) py('POST', '/api/community/downloaded', { master_lesson_id: j.id, locale: j.locale, local_ref: jobId, title: row.title, cefr: m.master.cefr, content_type: m.master.content_type, content_version: c.content_version || 1, asset_manifest_version: m.master.asset_manifest_version, audio_id: a ? a.audio_id : '' }).catch(() => {});
     return changes;
   }
 
   async function afterAudio(jobId, store, target) {
-    const j = target || parseJob(jobId); if (!j || state().consent !== 'granted') return null;
+    const j = target || parseJob(jobId); if (!j) return null;
     const row = await store.getLesson(jobId); const rec = await store.getAudio(jobId);
     if (!row || !rec || !rec.audioBlob || !rec.audioTimeline || rec.communityAudioId) return null;
     const core = window.VipLessonCore;
     const script = core && core.buildLessonAudioScript ? core.buildLessonAudioScript(row.lesson) : row.lesson;
-    const loc10n = (row.lesson.community && row.lesson.community.localization_id) || '';
-    const r = await call('publishAudio', j.locale, j.id, { blob: rec.audioBlob, mime: rec.audioBlob.type, timeline: rec.audioTimeline, voice_profile: rec.voiceProfile || {}, tts_model: rec.ttsModel || 'unknown', script_hash: await sha256(JSON.stringify((script && script.segments) || script)), localization_id: loc10n, duration_ms: rec.audioDurationMs || 0 });
+    const r = await call('publishAudio', j.locale, j.id, { blob: rec.audioBlob, mime: rec.audioBlob.type, timeline: rec.audioTimeline, voice_profile: rec.voiceProfile || {}, tts_model: rec.ttsModel || 'unknown', script_hash: await sha256(JSON.stringify((script && script.segments) || script)), duration_ms: rec.audioDurationMs || 0 });
     const id = r.ok ? r.audio_id : (r.error === 'duplicate' && r.audio ? r.audio.audio_id : '');
     if (id) await store.saveLessonAudioMeta(jobId, { communityAudioId: id });
     return r.ok ? Lx('cl.audio_shared', { support_lang: langName(j.locale) }) : (r.error === 'duplicate' ? '' : Lx('cl.audio_local'));
@@ -179,9 +144,6 @@
 
   async function afterImage(jobId, blob, store) {
     const j = parseJob(jobId); if (!j || !blob) return null;
-    if (state().consent !== 'granted' && (await askConsent()) !== 'granted') return null;
-    const yes = await new Promise((res) => { if (W.showConfirm) W.showConfirm(Lx('cl.img_confirm_q'), (ok) => res(!!ok)); else res(false); });
-    if (!yes) return null;
     for (const slot of IMG_SLOTS) {
       const r = await call('contributeImage', j.id, slot, blob);
       if (r.ok) { const row = await store.getLesson(jobId); if (row) { row.lesson.community = Object.assign({}, row.lesson.community, { asset_manifest_version: r.manifest.master.asset_manifest_version }); await store.saveLesson(jobId, row.lesson, blob); } return Lx('cl.img_done'); }
@@ -215,7 +177,7 @@
   }
   let pushing = null;
   function pushOwnAssets(store, cloud) {
-    if (pushing || state().consent !== 'granted' || !state().enabled) return pushing || Promise.resolve(0);
+    if (pushing || !state().enabled) return pushing || Promise.resolve(0);
     pushing = (async () => {
       let n = 0;
       const map = cloud || await statusMap();
@@ -240,7 +202,7 @@
   }
 
   async function report(target) {
-    const reasons = ['wrong', 'bad_translation'];
+    const reasons = ['wrong'];
     const id = await new Promise((res) => {
       if (!W.showPopup) return res('');
       W.showPopup({ title: Lx('cl.btn_report'), message: Lx('cl.report_q'), buttons: reasons.map((r) => ({ id: r, type: 'default', text: Lx('cl.reason_' + r) })).concat([{ id: 'cancel', type: 'cancel' }]) }, (x) => res(x));
@@ -253,7 +215,7 @@
   function mount(p) {
     const $ = (id) => document.getElementById(id);
     let rows = [], cursor = null, busy = false, local = {}, getLevel = () => '';
-    const f = { mine_lang: false, has_audio: false, has_image: false, missing: false };
+    const f = { has_audio: false, has_image: false, missing: false };
     $('clType').innerHTML = `<option value="">${esc(Lx('cl.f_all_types'))}</option>` + TYPES.map((t) => `<option value="${t}">${esc(Lx('cl.type_' + t))}</option>`).join('');
     getLevel = p.levelChips('clLevels', () => load(true));
     $('clChips').querySelectorAll('[data-f]').forEach((b) => { b.onclick = () => { f[b.dataset.f] = !f[b.dataset.f]; b.classList.toggle('on', f[b.dataset.f]); load(true); }; });
@@ -265,10 +227,7 @@
     function banner() {
       const st = state();
       const el = $('clNote');
-      if (!st.enabled) { el.innerHTML = `<div class="cl-banner">${esc(Lx('cl.off'))}</div>`; return; }
-      if (st.consent === 'granted') { el.innerHTML = ''; return; }
-      el.innerHTML = `<div class="cl-banner"><span>${esc(Lx(st.consent === 'denied' ? 'cl.banner_off' : 'cl.banner_ask'))}</span><button type="button" class="secondary" id="clConsent">${esc(Lx('cl.banner_btn'))}</button></div>`;
-      $('clConsent').onclick = async () => { await askConsent(); banner(); };
+      el.innerHTML = st.enabled ? '' : `<div class="cl-banner">${esc(Lx('cl.off'))}</div>`;
     }
     async function loadLocal() { local = {}; (await p.store.allLessons()).forEach((r) => { const j = parseJob(r.jobId); if (j && j.locale === locale()) local[j.id] = r; }); }
     async function load(reset) {
@@ -293,8 +252,6 @@
       const out = [];
       if (NEEDS_IMAGE.includes(r.content_type)) out.push(`<span class="cl-pill ${r.image_count > 0 ? 'ok' : 'warn'}">${esc(Lx(r.image_count > 0 ? 'cl.img_ok' : 'cl.img_missing'))}</span>`);
       if (NEEDS_AUDIO.includes(r.content_type)) out.push(`<span class="cl-pill ${r.audio_status === 'complete' ? 'ok' : 'warn'}">${esc(Lx(r.audio_status === 'complete' ? 'cl.audio_ok' : 'cl.audio_missing'))}</span>`);
-      if (!r.localized) out.push(`<span class="cl-pill">${esc(Lx('cl.not_localized', { support_lang: langName(locale()) }))}</span>`);
-      else if (r.localization_stale) out.push(`<span class="cl-pill warn">${esc(Lx('cl.stale'))}</span>`);
       return out.join('');
     }
     function render() {
@@ -302,8 +259,8 @@
         const mine = local[r.master_lesson_id];
         const c = (mine && mine.lesson && mine.lesson.community) || {};
         const fresh = mine && (r.content_version > (c.content_version || 1) || (r.asset_manifest_version > (c.asset_manifest_version || 0) && !mine.imageBlob));
-        const title = r.localized_title || r.title;
-        const desc = r.localized_summary || r.summary;
+        const title = r.title;
+        const desc = r.summary;
         const dl = !mine ? `<button type="button" data-act="download">${esc(Lx('cl.btn_download'))}</button>` : fresh ? `<button type="button" data-act="update">${esc(Lx('cl.btn_update'))}</button>` : `<button type="button" disabled>${esc(Lx('cl.btn_downloaded'))}</button>`;
         const img = NEEDS_IMAGE.includes(r.content_type) && !(r.image_count > 0) ? `<button type="button" data-act="image">${esc(Lx('cl.btn_add_image'))}</button>` : '';
         return `<div class="tile cl-tile" data-cl="${esc(r.master_lesson_id)}"><div class="top"><div class="ico"${r.cover_url ? ` data-cover="${esc(r.cover_url)}"` : ''}>${p.iconFor(r)}</div><div style="min-width:0"><div class="t">${esc(title)}</div><div class="m"><span class="lvl">${esc(r.cefr)}</span>${esc(Lx('cl.type_' + r.content_type))} · ${esc(Lx('cl.downloads', { n: r.downloads || 0 }))}</div></div></div>${desc ? `<div class="d">${esc(desc)}</div>` : ''}<div class="cl-pills">${pills(r)}</div><div class="acts"><button type="button" data-act="view">${esc(Lx('cl.btn_view'))}</button><button type="button" class="go" data-act="learn">${esc(Lx('cl.btn_learn'))}</button>${dl}${img}<button type="button" class="cl-flag" data-act="report" aria-label="${esc(Lx('cl.btn_report'))}">🚩</button></div></div>`;
@@ -317,7 +274,7 @@
       if (what === 'view') {
         btn.disabled = true; note(Lx('cl.opening'));
         try {
-          const got = await localized(id, { onStage: note });
+          const got = await localized(id);
           if (got.error) { note(errorText(got.error)); return; }
           note('');
           p.preview(got.lesson, got.manifest, got.note, () => imageFrom(got.manifest), () => audioFrom(got.manifest));
@@ -343,5 +300,5 @@
     return { show() { banner(); if (!rows.length) load(true); }, reload: () => load(true) };
   }
 
-  window.CommunityLib = { mount, offerLesson, statusMap, shareAgain, shareLesson, whyText, pushOwnAssets, parseJob, afterAudio, afterImage, refresh, applyOverlay, state, report };
+  window.CommunityLib = { mount, offerLesson, offerMissing, statusMap, shareAgain, shareLesson, whyText, pushOwnAssets, parseJob, afterAudio, afterImage, refresh, state, report };
 })();

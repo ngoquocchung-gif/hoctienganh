@@ -114,8 +114,12 @@ Loại dữ liệu khai báo:
 | Vị trí → Vị trí gần đúng (AdMob suy ra từ IP) | Có | Có (AdMob) | Bắt buộc | Quảng cáo, Chống gian lận |
 | Thông tin và hiệu suất ứng dụng → Nhật ký sự cố, Chẩn đoán | Có | Có (AdMob) | Bắt buộc | Phân tích, Chống gian lận |
 | Thông tin tài chính → Nhật ký mua hàng (gói PRO qua RevenueCat) | Có | Không | Bắt buộc · không phải tạm thời | Chức năng ứng dụng, Phân tích |
+| Hoạt động trong ứng dụng → Nội dung khác do người dùng tạo (bài học/bài luyện do AI tạo gửi lên thư viện cộng đồng, kèm ngôn ngữ giải thích) | Có | Không² | Bắt buộc (không tắt được) | Chức năng ứng dụng |
+| Mã thiết bị hoặc mã khác → mã cài đặt ngẫu nhiên của thư viện cộng đồng (Worker lưu SHA-256 có muối) | Có | Không | Bắt buộc | Chức năng ứng dụng, Chống gian lận |
 
 ¹ Giọng nói và nội dung gửi thẳng tới Google Gemini **theo thao tác của người dùng, bằng key của chính họ**. Google coi đây là "xử lý thay mặt" chứ không phải chia sẻ. Nếu muốn thận trọng hơn, có thể đánh dấu "Chia sẻ" cho 2 dòng này, không bị phạt.
+
+² Chỉ áp dụng khi build có `COMMUNITY_LIBRARY_URL`. Nội dung lưu trên máy chủ Cloudflare của chính nhà phát triển và hiện cho người học khác cùng ngôn ngữ trong app, không chuyển cho bên thứ ba. Từ 15/12/2026 app luôn gửi nội dung AI (không còn công tắc), nên phải khai "Bắt buộc"; nếu muốn thận trọng hơn có thể đánh dấu "Chia sẻ".
 
 Không khai báo: tên, email, danh bạ, ảnh, tin nhắn, vị trí chính xác, thông tin thanh toán (số thẻ do Google Play xử lý), sức khỏe. Nếu sau này bật máy chủ đếm lượt (`PRO_QUOTA_URL`), mục *Mã thiết bị hoặc mã khác* đã khai báo sẵn (do AdMob) — chỉ cần chắc chắn có mục đích "Chống gian lận". Tên gọi người dùng nhập chỉ nằm trên máy, không gửi đi.
 

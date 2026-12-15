@@ -239,7 +239,7 @@ from system import learner, lesson_audio, config
 d = Path(config.DATA_DIR) / 'lesson_assets' / '77'; d.mkdir(parents=True, exist_ok=True)
 buf = io.BytesIO(); w = wave.open(buf, 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(b'\\x00\\x01' * 48000); w.close()
 (d / 'lesson_main.wav').write_bytes(buf.getvalue()); (d / 'lesson.jpg').write_bytes(b'\\xff\\xd8' + b'J' * 3000)
-content = {'title': 'Kho GĐ7', 'introduction_vi': 'Xin chào.', 'dialogue': [{'speaker': 'A', 'text': 'Hello there.'}]}
+content = {'title': 'Kho GĐ7', 'introduction_vi': 'Xin chào.', 'dialogue': [{'speaker': 'A', 'text': 'Hello there.'}, {'speaker': 'B', 'text': 'Hi, nice to meet you.'}, {'speaker': 'A', 'text': 'Nice to meet you too.'}]}
 sc = lesson_audio.prepare_main_script(content, {'level': 'A2'})
 c = learner.db()
 c.execute("INSERT INTO shared_lessons(id,level,title,content_json,content_hash,status,created_at,published_at,image_path,audio_main_path,audio_format,audio_timeline_json) VALUES(77,'A2','Kho GĐ7',?,'h77','published',1,1,?,?,'wav',?)",
@@ -248,7 +248,7 @@ c.commit(); c.close()
 77`);
   const det = await req('GET', '/api/vip/lesson/library/' + id);
   const dj = det.status === 200 ? det.json() : {};
-  check(det.status === 200 && dj.audio_main_url && dj.audio_timeline && dj.audio_timeline.transcribe_status === 'pending' && dj.audio_timeline.script_segments.length >= 3 && !dj.audio_en_url,
+  check(det.status === 200 && dj.audio_main_url && dj.audio_timeline && dj.audio_timeline.transcribe_status === 'pending' && dj.audio_timeline.script_segments.length === 3 && !dj.audio_timeline.script_segments.some((x) => /^guide/.test(x.id || '')) && !dj.audio_en_url,
     `GET chi tiết bài kho một file → ${det.status}, có audio_main_url + timeline "pending" (${dj.audio_timeline ? dj.audio_timeline.script_segments.length : 0} đoạn script)`);
   const au = await req('GET', dj.audio_main_url || '/x');
   check(au.status === 200 && au.ctype === 'audio/wav' && au.body.length > 90000, `tải audio_main → ${au.status} ${au.ctype} ${au.body.length} byte`);

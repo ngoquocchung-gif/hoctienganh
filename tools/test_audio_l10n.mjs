@@ -28,7 +28,8 @@ for (const code of ['vi', 'en', 'es', 'ja', 'zh-Hans', 'th', 'ar', 'hi']) {
   const native = js.filter((s) => s.type !== 'dialogue_line');
   check(native.every((s) => s.language === voice) && js.at(-1).language === 'en-US' && JSON.stringify(pick(js)) === JSON.stringify(pick(py(code))), `${code}: lời giải thích đọc ${voice}, hội thoại en-US, Python = JS`);
 }
-check(!Core.buildLessonAudioScript(lesson('ja')).ttsText.includes('。.') && Core.buildLessonAudioScript(lesson('ja')).ttsText.includes('ステップ1'), 'không thêm dấu chấm sau 。 và đọc "ステップ1"');
+const ja = Object.assign(lesson('ja'), { situations: [{ context_vi: 'ここは駅です。', dialogue: [{ speaker: 'A', text: 'Hello there.' }] }] });
+check(!Core.buildLessonAudioScript(ja).ttsText.includes('。.') && Core.buildLessonAudioScript(ja).ttsText.includes('ここは駅です。') && !Core.buildLessonAudioScript(ja).ttsText.includes('ステップ1'), 'không thêm dấu chấm sau 。, không còn đọc Lộ trình ("ステップ1")');
 check(Core.alignTokens('こんにちは world').length === 6 && Core.alignTokens('Xin chào bạn').join('|') === 'xin|chào|bạn', 'tách token CJK theo ký tự, tiếng Việt giữ nguyên');
 
 check(X.supportCode() === 'ja' && X.looksSupport('これは本です', 'ja') && !X.looksSupport('This is a book', 'ja'), 'phiên dịch chữ: nhận tiếng Nhật / tiếng Anh');

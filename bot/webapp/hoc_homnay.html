@@ -126,7 +126,7 @@ button.cl-badge{border:0;cursor:pointer;font-family:inherit;min-height:0;width:a
     <section id="view-community" class="view hide">
       <div id="clNote"></div>
       <div class="filters"><input id="clSearch" type="search" data-i18n-attr="placeholder:cl.search_ph"><div class="levels" id="clLevels"></div>
-        <div class="cl-chips" id="clChips"><select id="clType" data-i18n-attr="aria-label:cl.f_all_types"></select><button type="button" data-f="mine_lang" data-i18n="cl.f_mine_lang"></button><button type="button" data-f="has_audio" data-i18n="cl.f_has_audio"></button><button type="button" data-f="has_image" data-i18n="cl.f_has_image"></button><button type="button" data-f="missing" data-i18n="cl.f_missing"></button></div></div>
+        <div class="cl-chips" id="clChips"><select id="clType" data-i18n-attr="aria-label:cl.f_all_types"></select><button type="button" data-f="has_audio" data-i18n="cl.f_has_audio"></button><button type="button" data-f="has_image" data-i18n="cl.f_has_image"></button><button type="button" data-f="missing" data-i18n="cl.f_missing"></button></div></div>
       <div class="meta-line" id="clMeta"></div>
       <div id="clGrid" class="grid"></div>
       <div class="pager"><button class="secondary hide" id="clMore" data-i18n="cl.more"></button></div>
@@ -389,7 +389,7 @@ let mineRows = [], minePage = 1;
 async function renderMine() {
   const box = $('lessonLibrary'); mineRows = await store.allLessons();
   const cloud = window.CommunityLib ? await CommunityLib.statusMap() : {};
-  if (window.CommunityLib) CommunityLib.pushOwnAssets(store, cloud);
+  if (window.CommunityLib) { CommunityLib.pushOwnAssets(store, cloud); CommunityLib.offerMissing(mineRows, cloud); }
   const q = $('mineSearch').value.trim().toLowerCase(), lv = mineLevel();
   const rows = mineRows.filter(r => match({ ...(r.lesson || {}), title: r.title, level: r.level }, q, lv)), pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   minePage = Math.min(Math.max(1, minePage), pages);
