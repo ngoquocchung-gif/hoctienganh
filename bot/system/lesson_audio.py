@@ -111,11 +111,10 @@ GENDERS = ("male", "female")
 CHANNEL_OF = {"male": "S1", "female": "S2"}
 TEACHERS = {"lily": "female", "leo": "male"}
 NARRATOR_SPEAKERS = ("teacher", "narrator")
-TEACHER_STYLE = "warm, calm, clear and encouraging"
 CONTEXT_STYLE = "calm, clear storytelling"
 DEFAULT_LINE_STYLE = "natural, conversational"
 STYLE_MAX = 90
-CONDENSE_ORDER = ("guide_step", "guide_challenge", "guide_hook")
+CONDENSE_ORDER = ("dialogue_context",)
 FEMALE_NAME_WORDS = "mrs|ms|miss|madam|ma'am|lady|woman|girl|mother|mom|mum|wife|sister|daughter|aunt|grandma|grandmother|queen|princess|waitress|actress|hostess|stewardess|businesswoman|saleswoman|policewoman|anna|emma|lisa|sarah|mary|linda|lucy|kate|katie|amy|sophie|sophia|sofia|olivia|emily|jessica|jennifer|laura|julia|julie|nina|mia|lily|rose|grace|chloe|hannah|alice|helen|maria|anne|jane|susan|rachel|rebecca|claire|ella|zoe|eva|sara|nancy|karen|amanda|megan|natalie|victoria|isabella|charlotte|amelia|ava|abigail|elizabeth|jenny|tina|diana|fiona|lucia|elena|anya|olga|fatima|aisha|priya|ananya|yuki|sakura|aiko|hana|mei|lan|mai|hoa|hương|huong|thảo|thao|ngọc|ngoc|trang|thu|thúy|thuy|phương|phuong|vy|nhung|hằng|quỳnh|quynh|uyên|uyen|yến|hạnh|hanh|nga|loan|trinh|my|nhi|tuyết|tuyet|ánh|oanh"
 MALE_NAME_WORDS = "mr|sir|man|boy|father|dad|husband|brother|son|uncle|grandpa|grandfather|king|prince|waiter|actor|host|steward|businessman|salesman|policeman|john|tom|david|james|michael|peter|paul|mark|mike|ben|jack|daniel|robert|william|richard|kevin|brian|jason|ryan|eric|adam|leo|max|harry|oliver|noah|liam|lucas|ethan|henry|george|nick|steve|tony|frank|luke|matthew|andrew|joseph|thomas|charles|edward|jake|joe|bob|bill|dan|ian|owen|kyle|carlos|juan|pedro|luis|diego|marco|paolo|hans|ivan|sergei|omar|ali|ahmed|raj|arjun|rahul|ken|kenji|hiro|takeshi|nam|minh|hùng|hung|tuấn|tuan|dũng|quang|huy|khoa|hoàng|hoang|phong|thắng|thang|đức|duc|việt|viet|trung|tùng|tung|sơn|cường|cuong|hiếu|hieu|đạt|dat|kiên|kien|toàn|toan|vinh|lâm|lam"
 _FEMALE_HINT = re.compile(r"\b(" + FEMALE_NAME_WORDS + r")\b", re.I)
@@ -392,24 +391,6 @@ def build_main_script(data: dict[str, Any], teacher: Any = None) -> dict[str, An
             return
         segs.append(seg)
 
-    def guide(seg: dict[str, Any]) -> None:
-        add({**seg, "language": nar["voice"], "section_id": "guide", "speaker": "Teacher", **voice, "style": TEACHER_STYLE})
-
-    if _gs(data.get("introduction_vi")):
-        guide({"id": "guide-intro", "type": "guide_intro", "text": _gs(data.get("introduction_vi")), "source_path": "introduction_vi"})
-    g = study_guide(data)
-    if g:
-        src = "study_guide_vi"
-        if g["hook"]:
-            guide({"id": "guide-hook", "type": "guide_hook", "text": g["hook"], "source_path": src + ".hook"})
-        for i, st in enumerate(g["steps"]):
-            guide({"id": f"guide-step-{i + 1}", "type": "guide_step", "step_index": i,
-                   "text": nar["step"].replace("{n}", str(i + 1)) + (f", {st['title']}" if st["title"] else "") + ": " + _gdot(st["action"]),
-                   "source_path": f"{src}.steps[{i}]"})
-        if g["coach"]:
-            guide({"id": "guide-coach", "type": "guide_coach", "text": g["coach"], "source_path": src + ".speaking_coach"})
-        if g["challenge"]:
-            guide({"id": "guide-challenge", "type": "guide_challenge", "text": nar["challenge"] + ": " + _gdot(g["challenge"]), "source_path": src + ".challenge"})
     for sc in lesson_dialogue_scenes(data):
         si = sc["situation_index"]
         section = "dialogue" if sc["source"] == "dialogue" else f"situation-{si + 1}"

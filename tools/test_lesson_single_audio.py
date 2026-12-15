@@ -338,7 +338,9 @@ check(e12 is not None and not posts, 'lượt chưa gán người nói: từ ch�
 
 print('Test 13 — giải thích tiếng Việt + hội thoại tiếng Anh')
 langs = [(s['type'], s['language']) for s in sc6['segments']]
-check(langs[0] == ('guide_intro', 'vi-VN') and ('dialogue_line', 'en-US') in langs and ('dialogue_context', 'vi-VN') in langs, 'giữ ngôn ngữ từng đoạn (vi-VN / en-US), đúng thứ tự')
+check(langs[0] == ('dialogue_context', 'vi-VN') and ('dialogue_line', 'en-US') in langs, 'giữ ngôn ngữ từng đoạn (vi-VN / en-US), đúng thứ tự')
+check(not [t for t, _ in langs if t.startswith('guide')] and not [x for x in sc6['segments'] if x['section_id'] == 'guide'],
+      'audio bài mới không còn lời đọc Lộ trình (giới thiệu, các bước, lời dặn, thử thách) – bắt đầu ngay ở Hội thoại')
 check('language_code' not in json.dumps(body) and 'languageCode' not in json.dumps(body), 'không ép một language_code chung (model tự nhận ngôn ngữ từng lượt)')
 
 print('Test 14 — HTTP 400 / lỗi / không rõ kết quả')
@@ -371,13 +373,18 @@ check(e_old is not None and not posts, 'chỉ có model TTS cũ (không có spee
 MODELS['order'] = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts']
 
 print('Test 17 — giới hạn kích thước')
-long_l = lesson_of([(TOM, ANNA)])
+long_l = lesson_of([(TOM, ANNA), (TOM, ANNA)])
 long_l['study_guide_vi'] = {'hook': 'Mở đầu. ' * 40, 'steps': [{'title': f'Bước {i}', 'action': 'Làm theo hướng dẫn thật kỹ. ' * 30} for i in range(5)], 'speaking_coach': 'Nói rõ.', 'challenge': 'Thử thách.'}
+for i, sit in enumerate(long_l['situations']):
+    sit['context_vi'] = f'Bối cảnh {i + 1}. ' + 'Mô tả tình huống thật chi tiết. ' * 40
 full_sc = lesson_audio.build_main_script(long_l)
-fit = lesson_audio.fit_script(full_sc, max_chars=2500)
+fit = lesson_audio.fit_script(full_sc, max_chars=1500)
 kept = [s['type'] for s in fit['segments']]
-check(full_sc['charCount'] > 2500 and fit['charCount'] <= 2500 and fit['condensed'][:1] == ['guide-step-5'] and kept.count('dialogue_line') == 3 and 'guide_coach' in kept,
-      f'rút gọn: bỏ bước hướng dẫn trước, giữ đủ hội thoại + lời dặn nói ({fit["condensed"]})')
+no_guide = dict(long_l, introduction_vi='', study_guide_vi=None)
+check(not [x for x in full_sc['segments'] if x['type'].startswith('guide')] and full_sc['charCount'] == lesson_audio.build_main_script(no_guide)['charCount'],
+      f'Lộ trình + lời giới thiệu dài không làm audio dài thêm ({full_sc["charCount"]} ký tự)')
+check(full_sc['charCount'] > 1500 and fit['charCount'] <= 1500 and fit['condensed'][:1] == ['ctx-s2'] and kept.count('dialogue_line') == 6,
+      f'rút gọn: bỏ lời dẫn bối cảnh từ cuối, giữ đủ hội thoại ({fit["condensed"]})')
 huge = lesson_of([(TOM, ANNA)])
 huge['situations'][0]['dialogue'][0]['text'] = 'Very long line. ' * 700
 hs = lesson_audio.fit_script(lesson_audio.build_main_script(huge))
@@ -446,15 +453,15 @@ check(row.get('audio_format') == 'wav' and tl.get('transcribe_status') == 'pendi
 sent = posts[0]['body'] if posts else {}
 sent_items = sent.get('input', [{}])[0].get('content', [])
 check([i['text'] for i in sent_items] == [s['text'] for s in script['segments']] and isinstance((row.get('content') or {}).get('study_guide_vi'), dict),
-      'lời gửi TTS = script (hướng dẫn tiếng Việt + hội thoại tiếng Anh), cùng một bản cho TTS và căn thời gian')
+      'lời gửi TTS = script (lời dẫn bối cảnh tiếng Việt + hội thoại tiếng Anh), cùng một bản cho TTS và căn thời gian')
 vp = tl.get('voice_profile') or {}
 spk = {s['speaker']: s['voice'] for s in sent.get('generation_config', {}).get('speech_config', {}).get('speakers', [])}
 check(spk == {'S1': vp.get('male_voice_id'), 'S2': vp.get('female_voice_id')} and vp.get('male_voice_id') in voice_catalog.MULTI_SPEAKER_VOICES['male']
       and vp.get('female_voice_id') in voice_catalog.MULTI_SPEAKER_VOICES['female'] and vp.get('catalog_version') and vp.get('selected_at') and vp.get('tts_model') == 'gemini-3.8-flash-tts',
       f'lưu voice_profile (2 giọng, giới tính, phiên bản danh mục, thời điểm, model) khớp request ({spk})')
 tag_of = {s['speaker']: i['annotations'][0]['speaker'] for i, s in zip(sent_items, script['segments'])}
-check(tag_of.get('Waiter Tom') == 'S1' and tag_of.get('Guest Anna') == 'S2' and tag_of.get('Teacher') == 'S1' and tl.get('teacher') == {'id': 'leo', 'gender': 'male'},
-      'Waiter Tom giọng nam S1, Guest Anna giọng nữ S2, thầy Leo dẫn bài bằng S1')
+check(tag_of.get('Waiter Tom') == 'S1' and tag_of.get('Guest Anna') == 'S2' and tag_of.get('Narrator') == 'S1' and 'Teacher' not in tag_of and tl.get('teacher') == {'id': 'leo', 'gender': 'male'},
+      'Waiter Tom giọng nam S1, Guest Anna giọng nữ S2, thầy Leo đọc lời dẫn bối cảnh bằng S1 (không còn lời Lộ trình)')
 check(tl.get('channel_map') == {'c1': 'S1', 'c2': 'S2'} and [c['character_id'] for c in tl.get('characters') or []] == ['c2', 'c1'] and tl.get('voice_identities') == 2
       and tl.get('tts_synthesis_requests') == 1 and tl.get('tts_status') == 'ok', 'timeline lưu registry nhân vật, bảng kênh, số giọng, số request TTS (tách khỏi transcribe đang "pending")')
 check(row.get('audio_voice') == f"S1={vp.get('male_voice_id')}+S2={vp.get('female_voice_id')}", 'audio_voice ghi cặp giọng đã dùng')

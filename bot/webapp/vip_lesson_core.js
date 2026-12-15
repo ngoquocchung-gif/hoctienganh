@@ -852,8 +852,8 @@
   };
   var GENDERS = ['male', 'female'], CHANNEL_OF = { male: 'S1', female: 'S2' }, TEACHER_GENDER = { lily: 'female', leo: 'male' };
   var NARRATOR_SPEAKERS = ['teacher', 'narrator'];
-  var TEACHER_STYLE = 'warm, calm, clear and encouraging', CONTEXT_STYLE = 'calm, clear storytelling', DEFAULT_LINE_STYLE = 'natural, conversational', STYLE_MAX = 90;
-  var CONDENSE_ORDER = ['guide_step', 'guide_challenge', 'guide_hook'];
+  var CONTEXT_STYLE = 'calm, clear storytelling', DEFAULT_LINE_STYLE = 'natural, conversational', STYLE_MAX = 90;
+  var CONDENSE_ORDER = ['dialogue_context'];
   var RECENT_PAIRS = [], RECENT_LIMIT = 6;
   function wordRx(words) { return new RegExp('(?<![\\p{L}\\p{N}_])(' + words + ')(?![\\p{L}\\p{N}_])', 'iu'); }
   var FEMALE_NAME_WORDS = "mrs|ms|miss|madam|ma'am|lady|woman|girl|mother|mom|mum|wife|sister|daughter|aunt|grandma|grandmother|queen|princess|waitress|actress|hostess|stewardess|businesswoman|saleswoman|policewoman|anna|emma|lisa|sarah|mary|linda|lucy|kate|katie|amy|sophie|sophia|sofia|olivia|emily|jessica|jennifer|laura|julia|julie|nina|mia|lily|rose|grace|chloe|hannah|alice|helen|maria|anne|jane|susan|rachel|rebecca|claire|ella|zoe|eva|sara|nancy|karen|amanda|megan|natalie|victoria|isabella|charlotte|amelia|ava|abigail|elizabeth|jenny|tina|diana|fiona|lucia|elena|anya|olga|fatima|aisha|priya|ananya|yuki|sakura|aiko|hana|mei|lan|mai|hoa|hương|huong|thảo|thao|ngọc|ngoc|trang|thu|thúy|thuy|phương|phuong|vy|nhung|hằng|quỳnh|quynh|uyên|uyen|yến|hạnh|hanh|nga|loan|trinh|my|nhi|tuyết|tuyet|ánh|oanh";
@@ -1071,15 +1071,6 @@
     reg.characters.forEach(function (c) { chars[c.character_id] = c; });
     var voice = { character_id: 'teacher-' + tch.id, gender: tch.gender, channel: CHANNEL_OF[tch.gender] };
     function add(seg) { seg.text = gDot(seg.text); if (gs(seg.text)) segs.push(seg); }
-    function guide(seg) { add(Object.assign(seg, { language: nar.voice, section_id: 'guide', speaker: 'Teacher' }, voice, { style: TEACHER_STYLE })); }
-    var g = lessonGuide(lesson), guideSrc = g.source === 'ai' ? 'study_guide_vi' : 'auto_guide';
-    if (gs(lesson.introduction_vi)) guide({ id: 'guide-intro', type: 'guide_intro', text: gs(lesson.introduction_vi), source_path: 'introduction_vi' });
-    if (g.hook) guide({ id: 'guide-hook', type: 'guide_hook', text: g.hook, source_path: guideSrc + '.hook' });
-    (g.steps || []).forEach(function (st, i) {
-      guide({ id: 'guide-step-' + (i + 1), type: 'guide_step', step_index: i, text: nar.step(i + 1) + (st.title ? ', ' + st.title : '') + ': ' + gDot(st.action), source_path: guideSrc + '.steps[' + i + ']' });
-    });
-    if (g.coach) guide({ id: 'guide-coach', type: 'guide_coach', text: g.coach, source_path: guideSrc + (g.source === 'ai' ? '.speaking_coach' : '.coach') });
-    if (g.challenge) guide({ id: 'guide-challenge', type: 'guide_challenge', text: nar.challenge + ': ' + gDot(g.challenge), source_path: guideSrc + '.challenge' });
     lessonDialogueScenes(lesson).forEach(function (sc) {
       var section = sc.source === 'dialogue' ? 'dialogue' : 'situation-' + (sc.situation_index + 1);
       if (sc.source === 'situations' && (sc.context_vi || sc.context_en)) {

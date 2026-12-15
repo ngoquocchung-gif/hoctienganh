@@ -91,10 +91,10 @@ function gem(fetchFn, extra) {
 }
 function deps(fetchFn, store, logs) { return { ui: { step() {}, lessonAudio() {} }, store, fetch: fetchFn, sleep: async () => {}, log: m => logs && logs.push(m) }; }
 
-test('script: guide + nhiều scene, không đọc trùng dialogue[] gốc, đúng thứ tự', () => {
+test('script: nhiều scene, không đọc trùng dialogue[] gốc, đúng thứ tự, không còn lời đọc Lộ trình', () => {
   const sc = Core.buildLessonAudioScript(lessonFull());
   const ids = sc.segments.map(s => s.id);
-  assert.deepStrictEqual(ids, ['guide-intro', 'guide-hook', 'guide-step-1', 'guide-step-2', 'guide-coach', 'guide-challenge', 'ctx-s1', 'dlg-s1-l1', 'dlg-s1-l2', 'ctx-s2', 'dlg-s2-l1', 'dlg-s2-l3']);
+  assert.deepStrictEqual(ids, ['ctx-s1', 'dlg-s1-l1', 'dlg-s1-l2', 'ctx-s2', 'dlg-s2-l1', 'dlg-s2-l3']);
   assert.strictEqual(sc.segments.filter(s => s.type === 'dialogue_line').length, 4);
   sc.segments.forEach((s, i) => assert.strictEqual(s.sequence, i + 1));
   assert.strictEqual(sc.version, 3);
@@ -103,27 +103,27 @@ test('script: guide + nhiều scene, không đọc trùng dialogue[] gốc, đú
   assert.strictEqual(l.source_path, 'situations[1].dialogue[2]');
   assert.strictEqual(sc.segments.find(s => s.id === 'ctx-s2').language, 'en-US');
   assert.ok(!/guide_|dialogue_line|dlg-|Waiter:/.test(sc.ttsText), 'không đọc nhãn kỹ thuật / tên người nói');
-  assert.ok(sc.ttsText.includes('Bước 1, Nghe: Nghe hội thoại một lượt.'));
+  assert.ok(!sc.ttsText.includes('Bước 1') && !sc.segments.some(s => s.section_id === 'guide'), 'không đọc giới thiệu / các bước / lời dặn / thử thách');
 });
 test('script: bài chỉ có dialogue[] gốc', () => {
   const sc = Core.buildLessonAudioScript(lessonRootOnly());
   const d = sc.segments.filter(s => s.type === 'dialogue_line');
   assert.deepStrictEqual(d.map(s => s.id), ['dlg-root-l1', 'dlg-root-l2']);
   assert.strictEqual(d[0].source_path, 'dialogue[0]');
-  assert.ok(sc.segments.some(s => s.type === 'guide_hook'), 'guide tự soạn vẫn có');
+  assert.ok(!sc.segments.some(s => /^guide/.test(s.type)), 'không có lời Lộ trình tự soạn');
 });
 test('script: situations rỗng thì dùng dialogue[] gốc', () => {
   const L = lessonRootOnly(); L.situations = [{ title: 'x', dialogue: [] }];
   assert.strictEqual(Core.buildLessonAudioScript(L).segments.filter(s => s.type === 'dialogue_line').length, 2);
 });
-test('script: study guide thiếu field', () => {
-  const L = lessonFull(); L.study_guide_vi = { hook: 'Chỉ có hook.' }; delete L.introduction_vi;
-  const ids = Core.buildLessonAudioScript(L).segments.map(s => s.id);
-  assert.strictEqual(ids[0], 'guide-hook'); assert.ok(!ids.includes('guide-coach')); assert.ok(!ids.includes('guide-step-1'));
+test('script: Lộ trình dài hay ngắn không đổi audio', () => {
+  const A = lessonFull(), B = lessonFull(); B.study_guide_vi = { hook: 'Chỉ có hook.' }; delete B.introduction_vi;
+  assert.deepStrictEqual(Core.buildLessonAudioScript(A).segments.map(s => s.id), Core.buildLessonAudioScript(B).segments.map(s => s.id));
+  assert.strictEqual(Core.buildLessonAudioScript(A).charCount, Core.buildLessonAudioScript(B).charCount);
 });
-test('script: chỉ có guide, không có hội thoại', () => {
-  const sc = Core.buildLessonAudioScript({ title: 'G', study_guide_vi: { hook: 'Xin chào.', speaking_coach: 'Nói đi.' } });
-  assert.ok(sc.segments.length >= 2); assert.strictEqual(sc.segments.filter(s => s.type === 'dialogue_line').length, 0);
+test('script: chỉ có Lộ trình, không có hội thoại → không có gì để đọc, không gọi TTS', () => {
+  const sc = Core.buildLessonAudioScript({ title: 'G', introduction_vi: 'Chào bạn.', study_guide_vi: { hook: 'Xin chào.', speaking_coach: 'Nói đi.' } });
+  assert.strictEqual(sc.segments.length, 0); assert.strictEqual(Core.preflightSingleTts(sc).code, 'empty_script');
 });
 test('script: ID ổn định giữa hai lần build', () => {
   assert.deepStrictEqual(Core.buildLessonAudioScript(lessonFull()), Core.buildLessonAudioScript(lessonFull()));
@@ -276,8 +276,11 @@ test('biểu cảm: emotion trùng trong delivery không lặp, quá dài thì c
   const long = Core.cueText('very very very very very very very very very very long');
   assert.ok(long.length <= 48 && !/ $/.test(long));
 });
-test('chỉ có lời giáo viên: một giọng theo giới giáo viên', () => {
-  const p = Core.voicePlan(Core.buildLessonAudioScript({ title: 'G', study_guide_vi: { hook: 'Xin chào.' } }, 'lily'), PROFILE);
+test('chỉ có lời dẫn của giáo viên: một giọng theo giới giáo viên', () => {
+  const sc = Core.buildLessonAudioScript(lessonFull(), 'lily');
+  const only = Object.assign({}, sc, { segments: sc.segments.filter(s => s.type === 'dialogue_context') });
+  assert.ok(only.segments.length >= 1);
+  const p = Core.voicePlan(only, PROFILE);
   assert.strictEqual(p.mode, 'single'); assert.strictEqual(p.voice, 'Kore');
 });
 test('Test 14: HTTP 400 với nhiều giọng → không lùi về 1 giọng, không thử dạng khác, 1 request', async () => {
@@ -293,15 +296,15 @@ test('model TTS cũ (không có speech_metadata theo lượt): báo lỗi, 0 req
   assert.ok(Core.isSpeechMetadataModel('gemini-3.8-flash-lite-tts') && Core.isSpeechMetadataModel('gemini-4-flash-tts') && !Core.isSpeechMetadataModel('gemini-3.1-flash-tts-preview'));
 });
 test('TTS script rất dài (> ngưỡng cũ 2800 ký tự) vẫn 1 request, không chunk', async () => {
-  const L = lessonFull(); for (let i = 0; i < 40; i++) L.situations[0].dialogue.push({ character_id: 'y1', speaker: 'You', gender: 'female', text: 'This is a fairly long practice sentence number ' + i + ' for the test.' });
+  const L = lessonFull(); for (let i = 0; i < 60; i++) L.situations[0].dialogue.push({ character_id: 'y1', speaker: 'You', gender: 'female', text: 'This is a fairly long practice sentence number ' + i + ' for the test.' });
   const sc = Core.buildLessonAudioScript(L); assert.ok(sc.charCount > 2800);
   const f = makeFetch({}); await Core.createSingleLessonAudio(gem(f), sc, { profile: PROFILE });
   assert.strictEqual(f.calls.tts, 1);
 });
-test('Test 17: vượt giới hạn → rút gọn lời hướng dẫn trước; vẫn vượt thì dừng trước khi gửi (0 request)', async () => {
+test('Test 17: vượt giới hạn → rút gọn lời dẫn bối cảnh trước; vẫn vượt thì dừng trước khi gửi (0 request)', async () => {
   const f = makeFetch({}), g = gem(f, { limits: { single_tts_max_chars: 100 } });
   const sc = Core.fitScript(Core.buildLessonAudioScript(lessonFull()), g.limits);
-  assert.deepStrictEqual(sc.condensed, ['guide-step-2', 'guide-step-1', 'guide-challenge', 'guide-hook']);
+  assert.deepStrictEqual(sc.condensed, ['ctx-s2', 'ctx-s1']);
   assert.strictEqual(sc.segments.filter(s => s.type === 'dialogue_line').length, 4, 'giữ đủ hội thoại');
   await assert.rejects(Core.createSingleLessonAudio(g, sc, { profile: PROFILE }), e => e.kind === 'too_long' && e.ttsInfo.httpRequestCount === 0);
   const g2 = gem(f, { limits: { tts_input_token_limit: 40 } });
@@ -512,7 +515,7 @@ function langCount(al, sc, lang) { let ok = 0, n = 0; al.segments.forEach((x, k)
 test('tái hiện lỗi: Transcribe không trả chữ tiếng Anh, không có PCM -> tiếng Anh KHÔNG được bịa thời gian', () => {
   const sc = Core.buildLessonAudioScript(lessonCheckin()), sim = speechSim(sc, { en: 'missing' });
   const al = Core.alignLessonTimeline(sc.segments, sim.words, sim.dur);
-  assert.strictEqual(langCount(al, sc, 'en-US'), '0/13'); assert.strictEqual(langCount(al, sc, 'vi-VN'), '9/9');
+  assert.strictEqual(langCount(al, sc, 'en-US'), '0/13'); assert.strictEqual(langCount(al, sc, 'vi-VN'), '3/3');
   assert.strictEqual(al.status, 'partial'); checkInvariants(al, sim.dur);
 });
 test('sửa lỗi: Transcribe không trả chữ tiếng Anh + có PCM -> câu tiếng Anh căn theo khoảng lặng thật, đúng câu', () => {
