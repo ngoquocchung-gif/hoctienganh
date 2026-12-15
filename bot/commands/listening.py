@@ -310,11 +310,17 @@ async def _speak(transcript, level):
             raise ListeningError(_tts_reason(second or first)) from second
 
 
+def _support(student=None):
+    return language.language_context(student).get('support') or 'en'
+
+
 async def _generate(chat_id, level_override=None):
     student=learner.get_student(chat_id)
     if level_override:
         student=dict(student); student['level']=level_override
-    existing=learner.claim_unseen_listening_lesson(chat_id,student['level'])
+    support=_support(student)
+    learner.assign_listening_support(support)
+    existing=learner.claim_unseen_listening_lesson(chat_id,student['level'],support)
     if existing:
         config.logger.info('[Listening] reuse unseen lesson id=%s level=%s title=%s; no AI/TTS generation',existing['id'],student['level'],existing['title'])
         return await _attempt_from_lesson(chat_id,existing)
@@ -338,7 +344,7 @@ async def _generate(chat_id, level_override=None):
             config.logger.warning('[Listening] content rejected attempt=%d title=%r words=%d questions=%d/%d',generation_attempt,title[:60],len(transcript.split()),len(questions),len(data.get('questions') or []) if isinstance(data.get('questions'),list) else 0)
             last_error=RuntimeError('Listening content validation failed'); continue
         candidate=(title,topic,situation,transcript,questions,vocabulary)
-        duplicate=learner.find_similar_listening_lesson(student['level'],title,topic,situation,transcript,questions,vocabulary,threshold=0.72)
+        duplicate=learner.find_similar_listening_lesson(student['level'],title,topic,situation,transcript,questions,vocabulary,threshold=0.72,support_lang=support)
         if duplicate:
             sim=float(duplicate.get('_similarity',0))
             config.logger.info('[Listening] duplicate candidate rejected level=%s attempt=%d existing_id=%s similarity=%.3f; regenerating',student['level'],generation_attempt,duplicate['id'],sim)
@@ -363,13 +369,48 @@ async def _generate(chat_id, level_override=None):
     mp3=await asyncio.to_thread(_to_mp3,wav)
     provisional_hash=learner.listening_content_hash(student['level'],title,topic,situation,transcript,questions,vocabulary)
     path=_audio_path_for_hash(provisional_hash); path.write_bytes(mp3); _write_audio_profile(path,student['level'])
-    lesson,created=learner.create_listening_lesson(student['level'],title,topic,situation,transcript,questions,vocabulary,str(path),voice,_wav_duration(wav))
+    lesson,created=learner.create_listening_lesson(student['level'],title,topic,situation,transcript,questions,vocabulary,str(path),voice,_wav_duration(wav),support_lang=support)
     if not created:
         path.unlink(missing_ok=True)
         return await _attempt_from_lesson(chat_id,lesson)
     attempt_id=learner.create_listening_attempt(chat_id,int(lesson['id']),student['level'],title,topic,situation,transcript,questions,vocabulary,voice)
     config.logger.info('[Listening] new lesson published id=%s level=%s title=%s',lesson['id'],student['level'],title)
     return attempt_id,title,topic,situation,mp3
+
+
+def _is_mp3(data):
+    return bool(data) and (data[:3] == b'ID3' or (len(data) > 1 and data[0] == 0xFF and (data[1] & 0xE0) == 0xE0))
+
+
+def _cloud_lesson(content, level):
+    if not isinstance(content, dict):
+        raise ValueError('content')
+    title=str(content.get('title') or '').strip()[:160]; topic=str(content.get('topic') or '').strip()[:160]
+    situation=str(content.get('situation') or '').strip()[:300]; transcript=str(content.get('transcript') or '').strip()[:6000]
+    questions=_clean_questions(content.get('questions'))
+    vocabulary=content.get('vocabulary') if isinstance(content.get('vocabulary'),list) else []
+    vocabulary=[{'word':str(x.get('word') or '').strip()[:60],'meaning':str(x.get('meaning') or '').strip()[:200]} for x in vocabulary[:8] if isinstance(x,dict) and x.get('word')]
+    if not title or len(transcript.split())<25 or len(questions)<3:
+        raise ValueError('content')
+    return title,topic,situation,transcript,questions,vocabulary
+
+
+async def import_cloud(chat_id, level, master_id, content, audio=b'', voice='', duration=None):
+    student=learner.get_student(chat_id)
+    support=_support(student)
+    level=str(level or student.get('level') or 'A2').upper()
+    title,topic,situation,transcript,questions,vocabulary=_cloud_lesson(content, level)
+    lesson,created=learner.create_listening_lesson(level,title,topic,situation,transcript,questions,vocabulary,'',str(voice or '')[:60],duration,support_lang=support,cloud_master_id=master_id)
+    had_audio=False
+    if _is_mp3(audio) and len(audio)>1000:
+        path=_audio_path_for_hash(lesson['content_hash'])
+        if created or not _audio_profile_ok(path, level):
+            path.write_bytes(audio); _write_audio_profile(path, level)
+            learner.update_listening_lesson_audio(int(lesson['id']),str(path),str(voice or lesson.get('audio_voice') or '')[:60],duration)
+            lesson=learner.get_listening_lesson(int(lesson['id']))
+        had_audio=True
+    attempt_id,_title,_topic,_situation,mp3=await _attempt_from_lesson(chat_id,lesson)
+    return attempt_id,int(lesson['id']),mp3,had_audio,support
 
 
 def _question_text(attempt, idx):

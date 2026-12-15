@@ -1,7 +1,7 @@
 from appchat.types import InlineKeyboardButton, InlineKeyboardMarkup
 from .common import *
-from system import language, voice_coach, tts, config
-from system.situations import GROUPS, PLACE_CATALOG, all_places, places_by_group, place
+from system import language, voice_coach, tts, config, i18n
+from system.situations import GROUPS, PLACE_CATALOG, all_places, places_by_group, place, group_name, situation_title
 
 router = Router()
 learner.init_db()
@@ -14,8 +14,8 @@ def _group_keyboard():
     items = list(GROUPS.items())
     for offset in range(0, len(items), 2):
         row = []
-        for key, (icon, label) in items[offset:offset + 2]:
-            row.append(InlineKeyboardButton(text=f'{icon} {label}'[:32], callback_data=f'roleplay:g:{key}:0'))
+        for key, (icon, _) in items[offset:offset + 2]:
+            row.append(InlineKeyboardButton(text=f'{icon} {group_name(key)}'[:32], callback_data=f'roleplay:g:{key}:0'))
         rows.append(row)
     rows.append([InlineKeyboardButton(text=tr('bot.roleplay.group_keyboard.tat_ca_dia_diem'), callback_data='roleplay:places:0')])
     rows.append([InlineKeyboardButton(text=tr('bot.menu.listening_menu.quay_lai'), callback_data='menu:roleplay')])
@@ -56,7 +56,7 @@ def _situation_keyboard(place_id: str, page: int = 0):
     for idx in range(start, min(start + 6, len(items)), 2):
         row = []
         for j in range(idx, min(idx + 2, len(items))):
-            row.append(InlineKeyboardButton(text=items[j]['title'][:32], callback_data=f"roleplay:s:{place_id}:{j}"))
+            row.append(InlineKeyboardButton(text=situation_title(items[j])[:32], callback_data=f"roleplay:s:{place_id}:{j}"))
         rows.append(row)
     nav = []
     if page > 0:
@@ -72,8 +72,8 @@ def _situation_keyboard(place_id: str, page: int = 0):
 async def _show_places(c, page=0, group_key=None):
     title = tr('bot.roleplay.show_places.chon_dia_diem')
     if group_key:
-        icon, label = GROUPS[group_key]
-        title += f'\n{icon} <b>{html.escape(label)}</b>'
+        icon = GROUPS[group_key][0]
+        title += f'\n{icon} <b>{html.escape(group_name(group_key))}</b>'
     title += ('\n\n' + tr('bot.roleplay.show_places.day_la_dia_diem_dien_ra'))
     await c.message.edit_text(title, reply_markup=_place_keyboard(page, group_key), parse_mode='HTML')
 
@@ -138,8 +138,8 @@ async def _start_roleplay(c: CallbackQuery, p: dict, item: dict):
     if not await require_vip(c, 'roleplay'):
         return
     student = learner.get_student(c.message.chat.id)
-    scenario = item['title']
-    prompt_en = f"You are in a {p['name']} situation: {scenario}. Respond naturally to the other person and keep the conversation moving."
+    scenario = situation_title(item)
+    prompt_en = f"You are in a {p['name']} situation: {situation_title(item, 'en')}. Respond naturally to the other person and keep the conversation moving."
     content_hash = learner._speaking_hash(student['level'], 'roleplay', f"{p['name']} — {scenario}", prompt_en)
     challenge = learner.get_speaking_challenge_by_hash(content_hash)
     if not challenge:
@@ -156,7 +156,7 @@ async def _start_roleplay(c: CallbackQuery, p: dict, item: dict):
         tr('bot.roleplay.start_roleplay.roleplay_dia_diem_tinh_huong_toi', icon=html.escape(p['icon'] + ' ' + p['name'].title()), scenario=html.escape(scenario), roleplay_prompt=html.escape(language.roleplay_prompt(student)), name=html.escape(p['name'])),
         reply_markup=_situation_keyboard(p['place_id'], 0), parse_mode='HTML')
     try:
-        guide = voice_coach.roleplay_guidance(scenario, student)
+        guide = voice_coach.roleplay_guidance(situation_title(item, i18n.support()), student)
         wav, _ = await asyncio.to_thread(tts.synthesize_support, guide)
         pth = Path(config.TEMP_DIR) / f'roleplay_vi_{c.message.chat.id}_{int(time.time())}.wav'
         pth.write_bytes(wav)
