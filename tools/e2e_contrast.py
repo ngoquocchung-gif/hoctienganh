@@ -49,7 +49,7 @@ def run_scheme(pw, scheme, results, locale='vi-VN'):
     page.goto(f'http://127.0.0.1:{e2e.PORT}/index.html')
     page.wait_for_selector('#boot', state='hidden', timeout=120000)
     page.wait_for_selector('#oName', timeout=10000)
-    page.fill('#oName', 'Chung'); page.fill('#oKey', 'AIzaSyTEST_KEY_1234567890abcdef'); page.click('#oGo')
+    page.fill('#oName', 'Chung'); page.evaluate("k => localStorage.setItem('english_coach_gemini_keys', JSON.stringify([k]))", 'AIzaSyTEST_KEY_1234567890abcdef'); page.click('#oGo')
     page.wait_for_selector('#vHome:not([hidden])', timeout=60000); page.wait_for_timeout(1500)
     for v, vid in [('home', 'vHome'), ('learn', 'vLearn'), ('tutor', 'vTutor'), ('progress', 'vProgress'), ('settings', 'vSettings'), ('library', 'vLibrary')]:
         page.evaluate(f"window.AppNav.show('{v}')"); page.wait_for_timeout(900)

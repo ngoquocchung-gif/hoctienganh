@@ -103,7 +103,7 @@ def main():
         page.wait_for_selector('#boot', state='hidden', timeout=120000)
         page.wait_for_selector('#oName', timeout=15000)
         page.fill('#oName', 'UX')
-        page.fill('#oKey', GOOD)
+        page.evaluate("k => localStorage.setItem('english_coach_gemini_keys', JSON.stringify([k]))", GOOD)
         page.click('#oGo')
         page.wait_for_selector('#vHome:not([hidden])', timeout=60000)
         page.evaluate("(k) => { const a = JSON.parse(localStorage.getItem('english_coach_gemini_keys') || '[]'); a.push(k); localStorage.setItem('english_coach_gemini_keys', JSON.stringify(a)); }", BAD)

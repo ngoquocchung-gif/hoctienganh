@@ -121,7 +121,7 @@
   }
   function keyBannerHtml() {
     return `<div class="kb-head"><span class="kb-ico"><svg class="ic"><use href="#i-key"/></svg></span>
-      <span class="kb-tx">${Lx('app.key_banner_html.chua_co_api_key')}</span></div>
+      <span class="kb-tx">${Lx('app.key_banner_html.chua_co_api_key')}<small>${Lx('app.key_banner_html.why')}</small></span></div>
       <div class="kb-act"><button class="btn btn-primary btn-sm" type="button" data-kb="enter"><svg class="ic sm"><use href="#i-key"/></svg><span>${Lx('app.key_banner_html.nhap_api_key')}</span></button><button class="btn btn-soft btn-sm" type="button" data-kb="guide"><svg class="ic sm"><use href="#i-help"/></svg><span>${Lx('app.render_settings.cach_lay_key')}</span></button></div>`;
   }
   function renderKeyBanners() {
@@ -2619,23 +2619,19 @@
     draft = draft || {};
     const I = window.AppI18n;
     sheet(`<h2>${Lx('app.onboarding.chao_mung_den_english_ai_tutor')}</h2>
-      <button class="ob-lang" type="button" id="oLang"><span class="ri" style="--k:var(--c-info)">${ico('i-globe')}</span><span class="rt"><small>${Lx('app.lang.app_language')}</small><b lang="${esc(I.ui())}">${esc(LangSheet.nm(I.ui()))}</b></span><span class="ob-lang-ch">${Lx('app.lang.change')}</span></button>
-      <div class="note">${Lx('app.onboarding.gia_su_tieng_anh_ca_nhan')}</div>
+      <p class="ob-tag">${Lx('app.onboarding.gia_su_tieng_anh_ca_nhan')}</p>
+      <ul class="ob-pts"><li>${Lx('app.onboarding.hl_daily')}</li><li>${Lx('app.onboarding.hl_skills')}</li><li>${Lx('app.onboarding.hl_teacher')}</li></ul>
       <label class="field"><span>${Lx('app.onboarding.ban_muon_giao_vien_goi_ban')}</span><input id="oName" placeholder="${Lx('app.onboarding.vi_du_chung')}" maxlength="40" value="${esc(draft.name || '')}"></label>
-      <label class="field"><span>${Lx('app.onboarding.api_key_mien_phi')}</span><textarea id="oKey" rows="2" placeholder="${Lx('app.onboarding.dan_key_bat_dau_bang_aq')}">${esc(draft.key || '')}</textarea></label>
-      <button class="btn" id="oHow" style="width:100%">${Lx('app.onboarding.chua_co_key_xem_cach_lay')}</button>
-      <div class="note">${Lx('app.onboarding.key_chi_luu_tren_may_nay')}</div>
-      <button class="btn pri" id="oGo" style="width:100%;margin-top:10px">${Lx('app.onboarding.bat_dau_hoc')}</button>`, (c) => {
+      <button class="ob-lang" type="button" id="oLang"><span class="ri" style="--k:var(--c-info)">${ico('i-globe')}</span><span class="rt"><small>${Lx('app.lang.app_language')}</small><b lang="${esc(I.ui())}">${esc(LangSheet.nm(I.ui()))}</b></span><span class="ob-lang-ch">${Lx('app.lang.change')}</span></button>
+      <button class="btn pri" id="oGo" style="width:100%;margin-top:6px">${Lx('app.onboarding.bat_dau_hoc')}</button>
+      <div class="note ob-note">${Lx('app.onboarding.privacy_note')}</div>`, (c) => {
       c.querySelector('#oLang').onclick = () => {
-        const d = { name: c.querySelector('#oName').value, key: c.querySelector('#oKey').value };
+        const d = { name: c.querySelector('#oName').value };
         LangSheet.pick('ui', () => onboarding(d));
       };
-      c.querySelector('#oHow').onclick = () => { c.querySelector('#oGo').click(); setTimeout(() => openGuide('key'), 50); };
       c.querySelector('#oGo').onclick = () => {
         I.markSeen();
         const name = c.querySelector('#oName').value.trim(); if (name) LS.set('app_name', name);
-        const keys = c.querySelector('#oKey').value.split(/[\s,;]+/).map((x) => x.trim()).filter((x) => x.length >= 20);
-        if (keys.length) { const cur = appKeys().gemini; localStorage.setItem('english_coach_gemini_keys', JSON.stringify([...new Set(cur.concat(keys))])); }
         LS.set('app_onboarded', true); pushKeys(true); closeSheet();
         Server.update({ kind: 'message', text: '/start' }).then(() => Home.refresh()).catch(() => {});
         Home.refresh();

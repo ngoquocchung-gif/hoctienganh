@@ -80,7 +80,7 @@ Lưu ý: lượt miễn phí được tính **theo dự án (project), không th
 
 _Những việc nên làm ngay lần đầu_
 
-1. **Mở app lần đầu** – Nhập tên bạn muốn giáo viên gọi và dán API key (chưa có thì để trống, thêm sau ở tab **Cá nhân**), bấm **Bắt đầu học**. Lần mở đầu tiên app cần **10–40 giây** để nạp "bộ não" gia sư; những lần sau nhanh hơn.
+1. **Mở app lần đầu** – Nhập tên bạn muốn giáo viên gọi (không bắt buộc), rồi bấm **Bắt đầu thôi**. API key chỉ cần khi bạn bắt đầu học bài hoặc trò chuyện với gia sư AI: lúc đó app sẽ nhắc, và bạn có thể thêm key bất cứ lúc nào ở tab **Cá nhân**. Lần mở đầu tiên app cần **10–40 giây** để nạp "bộ não" gia sư; những lần sau nhanh hơn.
 2. **Đặt trình độ và mục tiêu** – Tab **Cá nhân** → **Thay đổi hồ sơ học** → **🇬🇧 Trình độ** và **🎯 Mục tiêu**. Gia sư dựa vào đây để chọn độ khó của bài.
 3. **Học bài đầu tiên** – Tab **Học tập** → **Bài học AI → Tạo bài mới**: gia sư soạn bài theo trình độ và chủ đề bạn chọn, kèm ảnh minh họa và audio.
 4. **Bắt đầu lộ trình 6000 từ** – Ở **Trang chủ** bấm ô **Từ vựng** → **Học từ mới**. Khi có từ đến hạn, hãy bấm **Ôn từ đến hạn** trước: ôn xong rồi mới học từ mới để nhớ lâu hơn.
