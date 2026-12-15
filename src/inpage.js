@@ -74,7 +74,7 @@
     showAlert(msg, cb) { if (host && host.dialog) { host.dialog.alert(String(msg == null ? '' : msg)).then(() => cb && cb()); return; } alert(msg); cb && cb(); },
     showConfirm(msg, cb) { if (host && host.dialog) { host.dialog.confirm(String(msg == null ? '' : msg)).then((r) => cb && cb(r)); return; } const r = confirm(msg); cb && cb(r); },
     showPopup(p, cb) { p = p || {}; if (host && host.dialog) { host.dialog.popup(p).then((id) => cb && cb(id)); return; } const r = confirm((p.title ? p.title + '\n\n' : '') + (p.message || '')); cb && cb(r ? ((p.buttons && p.buttons[0] && p.buttons[0].id) || 'ok') : 'cancel'); },
-    friendlyError(status, body) { return host && host.friendlyGeminiError ? host.friendlyGeminiError(status, body) : (Lx('inpage.common.loi_ai_http', { mang: status || Lx('inpage.common.mang') })); },
+    friendlyError(status, body) { return host && host.friendlyGeminiError ? host.friendlyGeminiError(status, body) : (Lx('inpage.common.loi_ai_http')); },
     openLink(url) { host ? host.openExternal(url) : window.open(url, '_blank'); },
     openKeys(from) { try { if (host && host.openKeys) return host.openKeys({ from: String(from || '') }) !== false; } catch (_) {} return false; },
     openKeyVideo() { try { if (host && host.openKeyVideo) { host.openKeyVideo(); return true; } } catch (_) {} return false; },

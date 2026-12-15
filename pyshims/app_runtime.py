@@ -1238,7 +1238,7 @@ async def _handle_http(req_json, body=None):
         return _json({'status': exc.status, 'headers': {'Content-Type': 'application/json'}}), body
     except Exception as exc:
         print(traceback.format_exc())
-        body = json.dumps({'ok': False, 'message': f'{type(exc).__name__}: {exc}'[:500]}, ensure_ascii=False).encode()
+        body = json.dumps({'ok': False, 'message': tr('bot.lesson_web.unexpected')}, ensure_ascii=False).encode()
         return _json({'status': 500, 'headers': {'Content-Type': 'application/json'}}), body
     headers = dict(getattr(resp, 'headers', {}) or {})
     if isinstance(resp, web.FileResponse):
@@ -1465,13 +1465,16 @@ def _check_import_file(path):
         try:
             res = [r[0] for r in src.execute('PRAGMA integrity_check').fetchall()]
         except Exception as exc:
-            return tr('bot.app_runtime.check_import_file.file_sao_luu_bi_hong_khong') % str(exc)[:120]
+            _log('import check failed:', exc)
+            return tr('bot.app_runtime.check_import_file.file_sao_luu_bi_hong_khong')
         if res != ['ok']:
-            return tr('bot.app_runtime.check_import_file.file_sao_luu_bi_hong_kiem') % '; '.join(map(str, res))[:160]
+            _log('import integrity_check:', res[:3])
+            return tr('bot.app_runtime.check_import_file.file_sao_luu_bi_hong_kiem')
         names = {r[0] for r in src.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         missing = [t for t in IMPORT_REQUIRED_TABLES if t not in names]
         if missing:
-            return tr('bot.app_runtime.check_import_file.file_khong_phai_du_lieu_cua') % ', '.join(missing)
+            _log('import missing tables:', missing)
+            return tr('bot.app_runtime.check_import_file.file_khong_phai_du_lieu_cua')
     finally:
         src.close()
     return None
@@ -1506,7 +1509,8 @@ def import_db(data):
     if os.path.isfile(str(learner.DB_PATH)):
         res = backup.backup_now('preimport')
         if not res.get('ok'):
-            raise ValueError(tr('bot.app_runtime.import_db.khong_tao_duoc_ban_sao_luu') % (res.get('error') or tr('bot.app_runtime.import_db.loi')))
+            _log('import preimport backup failed:', res.get('error'))
+            raise ValueError(tr('bot.app_runtime.import_db.khong_tao_duoc_ban_sao_luu'))
         pre = res.get('path')
     src = sqlite3.connect(tmp)
     try:
@@ -1534,7 +1538,7 @@ def import_db(data):
             except Exception as exc2:
                 _log('import_db restore failed:', exc2)
                 raise ValueError(tr('bot.app_runtime.import_db.nhap_du_lieu_loi_va_khoi') % pre)
-        raise ValueError(tr('bot.app_runtime.import_db.nhap_du_lieu_loi_da_giu') % str(exc)[:160])
+        raise ValueError(tr('bot.app_runtime.import_db.nhap_du_lieu_loi_da_giu'))
     finally:
         src.close()
     return 'ok'

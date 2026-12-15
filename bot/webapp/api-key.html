@@ -154,8 +154,8 @@ async function check(k){
   try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1',{headers:{'x-goog-api-key':k},signal:c.signal});
     if(r.ok)return {ok:true,msg:Kx('dung_duoc')};
     const body=await r.text().catch(()=>'');const fe=(tg&&tg.friendlyError)?tg.friendlyError(r.status,body):'';
-    if(r.status===429||r.status>=500)return {ok:null,msg:'⚠️ '+(fe||Lx('ak.busy_http',{status:r.status}))};
-    return {ok:false,msg:'❌ '+(fe||Lx('ak.invalid_http',{status:r.status}))};
+    if(r.status===429||r.status>=500)return {ok:null,msg:'⚠️ '+(fe||Lx('ak.busy_http'))};
+    return {ok:false,msg:'❌ '+(fe||Lx('ak.invalid_http'))};
   }catch(e){return {ok:null,msg:'⚠️ '+((tg&&tg.friendlyError)?tg.friendlyError(0,''):Lx('ak.no_google'))}}finally{clearTimeout(t)}
 }
 let busy=false;

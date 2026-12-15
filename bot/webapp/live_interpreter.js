@@ -408,21 +408,19 @@
     return 'minute';
   }
   function tx(key, vars) { return global.AppI18n.t(key, vars); }
-  function friendlyError(kind, raw, model) {
-    var detail = collapse(raw).slice(0, 220);
-    var tail = detail ? tx('tl.e_google', { detail: detail }) : '';
+  function friendlyError(kind, raw) {
     if (kind === 'quota') {
       var q = quotaKind(raw);
-      if (q === 'day') return tx('tl.e_quota_day') + tail;
-      if (q === 'sessions') return tx('tl.e_quota_sessions') + tail;
-      if (q === 'tpm') return tx('tl.e_quota_tpm') + tail;
-      return tx('tl.e_quota_min') + tail;
+      if (q === 'day') return tx('tl.e_quota_day');
+      if (q === 'sessions') return tx('tl.e_quota_sessions');
+      if (q === 'tpm') return tx('tl.e_quota_tpm');
+      return tx('tl.e_quota_min');
     }
-    if (kind === 'auth') return tx('tl.e_auth') + tail;
-    if (kind === 'model') return tx('tl.e_model', { model: model }) + tail;
-    if (kind === 'bad_request') return tx('tl.e_bad_request') + tail;
-    if (kind === 'timeout') return tx('tl.e_timeout') + tail;
-    return tx('tl.e_lost') + tail;
+    if (kind === 'auth') return tx('tl.e_auth');
+    if (kind === 'model') return tx('tl.e_model');
+    if (kind === 'bad_request') return tx('tl.e_bad_request');
+    if (kind === 'timeout') return tx('tl.e_timeout');
+    return tx('tl.e_lost');
   }
   function jitter(ms) { return Math.round(ms * (0.8 + Math.random() * 0.4)); }
   function backoffMs(attempt, base) { return jitter(Math.min(30000, base * Math.pow(2, Math.max(0, attempt)))); }
@@ -582,7 +580,7 @@
     if (name === 'NotAllowedError' || name === 'SecurityError' || name === 'PermissionDeniedError') return tx('tl.e_mic_denied');
     if (name === 'NotFoundError' || name === 'DevicesNotFoundError') return tx('tl.e_mic_missing');
     if (name === 'NotReadableError' || name === 'TrackStartError') return tx('tl.e_mic_busy');
-    return tx('tl.e_mic_open', { msg: e && e.message || e });
+    return tx('tl.e_mic_open');
   }
 
   function Interpreter(opts) {
@@ -931,7 +929,7 @@
         if (settled) return;
         settled = true;
         if (timer) clock.clearTimeout(timer);
-        var err = new Error(friendlyError(kind, message, model));
+        var err = new Error(friendlyError(kind, message));
         err.kind = kind; err.raw = String(message || ''); err.retryMs = retryMs || 0; err.role = role;
         sock.closed = true;
         try { if (ws && ws.readyState <= 1) ws.close(1000, 'setup failed'); } catch (e) {}
@@ -1061,15 +1059,15 @@
     });
     this.emit('connection', { state: 'lost', role: role, kind: kind });
     if (kind === 'model' && this._nextModel(reason)) { this._scheduleReconnect(0); return; }
-    if (kind === 'model' || kind === 'bad_request') { this._fatal(new Error(friendlyError(kind, reason, this.model))); return; }
+    if (kind === 'model' || kind === 'bad_request') { this._fatal(new Error(friendlyError(kind, reason))); return; }
     if (kind === 'auth') {
       if (cur[0]) this.keyPool.kill(cur[0].keyIndex);
-      if (!this.keyPool.alive()) { this._fatal(new Error(friendlyError('auth', reason, this.model))); return; }
+      if (!this.keyPool.alive()) { this._fatal(new Error(friendlyError('auth', reason))); return; }
     }
     if (kind === 'quota') {
       this.stats.quotaEvents++;
       if (cur[0]) this.keyPool.cool(cur[0].keyIndex, retryMs || 60000);
-      this.emit('quota', { kind: quotaKind(reason), retryMs: retryMs || 60000, message: friendlyError('quota', reason, this.model) });
+      this.emit('quota', { kind: quotaKind(reason), retryMs: retryMs || 60000, message: friendlyError('quota', reason) });
     }
     if (this.paused) { this.standby = true; return; }
     if (this.now() - this.vad.lastSpeechAt > this.tuning.standbyAfterMs && kind !== 'quota') { this._enterStandby('lost'); return; }

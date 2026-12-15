@@ -475,7 +475,7 @@ async function run(request) {
   busy = true; startBtn.disabled = true; resetSteps();
   let result;
   try { result = await Core.createLesson(deps, request); }
-  catch (e) { console.error('[BAI HOC AI]', e); result = { ok: false, failedStep: 'unknown', error: Lx('hh.unexpected', { e: Core.redact(e?.message || String(e)) }), retry: 'resume', jobId: request.resumeJobId || '' }; }
+  catch (e) { console.error('[BAI HOC AI]', e); result = { ok: false, failedStep: 'unknown', error: Lx('hh.unexpected'), retry: 'resume', jobId: request.resumeJobId || '' }; }
   finally { busy = false; startBtn.disabled = false; }
   actionsEl.innerHTML = '';
   if (result.ok) {

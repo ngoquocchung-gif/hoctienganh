@@ -65,10 +65,9 @@
   });
   function explain(err) {
     if (!err) return Lx('vc.unknown');
-    var base = KIND_VI[err.kind];
-    if (!base) return redact(err.message || String(err));
-    if (err.httpStatus) base += ' (HTTP ' + err.httpStatus + (err.model ? ', ' + err.model : '') + ')';
-    return base;
+    if (KIND_VI[err.kind]) return KIND_VI[err.kind];
+    if (err.name === 'LessonError') return redact(err.message);
+    return Lx('vc.unknown');
   }
 
   function sliceOuterObject(s) {
@@ -243,8 +242,7 @@
           calls++; spent++;
           var startedAt = now();
           try {
-            if (typeof attempt.onAttempt === 'function') { try { attempt.onAttempt(model, calls, last); } catch (x) {} }
-          var value = await attempt(model, key);
+            var value = await attempt(model, key);
             return { value: value, model: model, keyIndex: keys().indexOf(key), calls: calls };
           } catch (e) {
             last = e; e.calls = calls;
@@ -286,7 +284,6 @@
         var raw = await textCall(prompt + '\n\nReturn exactly one valid JSON object and nothing else. No Markdown fences.', key, model, jsonMode);
         return parseLessonJson(raw);
       };
-      attempt.onAttempt = opts.onAttempt;
       var r = await rotateCalls(opts.models || options.models, budget, attempt, opts.label || 'text');
       return { data: r.value, model: r.model, keyIndex: r.keyIndex, calls: r.calls };
     }
@@ -724,7 +721,9 @@
     if (!e) return Lx('vc.failed', { what: what });
     if (e.kind === 'network' || e.kind === 'timeout') return Lx('vc.net');
     if (e.httpStatus === 401) return Lx('vc.expired');
-    return redact(e.message || Lx('vc.failed', { what: what }));
+    if (e.name === 'LessonError') return explain(e);
+    var m = e.data && e.data.message;
+    return m ? redact(m) : Lx('vc.failed', { what: what });
   }
 
   async function createLesson(deps, request) {
@@ -747,7 +746,7 @@
     ui.step('prepare', 'run');
     var lesson = null, model = '', gemini = null;
     if (ctx.already_done && ctx.lesson) { lesson = ctx.lesson; ui.step('generate', 'skip', Lx('vc.already_made')); ui.step('validate', 'skip'); }
-    try { gemini = deps.makeGemini(ctx); } catch (e) { return fail('prepare', redact(e.message)); }
+    try { gemini = deps.makeGemini(ctx); } catch (e) { return fail('prepare', explain(e)); }
     if (!lesson) {
       if (!gemini.keys().length) return fail('prepare', KIND_VI.no_key, { code: 'no_key', retry: 'resume' });
       if (!Array.isArray(ctx.models) || !ctx.models.length) return fail('prepare', KIND_VI.no_model, { code: 'no_model' });
@@ -764,11 +763,11 @@
       } else {
         ui.step('generate', 'run', rewrites ? Lx('vc.rewriting') : '');
         api.post('/api/vip/lesson/stage', { job_id: ctx.job_id, stage: 'GENERATING' }).catch(function () {});
-        var genStart = Date.now(), genInfo = '', genNote = rewrites ? Lx('vc.rewriting') : '';
-        var genShow = function () { ui.step('generate', 'run', (genNote ? genNote + ' ' : '') + genInfo + Lx('vc.seconds', { n: Math.round((Date.now() - genStart) / 1000) })); };
-        var genTick = setInterval(genShow, 5000);
+        var genStart = Date.now(), genNote = rewrites ? Lx('vc.rewriting') : '';
+        var genShow = function () { ui.step('generate', 'run', (genNote ? genNote + ' ' : '') + Lx('vc.seconds', { n: Math.round((Date.now() - genStart) / 1000) })); };
+        var genTick = setInterval(genShow, 1000);
         try {
-          var g = await gemini.generateJson(ctx.prompt + feedback, { label: 'lesson', onAttempt: function (m, n, prev) { genInfo = m + (n > 1 ? ' · #' + n : '') + ' · ' + (n > 1 && prev ? Lx('vc.prev_error', { e: explain(prev) }) + ' · ' : ''); genShow(); } });
+          var g = await gemini.generateJson(ctx.prompt + feedback, { label: 'lesson' });
           generated = { lesson: g.data, model: g.model };
         } catch (e) {
           clearInterval(genTick);
@@ -781,7 +780,7 @@
           generated.lesson.personal_plan = { objective: ctx.personal.objective || '', why_vi: ctx.personal.why_vi || '', recall_items: ctx.personal.review || [] };
         }
         try { if (deps.drafts) await deps.drafts.set(ctx.job_id, generated); } catch (e) {  }
-        ui.step('generate', 'ok', 'Model: ' + generated.model);
+        ui.step('generate', 'ok');
       }
       model = generated.model || '';
       ui.step('validate', 'run');
@@ -797,15 +796,15 @@
           if (d.retryable && rewrites < 1) {
             rewrites++;
             feedback = '\n\nYOUR PREVIOUS ANSWER WAS REJECTED BY THE QUALITY CHECK (' + String(d.reason || '').slice(0, 120) + '). Write the complete lesson again and fix exactly that problem.';
-            ui.step('validate', 'run', redact(d.message || '') + ' ' + Lx('vc.asking_rewrite'));
+            ui.step('validate', 'run', Lx('vc.not_passed') + ' ' + Lx('vc.asking_rewrite'));
             continue;
           }
-          return fail('validate', redact(d.message || Lx('vc.not_passed')) + ' ' + Lx('vc.press_new'), { code: 'validation_failed', retry: 'new' });
+          return fail('validate', Lx('vc.not_passed') + ' ' + Lx('vc.press_new'), { code: 'validation_failed', retry: 'new' });
         }
         if (e.httpStatus === 403 && d.vip === false) return fail('validate', Lx('vc.session_off'), { code: 'vip_required' });
         if (e.httpStatus === 404 || e.httpStatus === 409) {
           try { if (deps.drafts) await deps.drafts.del(ctx.job_id); } catch (x) {}
-          return fail('validate', redact(d.message || Lx('vc.job_invalid')) + ' ' + Lx('vc.press_new'), { code: d.error_code || 'job', retry: 'new' });
+          return fail('validate', Lx('vc.job_invalid') + ' ' + Lx('vc.press_new'), { code: d.error_code || 'job', retry: 'new' });
         }
         return fail('validate', apiErrorVi(e, Lx('vc.what.save')) + ' ' + Lx('vc.content_kept'), { code: e.kind || 'api', retry: 'resume' });
       }
@@ -822,7 +821,7 @@
     result = result || { ok: false, jobId: jobId, lesson: lesson, image: 'none', saved: false, audio: { main: 'none', transcribe: 'none', alignment: 'none' } };
 
     ui.step('image', 'run');
-    var imgStart = Date.now(), imgTick = setInterval(function () { ui.step('image', 'run', Lx('vc.seconds', { n: Math.round((Date.now() - imgStart) / 1000) })); }, 5000);
+    var imgStart = Date.now(), imgTick = setInterval(function () { ui.step('image', 'run', Lx('vc.seconds', { n: Math.round((Date.now() - imgStart) / 1000) })); }, 1000);
     try { imageBlob = await makeImage(deps, jobId, lesson, gemini, known); clearInterval(imgTick); result.image = 'ok'; ui.image(jobId, imageBlob); ui.step('image', 'ok'); }
     catch (e) { clearInterval(imgTick); result.image = 'fail'; result.imageError = apiErrorVi(e, Lx('vc.what.image')); ui.step('image', 'warn', result.imageError.replace(/[.\s]*$/, '.') + ' ' + Lx('vc.image_kept')); }
 
@@ -1068,7 +1067,7 @@
     if (plan.mode === 'multi') {
       var tags = sp.map(function (x) { return x.speaker; });
       if (tags.join(',') !== 'S1,S2' || !sp[0].voice || !sp[1].voice || sp[0].voice === sp[1].voice) return Lx('vc.no_voice_pair');
-      if (turns.some(function (t) { return tags.indexOf(t.speaker) < 0; })) return Lx('vc.characters_invalid', { e: 'unmapped_segment' });
+      if (turns.some(function (t) { return tags.indexOf(t.speaker) < 0; })) return Lx('vc.characters_invalid');
       return '';
     }
     return plan.mode === 'single' && plan.voice && sp.length === 1 ? '' : Lx('vc.no_voice_pair');
@@ -1157,7 +1156,7 @@
     if (!script || !script.segments || !script.segments.length || !gs(script.ttsText)) return { ok: false, code: 'empty_script', message: Lx('vc.script_empty') };
     var errs = (script.character_errors || []).slice();
     if (!errs.length && script.segments.some(function (x) { return x.channel !== 'S1' && x.channel !== 'S2'; })) errs = ['unmapped_segment'];
-    if (errs.length) return { ok: false, code: 'bad_characters', message: Lx('vc.characters_invalid', { e: errs.slice(0, 4).join(', ') }) };
+    if (errs.length) return { ok: false, code: 'bad_characters', message: Lx('vc.characters_invalid') };
     if (script.charCount > limits.single_tts_max_chars) return { ok: false, code: 'too_long', message: Lx('vc.too_long_chars', { n: script.charCount, max: limits.single_tts_max_chars }) };
     var est = script.charCount / limits.chars_per_second / 60;
     if (est > limits.single_tts_max_minutes) return { ok: false, code: 'too_long', message: Lx('vc.too_long_minutes', { n: Math.round(est), max: limits.single_tts_max_minutes }) };

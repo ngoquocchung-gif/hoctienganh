@@ -16,7 +16,7 @@
       r = await fetch(path, { method, headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-App-Session': EX.session }, body: body == null ? undefined : JSON.stringify(body) });
     } catch (_) { throw PX.err('network', Lx('wp.net'), 0); }
     let j = null; try { j = await r.json(); } catch (_) {  }
-    if (!r.ok || !j || j.ok === false) throw PX.err((j && j.error) || 'http', (j && j.message) || Lx('wp.http', { status: r.status }), r.status);
+    if (!r.ok || !j || j.ok === false) throw PX.err((j && j.error) || 'http', (j && j.message) || Lx('wp.error'), r.status);
     return j;
   };
   PX.msg = (e) => (e && (e.userMessage || e.message)) || Lx('wp.error');

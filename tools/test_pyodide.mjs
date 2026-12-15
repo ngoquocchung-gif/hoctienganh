@@ -61,7 +61,7 @@ c.commit(); c.close()`);
 
   const bad = new Uint8Array(good); for (let i = 4096; i < Math.min(bad.length, 4096 * 6); i++) bad[i] = (i * 31) & 255;
   const r1 = tryImport(bad);
-  check(r1 !== 'ok' && /hỏng|không đọc|Không mở|thiếu bảng/i.test(r1), `import file hỏng bị từ chối với lỗi tiếng Việt → "${r1.slice(0, 80)}"`);
+  check(r1 !== 'ok' && /hỏng|không đọc|Không mở/i.test(r1), `import file hỏng bị từ chối với lỗi tiếng Việt → "${r1.slice(0, 80)}"`);
   check(hasMarker() && backups() === 0, 'sau khi từ chối file hỏng: dữ liệu cũ còn nguyên, chưa ghi đè gì');
 
   const foreign = PY(`import sqlite3, os
@@ -70,7 +70,7 @@ os.path.exists(p) and os.remove(p)
 c=sqlite3.connect(p); c.execute('CREATE TABLE x(a)'); c.commit(); c.close()
 open(p,'rb').read()`);
   const r2 = tryImport(foreign.toJs ? foreign.toJs() : foreign);
-  check(r2 !== 'ok' && /thiếu bảng/.test(r2) && hasMarker(), `import CSDL lạ (không có students/vocab) bị từ chối → "${r2.slice(0, 70)}"`);
+  check(r2 !== 'ok' && /không phải dữ liệu/.test(r2) && hasMarker(), `import CSDL lạ (không có students/vocab) bị từ chối → "${r2.slice(0, 70)}"`);
 
   const old = PY(`import sqlite3, os
 p='/tmp/old.db'

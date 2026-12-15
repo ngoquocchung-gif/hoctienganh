@@ -37,6 +37,8 @@ step "test_live_webapp_audio";     run python3 tools/test_live_webapp_audio.py
 step "test_lesson_single_audio";   run python3 tools/test_lesson_single_audio.py
 step "test_reminder_defaults (nhắc nhở bật sẵn)"; run python3 tools/test_reminder_defaults.py
 step "test_single_audio";          run node tools/test_single_audio.js
+step "test_lesson_progress (bước tạo bài chỉ hiện số giây)"; run node tools/test_lesson_progress.js
+step "test_user_text (không lộ thông tin kỹ thuật)"; run python3 tools/test_user_text.py
 step "test_free_tier (model miễn phí)"; run node tools/test_free_tier.js
 step "test_audio_l10n (giọng đọc đa ngôn ngữ)"; run node tools/test_audio_l10n.mjs
 step "test_model_registry (GĐ3)";  run python3 tools/test_model_registry.py

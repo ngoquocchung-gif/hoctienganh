@@ -86,6 +86,7 @@
   }
   function usage(f, m, ok) { try { tg && tg.usage && tg.usage.count(f, m, ok); } catch (_) {} }
   function report(m, ok, st, cat, msg) { try { APP_MODELS && APP_MODELS.report(m, ok, st, cat, msg); } catch (_) {} }
+  const TECH_RX = /HTTP\s*\d{3}|gemini|googleapis|\bmodels?\/|\bAPI\b|JSON|\btoken|undefined|\bnull\b|(?:Type|Reference|Syntax|Range)Error|Unexpected|Failed to|AIza/i;
   const RETRY_RX = /401|403|429|quota|rate.?limit|resource_exhausted|overloaded|unavailable|503|500|502|504|deadline|JSON|AI_NO/i;
 
   function parseJson(text) {
@@ -105,7 +106,7 @@
     if (/401|403|api.?key|permission/i.test(m)) return Lx('wp.bad_key');
     if (/Failed to fetch|NetworkError|network|offline/i.test(m)) return Lx('wp.offline');
     if (/503|overloaded|unavailable/i.test(m)) return Lx('wp.overload');
-    return m.replace(/AIza[0-9A-Za-z_\-]{8,}/g, '[key]').slice(0, 260) || Lx('wp.error');
+    return !m || (e && e.invalid) || TECH_RX.test(m) ? Lx('wp.error') : m.slice(0, 260);
   };
 
   EX.ai = async function (prompt, opt) {

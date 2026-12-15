@@ -308,7 +308,7 @@ test('Test 17: vượt giới hạn → rút gọn lời dẫn bối cảnh trư
   assert.strictEqual(sc.segments.filter(s => s.type === 'dialogue_line').length, 4, 'giữ đủ hội thoại');
   await assert.rejects(Core.createSingleLessonAudio(g, sc, { profile: PROFILE }), e => e.kind === 'too_long' && e.ttsInfo.httpRequestCount === 0);
   const g2 = gem(f, { limits: { tts_input_token_limit: 40 } });
-  await assert.rejects(Core.createSingleLessonAudio(g2, Core.buildLessonAudioScript(lessonFull()), { profile: PROFILE }), e => e.kind === 'too_long' && /token/.test(e.message));
+  await assert.rejects(Core.createSingleLessonAudio(g2, Core.buildLessonAudioScript(lessonFull()), { profile: PROFILE }), e => e.kind === 'too_long');
   assert.strictEqual(f.calls.tts, 0);
 });
 for (const [label, cfg, status] of [['HTTP 500', 500, 'failed'], ['HTTP 503', 503, 'failed'], ['HTTP 429', 429, 'failed'], ['timeout', 'timeout', 'unknown'], ['mất mạng', 'network', 'unknown']]) {

@@ -42,25 +42,26 @@ const cases = [
   ['400 API_KEY_INVALID → key không đúng', F(400, gerr(400, 'INVALID_ARGUMENT', 'API key not valid. Please pass a valid API key.', 'API_KEY_INVALID')), /key không đúng/],
   ['400 key hết hạn → báo hết hạn', F(400, gerr(400, 'INVALID_ARGUMENT', 'API key expired. Please renew the API key.', 'API_KEY_INVALID')), /hết hạn/],
   ['400 chặn vùng (User location is not supported)', F(400, gerr(400, 'FAILED_PRECONDITION', 'User location is not supported for the API use.')), /khu vực|vùng/],
-  ['400 khác → yêu cầu không hợp lệ + trích lý do', F(400, gerr(400, 'INVALID_ARGUMENT', 'Invalid JSON payload received.')), /không hợp lệ.*Invalid JSON/],
-  ['401 → không có quyền', F(401, gerr(401, 'UNAUTHENTICATED', 'Request had invalid authentication credentials.')), /401/],
+  ['400 khác → câu chung, không in lại lý do thô của Google', F(400, gerr(400, 'INVALID_ARGUMENT', 'Invalid JSON payload received.')), /AI chưa trả lời được/],
+  ['401 → không có quyền', F(401, gerr(401, 'UNAUTHENTICATED', 'Request had invalid authentication credentials.')), /không có quyền/],
   ['403 SERVICE_DISABLED → chưa bật API', F(403, gerr(403, 'PERMISSION_DENIED', 'Generative Language API has not been used in project 1 before or it is disabled.', 'SERVICE_DISABLED')), /chưa bật/],
   ['403 bị khóa (CONSUMER_SUSPENDED)', F(403, gerr(403, 'PERMISSION_DENIED', 'Permission denied: Consumer has been suspended.', 'CONSUMER_SUSPENDED')), /tạm khóa/],
   ['403 key bị giới hạn (API_KEY_SERVICE_BLOCKED)', F(403, gerr(403, 'PERMISSION_DENIED', 'Requests to this API method are blocked.', 'API_KEY_SERVICE_BLOCKED')), /giới hạn/],
-  ['403 chung', F(403, '{}'), /403/],
-  ['404 → model không còn', F(404, gerr(404, 'NOT_FOUND', 'models/gemini-x is not found')), /Model.*404/],
-  ['429 → hết lượt tạm thời', F(429, gerr(429, 'RESOURCE_EXHAUSTED', 'Quota exceeded')), /hết lượt|429/],
-  ['500 → máy chủ lỗi tạm thời', F(500, 'Internal error'), /500/],
-  ['503 → quá tải', F(503, gerr(503, 'UNAVAILABLE', 'The model is overloaded.')), /quá tải.*503/],
+  ['403 chung', F(403, '{}'), /từ chối quyền truy cập/],
+  ['404 → câu chung, không nhắc model', F(404, gerr(404, 'NOT_FOUND', 'models/gemini-x is not found')), /AI chưa trả lời được/],
+  ['429 → hết lượt tạm thời', F(429, gerr(429, 'RESOURCE_EXHAUSTED', 'Quota exceeded')), /giới hạn tốc độ/],
+  ['500 → máy chủ lỗi tạm thời', F(500, 'Internal error'), /Máy chủ AI của Google/],
+  ['503 → quá tải', F(503, gerr(503, 'UNAVAILABLE', 'The model is overloaded.')), /quá tải/],
   ['status 0 + online → không kết nối được', F(0, 'Failed to fetch'), /Không kết nối/],
   ['body là object (đã parse) vẫn đọc được', F(400, { error: { message: 'API key not valid', status: 'INVALID_ARGUMENT' } }), /key không đúng/],
-  ['body rỗng/null không ném lỗi', F(418, null), /418/],
+  ['body rỗng/null không ném lỗi', F(418, null), /Có lỗi xảy ra/],
 ];
 for (const [name, out, re] of cases) check(re.test(out), name, out);
 nav.onLine = false;
 check(/offline/.test(F(0, '')), 'status 0 + navigator.onLine=false → báo offline');
 nav.onLine = true;
-check(!F(400, gerr(400, 'INVALID_ARGUMENT', 'bad request for key=' + KEY)).includes(KEY), 'lý do trích từ Google được che key (redactSecrets)');
+check(!/bad request|AIza/.test(F(400, gerr(400, 'INVALID_ARGUMENT', 'bad request for key=' + KEY))), 'không in lại lý do thô của Google (cũng không lộ key)');
+check(cases.every(([, out]) => !/HTTP|\b[45]\d\d\b|[Mm]odel/.test(out)), 'không câu nào có mã HTTP hay chữ model');
 check(cases.every(([, out]) => typeof out === 'string' && out.length < 260), 'mọi câu ngắn gọn (< 260 ký tự)');
 
 console.log('blockOffline(what)');
@@ -158,7 +159,7 @@ if (!B.err) {
   const got = {};
   B.W.showAlert('a', () => { got.a = 1; }); B.W.showConfirm('b', (v) => { got.b = v; }); B.W.showPopup({ message: 'c', buttons: [{ id: 'yes' }] }, (id) => { got.c = id; });
   check(B.calls.alert.length === 1 && B.calls.confirm.length === 2 && got.a === 1 && got.b === true && got.c === 'yes', 'AppHost cũ (không có dialog) → fallback alert/confirm như trước', JSON.stringify(got));
-  check(/HTTP 500/.test(B.W.friendlyError(500, '')), 'không có bảng lỗi → câu dự phòng, không ném lỗi');
+  check(/Có lỗi xảy ra/.test(B.W.friendlyError(500, '')) && !/HTTP|500/.test(B.W.friendlyError(500, '')), 'không có bảng lỗi → câu dự phòng không mã HTTP, không ném lỗi');
 } else check(false, 'nạp inpage.js (host cũ)', String(B.err).slice(0, 200));
 
 console.log(`\n${passed} passed, ${failed} failed`);

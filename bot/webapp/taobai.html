@@ -234,7 +234,7 @@ async function run(request) {
     result = await Core.createLesson(deps, request);
   } catch (e) {
     console.error('[VIP TAOBAI]', e);
-    result = { ok: false, failedStep: 'unknown', error: Lx('hh.unexpected', { e: Core.redact(e?.message || String(e)) }), retry: 'resume', jobId: request.resumeJobId || '' };
+    result = { ok: false, failedStep: 'unknown', error: Lx('hh.unexpected'), retry: 'resume', jobId: request.resumeJobId || '' };
   } finally { busy = false; startBtn.disabled = false; }
   afterRun(result, request);
 }
@@ -391,8 +391,7 @@ async function restoreFromServer(jobId) {
 function showResume(job, hasDraft) {
   const el = $('resumeBanner');
   const head = job.topic ? Lx('tb.resume_topic', { topic: esc(job.topic) }) : esc(Lx('tb.resume_head'));
-  const last = job.error && job.error !== 'abandoned' ? ' ' + esc(Lx('tb.resume_last', { e: Core.redact(job.error).slice(0, 120) })) : '';
-  el.innerHTML = `${head}${last}<br>${esc(Lx(hasDraft ? 'tb.resume_saved' : 'tb.resume_choose'))}<div><button type="button" class="secondary small" id="resumeGo">${esc(Lx('tb.resume_go'))}</button><button type="button" class="secondary small" id="resumeSkip">${esc(Lx('tb.skip'))}</button></div>`;
+  el.innerHTML = `${head}<br>${esc(Lx(hasDraft ? 'tb.resume_saved' : 'tb.resume_choose'))}<div><button type="button" class="secondary small" id="resumeGo">${esc(Lx('tb.resume_go'))}</button><button type="button" class="secondary small" id="resumeSkip">${esc(Lx('tb.skip'))}</button></div>`;
   el.classList.add('show');
   $('resumeGo').onclick = () => { topicEl.value = job.topic || topicEl.value; run({ topic: job.topic || '', resumeJobId: job.job_id, requestId: Core.uid() }); };
   $('resumeSkip').onclick = () => { forgetActive(job.job_id); drafts.del(job.job_id); el.classList.remove('show'); };

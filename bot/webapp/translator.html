@@ -430,7 +430,7 @@ async function start(){
       detected:x=>{const t=x.transcriptLanguage&&x.outOfPair?x.transcriptLanguage:x.language;detected={code:t,out:x.outOfPair}},
       latency:ms=>{$('sLat').textContent='⏱ '+fmt(ms)},
       output:o=>{outState=o;renderOutHint();renderPill()},
-      model:x=>{info.model=x.model;if(x.previous)say(Lx('tl.model_switch',{prev:x.previous,model:x.model}),'warn')},
+      model:x=>{info.model=x.model},
       overlap:()=>{overlapUntil=Date.now()+4000;renderPill();say(Lx('tl.say_overlap'),'warn')},
       notice:x=>{if(x.kind==='held_dropped')say(Lx('tl.say_held_dropped'),'warn')},
       audio:x=>{if(x.blocked)say(Lx('tl.say_blocked'),'warn')},

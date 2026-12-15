@@ -73,7 +73,7 @@ test('hai key, một key có billing: model không miễn phí vẫn được th
 test('mọi model đều không có gói miễn phí → báo lỗi rõ ràng (no_free_tier), không phải "hết lượt"', async () => {
   const rules = {}; ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'].forEach(m => { rules[m] = { status: 429, message: NO_FREE + m }; });
   const g = gem(makeFetch(rules));
-  await assert.rejects(g.generateJson('x', { maxCalls: 3 }), e => e.kind === 'no_free_tier' && /miễn phí/.test(Core.explain(e)));
+  await assert.rejects(g.generateJson('x', { maxCalls: 3 }), e => e.kind === 'no_free_tier' && Core.explain(e) === VI['vc.kind.budget']);
   assert.deepStrictEqual(g.reports.sort(), ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-4-hydrogen']);
 });
 test('billing: lỗi 400 "only accessible to billed users" cũng là không có gói miễn phí', async () => {

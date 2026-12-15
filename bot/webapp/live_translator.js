@@ -214,19 +214,14 @@
   }
   function isQuotaText(raw) { return /429|RESOURCE_EXHAUSTED|quota|request limit|rate.?limit/i.test(String(raw || '')); }
   function tx(key, vars) { return global.AppI18n.t(key, vars); }
-  function quotaMessage(message, where) {
+  function quotaMessage(message) {
     var raw = String(message || '');
     if (isQuotaText(raw)) {
-      var k = quotaKind(raw), head;
-      if (k === 'day') head = tx('lc.q_day');
-      else if (k === 'sessions') head = tx('lc.q_sessions');
-      else if (k === 'tpm') head = tx('lc.q_tpm');
-      else head = tx('lc.q_min');
-      var detail = raw.replace(/\s+/g, ' ').trim();
-      return (where ? '[' + where + '] ' : '') + head + (detail && detail.indexOf(head) !== 0 ? tx('tl.e_google', { detail: detail.slice(0, 240) }) : '');
+      var k = quotaKind(raw);
+      return tx(k === 'day' ? 'lc.q_day' : k === 'sessions' ? 'lc.q_sessions' : k === 'tpm' ? 'lc.q_tpm' : 'lc.q_min');
     }
-    if (/403|PERMISSION_DENIED|not authorized/i.test(raw)) return (where ? '[' + where + '] ' : '') + tx('lc.q_denied', { detail: raw.slice(0, 200) });
-    return raw || tx('lc.q_unknown');
+    if (/403|PERMISSION_DENIED|not authorized/i.test(raw)) return tx('lc.q_denied');
+    return tx('lc.q_unknown');
   }
   function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
   function pacedFetch(fetcher) {
@@ -732,7 +727,7 @@
       this.limiter.penalize();
       this.quotaUntil = Math.max(this.quotaUntil, now + wait);
       if (this.draftJob) { this.draftJob = null; this.stats.draftsDropped++; }
-      this.emit('quota', { retryMs: wait, kind: quotaKind(message), message: quotaMessage(message, tx('lc.tr_model', { model: this.models.translation || TRANSLATION_MODEL })) });
+      this.emit('quota', { retryMs: wait, kind: quotaKind(message), message: quotaMessage(message) });
     }
     if (c.kind === 'auth') {
       this.keys.kill(job.keyIndex);
@@ -1005,7 +1000,7 @@
         var message = error instanceof Error ? error.message : String(error || 'Gemini Transcribe Live setup failed');
         var cls = classifyError(0, message + ' ' + (self.lastServerError || ''));
         kind = kind || cls.kind;
-        if (kind === 'quota') message = quotaMessage(self.lastServerError || message, tx('lc.asr_label', { model: model }));
+        if (kind === 'quota') message = quotaMessage(self.lastServerError || message);
         self.emit('diagnostic', { stage: 'setup_failed', model: model, endpoint: WS_URL, opened: !!sock.openedAt, setupSent: setupSent, firstFrame: firstFrame, lastServerError: self.lastServerError, socketError: socketError });
         var err = new Error(message); err.kind = kind;
         try { ws && ws.close(); } catch (e) {}
@@ -1229,14 +1224,14 @@
     var cls = classifyError(0, reason);
     if (cls.kind === 'quota') {
       this.keyPool.cool(sock.keyIndex, 60000);
-      this.emit('error', new Error(quotaMessage(reason, tx('lc.asr_label', { model: sock.model }))));
+      this.emit('error', new Error(quotaMessage(reason)));
       var p = this.keyPool.pick();
       this.scheduleReconnect(p && p.waitMs === 0 ? 300 : jitter(60000));
       return;
     }
     if (cls.kind === 'auth') {
       this.keyPool.kill(sock.keyIndex);
-      if (!this.keyPool.alive()) { this.emit('error', new Error(quotaMessage(reason, tx('lc.asr_label', { model: sock.model })))); this.state = 'disconnected'; return; }
+      if (!this.keyPool.alive()) { this.emit('error', new Error(quotaMessage(reason))); this.state = 'disconnected'; return; }
       this.scheduleReconnect(300);
       return;
     }
@@ -1373,7 +1368,7 @@
     if (name === 'NotAllowedError' || name === 'SecurityError' || name === 'PermissionDeniedError') return tx('tl.e_mic_denied');
     if (name === 'NotFoundError' || name === 'DevicesNotFoundError') return tx('tl.e_mic_missing');
     if (name === 'NotReadableError' || name === 'TrackStartError') return tx('tl.e_mic_busy');
-    return tx('tl.e_mic_open', { msg: e && e.message || e });
+    return tx('tl.e_mic_open');
   }
   Transcriber.prototype.openMic = async function () {
     var Ctx = global.AudioContext || global.webkitAudioContext;

@@ -85,9 +85,9 @@
     }
     if (s === 404) return Lx('app.friendly_gemini_error.model_nay_khong_con_duoc_cung');
     if (s === 429) return Lx('app.friendly_gemini_error.key_dang_cham_gioi_han_toc');
-    if (s >= 500 && s <= 504) return Lx('app.friendly_gemini_error.may_chu_ai_cua_google_dang', { s: s });
-    if (s === 400) return Lx('app.friendly_gemini_error.yeu_cau_gui_toi_ai_khong', { msg: msg ? ': ' + redactSecrets(msg).slice(0, 160) : '.' });
-    return Lx('app.friendly_gemini_error.loi_ai_http', { s: s, msg: msg ? ': ' + redactSecrets(msg).slice(0, 160) : '.' });
+    if (s >= 500 && s <= 504) return Lx('app.friendly_gemini_error.may_chu_ai_cua_google_dang');
+    if (s === 400) return Lx('app.friendly_gemini_error.yeu_cau_gui_toi_ai_khong');
+    return Lx('app.friendly_gemini_error.loi_ai_http');
   }
   function blockOffline(what) {
     if (navigator.onLine !== false) return false;
@@ -834,7 +834,7 @@
       const res = await Server.http({ method, url, headers: { 'content-type': 'application/json', accept: 'application/json' } }, body ? new TextEncoder().encode(JSON.stringify(body)) : null);
       let j = null;
       try { j = JSON.parse(new TextDecoder().decode(res.body instanceof ArrayBuffer ? new Uint8Array(res.body) : res.body)); } catch (_) {  }
-      if (!res.meta || res.meta.status !== 200 || !j || j.ok === false) throw new Error((j && j.message) || Lx('app.learn_hub.loi', { status: res.meta ? res.meta.status : '' }));
+      if (!res.meta || res.meta.status !== 200 || !j || j.ok === false) throw new Error((j && j.message) || Lx('app.learn_hub.loi'));
       return j;
     },
     async syncGrammar() {
