@@ -359,7 +359,7 @@
     return wrap;
   }
 
-  const LESSON_URL = '/webapp/hoc-homnay?tab=today';
+  const LESSON_URL = '/webapp/hoc-homnay?tab=mine';
   const SKILL_PAGES = Lx.map({ 'menu:speaking': ['/webapp/speaking', '@@app.skill_pages.luyen_noi'], 'menu:listening': ['/webapp/listening', '@@app.skill_pages.luyen_nghe'],
     'menu:writing': ['/webapp/writing', '@@app.skill_pages.luyen_viet'], 'menu:quiz': ['/webapp/quiz', '@@app.skill_pages.kiem_tra'],
     'menu:chat': ['/webapp/vip?teacher=1&tab=chat', '@@app.skill_pages.gap_giao_vien'], 'menu:roleplay': ['/webapp/vip?teacher=1&tab=roleplay', '@@app.skill_pages.gap_giao_vien'] });
@@ -1369,7 +1369,7 @@
       this.busy = true;
       try {
         const q = P.quota(feature);
-        let pick = await dialog({ title: Lx('rw.title_' + feature), message: Lx('rw.body_' + feature) + '\n\n' + (q.unlimited ? (q.mins ? Lx('rw.free_min', { mins: q.mins }) + '\n' : '') : Lx('rw.left', { left: q.left, limit: q.limit }) + '\n') + Lx('rw.note'),
+        let pick = await dialog({ title: Lx('rw.title_' + feature), message: Lx('rw.body_' + feature) + '\n\n' + (q.unlimited ? (q.mins ? Lx('rw.free_min', { mins: q.mins }) + '\n\n' : '') : Lx('rw.left', { left: q.left, limit: q.limit }) + '\n\n') + Lx('rw.note'),
           buttons: [{ id: 'watch', text: Lx('rw.watch') }, { id: 'pro', type: 'cancel', text: Lx('rw.pro') }, { id: 'cancel', type: 'cancel', text: Lx('rw.later') }] });
         for (;;) {
           if (pick === 'pro') { P.openPaywall(Object.assign({ feature, reason: 'reward' }, ctx || {})); return false; }
