@@ -140,8 +140,8 @@ def main():
             tab = page.evaluate("[...document.querySelectorAll('.tab')].map(b => [b.dataset.view, b.classList.contains('active')])")
             check(['community', True] in tab, f'tab Cộng đồng mở bằng ?tab=community ({tab})')
             tile = page.inner_text(f'[data-cl="{mid}"]')
-            check('At the railway station' in tile and VI['cl.img_missing'] in tile and VI['cl.audio_missing'] in tile and VI['cl.btn_download'] in tile,
-                  'thẻ bài: tiêu đề, chưa có ảnh, chưa có audio, nút Tải về')
+            check('At the railway station' in tile and VI['cl.btn_download'] in tile and page.locator(f'[data-cl="{mid}"] .cl-pill').count() == 0 and page.locator(f'[data-cl="{mid}"] .cl-pills').count() == 0,
+                  'thẻ bài: tiêu đề, nút Tải về; chưa có ảnh/audio thì không hiện biểu tượng nào (ẩn cả hàng)')
             check(not page.inner_text('#clNote').strip() and page.locator('[data-f="mine_lang"]').count() == 0, 'luôn chia sẻ: không còn banner hỏi đồng ý, không còn bộ lọc "Có bản dịch"')
             st = page.evaluate("[...new Set([...document.querySelectorAll('.cl-tile .cl-pill')].map(x => x.textContent))]")
             check(not [x for x in st if 'Chưa có bản' in x or 'Bản dịch' in x], f'thẻ bài không còn nhãn bản dịch ({st})')

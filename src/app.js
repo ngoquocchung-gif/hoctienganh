@@ -1680,6 +1680,7 @@
       if (!isNative || !LN || !Server.ready) return;
       try {
         const { result: plan } = await Server.call('notification_plan');
+        if (plan && !plan.push_error) RemindSheet.cache = plan.push ? { enabled: true, time: plan.push.time } : { enabled: false, time: '20:00' };
         const perm = await LN.checkPermissions();
         if (perm.display !== 'granted') { const p = await LN.requestPermissions(); if (p.display !== 'granted') return; }
         await LN.cancel({ notifications: [{ id: 1001 }, { id: 1002 }] }).catch(() => {});
@@ -2304,7 +2305,7 @@
       { kind: 'remind', onClose: () => { if (opts.back === 'v6') V6Sheet.open(); else if (UI.view === 'settings') renderSettings(); } });
       let p;
       try { p = ((await LearnHub.api('GET', '/api/v6/settings')).settings || {}); } catch (e) { this.fail(e); return; }
-      this.cache = p.push || { enabled: false, time: '20:00' };
+      this.cache = p.push || { enabled: true, time: '20:00' };
       this.goal = p.daily_goal || 20;
       if ($('sheetCard').dataset.kind === 'remind') this.render();
     },
@@ -2315,7 +2316,7 @@
     },
     render(note) {
       const b = $('rmBody'); if (!b) return;
-      const p = this.cache || { enabled: false, time: '20:00' };
+      const p = this.cache || { enabled: true, time: '20:00' };
       const presets = ['06:30', '12:00', '20:00', '21:30'];
       b.innerHTML = `<div class="sh-group">
           <label class="set-row sw-row" for="rmOn"><span class="ri" style="--k:var(--c-warning)">${ico('i-bell')}</span><span class="rt">${Lx('app.remind_sheet.nhan_tu_moi_moi_ngay')}<small>${Lx('app.remind_sheet.tu_moi_lan_theo_muc_tieu', { goal: esc(String(this.goal || 20)) })}</small></span><input type="checkbox" class="switch" id="rmOn"${p.enabled ? ' checked' : ''}></label>

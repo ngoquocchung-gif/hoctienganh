@@ -35,6 +35,7 @@ step "test_runtime_py";            run python3 tools/test_runtime_py.py
 step "test_models";                run python3 tools/test_models.py
 step "test_live_webapp_audio";     run python3 tools/test_live_webapp_audio.py
 step "test_lesson_single_audio";   run python3 tools/test_lesson_single_audio.py
+step "test_reminder_defaults (nhắc nhở bật sẵn)"; run python3 tools/test_reminder_defaults.py
 step "test_single_audio";          run node tools/test_single_audio.js
 step "test_free_tier (model miễn phí)"; run node tools/test_free_tier.js
 step "test_audio_l10n (giọng đọc đa ngôn ngữ)"; run node tools/test_audio_l10n.mjs

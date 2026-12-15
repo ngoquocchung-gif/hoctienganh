@@ -1076,6 +1076,7 @@ def boot(meta_json):
     teacher_memory.ensure_schema()
     vocab6000.init_db()
     vocab6000_smart.init_db()
+    vocab6000.ensure_push_default(LOCAL_USER_ID)
     global TRANSPORT
     TRANSPORT = Transport(learner)
     T.TRANSPORT = TRANSPORT
@@ -1444,6 +1445,7 @@ def _run_schema_init():
     teacher_memory.ensure_schema()
     vocab6000.init_db()
     vocab6000_smart.init_db()
+    vocab6000.ensure_push_default(LOCAL_USER_ID)
     translator_history.ensure_schema()
     c = learner.db()
     try:

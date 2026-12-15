@@ -783,6 +783,18 @@ def get_push(chat_id):
     return {'enabled': bool(r['enabled']), 'time': r['hhmm'], 'last_sent_day': r['last_sent_day'], 'last_status': r['last_status']}
 
 
+def ensure_push_default(chat_id, at='20:00', now=None):
+    c = _conn()
+    try:
+        exists = c.execute('SELECT 1 FROM v6_push WHERE chat_id=?', (chat_id,)).fetchone()
+    finally:
+        c.close()
+    if exists:
+        return False
+    set_push(chat_id, True, at, now)
+    return True
+
+
 def set_push(chat_id, enabled=None, at=None, now=None):
     now = time.time() if now is None else now
     cur = get_push(chat_id)

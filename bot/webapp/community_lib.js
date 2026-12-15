@@ -250,9 +250,9 @@
     }
     function pills(r) {
       const out = [];
-      if (NEEDS_IMAGE.includes(r.content_type)) out.push(`<span class="cl-pill ${r.image_count > 0 ? 'ok' : 'warn'}">${esc(Lx(r.image_count > 0 ? 'cl.img_ok' : 'cl.img_missing'))}</span>`);
-      if (NEEDS_AUDIO.includes(r.content_type)) out.push(`<span class="cl-pill ${r.audio_status === 'complete' ? 'ok' : 'warn'}">${esc(Lx(r.audio_status === 'complete' ? 'cl.audio_ok' : 'cl.audio_missing'))}</span>`);
-      return out.join('');
+      if (NEEDS_IMAGE.includes(r.content_type) && r.image_count > 0) out.push(`<span class="cl-pill" role="img" aria-label="${esc(Lx('cl.img_ok'))}">🖼️</span>`);
+      if (NEEDS_AUDIO.includes(r.content_type) && r.audio_status === 'complete') out.push(`<span class="cl-pill" role="img" aria-label="${esc(Lx('cl.audio_ok'))}">🔊</span>`);
+      return out.length ? `<div class="cl-pills">${out.join('')}</div>` : '';
     }
     function render() {
       $('clGrid').innerHTML = rows.map((r) => {
@@ -263,7 +263,7 @@
         const desc = r.summary;
         const dl = !mine ? `<button type="button" data-act="download">${esc(Lx('cl.btn_download'))}</button>` : fresh ? `<button type="button" data-act="update">${esc(Lx('cl.btn_update'))}</button>` : `<button type="button" disabled>${esc(Lx('cl.btn_downloaded'))}</button>`;
         const img = NEEDS_IMAGE.includes(r.content_type) && !(r.image_count > 0) ? `<button type="button" data-act="image">${esc(Lx('cl.btn_add_image'))}</button>` : '';
-        return `<div class="tile lc cl-tile" data-cl="${esc(r.master_lesson_id)}"><div class="lc-media ${p.gradFor ? p.gradFor(title) : ''}"><div class="ico"${r.cover_url ? ` data-cover="${esc(r.cover_url)}"` : ''}>${p.iconFor(r)}</div><div class="lc-tags"><span class="lvl">${esc(r.cefr)}</span><span class="cl-badge">${esc(Lx('cl.type_' + r.content_type))}</span></div></div><div class="lc-body"><div class="t">${esc(title)}</div><div class="m">${esc(Lx('cl.downloads', { n: r.downloads || 0 }))}</div>${desc ? `<div class="d">${esc(desc)}</div>` : ''}<div class="cl-pills">${pills(r)}</div><div class="acts"><button type="button" class="go" data-act="learn">${esc(Lx('cl.btn_learn'))}</button><button type="button" data-act="view">${esc(Lx('cl.btn_view'))}</button>${dl}${img}<button type="button" class="cl-flag" data-act="report" aria-label="${esc(Lx('cl.btn_report'))}">🚩</button></div></div></div>`;
+        return `<div class="tile lc cl-tile" data-cl="${esc(r.master_lesson_id)}"><div class="lc-media ${p.gradFor ? p.gradFor(title) : ''}"><div class="ico"${r.cover_url ? ` data-cover="${esc(r.cover_url)}"` : ''}>${p.iconFor(r)}</div><div class="lc-tags"><span class="lvl">${esc(r.cefr)}</span><span class="cl-badge">${esc(Lx('cl.type_' + r.content_type))}</span></div></div><div class="lc-body"><div class="t">${esc(title)}</div><div class="m">${esc(Lx('cl.downloads', { n: r.downloads || 0 }))}</div>${desc ? `<div class="d">${esc(desc)}</div>` : ''}${pills(r)}<div class="acts"><button type="button" class="go" data-act="learn">${esc(Lx('cl.btn_learn'))}</button><button type="button" data-act="view">${esc(Lx('cl.btn_view'))}</button>${dl}${img}<button type="button" class="cl-flag" data-act="report" aria-label="${esc(Lx('cl.btn_report'))}">🚩</button></div></div></div>`;
       }).join('');
       $('clMore').classList.toggle('hide', !cursor);
       covers($('clGrid'));
