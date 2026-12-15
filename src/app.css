@@ -94,6 +94,18 @@ body.answering #vLesson{padding-bottom:180px}
 .hpager{display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 .hpager::-webkit-scrollbar{display:none}
 .hpage{flex:0 0 100%;min-width:0;box-sizing:border-box;padding:2px;scroll-snap-align:start;scroll-snap-stop:always}
+#vSettings{overflow:hidden;display:flex;flex-direction:column;padding:4px 0 0}
+#settingsBody{flex:1;min-height:0;display:flex;flex-direction:column}
+#settingsBody .jump{position:static;flex:none;margin:0;padding-inline:max(16px,calc((100% - 720px) / 2))}
+.spager{flex:1;min-height:0;align-items:stretch}
+.spage{overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;padding:2px max(16px,calc((100% - 720px) / 2)) 36px}
+.view.sw-fwd{animation:swFwd .26s var(--ease)}
+.view.sw-back{animation:swBack .26s var(--ease)}
+@keyframes swFwd{from{opacity:.4;transform:translateX(36px)}to{opacity:1;transform:none}}
+@keyframes swBack{from{opacity:.4;transform:translateX(-36px)}to{opacity:1;transform:none}}
+[dir=rtl] .view.sw-fwd{animation-name:swBack}
+[dir=rtl] .view.sw-back{animation-name:swFwd}
+@media (prefers-reduced-motion: reduce){.view.sw-fwd,.view.sw-back{animation:none}}
 .hero{position:relative;overflow:hidden;background:var(--g-hero);color:var(--c-on-hero);border-radius:var(--r-2xl);padding:18px 18px 18px;margin:2px 0 0;box-shadow:var(--sh-lift)}
 .hero::before,.hero::after{content:'';position:absolute;border-radius:50%;pointer-events:none}
 .hero::before{width:220px;height:220px;right:-70px;top:-90px;background:radial-gradient(circle,rgba(255,255,255,.22),transparent 68%)}

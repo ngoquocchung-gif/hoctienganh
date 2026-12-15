@@ -10,11 +10,12 @@ Chi tiết DOM từng màn: `context/APP_CODE_MAP.md` Mục 3 và 5. Tài liệu
 | 📘 Học tập | `learn` | `#vLearn` | Luyện kỹ năng, Bài học AI, Kho bài |
 | 💬 Gia sư AI | `tutor` | `#vTutor` | Gặp giáo viên, Hội thoại Live, Phiên dịch Live, Luyện thi |
 | 📈 Tiến độ | `progress` | `#vProgress` | Tổng quan, năng lực theo kỹ năng, 7 ngày qua, Kế hoạch / Ôn tập / Hồ sơ năng lực |
-| 👤 Cá nhân | `settings` | `#vSettings` | Hồ sơ, cài đặt học, Dịch vụ AI, nhắc học, quảng cáo, dữ liệu, trợ giúp |
+| 👤 Cá nhân | `settings` | `#vSettings` | 6 trang vuốt ngang: Hồ sơ, Học tập & nhắc học, Giao diện, Dịch vụ AI (kèm quảng cáo), Dữ liệu, Trợ giúp |
 
 Màn con (không có tab, nút ← và Back Android quay về tab đã mở nó): `lesson` (`#vLesson`), `library` (`#vLibrary`), `guide` (`#vGuide`).
 
 - Một hệ thống điều hướng duy nhất: `UI.show(view)` / `UI.back()` trong `src/app.js`, mở cho test và WebApp qua `window.AppNav = {show, back, view}`.
+- Vuốt ngang chuyển giữa 5 tab theo thứ tự trên (`setupSwipeNav()`); trang ngang bên trong (Học tập, Cá nhân) được ưu tiên, chỉ khi tới đầu/cuối mới sang tab kề. Màn con không vuốt, thanh tab dưới vẫn dùng bình thường.
 - Một event delegation trên `#views` cho `data-tile`, `data-cmd`, `data-webapp`, `data-guide`, `data-view` (nội dung bài học `#screen` được bỏ qua).
 - Bảng trượt của app thay trang web ở Cá nhân: `KeySheet` (API key), `PrivacySheet`, bảng 6000 từ, Giờ nhận từ.
 - Lối mở WebApp: `ROUTES` (`src/app.js`) ↔ `ROUTE_MAP` (`tools/build.py`); thêm trang mới phải sửa cả hai.

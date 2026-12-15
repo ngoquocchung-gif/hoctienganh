@@ -1120,20 +1120,21 @@
   const UI = {
     view: 'home', backTo: 'home',
     isRoot(v) { return ROOTS.includes(v); },
-    show(view) {
+    show(view, dir) {
       if (!VIEW_IDS[view]) view = 'home';
       if (!this.isRoot(view) && this.isRoot(this.view)) this.backTo = this.view;
       if (this.isRoot(view)) this.backTo = view;
       const changed = this.view !== view;
       this.view = view;
       for (const [v, id] of Object.entries(VIEW_IDS)) $(id).hidden = v !== view;
+      if (changed && dir) { const el = $(VIEW_IDS[view]); el.classList.remove('sw-fwd', 'sw-back'); void el.offsetWidth; el.classList.add(dir > 0 ? 'sw-fwd' : 'sw-back'); el.addEventListener('animationend', () => el.classList.remove('sw-fwd', 'sw-back'), { once: true }); }
       const tab = this.isRoot(view) ? view : (this.backTo || SUB_OF[view]);
       document.querySelectorAll('#tabbar button').forEach((b) => { const on = b.dataset.view === tab; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
       $('btnBack').hidden = this.isRoot(view);
       $('appLogo').hidden = view !== 'home';
       $('btnProfile').hidden = view !== 'home';
       $('viewTitle').textContent = TITLES[view];
-      if (changed) { const el = $(VIEW_IDS[view]); if (view !== 'lesson') el.scrollTop = 0; }
+      if (changed) { const el = $(VIEW_IDS[view]); if (view !== 'lesson') el.scrollTop = 0; if (view === 'settings') renderSettings.reset = true; }
       renderKeyBanners();
       if (window.AppPro) window.AppPro.paintBadges();
       if (view === 'home') Home.refresh();
@@ -1196,43 +1197,96 @@
       else if (el.dataset.webapp) { if (examBlocked(el.dataset.webapp)) return; (async () => { await navAd(el.dataset.webapp); WebApp.open(el.dataset.webapp, ((el.querySelector('.rt b, .t-tx b, b, span') || el).textContent || '').trim()); })(); }
       else if (el.dataset.view) UI.show(el.dataset.view);
     });
-    $('views').addEventListener('click', (e) => {
-      const b = e.target.closest('[data-jump]'); if (!b) return;
-      const el = document.getElementById(b.dataset.jump); if (!el) return;
-      const v = b.closest('.view'); v._jumpLock = Date.now() + 1200; v._jumpCur = b;
-      b.parentElement.querySelectorAll('[data-jump]').forEach((x) => x.classList.toggle('on', x === b));
-      const bar = b.parentElement; bar.scrollTo({ left: b.offsetLeft - (bar.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-    const vs = $('vSettings'); let raf = 0;
-    vs.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => syncJump(vs)); }, { passive: true });
-    setupLearnPager();
+    wirePager($('learnPager'), $('learnTabs'));
+    setupSwipeNav();
   }
-  function setupLearnPager() {
-    const pager = $('learnPager'), bar = $('learnTabs');
+  function wirePager(pager, bar) {
     const tabs = [...bar.querySelectorAll('[data-slide]')];
-    const paint = (i) => tabs.forEach((b, n) => { b.classList.toggle('on', n === i); b.setAttribute('aria-selected', String(n === i)); });
     const dir = () => (getComputedStyle(pager).direction === 'rtl' ? -1 : 1);
-    bar.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-slide]'); if (!b) return;
-      const i = tabs.indexOf(b); paint(i);
-      pager.scrollTo({ left: dir() * i * pager.clientWidth, behavior: 'smooth' });
-    });
-    let raf = 0;
+    const at = () => (pager.clientWidth ? Math.min(tabs.length - 1, Math.round(Math.abs(pager.scrollLeft) / pager.clientWidth)) : 0);
+    let last = 0, want = -1, raf = 0, timer = 0;
+    const paint = (i) => {
+      tabs.forEach((b, n) => { b.classList.toggle('on', n === i); b.setAttribute('aria-selected', String(n === i)); });
+      const cur = tabs[i];
+      if (cur && bar.scrollWidth > bar.clientWidth + 1) {
+        const r = cur.getBoundingClientRect(), br = bar.getBoundingClientRect();
+        bar.scrollBy({ left: r.left + r.width / 2 - (br.left + br.width / 2), behavior: 'smooth' });
+      }
+    };
+    const sync = () => { const i = at(); if (i !== last) { last = i; paint(i); } };
+    const go = (i, smooth) => {
+      if (i < 0 || i >= tabs.length) return;
+      const left = dir() * i * pager.clientWidth;
+      last = i; paint(i);
+      clearTimeout(timer); want = -1;
+      if (smooth) { want = i; timer = setTimeout(() => { want = -1; sync(); }, 800); pager.scrollTo({ left, behavior: 'smooth' }); }
+      else { pager.style.scrollBehavior = 'auto'; pager.scrollLeft = left; pager.style.scrollBehavior = ''; }
+    };
+    bar.addEventListener('click', (e) => { const b = e.target.closest('[data-slide]'); if (b) go(tabs.indexOf(b), true); });
     pager.addEventListener('scroll', () => {
       cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => { if (pager.clientWidth) paint(Math.min(tabs.length - 1, Math.round(Math.abs(pager.scrollLeft) / pager.clientWidth))); });
+      raf = requestAnimationFrame(() => { if (want >= 0) { if (at() !== want) return; want = -1; } sync(); });
     }, { passive: true });
+    return { go, goId: (id, smooth) => go(tabs.findIndex((b) => b.dataset.slide === id), smooth) };
   }
-  function syncJump(view) {
-    if (view._jumpLock && Date.now() < view._jumpLock) return;
-    const btns = [...view.querySelectorAll('.jump [data-jump]')]; if (!btns.length) return;
-    const top = view.getBoundingClientRect().top + 90;
-    let cur = null;
-    for (const b of btns) { const el = document.getElementById(b.dataset.jump); if (el && el.getBoundingClientRect().top <= top) cur = b; }
-    if (view.scrollTop + view.clientHeight >= view.scrollHeight - 4) cur = btns[btns.length - 1];
-    btns.forEach((b) => b.classList.toggle('on', b === cur));
-    if (cur && cur !== view._jumpCur) { view._jumpCur = cur; const bar = cur.parentElement; bar.scrollTo({ left: cur.offsetLeft - (bar.clientWidth - cur.offsetWidth) / 2, behavior: 'smooth' }); }
+  function setupSwipeNav() {
+    const host = $('views');
+    const EDGE = 20, SLOP = 10, MIN_DX = 64, FLICK_DX = 36, FLICK_V = 0.5, PULL = 0.35, PULL_MAX = 90;
+    let g = null;
+    const sign = () => (getComputedStyle(host).direction === 'rtl' ? -1 : 1);
+    const blocked = () => !UI.isRoot(UI.view) || WebApp.isOpen() || !$('sheet').hidden || document.body.classList.contains('typing') || !!document.querySelector('.zoom');
+    const scrollers = (el) => {
+      const out = [];
+      for (let n = el; n && n !== host; n = n.parentElement) {
+        if (n.scrollWidth - n.clientWidth > 1) {
+          const ox = getComputedStyle(n).overflowX;
+          if (ox === 'auto' || ox === 'scroll') out.push({ x: Math.abs(n.scrollLeft), max: n.scrollWidth - n.clientWidth });
+        }
+      }
+      return out;
+    };
+    const aim = (s, dx) => {
+      const fwd = dx * sign() < 0;
+      if (s.sc.some((q) => (fwd ? q.x < q.max - 2 : q.x > 2))) return null;
+      const to = ROOTS[ROOTS.indexOf(UI.view) + (fwd ? 1 : -1)];
+      return to ? { view: to, dir: fwd ? 1 : -1 } : null;
+    };
+    const pull = (s, dx) => {
+      const px = Math.max(-PULL_MAX, Math.min(PULL_MAX, dx * PULL));
+      s.el.style.transition = ''; s.el.style.transform = px ? `translateX(${px}px)` : ''; s.el.style.opacity = px ? String(1 - Math.abs(px) / 400) : '';
+    };
+    const release = (s, back) => {
+      const el = s.el;
+      if (back && (el.style.transform || el.style.opacity)) { el.style.transition = 'transform .18s var(--ease), opacity .18s var(--ease)'; setTimeout(() => { el.style.transition = ''; }, 220); } else el.style.transition = '';
+      el.style.transform = ''; el.style.opacity = '';
+    };
+    host.addEventListener('touchstart', (e) => {
+      g = null;
+      if (e.touches.length !== 1 || blocked()) return;
+      const t = e.touches[0], el = e.target.closest('.view');
+      if (!el || t.clientX < EDGE || t.clientX > window.innerWidth - EDGE) return;
+      if (e.target.closest('input,textarea,select,[contenteditable],.jump,[data-noswipe]')) return;
+      g = { x: t.clientX, y: t.clientY, t: Date.now(), sc: scrollers(e.target), mode: 0, el };
+    }, { passive: true });
+    host.addEventListener('touchmove', (e) => {
+      if (!g) return;
+      if (e.touches.length !== 1) { release(g, true); g = null; return; }
+      const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
+      if (!g.mode) {
+        if (Math.abs(dx) < SLOP && Math.abs(dy) < SLOP) return;
+        g.mode = Math.abs(dx) > Math.abs(dy) * 1.5 ? 1 : -1;
+      }
+      if (g.mode === 1) pull(g, aim(g, dx) ? dx : 0);
+    }, { passive: true });
+    host.addEventListener('touchend', (e) => {
+      const s = g; g = null;
+      if (!s) return;
+      const t = e.changedTouches[0], dx = t.clientX - s.x, dy = t.clientY - s.y, ax = Math.abs(dx), dt = Math.max(1, Date.now() - s.t);
+      const go = s.mode === 1 && ax > Math.abs(dy) * 1.5 && (ax >= MIN_DX || (ax >= FLICK_DX && ax / dt >= FLICK_V)) ? aim(s, dx) : null;
+      release(s, !go);
+      if (go) UI.show(go.view, go.dir);
+    }, { passive: true });
+    host.addEventListener('touchcancel', () => { if (g) release(g, true); g = null; }, { passive: true });
   }
   window.AppNav = { show: (v) => UI.show(v), back: () => UI.back(), get view() { return UI.view; } };
 
@@ -1530,7 +1584,7 @@
     cloudflareHelp(where) {
       if (WebApp.isOpen()) WebApp.close();
       if (where === 'settings') {
-        UI.show('settings');
+        UI.show('settings'); renderSettings.go('sAi', false);
         setTimeout(() => { const bx = $('fCfBox'); if (bx) bx.open = true; const t = $('fCfTok'); if (t) { t.scrollIntoView({ behavior: 'smooth', block: 'center' }); t.focus({ preventScroll: true }); } }, 350);
         return;
       }
@@ -1787,18 +1841,18 @@
     const nKeys = k.gemini.length;
     const pfRow = (id, icon, kk, title, value) => `<button class="set-row pf-row" id="${id}"><span class="ri" style="--k:${kk}">${ico(icon)}</span><span class="rt"><small>${title}</small><b>${esc(value)}</b></span><svg class="ic chev"><use href="#i-chev"/></svg></button>`;
     const swRow = (id, icon, kk, title, sub, on, dis) => `<label class="set-row sw-row" for="${id}"><span class="ri" style="--k:${kk}">${ico(icon)}</span><span class="rt"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span><input type="checkbox" class="switch" id="${id}"${on ? ' checked' : ''}${dis ? ' disabled' : ''}></label>`;
+    const prev = renderSettings.reset ? null : $('settingsBody').querySelector('#setPager');
+    renderSettings.reset = false;
+    const keep = prev ? { i: Math.round(Math.abs(prev.scrollLeft) / (prev.clientWidth || 1)), top: [...prev.children].map((s) => s.scrollTop) } : null;
     $('settingsBody').innerHTML = `
+      <nav class="jump" id="setTabs" role="tablist" aria-label="${Lx('app.render_settings.di_toi_nhom_cai_dat')}"><button role="tab" aria-selected="true" class="on" data-slide="sProfile">${ico('i-user', 'sm')}${Lx('app.render_settings.ho_so')}</button><button role="tab" aria-selected="false" data-slide="sLearn">${ico('i-sliders', 'sm')}${Lx('app.render_settings.hoc_tap')}</button><button role="tab" aria-selected="false" data-slide="sLook">${ico('i-theme', 'sm')}${Lx('app.render_settings.giao_dien')}</button><button role="tab" aria-selected="false" data-slide="sAi">${ico('i-key', 'sm')}${Lx('app.render_settings.dich_vu_ai')}</button><button role="tab" aria-selected="false" data-slide="sData">${ico('i-shield', 'sm')}${Lx('app.render_settings.du_lieu')}</button><button role="tab" aria-selected="false" data-slide="sHelp">${ico('i-help', 'sm')}${Lx('app.render_settings.tro_giup')}</button></nav>
+      <div class="hpager spager" id="setPager"><section class="hpage spage" id="sProfile">
       <div class="prof-head"><span class="prof-ava" aria-hidden="true">${esc(firstLetter(k.first_name))}</span><span class="tx"><b>${esc(k.first_name || Lx('app.render_settings.ban'))}</b><small>${Lx('app.render_settings.trinh_do_muc_tieu_2', { lv: lv, tg: tg })}</small>
         <span class="prof-pills">${goalRaw ? `<span>${esc(pfLabel('goal', goalRaw))}</span>` : ''}${nKeys ? Lx('app.render_settings.ai_san_sang') : Lx('app.render_settings.chua_co_api_key')}</span></span></div>
 
       ${proCardHtml()}
 
-      <nav class="jump" aria-label="${Lx('app.render_settings.di_toi_nhom_cai_dat')}">
-        <button data-jump="sProfile">${ico('i-user', 'sm')}${Lx('app.render_settings.ho_so')}</button><button data-jump="sLearn">${ico('i-sliders', 'sm')}${Lx('app.render_settings.hoc_tap')}</button>
-        <button data-jump="sLook">${ico('i-theme', 'sm')}${Lx('app.render_settings.giao_dien')}</button><button data-jump="sAi">${ico('i-key', 'sm')}${Lx('app.render_settings.dich_vu_ai')}</button><button data-jump="sData">${ico('i-shield', 'sm')}${Lx('app.render_settings.du_lieu')}</button><button data-jump="sHelp">${ico('i-help', 'sm')}${Lx('app.render_settings.tro_giup')}</button>
-      </nav>
-
-      <h3 id="sProfile">${ico('i-user')}${Lx('app.render_settings.ho_so_hoc_vien')}</h3>
+      <h3>${ico('i-user')}${Lx('app.render_settings.ho_so_hoc_vien')}</h3>
       <div class="group">
         <div class="name-row"><label class="field"><span>${Lx('app.render_settings.ten_de_giao_vien_ai_goi')}</span><input id="fName" value="${esc(k.first_name || '')}" maxlength="40" autocomplete="given-name"></label><button class="btn pri" id="fSave">${Lx('app.render_settings.luu_ten')}</button></div>
         <div class="pf-list">
@@ -1812,7 +1866,8 @@
         <div class="small muted pf-hint">${Lx('app.render_settings.cham_vao_mot_muc_de_doi')}</div>
       </div>
 
-      <h3 id="sLearn">${ico('i-sliders')}${Lx('app.render_settings.hoc_tap_nhac_hoc')}</h3>
+      </section><section class="hpage spage" id="sLearn">
+      <h3>${ico('i-sliders')}${Lx('app.render_settings.hoc_tap_nhac_hoc')}</h3>
       <div class="group">
         ${setRow('fV6Set', 'i-target', 'var(--k-v6)', Lx('app.render_settings.lo_trinh_6000_tu'), Lx('app.render_settings.so_tu_ngay_giong_anh_my'))}
         ${pfRow('pfDaily', 'i-calendar', 'var(--k-ai)', Lx('app.render_settings.muc_tieu_moi_ngay'), st.daily_goal ? Lx('app.render_settings.bai_ngay', { daily_goal: st.daily_goal }) : '–')}
@@ -1823,13 +1878,15 @@
         <div class="status-line"><span class="status-dot" id="fNotifDot"></span><span id="fNotif" class="small muted">${isNative ? Lx('app.render_settings.dang_kiem_tra_quyen_thong_bao') : Lx('app.render_settings.thong_bao_hoat_dong_trong_app')}</span></div>
       </div>
 
-      <h3 id="sLook">${ico('i-theme')}${Lx('app.render_settings.giao_dien')}</h3>
+      </section><section class="hpage spage" id="sLook">
+      <h3>${ico('i-theme')}${Lx('app.render_settings.giao_dien')}</h3>
       <div class="group">
         ${setRow('fLang', 'i-globe', 'var(--c-info)', Lx('app.lang.title'), LangSheet.label())}
         ${setRow('fTheme', 'i-theme', 'var(--k-ai)', Lx('app.render_settings.che_do_sang_toi'), ThemeSheet.label())}
       </div>
 
-      <h3 id="sAi">${ico('i-key')}${Lx('app.render_settings.dich_vu_ai')}</h3>
+      </section><section class="hpage spage" id="sAi">
+      <h3>${ico('i-key')}${Lx('app.render_settings.dich_vu_ai')}</h3>
       <div class="group">
         <div class="ai-status ${nKeys ? 'ok' : 'no'}"><span class="ri" style="--k:${nKeys ? 'var(--c-success)' : 'var(--c-warning)'}">${ico('i-key')}</span>
           <span class="rt"><b>${nKeys ? Lx('app.render_settings.gia_su_ai_da_san_sang') : Lx('app.render_settings.chua_co_api_key_2')}</b><small>${nKeys ? Lx('app.render_settings.dang_dung_3_api_key_key', { n_keys: nKeys, gemini: esc(maskKey(k.gemini[0])) }) : Lx('app.render_settings.can_api_key_de_giao_vien')}${Server.ready ? '' : ' ' + Lx('app.render_settings.gia_su_dang_khoi_dong')}</small></span></div>
@@ -1855,7 +1912,8 @@
       <div class="btnrow"><button class="btn" data-pro="settings-ads">${Lx('app.render_settings.tat_han_voi_pro')}</button>
       ${A.privacyRequired ? Lx('app.render_settings.quyen_rieng_tu_quang_cao_2') : ''}</div></div>`) : ''}
 
-      <h3 id="sData">${ico('i-shield')}${Lx('app.render_settings.du_lieu_quyen_rieng_tu')}</h3>
+      </section><section class="hpage spage" id="sData">
+      <h3>${ico('i-shield')}${Lx('app.render_settings.du_lieu_quyen_rieng_tu')}</h3>
       <div class="group">
         <details class="subcard" id="fStorageBox"><summary><span class="ri" style="--k:var(--k-grammar)">${ico('i-archive')}</span><span class="rt">${Lx('app.render_settings.dung_luong_du_lieu')}<small>${Lx('app.render_settings.bo_nho_app_dang_dung_don')}</small></span><svg class="ic chev"><use href="#i-chev"/></svg></summary>
           <div id="fStorage" class="note">${Lx('app.render_settings.dang_do')}</div>
@@ -1869,15 +1927,20 @@
         ${setRow('fClearChat', 'i-trash', 'var(--c-danger)', Lx('app.render_settings.xoa_kho_bai_da_luu'), Lx('app.render_settings.khong_xoa_tien_do_tu_vung'), ' danger')}
       </div>
 
-      <h3 id="sHelp">${ico('i-help')}${Lx('app.render_settings.tro_giup')}</h3>
+      </section><section class="hpage spage" id="sHelp">
+      <h3>${ico('i-help')}${Lx('app.render_settings.tro_giup')}</h3>
       <div class="help-grid">
         ${helpTile('fStart', 'i-play', 'var(--c-success)', Lx('app.render_settings.bat_dau_trong_5_phut'), Lx('app.render_settings.viec_nen_lam_lan_dau'))}
         ${helpTile('fGuide', 'i-learn', 'var(--c-info)', Lx('app.render_settings.huong_dan_su_dung'), Lx('app.render_settings.toan_bo_chuc_nang'))}
         ${helpTile('fKeyGuide', 'i-key', 'var(--c-warning)', Lx('app.render_settings.lay_api_key'), Lx('app.render_settings.7_buoc_3_phut'))}
         ${helpTile('fFaq', 'i-alert', 'var(--c-danger)', Lx('app.render_settings.loi_thuong_gap'), Lx('app.render_settings.het_luot_qua_tai_ghi_am'))}
       </div>
-      <div class="app-info">${Lx('app.render_settings.english_ai_tutor_gia_su_chay', { build: esc(BUILD) })}</div>`;
+      <div class="app-info">${Lx('app.render_settings.english_ai_tutor_gia_su_chay', { build: esc(BUILD) })}</div>
+      </section></div>`;
     const c = $('settingsBody');
+    const pager = c.querySelector('#setPager'), pagerCtl = wirePager(pager, c.querySelector('#setTabs'));
+    renderSettings.go = pagerCtl.goId;
+    if (keep) { [...pager.children].forEach((s, n) => { s.scrollTop = keep.top[n] || 0; }); pagerCtl.go(keep.i, false); }
     c.querySelector('#fCfBox').ontoggle = (e) => { renderSettings.cfOpen = e.target.open; };
     const on = (id, fn) => { const el = c.querySelector('#' + id); if (el) el.onclick = fn; };
     c.querySelector('#fUsageBox').ontoggle = (e) => { if (e.target.open) renderUsageBox(); };
