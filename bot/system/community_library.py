@@ -95,6 +95,10 @@ def ensure_schema(c, key=True):
         now = time.time()
         c.execute("UPDATE community_items SET cloud_sync_status='sync_pending', attempts=0, next_retry_at=0, updated_at=? WHERE cloud_sync_status='local_only' AND origin='created'", (now,))
         c.execute("INSERT OR REPLACE INTO community_meta(key,value,updated_at) VALUES('always_share_v1','1',?)", (now,))
+    if not c.execute("SELECT 1 FROM community_meta WHERE key='audio_retry_v1'").fetchone():
+        now = time.time()
+        c.execute("UPDATE community_items SET audio_status='', audio_attempts=0, audio_next_retry=0 WHERE content_type='listening' AND audio_status IN ('failed','rejected','missing')")
+        c.execute("INSERT OR REPLACE INTO community_meta(key,value,updated_at) VALUES('audio_retry_v1','1',?)", (now,))
     c.commit()
     _SCHEMA_READY = key
 
@@ -672,7 +676,7 @@ def audio_due(limit=2, now=None):
     c = _db()
     try:
         rows = c.execute("""SELECT * FROM community_items WHERE kind='master' AND content_type='listening' AND cloud_master_id IS NOT NULL
-                            AND audio_status='' AND audio_next_retry<=? AND cloud_sync_status='published'
+                            AND audio_status='' AND audio_next_retry<=? AND cloud_sync_status IN ('published','duplicate')
                             ORDER BY id LIMIT ?""", (now, max(1, min(10, int(limit)) * 3))).fetchall()
         rows = [_row(r) for r in rows]
     finally:
@@ -721,10 +725,14 @@ def record_audio_result(item_id, result, now=None):
             fields.update(audio_status='missing', audio_next_retry=0)
         elif err in QUOTA_ERRORS:
             fields.update(audio_status='quota_full', audio_next_retry=0)
-        elif err in NO_RETRY or err == 'not_found':
+        elif err in NO_RETRY and err != 'pending_review':
             fields.update(audio_status='rejected', audio_next_retry=0)
         elif err == 'daily_limit':
-            fields.update(audio_next_retry=_next_midnight(now))
+            fields.update(audio_attempts=attempts - 1, audio_next_retry=_next_midnight(now))
+        elif err == 'rate_limited':
+            fields.update(audio_attempts=attempts - 1, audio_next_retry=now + 3600)
+        elif err == 'paused':
+            fields.update(audio_attempts=attempts - 1, audio_next_retry=now + 6 * 3600)
         elif attempts >= MAX_ATTEMPTS:
             fields.update(audio_status='failed', audio_next_retry=0)
         else:

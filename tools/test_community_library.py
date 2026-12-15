@@ -319,6 +319,13 @@ check(len(due_a) == 1 and due_a[0]['master_id'] == 'master_a2_listening_000010' 
       'audio bài nghe (mp3) vào hàng chờ gửi lên thư viện của đúng ngôn ngữ')
 au = cl.record_audio_result(due_a[0]['id'], {'ok': False, 'error': 'network_error'}, 1_800_000_000.0)
 check(au['audio_status'] == '' and au['audio_next_retry'] == 1_800_000_060.0 and cl.audio_due(now=1_800_000_000.0) == [], 'lỗi mạng khi gửi audio → thử lại sau (backoff)')
+for _ in range(8):
+    au = cl.record_audio_result(due_a[0]['id'], {'ok': False, 'error': 'rate_limited'}, 1_900_000_000.0)
+check(au['audio_status'] == '' and au['audio_next_retry'] == 1_900_003_600.0, 'máy chủ giới hạn tốc độ → hẹn gửi lại sau 1 giờ, không bao giờ bị đánh dấu thất bại')
+au = cl.record_audio_result(due_a[0]['id'], {'ok': False, 'error': 'pending_review'}, 1_900_000_000.0)
+check(au['audio_status'] == '' and au['audio_next_retry'] > 1_900_000_000.0, 'bài đang chờ duyệt → thử lại sau, không từ chối vĩnh viễn')
+au = cl.record_audio_result(due_a[0]['id'], {'ok': False, 'error': 'not_found'}, 1_900_000_000.0)
+check(au['audio_status'] == '', 'not_found lần đầu → thử lại sau')
 au = cl.record_audio_result(due_a[0]['id'], {'ok': True, 'audio_id': 'au_123'})
 check(au['audio_status'] == 'published' and au['audio_id'] == 'au_123' and cl.audio_due(now=2_000_000_000.0) == [], 'gửi audio xong → không gửi lại')
 check(cl.record_audio_result(due_a[0]['id'], {'ok': False, 'error': 'locale_quota_full'})['audio_status'] == 'quota_full', 'ngăn ngôn ngữ đầy → quota_full, không thử lại')

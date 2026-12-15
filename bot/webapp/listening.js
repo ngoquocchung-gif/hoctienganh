@@ -78,7 +78,11 @@
     PX.screen('run', Lx('ls.title'), Lx('ls.creating'));
     PX.onBack(leave);
     const got = await fromCommunity(pick).catch(() => null);
-    if (got) { begin(got); EX.toast(Lx('cl.downloaded_tag')); return; }
+    if (got) {
+      begin(got); EX.toast(Lx('cl.downloaded_tag'));
+      const c = community(); if (c && cloudOn()) Promise.resolve(c.sync()).catch(() => {});
+      return;
+    }
     const b = PX.busy(Lx('ls.creating_t', { level: pick }), [Lx('ls.step_write'), Lx('ls.step_voice'), Lx('ls.step_q')], Lx('ls.create_note'));
     try {
       const data = await PX.api('POST', '/api/practice/listening/new', { level: pick });
