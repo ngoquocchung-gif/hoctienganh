@@ -945,7 +945,7 @@
 "guide.sections.thu_vien_bai_o_thu_vien": "[[📚 课程库]]（学习 → AI 课程 中的**课程库**卡片）：现成的情景课程和你创建的课程，可按等级筛选；[[▶️ 继续]]按钮会重新打开你正在学的课程。",
 "guide.sections.bai_cua_toi_cac_bai_ban": "[[📦 我的课程]]：你创建的课程（包括在课程工坊中创建的），永久保存在手机上，直到你删除或卸载应用。",
 "guide.sections.tao_bai_go_chu_de_muon": "[[✨ 创建]]：输入你想学的主题（例如“在咖啡馆点单”），或留空让导师来选，然后点按[[🚀 创建课程]]。大约需要 30–90 秒。",
-"guide.sections.moi_bai_duoc_chia_thanh_lo": "每节课分为一条编号路线：本课学习方法 → 对话 → 词汇 → 语法 → 发音 → 练习 → 口语 → 写作 → 小测验 → 复习。完成一部分后点按[[✓ 完成本部分]]；应用会打开下一部分并保存你的进度。",
+"guide.sections.moi_bai_duoc_chia_thanh_lo": "每节课分为一条编号路线：对话 → 词汇 → 语法 → 发音 → 练习 → 口语 → 写作 → 小测验 → 复习。完成一部分后点按[[✓ 完成本部分]]；应用会打开下一部分并保存你的进度。",
 "guide.sections.phan_cach_hoc_bai_nay_la": "**本课学习方法**部分是为每节课用{support_lang}编写的指南（角色扮演、找错、跟读、讲故事、速度挑战…），附有朗读音频。点按对话中的一句或 🔊 按钮可再听一遍；开启[[隐藏释义]] / [[隐藏对话]]来自我测试；小测验会即时评分。",
 "guide.sections.bai_tao_moi_dung_luot_ai": "创建课程会使用你密钥的 AI 额度。如果出现质量错误，再创建一次即可。",
 "guide.sections.mo_bai_hoc_ai": "📚 打开 AI 课程",

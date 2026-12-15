@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import re
 from typing import Any
+
+from system import i18n
 
 GROUPS = {
     "education": ("🎓", "Giáo dục & học tập"),
@@ -180,6 +183,7 @@ for group_key, place_names in PLACES.items():
             item = {
                 "situation_id": sid,
                 "title": title,
+                "title_key": f"bot.situations.{group_key}.{sidx:02d}",
                 "context": f"A realistic conversation taking place at a {name}, focused on: {title.lower()}.",
                 "difficulty": "adaptive",
             }
@@ -226,6 +230,26 @@ def place(place_id: str) -> dict[str, Any] | None:
     return PLACE_CATALOG.get(place_id)
 
 
+def group_name(key: str, lang: str | None = None) -> str:
+    return i18n.tr(f"bot.situations.g.{key}", _lang=lang)
+
+
+def situation_title(item: dict[str, Any], lang: str | None = None) -> str:
+    return i18n.tr(item["title_key"], _lang=lang)
+
+
+
+
+def situation_key(situation_id: Any) -> str:
+    m = re.match(r'^([a-z]{3})_\d{2}_.+_s(\d{2})$', str(situation_id or ''))
+    group = m and next((g for g in GROUPS if g[:3] == m.group(1)), '')
+    return f'bot.situations.{group}.{m.group(2)}' if group else ''
+
+
+def situation_english(situation_id: Any) -> str:
+    key = situation_key(situation_id)
+    text = i18n.tr(key, _lang='en') if key else ''
+    return '' if not text or text == key else text
 
 
 def category(key: str) -> dict[str, Any]:

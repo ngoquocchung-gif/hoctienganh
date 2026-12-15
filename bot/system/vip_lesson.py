@@ -305,6 +305,9 @@ def repair_and_validate(data: Any, d: dict[str, Any]) -> tuple[bool, str, dict, 
             data['place_category'] = 'custom'; repaired.append('place_category')
         if not data['situation_context']:
             data['situation_context'] = data['situation']; repaired.append('situation_context')
+        data['situation_label'] = _s(data.get('situation_label'))[:120]
+        if not data['situation_label']:
+            data.pop('situation_label')
         place_slug = re.sub(r'[^a-z0-9]+', '-', data['place'].lower()).strip('-')[:40] or 'place'
         situation_slug = re.sub(r'[^a-z0-9]+', '-', data['situation'].lower()).strip('-')[:50] or 'situation'
         data['place_id'] = f'open_{hashlib.sha1(data["place"].encode("utf-8")).hexdigest()[:12]}_{place_slug}'
@@ -313,6 +316,7 @@ def repair_and_validate(data: Any, d: dict[str, Any]) -> tuple[bool, str, dict, 
         for k in ('place', 'place_category', 'place_id', 'situation', 'situation_id', 'situation_context'):
             if d.get(k) not in (None, ''):
                 data[k] = d[k]
+        data.pop('situation_label', None)
     if d.get('topic'):
         data['topic'] = d['topic']
     if d.get('support_lang'):

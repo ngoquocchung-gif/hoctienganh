@@ -945,7 +945,7 @@
 "guide.sections.thu_vien_bai_o_thu_vien": "[[📚 Thư viện bài]] (ô **Thư viện bài** ở Học tập → Bài học AI): bài dựng sẵn theo tình huống và bài bạn tự tạo, lọc theo trình độ; nút [[▶️ Học tiếp]] mở lại bài bạn đang học dở.",
 "guide.sections.bai_cua_toi_cac_bai_ban": "[[📦 Bài của tôi]]: các bài bạn đã tạo (cả trong Xưởng tạo bài), lưu vĩnh viễn trên điện thoại cho đến khi bạn tự xóa hoặc gỡ app.",
 "guide.sections.tao_bai_go_chu_de_muon": "[[✨ Tạo bài]]: gõ chủ đề muốn học (ví dụ \"gọi món ở quán cà phê\"), hoặc để trống để gia sư tự chọn, rồi bấm [[🚀 Tạo bài mới]]. Mất khoảng 30–90 giây.",
-"guide.sections.moi_bai_duoc_chia_thanh_lo": "Mỗi bài được chia thành lộ trình nhiều phần đánh số: Cách học bài này → Hội thoại → Từ vựng → Ngữ pháp → Phát âm → Luyện tập → Nói → Viết → Mini quiz → Ôn tập. Học xong phần nào bấm [[✓ Xong phần này]], app tự mở phần tiếp theo và lưu tiến độ.",
+"guide.sections.moi_bai_duoc_chia_thanh_lo": "Mỗi bài được chia thành lộ trình nhiều phần đánh số: Hội thoại → Từ vựng → Ngữ pháp → Phát âm → Luyện tập → Nói → Viết → Mini quiz → Ôn tập. Học xong phần nào bấm [[✓ Xong phần này]], app tự mở phần tiếp theo và lưu tiến độ.",
 "guide.sections.phan_cach_hoc_bai_nay_la": "Phần **Cách học bài này** là hướng dẫn bằng {support_lang} riêng cho từng bài (nhập vai, săn lỗi sai, nói đuổi, kể chuyện, thử thách tốc độ…), kèm audio lời dẫn. Bấm vào câu hội thoại hoặc nút 🔊 để nghe lại; bật [[Che nghĩa]] / [[Che lời thoại]] để tự kiểm tra; Mini quiz chấm điểm ngay.",
 "guide.sections.bai_tao_moi_dung_luot_ai": "Bài tạo mới dùng lượt AI của key bạn. Nếu báo lỗi chất lượng, chỉ cần bấm tạo lại.",
 "guide.sections.mo_bai_hoc_ai": "📚 Mở Bài học AI",

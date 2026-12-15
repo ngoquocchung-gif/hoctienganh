@@ -33,11 +33,7 @@
     var n = state.steps.length, d = state.steps.filter(function (st) { return state.done[st.id]; }).length;
     var pct = n ? Math.round(d * 100 / n) : 0;
     if (state.key) ls(function () { localStorage.setItem('lv_prog_' + state.key, JSON.stringify({ d: d, n: n, t: Date.now() })); });
-    var t = $('lvPct'); if (t) t.textContent = d + '/' + n;
-    var bar = $('lvBar'); if (bar) bar.style.width = pct + '%';
-    var track = doc.querySelector('.lv-track'); if (track) track.setAttribute('aria-valuenow', String(pct));
-    var msg = $('lvProgMsg');
-    if (msg) msg.textContent = !d ? Lx('lv.prog_start') : d >= n ? Lx('lv.prog_done') : Lx('lv.prog_left', { n: n - d });
+    var pg = doc.querySelector('.lv-pg'); if (pg) pg.setAttribute('data-progress', d + '/' + n + '/' + pct);
     state.steps.forEach(function (st, i) {
       var sec = $('lv-s-' + st.id), chip = doc.querySelector('.lv-nav [data-go="' + st.id + '"]');
       if (sec) sec.classList.toggle('done', !!state.done[st.id]);
@@ -55,8 +51,13 @@
     if (!w) return state.cur;
     return Math.max(0, Math.min(state.steps.length - 1, Math.round(Math.abs(p.scrollLeft) / w)));
   }
-  function savePos() { if (state.key) ls(function () { localStorage.setItem('lv_pos_' + state.key, String(state.cur)); }); }
-  function loadPos() { var v = ls(function () { return parseInt(localStorage.getItem('lv_pos_' + state.key), 10); }, NaN); return isFinite(v) && v >= 0 && v < state.steps.length ? v : -1; }
+  function savePos() { var st = state.steps[state.cur]; if (state.key && st) ls(function () { localStorage.setItem('lv_pos_' + state.key, 'id:' + st.id); }); }
+  function loadPos() {
+    var v = ls(function () { return localStorage.getItem('lv_pos_' + state.key) || ''; }, '');
+    if (v.indexOf('id:') === 0) return indexOfId(v.slice(3));
+    var n = parseInt(v, 10);
+    return isFinite(n) && n >= 0 ? Math.min(Math.max(0, n - 1), state.steps.length - 1) : -1;
+  }
   function goTo(i, smooth) {
     var p = pager(); if (!p || !state.steps.length) return;
     i = Math.max(0, Math.min(state.steps.length - 1, i));
@@ -88,17 +89,8 @@
       next.textContent = last ? Lx('lv.pg_finish') : Lx('lv.pg_next');
       next.classList.toggle('lv-finish', last);
     }
-    var inner = $('lv-s-' + st.id); inner = inner && inner.querySelector('.lv-slide-in');
-    var rootEl = doc.querySelector('.lv-pg');
-    if (rootEl) { rootEl.classList.toggle('lv-compact', compactFor(rootEl, inner)); rootEl.setAttribute('data-sec', st.id); }
-    var capN = $('lvCapN'); if (capN) capN.textContent = (i + 1) + '/' + n;
-    var capT = $('lvCapT'); if (capT) capT.textContent = st.icon + ' ' + st.title;
+    var rootEl = doc.querySelector('.lv-pg'); if (rootEl) rootEl.setAttribute('data-sec', st.id);
     var art = $('lvMediaArt'); if (art) art.textContent = st.icon;
-  }
-  function compactFor(rootEl, inner) {
-    if (!inner) return false;
-    if (rootEl.classList.contains('lv-compact')) return inner.scrollTop > 4;
-    return inner.scrollTop > 24 && inner.scrollHeight - inner.clientHeight > 180;
   }
   function markNav(id) {
     doc.querySelectorAll('.lv-nav [data-go]').forEach(function (c) {
@@ -123,13 +115,16 @@
     if (idx < state.steps.length - 1) goTo(idx + 1, true);
     else finishLesson();
   }
-  var fitBound = false;
+  var fitBound = false, fullH = { w: 0, h: 0 };
+  function editing() { var a = doc.activeElement; return !!(a && a.closest && a.closest('.lv-pg') && (/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName) || a.isContentEditable)); }
   function fit() {
     var el = doc.querySelector('.lv-pg'); if (!el || !el.isConnected) return;
-    var vh = root.innerHeight || 0; if (!vh) return;
+    var vh = root.innerHeight || 0, vw = root.innerWidth || 0; if (!vh) return;
+    if (vw !== fullH.w || vh > fullH.h) fullH = { w: vw, h: vh };
+    el.classList.toggle('lv-typing', editing() && vh < fullH.h - 120);
     var top = el.getBoundingClientRect().top + (root.scrollY || root.pageYOffset || 0);
-    var h = top < vh * 0.45 ? vh - top - 8 : vh - 16;
-    el.style.setProperty('--lv-h', Math.max(420, Math.round(h)) + 'px');
+    var h = top < vh * 0.45 ? vh - top - Math.min(8, top) : vh - 16;
+    el.style.setProperty('--lv-h', Math.max(320, Math.round(h)) + 'px');
     if (state.steps.length) { var p = pager(); if (p) { p.style.scrollBehavior = 'auto'; p.scrollLeft = slideLeft(state.cur); p.style.scrollBehavior = ''; } }
   }
   function bindPager(c) {
@@ -145,9 +140,6 @@
         });
         return;
       }
-      if (e.target && e.target.classList && e.target.classList.contains('lv-slide-in')) {
-        var rootEl = c.querySelector('.lv-pg'); if (rootEl) rootEl.classList.toggle('lv-compact', compactFor(rootEl, e.target));
-      }
     }, { passive: true, capture: true });
     p.addEventListener('keydown', function (e) {
       var tag = (e.target && e.target.tagName) || '';
@@ -160,7 +152,11 @@
     bindStage(p);
     if (state.ro) { state.ro.disconnect(); state.ro = null; }
     if (root.ResizeObserver) { var w0 = -1; state.ro = new root.ResizeObserver(function () { var w = p.clientWidth; if (w !== w0) { w0 = w; fit(); } }); state.ro.observe(p); }
-    if (!fitBound) { fitBound = true; root.addEventListener('resize', fit); }
+    if (!fitBound) {
+      fitBound = true; root.addEventListener('resize', fit);
+      doc.addEventListener('focusin', function () { setTimeout(fit, 350); });
+      doc.addEventListener('focusout', function () { setTimeout(fit, 120); });
+    }
   }
 
   function stepBy(d, p) {
@@ -190,6 +186,18 @@
   function block(title, inner, cls) { return inner ? '<div class="lv-block' + (cls ? ' ' + cls : '') + '">' + (title ? '<div class="lv-label">' + title + '</div>' : '') + inner + '</div>' : ''; }
   function list(items, fn) { items = arr(items).filter(function (x) { return txt(x); }); return items.length ? '<ul class="lv-list">' + items.map(function (x, i) { return '<li>' + (fn ? fn(x, i) : esc(txt(x))) + '</li>'; }).join('') + '</ul>' : ''; }
   function reveal(label, inner) { return inner ? '<details class="lv-reveal"><summary>' + label + '</summary><div class="lv-reveal-body">' + inner + '</div></details>' : ''; }
+  var SIT_GROUP = { edu: 'education', tra: 'travel', foo: 'food', hea: 'health', fin: 'finance', cul: 'culture', bus: 'business', dai: 'daily', nat: 'nature', dig: 'digital' };
+  function situationKey(L) {
+    var m = /^([a-z]{3})_\d{2}_.+_s(\d{2})$/.exec(s(L.situation_id));
+    return m && SIT_GROUP[m[1]] ? 'bot.situations.' + SIT_GROUP[m[1]] + '.' + m[2] : '';
+  }
+  function situationText(L) {
+    var I = root.AppI18n, k = situationKey(L);
+    if (k && I && typeof I.has === 'function' && I.has(k)) return s(I.t(k));
+    var label = s(L.situation_label), ui = I && typeof I.ui === 'function' ? I.ui() : '';
+    if (label && ui && ui === (s(L.support_lang) || 'vi')) return label;
+    return s(L.situation);
+  }
   function supportLang() { return s(state.lesson && state.lesson.support_lang) || 'vi'; }
   function narrationHint() {
     var code = supportLang(), I = root.AppI18n, info = I && I.info ? I.info(code) : null;
@@ -211,38 +219,6 @@
       + '<div class="lv-audio-status" id="lvAudioLessonStatus">' + esc(Lx('lv.preparing')) + '</div></div>';
   }
 
-  function secGuide(L) {
-    var Core = root.VipLessonCore, g = Core && Core.lessonGuide ? Core.lessonGuide(L) : null;
-    var h = lessonPlayer();
-    if (s(L.introduction_vi) || s(L.introduction_en)) {
-      h += '<div class="lv-intro">' + (s(L.introduction_vi) ? '<p class="lv-segline">' + esc(L.introduction_vi) + segBtn('guide-intro') + '</p>' : '') + (s(L.introduction_en) ? reveal(Lx('lv.intro_en'), '<p lang="en">' + esc(L.introduction_en) + '</p>') : '') + '</div>';
-    }
-    var obj_ = arr(L.learning_objectives).filter(function (x) { return txt(x); });
-    if (obj_.length) h += block(Lx('lv.objectives'), list(obj_));
-    var pp = obj(L.personal_plan);
-    if (s(pp.objective) || s(pp.why_vi) || arr(pp.recall_items).length) {
-      var p = '';
-      if (s(pp.objective)) p += '<p><b>' + esc(Lx('lv.goal')) + ':</b> ' + esc(pp.objective) + '</p>';
-      if (s(pp.why_vi)) p += '<p><b>' + esc(Lx('lv.why')) + ':</b> ' + esc(pp.why_vi) + '</p>';
-      if (arr(pp.new_knowledge).length) p += '<p><b>' + esc(Lx('lv.new_knowledge')) + ':</b></p>' + list(pp.new_knowledge);
-      if (arr(pp.recall_items).length) p += '<p><b>' + esc(Lx('lv.recall_first')) + ':</b></p>' + list(pp.recall_items);
-      if (s(pp.recall_exercise)) p += '<p><b>' + esc(Lx('lv.recall_task')) + ':</b> ' + esc(pp.recall_exercise) + '</p>';
-      if (s(pp.speaking_task)) p += '<p><b>' + esc(Lx('lv.speak_task')) + ':</b> ' + esc(pp.speaking_task) + '</p>';
-      if (s(pp.completion_criterion_vi || pp.completion_criterion)) p += '<p><b>' + esc(Lx('lv.complete_when')) + ':</b> ' + esc(pp.completion_criterion_vi || pp.completion_criterion) + '</p>';
-      h += block(Lx('lv.for_you'), p, 'lv-personal');
-    }
-    if (g) {
-      h += '<div class="lv-coach"><div class="lv-coach-badge"><span>' + esc(g.icon || '🧭') + '</span>' + esc(g.approach) + (g.source === 'ai' ? '<em>' + esc(Lx('lv.made_for')) + '</em>' : '') + '</div>'
-        + (g.hook ? '<p class="lv-coach-hook lv-segline" data-seg-host="guide-hook">' + esc(g.hook) + segBtn('guide-hook') + '</p>' : '')
-        + (g.steps.length ? '<ol class="lv-timeline">' + g.steps.map(function (st, i) { return '<li class="lv-segline" data-seg-host="guide-step-' + (i + 1) + '">' + (st.title ? '<b>' + esc(st.title) + segBtn('guide-step-' + (i + 1)) + '</b>' : '') + '<span>' + esc(st.action) + (st.title ? '' : segBtn('guide-step-' + (i + 1))) + '</span></li>'; }).join('') + '</ol>' : '')
-        + (g.coach ? '<div class="lv-coach-say lv-segline" data-seg-host="guide-coach"><span>💬</span><p>' + esc(g.coach) + segBtn('guide-coach') + '</p></div>' : '')
-        + (g.challenge ? '<div class="lv-challenge lv-segline" data-seg-host="guide-challenge"><b>' + esc(Lx('lv.challenge')) + '' + segBtn('guide-challenge') + '</b><p>' + esc(g.challenge) + '</p></div>' : '')
-        + '</div>';
-    }
-    h += '<div class="lv-legacy" hidden>' + audioSlot('vi', Lx('lv.guide_audio'), narrationHint()) + '</div>';
-    return h;
-  }
-
   function dialogueScenes(L) {
     var Core = root.VipLessonCore;
     if (Core && Core.lessonDialogueScenes) return Core.lessonDialogueScenes(L);
@@ -254,10 +230,8 @@
   function lineId(sc, t) { return sc.source === 'dialogue' ? 'dlg-root-l' + (t.line_index + 1) : 'dlg-s' + (sc.situation_index + 1) + '-l' + (t.line_index + 1); }
   function secDialogue(L) {
     var sits = dialogueScenes(L);
-    var speakers = [], firstLine = '';
-    sits.forEach(function (sc) { if (!firstLine && sc.turns.length) firstLine = lineId(sc, sc.turns[0]); });
-    var h = '<div class="lv-legacy" hidden>' + audioSlot('en', Lx('lv.dialog_audio'), Lx('lv.dialog_audio_hint')) + '</div>';
-    if (firstLine && state.segIds[firstLine]) h += '<div class="lv-from-row"><button type="button" class="lv-btn lv-btn-soft lv-from" data-audio-from="' + esc(firstLine) + '">' + esc(Lx('lv.play_from')) + '</button></div>';
+    var speakers = [];
+    var h = lessonPlayer() + '<div class="lv-legacy" hidden>' + audioSlot('en', Lx('lv.dialog_audio'), Lx('lv.dialog_audio_hint')) + audioSlot('vi', Lx('lv.guide_audio'), narrationHint()) + '</div>';
     h += '<div class="lv-tools"><label class="lv-switch"><input type="checkbox" id="lvHideLines"><span></span>' + esc(Lx('lv.hide_lines')) + '</label><small>' + esc(Lx('lv.tap_line')) + '</small></div>';
     sits.forEach(function (sc, i) {
       var ctxId = 'ctx-s' + (sc.situation_index + 1);
@@ -407,7 +381,6 @@
   }
 
   var SECTIONS = [
-    { id: 'guide', icon: '🧭', title: 'lv.sec_guide', short: 'lv.short_guide', fn: secGuide },
     { id: 'dialogue', icon: '💬', title: 'lv.sec_dialogue', short: 'lv.short_dialogue', fn: secDialogue },
     { id: 'vocab', icon: '📚', title: 'lv.sec_vocab', short: 'lv.sec_vocab', fn: secVocab },
     { id: 'grammar', icon: '📖', title: 'lv.sec_grammar', short: 'lv.sec_grammar', fn: secGrammar },
@@ -439,39 +412,36 @@
     var L = lesson, built = [];
     SECTIONS.forEach(function (sec) { var html = ''; try { html = sec.fn(L) || ''; } catch (e) { html = ''; } if (s(html.replace(/<[^>]+>/g, ''))) built.push({ id: sec.id, icon: sec.icon, title: Lx(sec.title), short: Lx(sec.short), html: html }); });
     state.steps = built;
-    var chips = [];
-    if (s(L.level)) chips.push('<span class="lv-pill strong">' + esc(L.level) + '</span>');
-    if (parseInt(L.estimated_time, 10) > 0) chips.push('<span class="lv-pill">' + esc(Lx('lv.minutes', { n: parseInt(L.estimated_time, 10) })) + '</span>');
-    if (s(L.place)) chips.push('<span class="lv-pill">📍 ' + esc(L.place) + '</span>');
-    if (opts.badge) chips.push('<span class="lv-pill">' + esc(opts.badge) + '</span>');
+    var pills = [];
+    if (s(L.level)) pills.push('<span class="lv-pill strong">' + esc(L.level) + '</span>');
+    if (parseInt(L.estimated_time, 10) > 0) pills.push('<span class="lv-pill">' + esc(Lx('lv.minutes', { n: parseInt(L.estimated_time, 10) })) + '</span>');
+    if (opts.badge) pills.push('<span class="lv-pill">' + esc(opts.badge) + '</span>');
     var n = built.length;
-    var sub = s(L.situation) ? '<p class="lv-sub">📍 ' + esc(L.situation) + '</p>' : '';
-    var stage = '<aside class="lv-stage" aria-label="' + esc(Lx('lv.img_alt')) + '"><figure class="lv-media" id="lvMedia">'
+    var sitText = situationText(L);
+    var stage = '<figure class="lv-media" id="lvMedia" aria-label="' + esc(Lx('lv.img_alt')) + '">'
       + '<img class="lv-media-blur" id="lvHeroBlur" alt="" aria-hidden="true" draggable="false" hidden><img id="lvHeroImg" alt="' + esc(Lx('lv.img_alt')) + '" draggable="false" hidden>'
-      + '<div class="lv-media-empty" id="lvHeroEmpty"><div class="lv-media-art" id="lvMediaArt">📘</div><div class="lv-media-txt"><div class="lv-media-note" id="lvHeroNote">' + esc(opts.imageNote || Lx('lv.img_loading')) + '</div><button type="button" class="lv-btn lv-btn-soft" id="lvRetryImage" hidden>' + esc(Lx('lv.redo_img')) + '</button></div></div>'
-      + '<button type="button" class="lv-zoom-btn" id="lvZoom" aria-label="' + esc(Lx('v6.mindmap.phong_to')) + '" hidden>⤢</button>'
-      + '<figcaption class="lv-cap"><b class="lv-cap-n" id="lvCapN"></b><span class="lv-cap-t" id="lvCapT"></span></figcaption></figure>'
-      + (sub ? '<div class="lv-stage-sub">' + sub + '</div>' : '') + '</aside>';
+      + '<div class="lv-media-empty" id="lvHeroEmpty"><div class="lv-media-art" id="lvMediaArt">💬</div><div class="lv-media-note" id="lvHeroNote">' + esc(opts.imageNote || Lx('lv.img_loading')) + '</div><button type="button" class="lv-btn lv-btn-soft" id="lvRetryImage" hidden>' + esc(Lx('lv.redo_img')) + '</button></div>'
+      + '<div class="lv-ov">' + (opts.back ? '<button type="button" class="lv-back" id="lvBack">‹ ' + esc(String(opts.back).replace(/^[‹<\s]+/, '')) + '</button>' : '')
+      + '<span class="lv-ov-sp"></span>' + pills.join('')
+      + '<button type="button" class="lv-zoom-btn" id="lvZoom" aria-label="' + esc(Lx('v6.mindmap.phong_to')) + '" hidden>⤢</button></div>'
+      + '<figcaption class="lv-status" id="lvStatus" role="status"' + (statusText ? '' : ' hidden') + '>' + esc(statusText) + '</figcaption></figure>';
     closeZoom();
-    var h = '<div class="lv lv-pg lv-audio-pending">'
-      + '<header class="lv-top"><div class="lv-head">' + (opts.back ? '<button type="button" class="lv-back" id="lvBack">‹ ' + esc(opts.back) + '</button>' : '')
-      + '<div class="lv-pills">' + chips.join('') + '</div><h2 class="lv-title">' + esc(L.title || 'English Lesson') + '</h2></div>'
-      + '<div class="lv-progress"><div class="lv-progress-top"><span>' + esc(Lx('lv.progress')) + '</span><b id="lvPct"></b></div><div class="lv-track" role="progressbar" aria-label="' + esc(Lx('lv.progress')) + '" aria-valuemin="0" aria-valuemax="100"><i id="lvBar"></i></div><small id="lvProgMsg"></small></div>'
+    var h = '<div class="lv lv-pg lv-audio-pending">' + stage
+      + '<div class="lv-main"><header class="lv-top"><h2 class="lv-title" title="' + esc(L.title || 'English Lesson') + '">' + esc(L.title || 'English Lesson') + '</h2>'
+      + (sitText ? '<p class="lv-sit">📍 ' + esc(sitText) + '</p>' : '')
       + '<nav class="lv-nav" role="tablist" aria-label="' + esc(Lx('lv.parts')) + '">' + built.map(function (st, i) { return '<button type="button" role="tab" id="lv-t-' + st.id + '" aria-controls="lv-s-' + st.id + '" aria-selected="false" tabindex="-1" data-go="' + st.id + '"><span class="n">' + (i + 1) + '</span>' + st.icon + ' ' + esc(st.short) + '</button>'; }).join('') + '</nav></header>'
-      + '<div class="lv-body">' + stage
       + '<div class="lv-pager" id="lvPager" tabindex="0" aria-roledescription="carousel" aria-label="' + esc(Lx('lv.parts')) + '">'
       + built.map(function (st, i) {
         var m = meta(st.id, L);
         return '<section class="lv-step lv-slide" id="lv-s-' + st.id + '" role="tabpanel" aria-roledescription="slide" aria-labelledby="lv-t-' + st.id + '" data-i="' + i + '"><div class="lv-slide-in">'
-          + '<div class="lv-slide-head"><span class="lv-num">' + (i + 1) + '</span><span class="lv-step-title">' + st.icon + ' ' + esc(st.title) + (m ? '<small>' + esc(m) + '</small>' : '') + '</span><span class="lv-slide-of">' + (i + 1) + '/' + n + '</span></div>'
-          + (i === 0 && sub ? '<div class="lv-sub-in">' + sub + '</div>' : '')
+          + '<div class="lv-slide-head"><span class="lv-num">' + (i + 1) + '</span><span class="lv-step-title">' + st.icon + ' ' + esc(st.title) + (m ? '<small>' + esc(m) + '</small>' : '') + '</span></div>'
           + '<div class="lv-step-body">' + st.html + '</div><div class="lv-step-foot"><button type="button" class="lv-btn lv-done" data-done="' + st.id + '"></button></div></div></section>';
       }).join('')
-      + '</div></div>'
+      + '</div>'
       + '<div class="lv-foot"><button type="button" class="lv-btn lv-btn-soft lv-prev" id="lvPrev">' + esc(Lx('lv.pg_prev')) + '</button>'
       + '<div class="lv-pos" aria-live="polite"><b id="lvPos"></b><small id="lvPosName"></small></div>'
       + '<button type="button" class="lv-btn lv-next-btn" id="lvNext"></button></div>'
-      + '</div>';
+      + '</div></div>';
     container.innerHTML = h;
     bind(container);
     bindPlayer();
@@ -526,10 +496,10 @@
         return;
       }
       var mean = t.closest('.lv-hide-meaning .lv-mean'); if (mean) { mean.classList.toggle('show'); return; }
-      if (t.closest('#lvZoom') || (t.id === 'lvHeroImg' && !t.hidden)) { if (Date.now() - state.swipedAt > 400) openZoom(); return; }
+      if (t.closest('#lvZoom')) { if (Date.now() - state.swipedAt > 400) openZoom(); return; }
       if (t.id === 'lvRetryImage' && typeof state.opts.onRetryImage === 'function') { state.opts.onRetryImage(); return; }
       if (t.id && t.id.indexOf('lvRetryAudio-') === 0 && typeof state.opts.onRetryAudio === 'function') { state.opts.onRetryAudio(t.id.slice(13)); return; }
-      if (t.id === 'lvBack' && typeof state.opts.onBack === 'function') { state.opts.onBack(); return; }
+      if (t.closest('#lvBack') && typeof state.opts.onBack === 'function') { state.opts.onBack(); return; }
     });
     c.addEventListener('change', function (e) {
       var t = e.target;
@@ -578,6 +548,12 @@
     z.remove();
     var b = state.zoomBack; state.zoomBack = null;
     if (b && b.isConnected) try { b.focus(); } catch (e) {}
+  }
+  var statusText = '';
+  function setStatus(text) {
+    statusText = s(text);
+    var el = $('lvStatus'); if (!el) return;
+    el.textContent = statusText; el.hidden = !statusText;
   }
   function setAudio(kind, url, note, o) {
     o = o || {};
@@ -702,11 +678,21 @@
     if (completed) markHeard(seg.id);
     else if (el && isFinite(seg.end) && el.currentTime - seg.start >= (seg.end - seg.start) * 0.6) markHeard(seg.id);
   }
+  function lessonStartSec() {
+    var A = state.audio, ms = Infinity;
+    (A.timeline && A.timeline.segments || []).forEach(function (sg) { if (sg && sg.id && sg.id.indexOf('guide-') !== 0 && playableSeg(sg.id) && sg.start_ms < ms) ms = sg.start_ms; });
+    return isFinite(ms) ? ms / 1000 : 0;
+  }
+  function skipIntro(el) {
+    var start = lessonStartSec();
+    if (start > 0 && el.currentTime < start - 0.05) { state.audio.selfSeek = true; el.currentTime = start; }
+  }
   function playAll() {
     var A = state.audio, el = playerEl();
     if (!el || !A.url) { flash(Lx('lv.no_audio')); return; }
     stopSegmentState(); A.token++;
     if (el.ended) { A.selfSeek = true; el.currentTime = 0; }
+    skipIntro(el);
     var pr = el.play(); if (pr && pr.catch) pr.catch(function (err) { flash(Lx('lv.play_blocked', { e: err && err.name || Lx('lv.error_word') })); });
   }
   function stopAudio(silent) {
@@ -726,6 +712,7 @@
     });
     el.addEventListener('seeking', function () { var A = state.audio; if (!A.selfSeek && A.seg) { setPlaying(A.seg.id, false); A.seg = null; A.token++; } });
     el.addEventListener('seeked', function () { state.audio.selfSeek = false; });
+    el.addEventListener('play', function () { if (!state.audio.seg) skipIntro(el); });
     el.addEventListener('pause', function () { var A = state.audio; if (!A.internalPause && A.seg && !el.seeking) finishSegment(false); if (!A.seg) setNow(''); });
     el.addEventListener('ended', function () { if (state.audio.seg) finishSegment(true); setNow(''); });
     el.addEventListener('error', function () { if (state.audio.url) baseStatus(Lx('lv.file_error'), 'warn'); });
@@ -769,6 +756,6 @@
     refreshSegButtons();
   }
 
-  root.LessonView = { progress: function (key) { return ls(function () { return JSON.parse(localStorage.getItem('lv_prog_' + String(key).slice(0, 120)) || 'null'); }, null); }, render: render, setImage: setImage, setAudio: setAudio, speak: speak, correctIndex: correctIndex,
+  root.LessonView = { progress: function (key) { return ls(function () { return JSON.parse(localStorage.getItem('lv_prog_' + String(key).slice(0, 120)) || 'null'); }, null); }, render: render, setImage: setImage, setStatus: setStatus, setAudio: setAudio, speak: speak, correctIndex: correctIndex,
     setLessonAudio: setLessonAudio, playSegment: playSegment, stopAudio: stopAudio, playAll: playAll, audioState: function () { var A = state.audio; return { mode: A.mode, url: A.url, playing: A.seg ? A.seg.id : '', segments: Object.keys(A.map).length }; } };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -73,6 +73,9 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .reader-bar button{padding:8px 12px;min-height:40px}
 .reader-status{font-size:13.5px;color:var(--c-muted,#5b6378);line-height:1.45;margin:0 0 10px;padding:8px 12px;border-radius:12px;background:var(--c-surface-2,#f0f2f8);overflow-wrap:anywhere}
 .reader-status:empty{display:none}
+body.reading main{padding:0}
+body.reading .reader-bar,body.reading .reader-status{display:none}
+body.reading .lv-media{border-radius:0 0 20px 20px}
 .app-xlink{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;text-align:start}
 .app-xlink small{display:block;font-weight:400}
 .app-xlink .go{margin-inline-start:auto}
@@ -174,7 +177,8 @@ try { navigator.storage && navigator.storage.persist && navigator.storage.persis
 function esc(v) { return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 function ls(fn, fb) { try { return fn(); } catch (e) { return fb; } }
 function setStatus(text, cls = 'muted') { statusEl.removeAttribute('data-i18n'); statusEl.className = 'status ' + cls; statusEl.textContent = text; if (busy || cls !== 'muted') readerStatus(cls === 'ok' ? '' : text); }
-function readerStatus(text) { $('readerStatus').textContent = text || ''; }
+function readerStatus(text) { $('readerStatus').textContent = text || ''; try { View.setStatus(text || ''); } catch (e) {} }
+function readerOpts(o) { return Object.assign({ back: Lx('hh.back_list'), onBack: () => $('readerBack').click() }, o); }
 function log(...a) { try { console.log('[BAI HOC AI]', ...a.map(x => Core.redact(typeof x === 'string' ? x : (x?.message || JSON.stringify(x))))); } catch (e) {} }
 function setUrl(slot, blob) { if (urls[slot]) { try { URL.revokeObjectURL(urls[slot]); } catch (e) {} delete urls[slot]; } if (blob) urls[slot] = URL.createObjectURL(blob); return urls[slot] || ''; }
 function readKeys() { const out = [], add = k => { k = String(k || '').trim(); if (k && !out.includes(k)) out.push(k); }; ls(() => { const v = JSON.parse(localStorage.getItem(LS_KEYS) || '[]'); if (Array.isArray(v)) v.forEach(add); }); ls(() => add(localStorage.getItem(LS_KEY_LEGACY))); return out; }
@@ -244,7 +248,7 @@ let viewStack = [], viewInit = false, viewBack = false;
 function setView(v) {
   if (viewInit && !viewBack && currentView && currentView !== v) { viewStack.push(currentView); if (viewStack.length > 20) viewStack.shift(); }
   currentView = v;
-  $('lessonCard').classList.add('hide'); $('lessonCard').classList.remove('show'); $('shell').classList.remove('hide');
+  $('lessonCard').classList.add('hide'); $('lessonCard').classList.remove('show'); $('shell').classList.remove('hide'); document.body.classList.remove('reading');
   document.querySelectorAll('.view').forEach(x => x.classList.add('hide'));
   $('view-' + v)?.classList.remove('hide');
   document.querySelectorAll('.tab').forEach(b => { b.classList.toggle('active', b.dataset.view === v); b.setAttribute('aria-selected', b.dataset.view === v); });
@@ -255,9 +259,10 @@ function setView(v) {
 }
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => setView(b.dataset.view));
 function showReader(source) {
-  $('shell').classList.add('hide'); $('lessonCard').classList.remove('hide'); $('lessonCard').classList.add('show');
+  $('shell').classList.add('hide'); $('lessonCard').classList.remove('hide'); $('lessonCard').classList.add('show'); document.body.classList.add('reading');
   $('readerSource').textContent = source || '';
   window.scrollTo(0, 0);
+  requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
 }
 $('readerBack').onclick = () => { try { speechSynthesis.cancel(); } catch (e) {} try { View.stopAudio(); } catch (e) {} document.querySelectorAll('#lessonContent audio').forEach(a => { try { a.pause(); } catch (e) {} }); setView(currentView); };
 
@@ -334,7 +339,7 @@ async function openWarehouseLesson(id) {
   try { d = await api.get('/api/vip/lesson/library/' + encodeURIComponent(id)); }
   catch (e) { $('libraryMeta').textContent = '⚠️ ' + (e.message || Lx('hh.err_open')); return; }
   shownJob = ''; openKey = 'lib:' + id; ls(() => localStorage.setItem(LS_OPEN, JSON.stringify({ kind: 'lib', id: String(id), title: d.lesson?.title || '' })));
-  View.render($('lessonContent'), d.lesson, { key: openKey, imageNote: Lx('hh.img_loading'), onRetrySync: () => syncWarehouseAudio(id, d, true) });
+  View.render($('lessonContent'), d.lesson, readerOpts({ key: openKey, imageNote: Lx('hh.img_loading'), onRetrySync: () => syncWarehouseAudio(id, d, true) }));
   showReader(Lx('hh.src_library'));
   readerStatus('');
   setUrl('audio-main', null); setUrl('audio-vi', null); setUrl('audio-en', null);
@@ -432,7 +437,7 @@ function renderJobLesson(jobId, lesson, imageBlob, source) {
   shownJob = jobId; openKey = 'job:' + jobId;
   ls(() => { localStorage.setItem(LS_LAST, jobId); localStorage.setItem(LS_OPEN, JSON.stringify({ kind: 'job', id: jobId, title: lesson?.title || '' })); });
   setUrl('image', null); setUrl('audio-vi', null); setUrl('audio-en', null); setUrl('audio-main', null);
-  View.render($('lessonContent'), lesson, { key: openKey, imageNote: imageBlob ? '' : Lx('hh.img_making'), onRetryImage: () => retryImage(jobId, lesson), onRetryLessonAudio: () => retryLessonAudio(jobId, lesson), onRetrySync: () => retrySync(jobId, lesson) });
+  View.render($('lessonContent'), lesson, readerOpts({ key: openKey, imageNote: imageBlob ? '' : Lx('hh.img_making'), onRetryImage: () => retryImage(jobId, lesson), onRetryLessonAudio: () => retryLessonAudio(jobId, lesson), onRetrySync: () => retrySync(jobId, lesson) }));
   if (imageBlob) View.setImage(setUrl('image', imageBlob));
   showReader(source);
 }
@@ -600,7 +605,7 @@ window.addEventListener('app-lang', applyLang);
 function previewCommunity(lesson, manifest, note, imageFn, audioFn) {
   shownJob = ''; openKey = 'cl:' + ((lesson.community || {}).master_lesson_id || '');
   setUrl('image', null); setUrl('audio-main', null);
-  View.render($('lessonContent'), lesson, { key: openKey, imageNote: Lx('hh.img_loading') });
+  View.render($('lessonContent'), lesson, readerOpts({ key: openKey, imageNote: Lx('hh.img_loading') }));
   showReader(Lx('cl.src_community'));
   readerStatus(note || '');
   const key = openKey;

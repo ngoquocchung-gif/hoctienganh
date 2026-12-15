@@ -23,6 +23,7 @@ PYODIDE_FILES = [
 ]
 PY_SKIP_DIRS = {'__pycache__', 'tests', 'tools', 'logs', 'temp', '.git', 'data'}
 PY_APP_PREFIXES = ('pw.', 'wp.', 'sp.', 'wr.', 'v6.l10n.', 'cl.', 'app.app_keys.ban')
+WEB_BOT_PREFIXES = ('bot.situations.',)
 
 ROUTE_MAP = {
     'api-key': 'api-key.html', 'voice': 'voice.html', 'translator': 'translator.html', 'taobai': 'taobai.html',
@@ -183,7 +184,11 @@ def build_i18n():
             continue
         out = WWW / 'i18n' / rel
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(json.dumps(json.loads(p.read_text(encoding='utf-8')), ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+        cat = json.loads(p.read_text(encoding='utf-8'))
+        bot = p.with_name('bot.json')
+        if p.name == 'app.json' and bot.exists():
+            cat.update({k: v for k, v in json.loads(bot.read_text(encoding='utf-8')).items() if k.startswith(WEB_BOT_PREFIXES)})
+        out.write_text(json.dumps(cat, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
         n += 1
     log('i18n catalogs:', n)
 

@@ -129,7 +129,7 @@ Tab **Học tập** → **Bài học AI**. Trang này có 3 tab (bấm thẳng m
 - **📦 Bài của tôi**: các bài bạn đã tạo (cả trong Xưởng tạo bài), lưu vĩnh viễn trên điện thoại cho đến khi bạn tự xóa hoặc gỡ app.
 - **✨ Tạo bài**: gõ chủ đề muốn học (ví dụ "gọi món ở quán cà phê"), hoặc để trống để gia sư tự chọn, rồi bấm **🚀 Tạo bài mới**. Mất khoảng 30–90 giây.
 
-Mỗi bài được chia thành lộ trình nhiều phần đánh số: Cách học bài này → Hội thoại → Từ vựng → Ngữ pháp → Phát âm → Luyện tập → Nói → Viết → Mini quiz → Ôn tập. Học xong phần nào bấm **✓ Xong phần này**, app tự mở phần tiếp theo và lưu tiến độ.
+Mỗi bài được chia thành lộ trình nhiều phần đánh số: Hội thoại → Từ vựng → Ngữ pháp → Phát âm → Luyện tập → Nói → Viết → Mini quiz → Ôn tập. Học xong phần nào bấm **✓ Xong phần này**, app tự mở phần tiếp theo và lưu tiến độ.
 
 Phần **Cách học bài này** là hướng dẫn bằng Tiếng Việt riêng cho từng bài (nhập vai, săn lỗi sai, nói đuổi, kể chuyện, thử thách tốc độ…), kèm audio lời dẫn. Bấm vào câu hội thoại hoặc nút 🔊 để nghe lại; bật **Che nghĩa** / **Che lời thoại** để tự kiểm tra; Mini quiz chấm điểm ngay.
 

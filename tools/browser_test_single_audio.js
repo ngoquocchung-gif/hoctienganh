@@ -96,9 +96,9 @@ let ok = 0; const pass = m => { ok++; console.log('  ✓ ' + m); };
     return { ids: sc.segments.map(s => s.id), segs };
   });
   await page.waitForTimeout(300);
-  const st = await page.evaluate(() => ({ player: !document.getElementById('lvPlayer').hidden, legacy: [...document.querySelectorAll('.lv-legacy')].every(x => x.hidden), audios: document.querySelectorAll('#lessonContent audio:not([hidden])').length, segBtns: document.querySelectorAll('.lv-seg:not([hidden])').length }));
+  const st = await page.evaluate(() => ({ player: !document.getElementById('lvPlayer').hidden, legacy: [...document.querySelectorAll('.lv-legacy')].every(x => x.hidden), audios: document.querySelectorAll('#lessonContent audio:not([hidden])').length, guideBtns: document.querySelectorAll('[data-audio-segment-id^="guide-"]').length, lines: document.querySelectorAll('.lv-bubble[data-audio-segment-id]').length }));
   assert.ok(st.player && st.legacy); assert.strictEqual(st.audios, 1); pass('bài mới: đúng MỘT audio element hiển thị, hai slot cũ ẩn');
-  assert.ok(st.segBtns >= 5); pass('đoạn hướng dẫn có nút 🔊 phát theo đoạn (' + st.segBtns + ' nút)');
+  assert.ok(st.guideBtns === 0 && st.lines >= 3, JSON.stringify(st)); pass('không còn nút 🔊 lời dẫn Lộ trình; ' + st.lines + ' câu thoại phát theo đoạn từ file chung');
 
   await page.click('.lv-nav [data-go="dialogue"]'); await page.waitForTimeout(500);
   const speakBefore = await page.evaluate(() => window.__speak);
@@ -157,13 +157,14 @@ let ok = 0; const pass = m => { ok++; console.log('  ✓ ' + m); };
   assert.ok(now); pass('phát toàn bài: câu estimated cũng được tô sáng khi đang đọc');
   await page.evaluate(() => View.stopAudio());
 
-  await page.click('.lv-nav [data-go="guide"]').catch(() => {}); await page.waitForTimeout(500);
-  await page.click('.lv-seg[data-audio-segment-id="guide-hook"]');
-  await page.waitForTimeout(250);
-  const gh = await page.evaluate(() => ({ t: document.getElementById('lvAudioLesson').currentTime, paused: document.getElementById('lvAudioLesson').paused }));
-  const hs = info.segs[info.ids.indexOf('guide-hook')];
-  assert.ok(!gh.paused && gh.t >= hs.start_ms / 1000 - 0.05 && gh.t < hs.end_ms / 1000); pass('bấm 🔊 đoạn hướng dẫn: phát đúng đoạn từ file chung');
-  await page.waitForTimeout(1100);
+  const noGuide = await page.evaluate(() => ({ tab: !!document.querySelector('[data-go="guide"]'), first: document.querySelector('.lv-nav [data-go]').dataset.go, player: !!document.querySelector('#lv-s-dialogue #lvPlayer') }));
+  assert.ok(!noGuide.tab && noGuide.first === 'dialogue' && noGuide.player, JSON.stringify(noGuide)); pass('không còn trang Lộ trình: bài mở ở Hội thoại, player audio chung nằm ở đầu Hội thoại');
+  await page.evaluate(() => { const a = document.getElementById('lvAudioLesson'); a.currentTime = 0; });
+  await page.click('#lvPlayAll'); await page.waitForTimeout(400);
+  const skip = await page.evaluate(() => { const a = document.getElementById('lvAudioLesson'); const r = { t: a.currentTime, paused: a.paused }; a.pause(); return r; });
+  const firstDlg = info.segs.filter((x, k) => info.ids[k].indexOf('guide-') !== 0 && x && x.end_ms > x.start_ms).map((x) => x.start_ms).sort((x, y) => x - y)[0];
+  assert.ok(!skip.paused && skip.t >= firstDlg / 1000 - 0.05, JSON.stringify([skip, firstDlg])); pass('“Phát toàn bài” bỏ qua lời dẫn Lộ trình cũ trong file, bắt đầu ngay ở hội thoại');
+  await page.evaluate(() => View.stopAudio());
 
   await page.click('#lvPlayAll'); await page.waitForTimeout(400);
   const pa = await page.evaluate(() => { const a = document.getElementById('lvAudioLesson'); const r = { paused: a.paused, t: a.currentTime }; a.pause(); return r; });
@@ -180,7 +181,7 @@ let ok = 0; const pass = m => { ok++; console.log('  ✓ ' + m); };
   assert.strictEqual(await page.evaluate(() => window.__fetchTts), 0); pass('chưa có request TTS nào trước khi xác nhận');
 
   const tg = await page.evaluate(async () => { const pos = () => document.getElementById('lvPos').textContent; const before = pos(); document.getElementById('lvNext').click(); await new Promise((r) => setTimeout(r, 700)); return { before, after: pos(), on: (document.querySelector('.lv-slide.on') || {}).id }; });
-  assert.ok(tg.before === '1/3' && tg.after === '2/3' && tg.on === 'lv-s-dialogue', JSON.stringify(tg)); pass('mở nhiều bài liên tiếp: listener chỉ gắn một lần (nút Tiếp theo chuyển đúng 1 trang)');
+  assert.ok(/^1\/\d+$/.test(tg.before) && tg.after === '2/' + tg.before.split('/')[1] && tg.on && tg.on !== 'lv-s-dialogue', JSON.stringify(tg)); pass('mở nhiều bài liên tiếp: listener chỉ gắn một lần (nút Tiếp theo chuyển đúng 1 trang)');
 
   globalThis.AppI18n = { t: k => k };
   const Core = require(path.join(WEB, 'vip_lesson_core.js'));
