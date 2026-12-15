@@ -281,7 +281,7 @@ src/app.js WebApp.open(url)
 | File | Trách nhiệm / dữ liệu chính | Khi cần đọc |
 |---|---|---|
 | `ai.py` | Gemini text/JSON/audio/conversation; `build_payload` (kẹp token, thinkingConfig), `_attempt_loop` (429 nghỉ key/cặp, key sai, trần số lần thử, lùi model 404), dùng chung sync/async qua `plan_driver` | Mọi chức năng gọi Gemini qua Python |
-| `model_registry.py` | Bộ chọn model Gemini tự động mọi loại (ListModels, xếp hạng, hồ sơ newest/lite, Search ≤ 1/ngày, cache SQLite `app_model_registry`, seeds `bot/models.json`) | Đổi/thêm model, lỗi model 404, chọn model theo tính năng |
+| `model_registry.py` | Bộ chọn model Gemini tự động mọi loại (ListModels, xếp hạng, hồ sơ newest/lite, Search ≤ 1/ngày, cache SQLite `app_model_registry`, seeds `bot/models.json`; học model không có gói miễn phí: `is_no_free_error`, `mark_not_free`, `free_first`, `free_tier` trong `models.json`) | Đổi/thêm model, lỗi model 404, model không miễn phí, chọn model theo tính năng |
 | `plan_driver.py` | `drive_sync`/`drive_async` chạy "kế hoạch thử" dạng generator (một logic thử model/key cho cả đồng bộ và async) | Sửa vòng thử của `ai.py`/`tts.py` |
 | `ai_usage.py` | Bảng đếm `app_ai_usage(day, feature, model, ok, fail)`, giữ 60 ngày, `summary()` | Thống kê sử dụng AI |
 | `i18n.py` | `tr/ltr` đọc `bot/i18n/<locale>/bot.json` theo fallback, `set_locale(ui, support)`, `enum_label/stored_enum` (giá trị cũ tiếng Việt trong CSDL), `packed/unpack` (câu đã lưu dựng lại theo ngôn ngữ), số nhiều CLDR | Mọi câu bot/Python hiển thị cho người học |
@@ -1047,7 +1047,7 @@ Không nạp mặc định:
 | **Bộ test nhanh** | `npm test` = `bash tools/test_all.sh` | py_compile, node --check và các test không cần trình duyệt dưới đây (CI chạy trước Capacitor sync) |
 | Runtime CPython | `python3 tools/test_runtime_py.py` | Cổng ngày TTS, scrub env, WAV/PCM, APP_VERSION, bản vá build |
 | Runtime Pyodide thật (Node) | `node tools/test_pyodide.mjs` (dùng `tools/node_harness.mjs`, cùng gói với worker) | Boot, import_db an toàn, 6000 từ qua HTTP, AI async (pyfetch), model registry, bài kho một file, `storage_info`, `profile_settings`/`set_profile` |
-| Model registry / quota | `python3 tools/test_model_registry.py`, `python3 tools/test_quota.py` | Chọn model, 404/400/429, key sai, trần số lần thử, thinking, đếm lượt |
+| Model registry / quota | `python3 tools/test_model_registry.py`, `python3 tools/test_quota.py`, `node tools/test_free_tier.js` | Chọn model, 404/400/429, model không có gói miễn phí (tự lùi model miễn phí, lưu qua lần mở app), key sai, trần số lần thử, thinking, đếm lượt |
 | RPC timeout / worker restart | `node tools/test_rpc_timeout.mjs` | `Server.rpc` hết giờ, worker chết → khởi động lại |
 | Sao lưu `.eatbackup` | `node tools/test_backup_pack.mjs`, `python3 tools/e2e_backup.py` | ZIP/CRC, khứ hồi Blob, lọc key; xuất → nhập trên hồ sơ trình duyệt mới |
 | Đa ngôn ngữ (GĐ8) | `python3 tools/e2e_lang_scan.py [locale…]` (mặc định es/ja/ar: onboarding, 6 màn, 13 WebApp, hồ sơ có giá trị cũ tiếng Việt – không được còn chữ tiếng Việt), `python3 tools/e2e_ux.py` (đổi de/ru/ar lúc chạy, nút không cắt chữ), `python3 tools/e2e_rtl.py` (ar/he/fr/de/ru, Mô tả hình ảnh ja), `python3 tools/e2e_offline.py`, `python3 tools/e2e_backup.py` (vi, ja→fr/en, ko, tệp hỏng), `python3 tools/e2e_contrast.py` (+ de/ru/ar/th/hi/ja/ko/zh), `python3 tools/e2e_rtl.py`; `RUN_E2E=1 bash tools/test_all.sh` chạy cả nhóm (cần Playwright + `www/` đã build) | Ngoại tuyến, ngôn ngữ/tiến độ qua sao lưu, không có API key trong tệp sao lưu, tràn ngang, RTL, font |

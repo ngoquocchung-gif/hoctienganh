@@ -3270,6 +3270,7 @@
 "vc.kind.key_invalid": "La API key no es válida, ha caducado o está bloqueada. Revísala en 🔑 Gestionar API Key.",
 "vc.kind.all_keys_invalid": "Ninguna de tus API keys guardadas funciona. Añade una nueva en 🔑 Gestionar API Key.",
 "vc.kind.quota": "La API key ha agotado su cuota o límite de velocidad. Espera unos minutos o añade otra.",
+"vc.kind.no_free_tier": "Este modelo de IA no está disponible en el plan gratuito para tu clave API. La app cambia sola a otro modelo gratuito; si ninguno funciona, inténtalo de nuevo en unos minutos o añade otra clave.",
 "vc.kind.model_not_found": "Este modelo de IA ya no existe o tu key no puede usarlo.",
 "vc.kind.no_model": "No se pudo usar ningún modelo de IA. Revisa tu API key (Perfil → Gestionar API Key) o espera unos minutos.",
 "vc.kind.bad_request": "La IA rechazó la solicitud (datos no válidos).",

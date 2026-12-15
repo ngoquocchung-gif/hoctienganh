@@ -3270,6 +3270,7 @@
 "vc.kind.key_invalid": "API Key 無效、已過期或遭封鎖。請在 🔑 管理 API Key 中檢查。",
 "vc.kind.all_keys_invalid": "已儲存的 API Key 全部無法使用。請在 🔑 管理 API Key 中新增。",
 "vc.kind.quota": "API Key 已達配額或速率限制。請等幾分鐘，或新增另一組 Key。",
+"vc.kind.no_free_tier": "此 AI 模型在你的 API 金鑰的免費額度中不可用。應用程式會自動切換到其他免費模型；如果都不可用，請幾分鐘後重試或新增其他金鑰。",
 "vc.kind.model_not_found": "這個 AI 模型已不存在，或你的 Key 無權使用。",
 "vc.kind.no_model": "沒有可用的 AI 模型。請檢查 API Key（我的 → 管理 API Key），或幾分鐘後再試。",
 "vc.kind.bad_request": "AI 拒絕了請求（資料無效）。",

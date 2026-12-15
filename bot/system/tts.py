@@ -277,6 +277,9 @@ def _rotate_plan(text, language, style, tag, prefer_fast=False, max_keys=None):
             last = e; msg = str(e)
             _usage(tag, model, False)
             if _is_quota(msg):
+                reg = _registry()
+                if reg and reg.is_no_free_error(0, msg):
+                    reg.report(model, False, 429, msg)
                 _KEY_MODEL_QUOTA[(key, model)] = _now()
                 config.logger.warning('[%s] quota/429 model=%s key=...%s; next pair %d/%d', tag, model, key[-4:], attempted, total)
                 reasons.append(f'{model}: hết lượt (429)')
@@ -335,10 +338,10 @@ class TTSOnceError(TTSExhaustedError):
 TTS_STATS = {'lesson_synthesis_requests': 0}
 
 
-def _lesson_target():
+def _lesson_target(skip=()):
     if not config.GEMINI_KEYS:
         raise TTSOnceError('No Gemini TTS keys configured')
-    models = [m for m in tts_model_order(True) if _is_style_model(m)]
+    models = [m for m in tts_model_order(True) if _is_style_model(m) and m not in skip]
     if not models:
         raise TTSOnceError('Giọng đọc AI: không có model TTS hỗ trợ siêu dữ liệu người nói theo từng lượt (cần Gemini 3.8 TTS trở lên)')
     model = models[0]
@@ -382,9 +385,9 @@ def lesson_request(plan, model):
                                         'response_format': {'type': 'audio'}, 'generation_config': {'speech_config': speech}}
 
 
-def synthesize_lesson(plan, language=None):
+def synthesize_lesson(plan, language=None, _skip=()):
     _check_plan(plan)
-    model, key = _lesson_target()
+    model, key = _lesson_target(_skip)
     url, payload = lesson_request(plan, model)
     voice = '+'.join(f"{s['speaker']}={s['voice']}" for s in plan['speakers']) if plan['mode'] == 'multi' else plan['voice']
     chars = sum(len(t['text']) for t in plan['turns'])
@@ -402,11 +405,17 @@ def synthesize_lesson(plan, language=None):
     except Exception as e:
         msg = str(e)
         _usage('TTS-Once', model, False)
+        reg = _registry()
+        no_free = bool(reg and r.status_code in (400, 403, 429) and reg.is_no_free_error(r.status_code, msg))
+        if no_free:
+            reg.report(model, False, r.status_code, msg)
+            config.logger.warning('[TTS-Once] model=%s không có gói miễn phí (bị từ chối trước khi tạo audio) → thử model kế', model)
+            if len(_skip) < 4:
+                return synthesize_lesson(plan, language, tuple(_skip) + (model,))
         if _is_quota(msg):
             _KEY_MODEL_QUOTA[(key, model)] = _now()
         elif _is_unavailable(msg):
             _UNAVAILABLE[model] = _now()
-            reg = _registry()
             if reg:
                 reg.report(model, False, 0, msg)
         config.logger.warning('[TTS-Once] status=failed model=%s key=...%s mode=%s chars=%d language=%s synthesis_requests=1: %s',

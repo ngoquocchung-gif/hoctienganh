@@ -192,6 +192,14 @@ def _report(model, ok, exc=None):
             pass
 
 
+def _is_no_free_error(exc):
+    reg = _registry()
+    try:
+        return bool(reg and reg.is_no_free_error(0, str(exc)))
+    except Exception:
+        return False
+
+
 def _text_models(profile=None):
     reg = _registry()
     if reg:
@@ -320,6 +328,10 @@ def _attempt_loop(attempts, label='Gemini', on_503='skip', fail_message='Gemini 
         last = exc
         _report(model, False, exc)
         _usage(feature, model, False)
+        if _is_no_free_error(exc):
+            skipped.add(model)
+            config.logger.warning('[AI] %s model=%s không có gói miễn phí cho key này → chuyển model miễn phí khác', label, model)
+            continue
         if _is_permanent_model_error(exc):
             _mark_model_unavailable(model, str(exc).replace('\n', ' ')[:300])
             skipped.add(model)

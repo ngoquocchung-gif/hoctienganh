@@ -74,6 +74,23 @@
     "gemini-3.1-flash-tts-preview": "2026-12-18",
     "gemini-2.5-flash-preview-tts": "2026-12-18"
   },
+  "free_tier": {
+    "note": "Gợi ý model KHÔNG có gói miễn phí (theo trang giá chính thức Gemini API, đối chiếu 15/12/2026). Chỉ để xếp model miễn phí lên trước; nguồn quyết định là lỗi thật khi gọi (HTTP 429 'limit: 0' hoặc báo cần billing) và mục free/paid_only do Search trả về mỗi 24 giờ. Model chưa có trong danh sách vẫn được thử bình thường.",
+    "paid_only": [
+      "gemini-3.1-pro-preview",
+      "gemini-3.1-pro-preview-customtools",
+      "gemini-3.1-flash-image",
+      "gemini-3-pro-image",
+      "gemini-2.5-flash-image",
+      "gemini-2.5-pro-preview-tts",
+      "gemini-2.0-flash-lite",
+      "gemini-2.5-computer-use-preview-10-2025"
+    ],
+    "paid_only_patterns": [
+      "(^|-)pro-image($|-)",
+      "(^|-)pro-preview-tts$"
+    ]
+  },
   "profiles": {
     "newest": "Model mới nhất đang hoạt động dùng trước (tác vụ cần chất lượng).",
     "lite": "Ưu tiên dòng lite mới nhất đang hoạt động (có 'lite' trong tên) dù có model không-lite mới hơn; hết lite mới lùi về danh sách newest."

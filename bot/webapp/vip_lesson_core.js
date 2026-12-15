@@ -23,8 +23,18 @@
     return e;
   }
 
+  var ZERO_LIMIT = /limit:\s*0(?!\d)|(?:no|not available (?:on|in|for)|not (?:included|supported) (?:in|on|for)) (?:the )?free[ _-]?tier|free[ _-]?tier (?:is )?(?:not (?:available|supported|included)|unavailable)/i;
+  var NEEDS_BILLING = /only (?:accessible|available) (?:to|for) (?:billed|paid)|(?:requires?|needs?) (?:a )?(?:paid|billing)|billing (?:account )?(?:is )?(?:required|must be)|enable billing|paid (?:plan|tier|account)s? (?:only|required)/i;
+  function isNoFree(status, message) {
+    var m = String(message || '');
+    if (status === 429 || !status) return ZERO_LIMIT.test(m);
+    if (status === 400 || status === 403) return ZERO_LIMIT.test(m) || NEEDS_BILLING.test(m);
+    return false;
+  }
+
   function classifyHttp(status, message, apiStatus) {
     var m = String(message || '').toLowerCase(), s = String(apiStatus || '').toUpperCase();
+    if (isNoFree(status, message)) return 'no_free_tier';
     if (/user location is not supported|not available in your country|unsupported country/.test(m) && (status === 400 || status === 403)) return 'region_blocked';
     if (status === 400) {
       if (/api key not valid|api_key_invalid|api key expired|invalid api key/.test(m) || s === 'API_KEY_INVALID') return 'key_invalid';
@@ -49,7 +59,7 @@
   function Lx(k, v) { return root.AppI18n.t(k, v); }
   function btnName(k) { return Lx(k).replace(/^[^\p{L}]+/u, ''); }
   var KIND_VI = {};
-  ['no_key', 'key_invalid', 'all_keys_invalid', 'quota', 'model_not_found', 'no_model', 'bad_request', 'region_blocked', 'forbidden', 'server', 'overloaded', 'timeout', 'network', 'max_tokens', 'bad_json', 'empty', 'blocked', 'budget', 'bad_audio'].forEach(function (k) {
+  ['no_key', 'key_invalid', 'all_keys_invalid', 'quota', 'no_free_tier', 'model_not_found', 'no_model', 'bad_request', 'region_blocked', 'forbidden', 'server', 'overloaded', 'timeout', 'network', 'max_tokens', 'bad_json', 'empty', 'blocked', 'budget', 'bad_audio'].forEach(function (k) {
     Object.defineProperty(KIND_VI, k, { enumerable: true, get: function () { return Lx('vc.kind.' + k); } });
   });
   function explain(err) {
@@ -138,6 +148,13 @@
     if (!m || !m.report || !model || !(ok || status === 400 || status === 403 || status === 404)) return;
     try { m.report(model, !!ok, status || 0, '', String(message || '').slice(0, 200)); } catch (e) {}
   }
+  function reportNoFree(model) {
+    var m = appModels();
+    if (!m || !m.report || !model) return;
+    var cat = /tts/i.test(model) ? 'tts' : /transcribe/i.test(model) ? 'transcribe' : 'text';
+    try { m.report(model, false, 429, cat, 'HTTP 429 free tier unavailable (limit: 0) model=' + model); } catch (e) {}
+  }
+
   function countUsage(model, body, ok) {
     try {
       var u = root.AppWebView && root.AppWebView.usage; if (!u || !u.count) return;
@@ -170,6 +187,12 @@
     function usableKeys() { return keys().filter(function (k) { return !state.badKeys[k]; }); }
     function alive(models) { return (models || []).map(function (m) { return String(m || '').trim(); }).filter(function (m, i, a) { return m && a.indexOf(m) === i && !(state.deadModels[m] > now()); }); }
     function quotaBlocked(key, model) { return (state.quota[key + '|' + model] || 0) > now(); }
+    function markNoFree(model, key, e) {
+      state.denied[key + '|' + model] = true;
+      var all = usableKeys().every(function (k) { return state.denied[k + '|' + model]; });
+      if (all) (options.reportNoFree || reportNoFree)(model);
+      return all;
+    }
     function rotate(list) { if (!list.length) return list; var n = state.rr++ % list.length; return list.slice(n).concat(list.slice(0, n)); }
 
     async function post(model, key, body, timeoutMs) {
@@ -220,7 +243,8 @@
             last = e; e.calls = calls;
             log(label + ' ' + model + ' key#' + (keys().indexOf(key) + 1) + ': ' + (e.kind || 'error') + (e.httpStatus ? ' ' + e.httpStatus : ''));
             var kind = e.kind || 'unknown';
-            if (kind === 'key_invalid' || kind === 'quota' || kind === 'model_not_found' || kind === 'forbidden') spent--;
+            if (kind === 'key_invalid' || kind === 'quota' || kind === 'no_free_tier' || kind === 'model_not_found' || kind === 'forbidden') spent--;
+            if (kind === 'no_free_tier') { markNoFree(model, key, e); ki++; continue; }
             if (kind === 'key_invalid') { state.badKeys[key] = true; ki++; if (!usableKeys().length) throw LessonError('all_keys_invalid', Lx('vc.kind.all_keys_invalid'), { httpStatus: e.httpStatus, calls: calls }); continue; }
             if (kind === 'quota') { state.quota[key + '|' + model] = now() + Math.min(600, Math.max(30, e.retryAfter || 60)) * 1000; ki++; continue; }
             if (kind === 'model_not_found') { state.deadModels[model] = now() + 6 * 3600 * 1000; break; }
@@ -332,28 +356,38 @@
       if (!ks.length) throw stop('all_keys_invalid', Lx('vc.kind.all_keys_invalid'));
       var order = alive(options.ttsModels || []).filter(isSpeechMetadataModel);
       if (!order.length) throw stop('no_speech_model', Lx('vc.no_speech_model'));
-      var model = '', key = '';
-      for (var mi = 0; mi < order.length && !model; mi++) {
-        for (var ki = 0; ki < ks.length; ki++) {
-          if (!quotaBlocked(ks[ki], order[mi]) && !state.denied[ks[ki] + '|' + order[mi]]) { model = order[mi]; key = ks[ki]; break; }
+      var model = '', key = '', d, timeout = opts.timeoutMs || limits.single_tts_timeout_ms || Math.max(limits.tts_timeout_ms || 0, 240000);
+      info.freeTierSkipped = [];
+      for (;;) {
+        model = ''; key = '';
+        for (var mi = 0; mi < order.length && !model; mi++) {
+          for (var ki = 0; ki < ks.length; ki++) {
+            if (!quotaBlocked(ks[ki], order[mi]) && !state.denied[ks[ki] + '|' + order[mi]]) { model = order[mi]; key = ks[ki]; break; }
+          }
         }
-      }
-      if (!model) throw stop('quota', Lx('vc.kind.quota'));
-      info.model = model; info.voice = voiceLabel(plan); info.mode = plan.mode; info.speakers = plan.speakers.length;
-      var timeout = opts.timeoutMs || limits.single_tts_timeout_ms || Math.max(limits.tts_timeout_ms || 0, 240000);
-      info.httpRequestCount = 1; info.status = 'sent'; info.sentAt = now();
-      if (opts.jobId) { state.ttsHttpCount = state.ttsHttpCount || {}; state.ttsHttpCount[opts.jobId] = (state.ttsHttpCount[opts.jobId] || 0) + 1; }
-      if (typeof opts.onHttpRequest === 'function') { try { opts.onHttpRequest(info); } catch (x) {} }
-      var d;
-      try {
-        d = await post(model, key, ttsLessonBody(plan), timeout);
-      } catch (e) {
-        info.status = (e.kind === 'timeout' || e.kind === 'network') ? 'unknown' : 'failed';
-        if (e.kind === 'key_invalid') state.badKeys[key] = true;
-        if (e.kind === 'quota') state.quota[key + '|' + model] = now() + Math.min(600, Math.max(30, e.retryAfter || 60)) * 1000;
-        if (e.kind === 'model_not_found') state.deadModels[model] = now() + 6 * 3600 * 1000;
-        e.ttsInfo = info; e.ttsStatus = info.status;
-        throw e;
+        if (!model) throw stop(info.freeTierSkipped.length ? 'no_free_tier' : 'quota', Lx(info.freeTierSkipped.length ? 'vc.kind.no_free_tier' : 'vc.kind.quota'));
+        info.model = model; info.voice = voiceLabel(plan); info.mode = plan.mode; info.speakers = plan.speakers.length;
+        info.httpRequestCount = 1; info.status = 'sent'; info.sentAt = now();
+        if (opts.jobId) { state.ttsHttpCount = state.ttsHttpCount || {}; state.ttsHttpCount[opts.jobId] = (state.ttsHttpCount[opts.jobId] || 0) + 1; }
+        if (typeof opts.onHttpRequest === 'function') { try { opts.onHttpRequest(info); } catch (x) {} }
+        try {
+          d = await post(model, key, ttsLessonBody(plan), timeout);
+          break;
+        } catch (e) {
+          if (e.kind === 'no_free_tier') {
+            markNoFree(model, key, e);
+            info.freeTierSkipped.push(model);
+            info.status = 'not_sent'; info.httpRequestCount = 0;
+            if (opts.jobId && state.ttsHttpCount) state.ttsHttpCount[opts.jobId] = Math.max(0, (state.ttsHttpCount[opts.jobId] || 1) - 1);
+            continue;
+          }
+          info.status = (e.kind === 'timeout' || e.kind === 'network') ? 'unknown' : 'failed';
+          if (e.kind === 'key_invalid') state.badKeys[key] = true;
+          if (e.kind === 'quota') state.quota[key + '|' + model] = now() + Math.min(600, Math.max(30, e.retryAfter || 60)) * 1000;
+          if (e.kind === 'model_not_found') state.deadModels[model] = now() + 6 * 3600 * 1000;
+          e.ttsInfo = info; e.ttsStatus = info.status;
+          throw e;
+        }
       }
       var cand = (d && d.candidates && d.candidates[0]) || {};
       info.finishReason = String(cand.finishReason || '');
@@ -1200,7 +1234,7 @@
     if (Array.isArray(opts.languageCodes) && opts.languageCodes.length) tc.language_codes = opts.languageCodes.slice();
     return { model: model, input: [{ type: 'audio', uri: uri, mime_type: mime }], generation_config: { transcription_config: tc } };
   }
-  async function transcribeLessonAudio(blob, opts) {
+  async function transcribeOnce(blob, opts) {
     opts = opts || {};
     var fetchFn = opts.fetch, sleep = opts.sleep || sleepMs, model = opts.model || transcribeModel();
     var ms = opts.timeoutMs || SINGLE_AUDIO_DEFAULTS.transcribe_timeout_ms;
@@ -1239,12 +1273,33 @@
         return { words: out.words, text: out.text, model: model, languageCodes: usedCodes, rawMetadata: { id: d.id || '', status: d.status || '' }, counter: counter };
       } catch (e) {
         last = e;
-        if (!(e.kind === 'key_invalid' || e.kind === 'quota' || e.kind === 'forbidden')) throw e;
+        if (!(e.kind === 'key_invalid' || e.kind === 'quota' || e.kind === 'forbidden' || e.kind === 'no_free_tier')) throw e;
       } finally {
         if (file && file.name) { try { fetchFn(GEMINI_ROOT + 'v1beta/' + file.name, { method: 'DELETE', headers: { 'x-goog-api-key': key } }).catch(function () {}); } catch (x) {} }
       }
     }
     throw last || LessonError('transcribe_failed', Lx('vc.transcribe_none'));
+  }
+
+  function transcribeModels() {
+    var m = appModels(), list = [];
+    try { list = m && m.pick ? m.pick('transcribe', 'newest') : []; } catch (e) { list = []; }
+    return list && list.length ? list : [TRANSCRIBE_MODEL];
+  }
+  async function transcribeLessonAudio(blob, opts) {
+    opts = opts || {};
+    var list = (opts.model ? [opts.model] : []).concat(opts.model && !opts.fallbackModels ? [] : (opts.fallbackModels || transcribeModels())).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+    if (!list.length) list = [TRANSCRIBE_MODEL];
+    var last = null;
+    for (var i = 0; i < list.length; i++) {
+      try { return await transcribeOnce(blob, Object.assign({}, opts, { model: list[i] })); }
+      catch (e) {
+        last = e;
+        if (e && e.kind === 'no_free_tier') { (opts.reportNoFree || reportNoFree)(list[i]); if (i < list.length - 1) continue; }
+        throw e;
+      }
+    }
+    throw last;
   }
 
   var CONTRACTIONS = { "i'm": 'i am', "you're": 'you are', "we're": 'we are', "they're": 'they are', "he's": 'he is', "she's": 'she is', "it's": 'it is',
@@ -1765,9 +1820,9 @@
     try {
       var keys = gemini && gemini.usableKeys ? gemini.usableKeys() : [];
       var fetchFn = deps.fetch || (gemini && gemini.fetch) || (typeof fetch !== 'undefined' ? fetch.bind(root) : null);
-      var trOpts = { fetch: fetchFn, keys: keys, counter: counter, sleep: deps.sleep, model: trModel, timeoutMs: (gemini && gemini.limits && gemini.limits.transcribe_timeout_ms) || 0 };
+      var trOpts = { fetch: fetchFn, keys: keys, counter: counter, sleep: deps.sleep, model: trModel, fallbackModels: opts.transcribeModel ? [] : transcribeModels(), timeoutMs: (gemini && gemini.limits && gemini.limits.transcribe_timeout_ms) || 0 };
       var tr = await transcribeLessonAudio(blob, Object.assign({}, trOpts, { durationMs: durationMs, languageCodes: opts.languageCodes === undefined ? transcribeHints(script.segments) : opts.languageCodes }));
-      timeline.transcribe_status = 'completed'; out.transcribe = 'ok';
+      timeline.transcribe_status = 'completed'; out.transcribe = 'ok'; if (tr.model) timeline.transcribe_model = tr.model;
       timeline.transcribe_language_codes = tr.languageCodes || [];
       var bytes = opts.bytes || null;
       if (!bytes) { try { if (blob && typeof blob.arrayBuffer === 'function') bytes = new Uint8Array(await blob.arrayBuffer()); } catch (e0) { bytes = null; } }

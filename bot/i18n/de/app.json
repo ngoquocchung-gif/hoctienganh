@@ -3270,6 +3270,7 @@
 "vc.kind.key_invalid": "Der API-Key ist ungültig, abgelaufen oder gesperrt. Prüfe ihn unter 🔑 API-Key verwalten.",
 "vc.kind.all_keys_invalid": "Keiner deiner gespeicherten API-Keys funktioniert. Füge unter 🔑 API-Key verwalten einen neuen hinzu.",
 "vc.kind.quota": "Der API-Key hat sein Kontingent oder Tempolimit erreicht. Warte ein paar Minuten oder füge einen weiteren hinzu.",
+"vc.kind.no_free_tier": "Dieses KI-Modell ist für deinen API-Schlüssel im kostenlosen Tarif nicht verfügbar. Die App wechselt automatisch zu einem anderen kostenlosen Modell; wenn keines funktioniert, versuche es in ein paar Minuten erneut oder füge einen weiteren Schlüssel hinzu.",
 "vc.kind.model_not_found": "Dieses KI-Modell gibt es nicht mehr oder dein Key darf es nicht nutzen.",
 "vc.kind.no_model": "Kein KI-Modell war erreichbar. Prüfe deinen API-Key (Profil → API-Key verwalten) oder warte ein paar Minuten.",
 "vc.kind.bad_request": "Die KI hat die Anfrage abgelehnt (ungültige Daten).",

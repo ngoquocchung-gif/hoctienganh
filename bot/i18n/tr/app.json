@@ -3270,6 +3270,7 @@
 "vc.kind.key_invalid": "API anahtarı geçersiz, süresi dolmuş veya engellenmiş. 🔑 API anahtarını yönet bölümünden kontrol et.",
 "vc.kind.all_keys_invalid": "Kayıtlı API anahtarlarının hiçbiri çalışmıyor. 🔑 API anahtarını yönet bölümünden yenisini ekle.",
 "vc.kind.quota": "API anahtarı kota veya hız sınırına ulaştı. Birkaç dakika bekle ya da başka bir anahtar ekle.",
+"vc.kind.no_free_tier": "Bu yapay zekâ modeli API anahtarın için ücretsiz katmanda kullanılamıyor. Uygulama otomatik olarak başka bir ücretsiz modele geçer; hiçbiri çalışmazsa birkaç dakika sonra tekrar dene veya başka bir anahtar ekle.",
 "vc.kind.model_not_found": "Bu yapay zekâ modeli artık yok veya anahtarın onu kullanamıyor.",
 "vc.kind.no_model": "Hiçbir yapay zekâ modeline ulaşılamadı. API anahtarını (Profil → API anahtarını yönet) kontrol et veya biraz bekle.",
 "vc.kind.bad_request": "Yapay zekâ isteği reddetti (geçersiz veri).",

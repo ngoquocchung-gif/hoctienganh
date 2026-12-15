@@ -3270,6 +3270,7 @@
 "vc.kind.key_invalid": "API 키가 잘못되었거나 만료 또는 차단되었어요. 🔑 API 키 관리에서 확인해 주세요.",
 "vc.kind.all_keys_invalid": "저장된 API 키를 모두 사용할 수 없어요. 🔑 API 키 관리에서 새 키를 추가해 주세요.",
 "vc.kind.quota": "API 키의 사용량 또는 속도 한도를 넘었어요. 몇 분 기다리거나 다른 키를 추가해 주세요.",
+"vc.kind.no_free_tier": "이 AI 모델은 내 API 키의 무료 요금제에서 사용할 수 없어요. 앱이 자동으로 다른 무료 모델로 바꿔요. 모두 안 되면 몇 분 뒤 다시 시도하거나 다른 키를 추가해 주세요.",
 "vc.kind.model_not_found": "이 AI 모델이 더 이상 없거나 내 키로는 쓸 수 없어요.",
 "vc.kind.no_model": "사용할 수 있는 AI 모델이 없었어요. API 키(프로필 → API 키 관리)를 확인하거나 몇 분 후 다시 시도해 주세요.",
 "vc.kind.bad_request": "AI가 요청을 거절했어요(잘못된 데이터).",

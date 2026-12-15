@@ -16,6 +16,7 @@ PROFILES = ('newest', 'lite')
 CACHE_TTL = max(600, int(os.getenv('GEMINI_MODEL_CACHE_TTL', str(12 * 3600)) or 12 * 3600))
 SEARCH_INTERVAL = 24 * 3600
 UNAVAILABLE_TTL = 6 * 3600
+NOT_FREE_TTL = 3 * 24 * 3600
 MAX_KEYS = 5
 HTTP_TIMEOUT = (4, 15)
 _ID_RE = re.compile(r'^gemini-[a-z0-9][a-z0-9._-]{1,119}$', re.I)
@@ -45,6 +46,9 @@ _STATE: dict = {
     'last_error': '',
     'tops': {},
     'switches': [],
+    'search_paid': [],
+    'search_free': [],
+    'not_free': {},
 }
 _UNAVAILABLE: dict[str, float] = {}
 _DEMOTED: dict[str, float] = {}
@@ -62,6 +66,7 @@ _BUILTIN = {
     'family_rank': {'4': ['hydrogen', 'argon']},
     'variant_rank': ['', 'flash', 'pro', 'flash-lite', 'lite'],
     'routed': {}, 'deprecated': [], 'legacy_until': {}, 'default_profile': {'text': 'lite', 'tts': 'lite'},
+    'free_tier': {'paid_only': [], 'paid_only_patterns': []},
 }
 
 
@@ -262,6 +267,47 @@ def is_gone_error(message: str) -> bool:
             or 'does not exist' in low or 'deprecated' in low or 'unknown model' in low)
 
 
+_ZERO_LIMIT_RE = re.compile(r'limit:\s*0(?!\d)|(?:no|not available (?:on|in|for)|not (?:included|supported) (?:in|on|for)) (?:the )?free[ _-]?tier|free[ _-]?tier (?:is )?(?:not (?:available|supported|included)|unavailable)', re.I)
+_BILLING_RE = re.compile(r'only (?:accessible|available) (?:to|for) (?:billed|paid)|(?:requires?|needs?) (?:a )?(?:paid|billing)|billing (?:account )?(?:is )?(?:required|must be)|enable billing|paid (?:plan|tier|account)s? (?:only|required)', re.I)
+
+
+def is_no_free_error(status, message: str = '') -> bool:
+    st = _status_of(status, message)
+    text = str(message or '')
+    if st in (0, 429):
+        return bool(_ZERO_LIMIT_RE.search(text))
+    if st in (400, 403):
+        return bool(_ZERO_LIMIT_RE.search(text) or _BILLING_RE.search(text))
+    return False
+
+
+def is_not_free(mid: str) -> bool:
+    with _LOCK:
+        at = (_STATE.get('not_free') or {}).get(mid)
+        if at is None:
+            return False
+        if time.time() - float(at) >= NOT_FREE_TTL:
+            _STATE['not_free'].pop(mid, None)
+            return False
+        return True
+
+
+def mark_not_free(mid: str, reason: str = ''):
+    if not mid:
+        return
+    with _LOCK:
+        nf = _STATE.setdefault('not_free', {})
+        first = mid not in nf or not is_not_free(mid)
+        nf[mid] = time.time()
+    if first:
+        _LOG.warning('[ModelRegistry] model=%s không có gói miễn phí cho key này → chuyển sang model miễn phí kế tiếp | %s', mid, str(reason)[:200])
+        _note_switches(reason='not_free')
+        try:
+            save_cache()
+        except Exception:
+            pass
+
+
 def report(mid: str, ok: bool, status=0, message: str = ''):
     if not mid:
         return
@@ -271,7 +317,11 @@ def report(mid: str, ok: bool, status=0, message: str = ''):
         if ok:
             _PROVEN.add(mid)
             _DEMOTED.pop(mid, None)
+            (_STATE.get('not_free') or {}).pop(mid, None)
             return
+    if is_no_free_error(st, message):
+        mark_not_free(mid, message)
+        return
     if st == 404 or is_gone_error(message):
         mark_unavailable(mid, message or f'HTTP {st}')
     if st in (400, 403, 404) and mid not in _PROVEN:
@@ -314,6 +364,32 @@ def candidates(category: str, today: str | None = None) -> tuple[list[str], str]
     return rank(ids, cfg.get('family_rank') or {}, search_order), source
 
 
+def _paid_hint(mid: str) -> bool:
+    cfg = (load_config().get('free_tier') or {})
+    with _LOCK:
+        if mid in (_STATE.get('search_free') or []):
+            return False
+        if mid in (_STATE.get('search_paid') or []):
+            return True
+    if mid in (cfg.get('paid_only') or []):
+        return True
+    for pat in cfg.get('paid_only_patterns') or []:
+        try:
+            if re.search(pat, mid):
+                return True
+        except re.error:
+            continue
+    return False
+
+
+def free_first(ids: list[str]) -> list[str]:
+    known = [m for m in ids if is_not_free(m)]
+    rest = [m for m in ids if m not in known]
+    likely = [m for m in rest if not _paid_hint(m)]
+    unsure = [m for m in rest if _paid_hint(m)]
+    return (likely + unsure) if (likely or unsure) else known
+
+
 def pick(category: str, profile: str | None = None, today: str | None = None) -> list[str]:
     if category not in CATEGORIES:
         category = 'text'
@@ -324,6 +400,7 @@ def pick(category: str, profile: str | None = None, today: str | None = None) ->
     with _LOCK:
         demoted = {m for m in alive if m in _DEMOTED}
     ordered = [m for m in alive if m not in demoted] + [m for m in alive if m in demoted]
+    ordered = free_first(ordered)
     pin = os.getenv(f'GEMINI_MODEL_PIN_{category.upper()}', '').strip().removeprefix('models/')
     if pin:
         ordered = [pin] + [m for m in ordered if m != pin]
@@ -374,7 +451,7 @@ def _note_switches(reason='refresh'):
             slot = f'{cat}:{prof}'
             old = tops.get(slot)
             if old and new and old != new:
-                gone = is_unavailable(old) or (catalog and old not in catalog) or not _legacy_ok(old)
+                gone = is_unavailable(old) or is_not_free(old) or (catalog and old not in catalog) or not _legacy_ok(old)
                 if gone:
                     with _LOCK:
                         sw = list(_STATE.get('switches') or [])
@@ -433,8 +510,10 @@ _SEARCH_PROMPT = (
     'Use Google Search now. Find the newest officially released Google Gemini API model IDs, from official Google AI for '
     'Developers / Google Cloud documentation and changelogs only. Group them by capability: text output (generateContent), '
     'text-to-speech, Live API real-time audio (BidiGenerateContent), speech transcription, image generation, embeddings. '
-    'Do not infer IDs from product names and do not invent IDs. Return only one JSON object: '
-    '{"text":[],"tts":[],"live":[],"transcribe":[],"image":[],"embedding":[]} with exact API model IDs, newest first.'
+    'Do not infer IDs from product names and do not invent IDs. Also read the official Gemini API pricing page: list under '
+    '"free" the model IDs whose Standard tier is free of charge on the Free Tier, and under "paid_only" the model IDs that have '
+    'no Free Tier. Return only one JSON object: '
+    '{"text":[],"tts":[],"live":[],"transcribe":[],"image":[],"embedding":[],"free":[],"paid_only":[]} with exact API model IDs, newest first.'
 )
 
 
@@ -472,7 +551,7 @@ def search_candidates(api_key: str, search_model: str) -> dict:
     for cat, ids in (data.items() if isinstance(data, dict) else []):
         if isinstance(ids, list):
             clean = [str(i).strip().rsplit('/', 1)[-1].lower() for i in ids]
-            res[str(cat)] = [i for i in dict.fromkeys(clean) if _ID_RE.match(i)][:15]
+            res[str(cat)] = [i for i in dict.fromkeys(clean) if _ID_RE.match(i)][:40 if cat in ('free', 'paid_only') else 15]
     return res
 
 
@@ -488,6 +567,9 @@ def refresh(keys, force: bool = False, allow_search: bool = True, now: float | N
     if not keys:
         _STATE['last_error'] = 'no_key'
         return summary()
+    if force:
+        with _LOCK:
+            _STATE['not_free'] = {}
     merged, working = {}, []
     for k in keys:
         cat, ok = fetch_catalog(k)
@@ -511,6 +593,8 @@ def refresh(keys, force: bool = False, allow_search: bool = True, now: float | N
             searched = True
             found = search_candidates(working[0], order[0])
             for cat, ids in found.items():
+                if cat in ('free', 'paid_only'):
+                    continue
                 if cat not in CATEGORIES:
                     continue
                 accepted = []
@@ -524,6 +608,12 @@ def refresh(keys, force: bool = False, allow_search: bool = True, now: float | N
                         catalog[mid] = model_info(m)
                         accepted.append(mid)
                 search_ids[cat] = accepted
+            if found.get('free') or found.get('paid_only'):
+                free_ids = [m for m in found.get('free', []) if m in catalog]
+                paid_ids = [m for m in found.get('paid_only', []) if m in catalog and m not in free_ids]
+                with _LOCK:
+                    _STATE['search_free'] = free_ids
+                    _STATE['search_paid'] = paid_ids
     with _LOCK:
         gone = [m for m in prev_catalog if m not in catalog]
         _STATE.update(catalog=catalog, at=now, source='network', search_ids=search_ids, last_error='')
@@ -589,13 +679,16 @@ def load_cache() -> bool:
         _STATE['search_ids'] = st.get('search_ids') or {}
         _STATE['tops'] = st.get('tops') or {}
         _STATE['switches'] = st.get('switches') or []
+        _STATE['search_paid'] = [m for m in (st.get('search_paid') or []) if isinstance(m, str)]
+        _STATE['search_free'] = [m for m in (st.get('search_free') or []) if isinstance(m, str)]
+        _STATE['not_free'] = {k: float(v) for k, v in (st.get('not_free') or {}).items() if isinstance(k, str) and isinstance(v, (int, float))}
         _STATE['source'] = 'cache' if _STATE['catalog'] else 'seed'
     return bool(_STATE['catalog'])
 
 
 def save_cache():
     with _LOCK:
-        st = {k: _STATE.get(k) for k in ('catalog', 'at', 'search_at', 'search_ids', 'tops', 'switches')}
+        st = {k: _STATE.get(k) for k in ('catalog', 'at', 'search_at', 'search_ids', 'tops', 'switches', 'search_paid', 'search_free', 'not_free')}
     try:
         (_PERSIST['save'] or _db_save)(st)
     except Exception as exc:
@@ -604,7 +697,7 @@ def save_cache():
 
 def reset_state():
     with _LOCK:
-        _STATE.update(catalog={}, at=0.0, search_at=0.0, search_ids={}, source='seed', checked_at=0.0, last_error='', tops={}, switches=[])
+        _STATE.update(catalog={}, at=0.0, search_at=0.0, search_ids={}, source='seed', checked_at=0.0, last_error='', tops={}, switches=[], search_paid=[], search_free=[], not_free={})
         _UNAVAILABLE.clear()
         _DEMOTED.clear()
         _PROVEN.clear()
@@ -623,6 +716,7 @@ def summary() -> dict:
     out['categories'] = cats
     out['current'] = {cat: (pick(cat) or [''])[0] for cat in CATEGORIES}
     out['unavailable'] = sorted(m for m in list(_UNAVAILABLE) if is_unavailable(m))
+    out['not_free'] = sorted(m for m in list((_STATE.get('not_free') or {})) if is_not_free(m))
     out['info'] = {m: {k: v for k, v in i.items() if k in ('output_limit', 'input_limit', 'thinking')}
                    for m, i in catalog.items() if any(m in cats[c][p] for c in cats for p in PROFILES)}
     out['legacy_until'] = dict(load_config().get('legacy_until') or {})

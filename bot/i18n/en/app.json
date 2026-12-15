@@ -3270,6 +3270,7 @@
 "vc.kind.key_invalid": "The API key is invalid, expired or blocked. Check it in 🔑 API key manager.",
 "vc.kind.all_keys_invalid": "None of your saved API keys work. Add a new one in 🔑 API key manager.",
 "vc.kind.quota": "The API key has hit its quota or rate limit. Wait a few minutes or add another key.",
+"vc.kind.no_free_tier": "This AI model isn't available on the free tier for your API key. The app switches to another free model automatically; if none works, try again in a few minutes or add another key.",
 "vc.kind.model_not_found": "This AI model no longer exists, or your key can't use it.",
 "vc.kind.no_model": "No AI model could be reached. Check your API key (Profile → API key manager) or wait a few minutes and try again.",
 "vc.kind.bad_request": "The AI rejected the request (invalid data).",

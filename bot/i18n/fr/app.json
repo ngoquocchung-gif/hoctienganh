@@ -3270,6 +3270,7 @@
 "vc.kind.key_invalid": "La clé API est invalide, expirée ou bloquée. Vérifie-la dans 🔑 Gérer la clé API.",
 "vc.kind.all_keys_invalid": "Aucune de tes clés API ne fonctionne. Ajoute-en une nouvelle dans 🔑 Gérer la clé API.",
 "vc.kind.quota": "La clé API a atteint son quota ou sa limite de débit. Attends quelques minutes ou ajoute une autre clé.",
+"vc.kind.no_free_tier": "Ce modèle d'IA n'est pas disponible dans l'offre gratuite pour ta clé API. L'appli bascule seule vers un autre modèle gratuit ; si aucun ne fonctionne, réessaie dans quelques minutes ou ajoute une autre clé.",
 "vc.kind.model_not_found": "Ce modèle d'IA n'existe plus ou ta clé ne peut pas l'utiliser.",
 "vc.kind.no_model": "Aucun modèle d'IA n'a pu être appelé. Vérifie ta clé API (Profil → Gérer la clé API) ou attends quelques minutes.",
 "vc.kind.bad_request": "L'IA a refusé la demande (données invalides).",

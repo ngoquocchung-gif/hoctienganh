@@ -3270,6 +3270,7 @@
 "vc.kind.key_invalid": "API key không hợp lệ, đã hết hạn hoặc bị khóa. Hãy kiểm tra lại trong 🔑 Quản lý API Key.",
 "vc.kind.all_keys_invalid": "Tất cả API key đang lưu đều không dùng được. Hãy thêm key mới trong 🔑 Quản lý API Key.",
 "vc.kind.quota": "API key đã hết lượt (quota/giới hạn tốc độ). Hãy chờ vài phút, hoặc thêm một key khác.",
+"vc.kind.no_free_tier": "Model AI này không có gói miễn phí cho API key của bạn. App sẽ tự chuyển sang model miễn phí khác; nếu mọi model đều không dùng được, hãy thử lại sau ít phút hoặc thêm key khác.",
 "vc.kind.model_not_found": "Model AI không còn tồn tại hoặc key của bạn không được dùng model này.",
 "vc.kind.no_model": "Chưa gọi được model AI nào. Kiểm tra API key (Cá nhân → Quản lý API key) hoặc đợi vài phút rồi thử lại.",
 "vc.kind.bad_request": "AI từ chối yêu cầu (dữ liệu gửi đi không hợp lệ).",

@@ -3,6 +3,7 @@ import json
 import os
 import re
 import sys
+import time
 import types
 from pathlib import Path
 
@@ -250,6 +251,96 @@ reg.apply_to_config(config)
 check(config.GEMINI_TEXT_MODELS[0] == reg.pick('text')[0] and config.GEMINI_TRANSCRIBE_MODEL == 'gemini-3.5-transcribe',
       'apply_to_config: danh sách cấu hình cũ dùng chung lựa chọn của registry')
 
+NO_FREE_MSG = ('HTTP 429: You exceeded your current quota. * Quota exceeded for metric: generativelanguage.googleapis.com/'
+               'generate_content_free_tier_requests, limit: 0, model: gemini-4-hydrogen')
+RATE_MSG = 'HTTP 429: Quota exceeded for metric: generate_content_free_tier_requests, limit: 20, model: gemini-4-hydrogen. Please retry in 31s'
+check(reg.is_no_free_error(429, NO_FREE_MSG) and reg.is_no_free_error(0, NO_FREE_MSG), 'nhận ra lỗi "không có gói miễn phí" (429, limit: 0)')
+check(not reg.is_no_free_error(429, RATE_MSG) and not reg.is_no_free_error(429, 'Resource has been exhausted') and not reg.is_no_free_error(500, NO_FREE_MSG),
+      'vượt giới hạn thường (limit: 20), 429 trống, lỗi 5xx KHÔNG bị coi là không có gói miễn phí')
+check(reg.is_no_free_error(400, 'Imagen API is only accessible to billed users at this time.'), 'nhận ra lỗi cần billing (400/403)')
+
+SAVED.clear()
+net = fresh(Net(CATALOG, search_answer='{}'))
+reg.refresh(KEYS, now=3_000_000)
+before_nf = reg.pick('text', 'newest')
+check(before_nf[0] == 'gemini-4-hydrogen', f'trước khi biết: text newest bắt đầu bằng model mới nhất → {before_nf[:3]}')
+reg.report('gemini-4-hydrogen', False, 429, NO_FREE_MSG)
+after_nf = reg.pick('text', 'newest')
+check(reg.is_not_free('gemini-4-hydrogen') and 'gemini-4-hydrogen' not in after_nf, f'model không miễn phí bị loại khỏi danh sách chọn → {after_nf[:3]}')
+check(after_nf[0] == 'gemini-4-argon', 'lùi đúng sang model miễn phí mới nhất kế tiếp (không nhảy xuống model cũ)')
+check(not reg.is_unavailable('gemini-4-hydrogen'), 'không nhầm "không miễn phí" với "không tồn tại" (không đánh dấu 404)')
+reg.report('gemini-4-argon', False, 429, RATE_MSG)
+check(reg.pick('text', 'newest')[0] == 'gemini-4-argon' and not reg.is_not_free('gemini-4-argon'), '429 thường không làm mất model khỏi danh sách')
+reg.report('gemini-3.8-flash-tts', False, 429, NO_FREE_MSG.replace('gemini-4-hydrogen', 'gemini-3.8-flash-tts'))
+check(reg.pick('tts', 'newest', today='2026-12-05')[0] == 'gemini-3.8-flash-lite-tts', f'TTS: model mới nhất không miễn phí → dùng TTS miễn phí kế tiếp → {reg.pick("tts", "newest", today="2026-12-05")[:3]}')
+check('gemini-4-hydrogen' in reg.summary()['not_free'], 'summary() liệt kê model không miễn phí')
+check(any(sw.get('from') == 'gemini-4-hydrogen' for sw in reg.summary()['switches']), 'ghi nhận app đã tự chuyển model (lý do không miễn phí)')
+
+state = SAVED.get('state') or {}
+check('gemini-4-hydrogen' in (state.get('not_free') or {}), 'ghi nhớ model không miễn phí vào cache (không dò lại mỗi lần mở app)')
+reg.reset_state()
+reg._requests = lambda: Net([], offline=True)
+reg.load_cache()
+check('gemini-4-hydrogen' not in reg.pick('text', 'newest') and reg.pick('text', 'newest')[0] == 'gemini-4-argon', 'mở lại app: vẫn nhớ model không miễn phí')
+reg._STATE['not_free']['gemini-4-hydrogen'] = time.time() - reg.NOT_FREE_TTL - 10
+check('gemini-4-hydrogen' in reg.pick('text', 'newest'), f'hết hạn ghi nhớ ({reg.NOT_FREE_TTL // 3600} giờ) → dò lại (đề phòng người dùng bật billing)')
+reg.report('gemini-4-hydrogen', False, 429, NO_FREE_MSG)
+reg.report('gemini-4-hydrogen', True)
+check('gemini-4-hydrogen' in reg.pick('text', 'newest') and not reg.is_not_free('gemini-4-hydrogen'), 'gọi thành công → xóa dấu "không miễn phí"')
+
+for mid in [m for m in reg.pick('text', 'newest')]:
+    reg.report(mid, False, 429, NO_FREE_MSG)
+check(len(reg.pick('text', 'newest')) > 0, 'mọi model đều không miễn phí (key trả phí?) → vẫn trả danh sách để không hỏng hẳn')
+reg.refresh(KEYS, force=True, now=3_000_000 + 99 * 3600)
+check(reg.pick('text', 'newest')[0] == 'gemini-4-hydrogen' and not reg.summary()['not_free'], 'làm mới bắt buộc (nút làm mới model) xóa ghi nhớ để dò lại')
+
+PAID_ANSWER = json.dumps({'text': ['gemini-4-hydrogen', 'gemini-4-argon', 'gemini-3.8-flash'], 'free': ['gemini-3.8-flash', 'gemini-3.5-flash-lite'], 'paid_only': ['gemini-4-hydrogen']})
+net = fresh(Net(CATALOG, search_answer=PAID_ANSWER))
+reg.refresh(KEYS, now=4_000_000)
+order = reg.pick('text', 'newest')
+check(order[0] == 'gemini-4-argon' and order.index('gemini-4-hydrogen') > order.index('gemini-3.8-flash'), f'Search báo trang giá: model "paid_only" xuống sau model chưa rõ/miễn phí → {order[:4]}')
+check(order.index('gemini-3.8-flash') < order.index('gemini-3.6-flash'), 'giữ thứ tự mới nhất → cũ hơn trong nhóm miễn phí')
+check('gemini-4-hydrogen' in order, 'gợi ý từ Search chưa được kiểm chứng nên chỉ hạ thứ tự, không xóa')
+check(len([c for c in net.calls if c[0] == 'POST']) == 1, 'hỏi trang giá dùng chung đúng 1 request Search/24 giờ')
+check(not any(c[0] == 'POST' and 'generateContent' in c[1] for c in net.calls), 'dò gói miễn phí không gọi generateContent (không tốn lượt)')
+SAVED.clear()
+reg.save_cache()
+reg.reset_state(); reg.load_cache()
+check('gemini-4-hydrogen' in reg._STATE['search_paid'], 'gợi ý free/paid_only từ Search được lưu vào cache')
+
+net = fresh(Net(CATALOG, search_answer='{}'))
+reg.refresh(KEYS, now=5_000_000)
+cfgp = reg.load_config()['free_tier']['paid_only']
+check('gemini-3.1-pro-preview' in cfgp and reg._paid_hint('gemini-3.1-pro-preview') and reg._paid_hint('gemini-3-pro-image') and not reg._paid_hint('gemini-3.5-flash-lite'),
+      'models.json free_tier.paid_only (theo trang giá chính thức) hạ model chắc chắn không miễn phí xuống cuối')
+check(reg.load_config()['features']['lesson_create']['profile'] == 'newest' and reg.load_config()['features']['lesson_tts']['profile'] == 'newest',
+      'tạo bài vẫn dùng hồ sơ newest (mới nhất TRONG các model miễn phí)')
+
+net = fresh(Net(CATALOG, search_answer='{}'))
+reg.refresh(KEYS, force=True, now=6_000_000)
+config.GEMINI_KEYS[:] = ['AIzaFAKEKEY_ONE_123456789']
+config.GEMINI_THINKING_LEVEL = ''
+ai._PAIR_COOLDOWN.clear()
+ai._KEY_COOLDOWN.clear()
+sent2 = []
+
+
+def fake_post_nofree(url, headers=None, json=None, timeout=None):
+    model = url.split('/models/')[1].split(':')[0]
+    sent2.append(model)
+    if model in ('gemini-4-hydrogen', 'gemini-4-argon'):
+        return Resp(429, {'error': {'code': 429, 'message': NO_FREE_MSG.replace('gemini-4-hydrogen', model), 'status': 'RESOURCE_EXHAUSTED'}})
+    return Resp(200, {'candidates': [{'content': {'parts': [{'text': 'OK ' + model}]}, 'finishReason': 'STOP'}]})
+
+
+ai.requests.post = fake_post_nofree
+out = ai.generate('lesson', profile='newest')
+check(out == 'OK gemini-3.9-flash-preview' and sent2 == ['gemini-4-hydrogen', 'gemini-4-argon', 'gemini-3.9-flash-preview'],
+      f'ai.generate: hai model mới nhất không có gói miễn phí không tốn lượt thử → dùng model miễn phí mới nhất kế tiếp → {sent2}')
+check(reg.is_not_free('gemini-4-hydrogen') and reg.is_not_free('gemini-4-argon'), 'ai.py báo lỗi không miễn phí về registry')
+sent2.clear()
+ai.generate('lesson 2', profile='newest')
+check(sent2 == ['gemini-3.9-flash-preview'], f'lần sau không gọi lại model không miễn phí → {sent2}')
 WWW = APP / 'www'
 if (WWW / 'index.html').exists():
     allowed = {'models.json', 'webapp/vip.html', 'webapp/vip_lesson_core.js', 'webapp/live_translator.js', 'webapp/live_interpreter.js', 'webapp/exam_core.js'}

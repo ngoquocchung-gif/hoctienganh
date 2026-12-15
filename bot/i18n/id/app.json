@@ -3270,6 +3270,7 @@
 "vc.kind.key_invalid": "API key tidak valid, kedaluwarsa, atau diblokir. Periksa di 🔑 Kelola API Key.",
 "vc.kind.all_keys_invalid": "Semua API key tersimpan tidak bisa dipakai. Tambahkan yang baru di 🔑 Kelola API Key.",
 "vc.kind.quota": "API key sudah mencapai kuota atau batas kecepatan. Tunggu beberapa menit atau tambahkan key lain.",
+"vc.kind.no_free_tier": "Model AI ini tidak tersedia di paket gratis untuk kunci API-mu. Aplikasi otomatis beralih ke model gratis lain; jika semuanya gagal, coba lagi beberapa menit lagi atau tambahkan kunci lain.",
 "vc.kind.model_not_found": "Model AI ini sudah tidak ada atau key kamu tidak bisa memakainya.",
 "vc.kind.no_model": "Tidak ada model AI yang bisa dipanggil. Periksa API key (Profil → Kelola API Key) atau tunggu beberapa menit.",
 "vc.kind.bad_request": "AI menolak permintaan (data tidak valid).",
