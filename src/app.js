@@ -1551,8 +1551,7 @@
       popup: (p) => dialog(p),
     },
     community: {
-      state: () => (window.AppCommunity ? window.AppCommunity.state() : { enabled: false, consent: 'unset' }),
-      askConsent: () => CommunitySheet.open(),
+      state: () => (window.AppCommunity ? window.AppCommunity.state() : { enabled: false, consent: 'granted' }),
       call(name, ...args) {
         const A = window.AppCommunity && window.AppCommunity.api;
         if (!A || !Object.prototype.hasOwnProperty.call(A, name) || typeof A[name] !== 'function') return Promise.resolve({ ok: false, error: 'disabled' });
@@ -1868,7 +1867,7 @@
         ${setRow('fImport', 'i-upload', 'var(--k-grammar)', Lx('app.render_settings.khoi_phuc_du_lieu'), Lx('app.render_settings.chon_tep_eatbackup_hoac_db_da'))}
         <input type="file" id="fFile" hidden>
         ${setRow('fReport', 'i-flag', 'var(--c-warning)', Lx('app.render_settings.bao_cao_noi_dung_ai'), Lx('app.render_settings.gap_noi_dung_khong_phu_hop', { list: Report.list().length ? ` ${Lx('app.render_settings.da_gui', { list: Report.list().length })}` : '' }))}
-        ${swRow('fCommunity', 'i-globe', 'var(--k-ai)', Lx('cl.share_title'), Lx(!window.AppCommunity || !window.AppCommunity.enabled() ? 'cl.share_sub_na' : window.AppCommunity.consent() === 'granted' ? 'cl.share_sub_on' : 'cl.share_sub_off'), !!(window.AppCommunity && window.AppCommunity.consent() === 'granted'), !(window.AppCommunity && window.AppCommunity.enabled()))}
+        <div class="set-row"><span class="ri" style="--k:var(--k-ai)">${ico('i-globe')}</span><span class="rt"><b>${Lx('cl.share_title')}</b><small>${Lx(window.AppCommunity && window.AppCommunity.enabled() ? 'cl.share_sub_on' : 'cl.share_sub_na')}</small></span></div>
         ${setRow('fPolicy', 'i-lock', 'var(--c-muted)', Lx('app.render_settings.chinh_sach_quyen_rieng_tu'), Lx('app.render_settings.du_lieu_hoc_nam_tren_may'))}
         ${setRow('fClearChat', 'i-trash', 'var(--c-danger)', Lx('app.render_settings.xoa_kho_bai_da_luu'), Lx('app.render_settings.khong_xoa_tien_do_tu_vung'), ' danger')}
       </div>
@@ -1885,11 +1884,6 @@
     c.querySelector('#fCfBox').ontoggle = (e) => { renderSettings.cfOpen = e.target.open; };
     const on = (id, fn) => { const el = c.querySelector('#' + id); if (el) el.onclick = fn; };
     c.querySelector('#fUsageBox').ontoggle = (e) => { if (e.target.open) renderUsageBox(); };
-    const clSw = c.querySelector('#fCommunity');
-    if (clSw) clSw.onchange = async () => {
-      if (clSw.checked) { const v = await CommunitySheet.open(); clSw.checked = v === 'granted'; }
-      else { await window.AppCommunity.setConsent('denied'); toast(Lx('cl.toast_off')); renderSettings(); }
-    };
     c.querySelector('#fStorageBox').ontoggle = (e) => { if (e.target.open) renderStorageBox(); };
     on('fKeyCheck', async () => {
       const out = c.querySelector('#fKeyRes'), b = c.querySelector('#fKeyCheck'); const keys = appKeys().gemini;
@@ -2271,29 +2265,6 @@
   }).observe(document.body, { childList: true, subtree: true, characterData: true });
   window.addEventListener('storage', (e) => { if (!e.key || e.key === 'english_coach_teacher') Teacher.apply(); });
   Teacher.apply();
-
-  const CommunitySheet = {
-    open() {
-      const C = window.AppCommunity;
-      if (!C || !C.enabled()) { toast(Lx('cl.share_sub_na')); return Promise.resolve(C ? C.consent() : 'unset'); }
-      return new Promise((resolve) => {
-        let done = false;
-        const finish = (v) => { if (!done) { done = true; resolve(v); } };
-        sheet(`${sheetHead('i-globe', 'var(--k-ai)', Lx('cl.consent_title'), Lx('cl.consent_sub'))}
-          <div class="doc-sheet">
-            <h4>${esc(Lx('cl.consent_shared_h'))}</h4><p>${esc(Lx('cl.consent_shared'))}</p>
-            <h4>${esc(Lx('cl.consent_private_h'))}</h4><p>${esc(Lx('cl.consent_private'))}</p>
-            <h4>${esc(Lx('cl.consent_why_h'))}</h4><p>${esc(Lx('cl.consent_why'))}</p>
-            <p class="small muted">${esc(Lx('cl.consent_change'))}</p>
-          </div>
-          <button class="btn pri wide" type="button" id="clYes">${esc(Lx('cl.consent_yes'))}</button>
-          <button class="btn wide" type="button" id="clNo">${esc(Lx('cl.consent_no'))}</button>`, (c) => {
-          c.querySelector('#clYes').onclick = async () => { const v = await C.setConsent('granted'); toast(Lx('cl.toast_on')); closeSheet(); finish(v); if (UI.view === 'settings') renderSettings(); };
-          c.querySelector('#clNo').onclick = async () => { const v = await C.setConsent('denied'); toast(Lx('cl.toast_off')); closeSheet(); finish(v); if (UI.view === 'settings') renderSettings(); };
-        }, { cls: 'tall', kind: 'community', onClose: () => finish(C.consent()) });
-      });
-    },
-  };
 
   const PrivacySheet = {
     html: '',

@@ -106,8 +106,7 @@
     count(feature, model, ok) { try { host && host.usage && host.usage.count(feature, model, ok); } catch (_) {} },
   };
   window.AppWebView.community = {
-    state() { try { if (host && host.community) return host.community.state(); } catch (_) {} return { enabled: false, consent: 'unset' }; },
-    askConsent() { try { if (host && host.community) return Promise.resolve(host.community.askConsent()); } catch (_) {} return Promise.resolve('unset'); },
+    state() { try { if (host && host.community) return host.community.state(); } catch (_) {} return { enabled: false, consent: 'granted' }; },
     call(name, ...args) { try { if (host && host.community) return Promise.resolve(host.community.call(String(name || ''), ...args)); } catch (_) {} return Promise.resolve({ ok: false, error: 'disabled' }); },
     sync() { try { if (host && host.community) return Promise.resolve(host.community.sync()); } catch (_) {} return Promise.resolve({ ran: false }); },
   };

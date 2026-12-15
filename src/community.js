@@ -1,6 +1,5 @@
 'use strict';
 (function () {
-  const CONSENT_KEY = 'app_cl_consent_v1';
   const INSTALL_KEY = 'app_cl_install_v1';
   const DOWNLOADED_KEY = 'app_cl_counted_v1';
   const CFG = { url: '', syncMs: 10 * 60000, firstSyncMs: 25000 };
@@ -25,9 +24,7 @@
     if (!/^[A-Za-z0-9_-]{16,128}$/.test(v || '')) { v = 'i' + randomHex(20); ls.set(INSTALL_KEY, v); }
     return v;
   }
-  function consent() {
-    try { const v = JSON.parse(ls.get(CONSENT_KEY) || 'null'); return v && (v.state === 'granted' || v.state === 'denied') ? v.state : 'unset'; } catch (_) { return 'unset'; }
-  }
+  const consent = () => 'granted';
   const enabled = () => !!CFG.url;
   function emit() { const s = state(); subs.forEach((f) => { try { f(s); } catch (_) {} }); }
   function state() { return { enabled: enabled(), consent: consent(), url: CFG.url ? new URL(CFG.url).host : '', lastSync }; }
@@ -65,6 +62,7 @@
   }
 
   function idem(prefix) { return prefix + '-' + randomHex(12); }
+  function fromB64(b64) { const bin = atob(String(b64 || '')); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
 
   async function sanitizeImage(input, maxSide = 1280) {
     const src = input instanceof Blob ? input : new Blob([input]);
@@ -150,7 +148,7 @@
     const tlBytes = timeline ? new TextEncoder().encode(JSON.stringify(timeline)).length : 0;
     const scriptHash = /^[a-f0-9]{64}$/.test(String(o.script_hash || '')) ? o.script_hash : await sha256(new TextEncoder().encode(JSON.stringify(o.script || '')));
     const res = await request('POST', `/v1/library/${encodeURIComponent(locale)}/lessons/${encodeURIComponent(masterId)}/audio/reserve`, {
-      body: { localization_id: o.localization_id || '', audio_script_hash: scriptHash, voice_profile: o.voice_profile || {}, tts_model_version: o.tts_model || 'unknown',
+      body: { audio_script_hash: scriptHash, voice_profile: o.voice_profile || {}, tts_model_version: o.tts_model || 'unknown',
         mime_type: mime, size_bytes: bytes.length, sha256: await sha256(bytes), duration_ms: o.duration_ms || 0, timeline_bytes: tlBytes, learning_lang: 'en' },
       idem: idem('au'),
     });
@@ -179,7 +177,7 @@
     manifest(id, locale, etag) { return request('GET', `/v1/library/master/${encodeURIComponent(id)}/manifest?locale=${encodeURIComponent(locale || '')}`, { etag }); },
     master(id) { return request('GET', `/v1/library/master/${encodeURIComponent(id)}`, { timeoutMs: 60000 }); },
     publishMaster(payload, key) { return request('POST', '/v1/library/master/publish', { body: payload, idem: key || idem('mp'), timeoutMs: 60000 }); },
-    publishLocalization(locale, id, payload) { return request('POST', `/v1/library/${encodeURIComponent(locale)}/lessons/${encodeURIComponent(id)}/localization`, { body: payload, idem: idem('lo'), timeoutMs: 60000 }); },
+    random(locale, type, cefr, exclude) { return request('POST', `/v1/library/${encodeURIComponent(locale)}/random`, { body: { type, cefr, exclude: Array.isArray(exclude) ? exclude.slice(0, 5000) : [] }, timeoutMs: 20000 }); },
     vocabGet(locale, ids) { return request('GET', `/v1/library/${encodeURIComponent(locale)}/vocab?ids=${encodeURIComponent(ids.slice(0, 20).join(','))}`); },
     vocabPublish(locale, items) { return request('POST', `/v1/library/${encodeURIComponent(locale)}/vocab`, { body: { learning_lang: 'en', items: items.slice(0, 20) }, idem: idem('vo') }); },
     report(target) { return request('POST', '/v1/library/report', { body: target }); },
@@ -194,7 +192,7 @@
 
   async function syncOnce() {
     await ready;
-    if (syncing || !enabled() || consent() !== 'granted' || !host) return { ran: false };
+    if (syncing || !enabled() || !host) return { ran: false };
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return { ran: false };
     syncing = true;
     let done = 0;
@@ -218,6 +216,13 @@
           done++;
         }
       }
+      const au = await pyHttp('GET', '/api/community/audio_outbox?limit=2');
+      for (const it of (au && au.items) || []) {
+        const r = await publishAudio(it.locale, it.master_id, { bytes: fromB64(it.data), mime: it.mime, timeline: null, voice_profile: it.voice_profile || {}, tts_model: it.tts_model, script_hash: it.script_hash, duration_ms: it.duration_ms || 0 });
+        await pyHttp('POST', '/api/community/audio_outbox/result', { id: it.id, result: r });
+        done++;
+        if (r.error === 'network_error' || r.error === 'daily_limit' || r.error === 'paused' || r.error === 'rate_limited') break;
+      }
     } catch (e) {
       console.warn('[community] sync', e && e.message);
     } finally {
@@ -233,24 +238,14 @@
     timer = setTimeout(async () => { timer = 0; await syncOnce(); schedule(CFG.syncMs); }, ms);
   }
 
-  async function setConsent(stateValue) {
-    const v = stateValue === 'granted' ? 'granted' : 'denied';
-    ls.set(CONSENT_KEY, JSON.stringify({ state: v, at: Date.now() }));
-    if (host) { try { await pyHttp('POST', '/api/community/consent', { state: v }); } catch (_) {} }
-    emit();
-    if (v === 'granted') schedule(2000);
-    return v;
-  }
-
   function attach(httpJson) {
     host = httpJson;
-    pyHttp('POST', '/api/community/consent', { state: consent() }).catch(() => {});
     schedule(CFG.firstSyncMs);
     if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('online', () => schedule(3000));
   }
 
   window.AppCommunity = {
-    ready, state, enabled, consent, setConsent, installId, attach, syncOnce,
+    ready, state, enabled, consent, installId, attach, syncOnce,
     onChange(fn) { subs.add(fn); return () => subs.delete(fn); },
     api,
     util: { compactWav, readWav, sha256, sanitizeImage },

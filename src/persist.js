@@ -22,6 +22,28 @@
     } catch (_) { return null; }
   }
   const available = () => !!plugin();
+  function blockstore() {
+    const C = root.Capacitor;
+    try {
+      if (!(C && C.isNativePlatform && C.isNativePlatform())) return null;
+      if (C.isPluginAvailable && !C.isPluginAvailable('PersistStore')) return null;
+      return (C.Plugins && C.Plugins.PersistStore) || (C.registerPlugin ? C.registerPlugin('PersistStore') : null);
+    } catch (_) { return null; }
+  }
+  async function bsSave(key, text) {
+    const B = blockstore();
+    if (!B) return false;
+    try { await B.save({ key, data: text }); return true; } catch (_) { return false; }
+  }
+  async function bsLoad(key) {
+    const B = blockstore();
+    if (!B) return null;
+    try {
+      const r = await B.load({ key });
+      const o = r && r.data ? JSON.parse(r.data) : null;
+      return o && typeof o === 'object' ? o : null;
+    } catch (_) { return null; }
+  }
   const ready = () => armed && available();
 
   function u8ToB64(u8) {
@@ -76,18 +98,25 @@
     const sig = JSON.stringify(body);
     if (sig === lastKeys) return Promise.resolve(false);
     lastKeys = sig;
-    return serial(() => writeBytes(NAME.keys, enc.encode(JSON.stringify(Object.assign({ at: Date.now() }, body))))).catch(() => { lastKeys = ''; return false; });
+    const text = JSON.stringify(Object.assign({ at: Date.now() }, body));
+    return serial(async () => { const inBs = await bsSave('keys', text); return (await writeBytes(NAME.keys, enc.encode(text))) || inBs; }).catch(() => { lastKeys = ''; return false; });
   }
-  function loadKeys() { return readJson(NAME.keys); }
+  async function loadKeys() {
+    const [f, b] = await Promise.all([readJson(NAME.keys), bsLoad('keys')]);
+    return f && b ? ((Number(b.at) || 0) > (Number(f.at) || 0) ? b : f) : (f || b);
+  }
 
   function saveQuota() {
     if (!ready()) return Promise.resolve(false);
     let raw = '';
     try { raw = localStorage.getItem(QUOTA_LS) || ''; } catch (_) {}
     if (!raw) return Promise.resolve(false);
-    return serial(() => writeBytes(NAME.quota, enc.encode(raw))).catch(() => false);
+    return serial(async () => { const inBs = await bsSave('quota', raw); return (await writeBytes(NAME.quota, enc.encode(raw))) || inBs; }).catch(() => false);
   }
-  function loadQuota() { return readJson(NAME.quota); }
+  async function loadQuota() {
+    const [f, b] = await Promise.all([readJson(NAME.quota), bsLoad('quota')]);
+    return f && b ? ((Number(b.lastSeen) || 0) > (Number(f.lastSeen) || 0) ? b : f) : (f || b);
+  }
 
   function due() {
     let at = 0;
