@@ -378,8 +378,8 @@ async def _generate(chat_id, level_override=None):
     return attempt_id,title,topic,situation,mp3
 
 
-def _is_mp3(data):
-    return bool(data) and (data[:3] == b'ID3' or (len(data) > 1 and data[0] == 0xFF and (data[1] & 0xE0) == 0xE0))
+def _is_audio(data):
+    return bool(data) and (data[:3] == b'ID3' or (len(data) > 1 and data[0] == 0xFF and (data[1] & 0xE0) == 0xE0) or (data[:4] == b'RIFF' and data[8:12] == b'WAVE'))
 
 
 def _cloud_lesson(content, level):
@@ -402,7 +402,7 @@ async def import_cloud(chat_id, level, master_id, content, audio=b'', voice='', 
     title,topic,situation,transcript,questions,vocabulary=_cloud_lesson(content, level)
     lesson,created=learner.create_listening_lesson(level,title,topic,situation,transcript,questions,vocabulary,'',str(voice or '')[:60],duration,support_lang=support,cloud_master_id=master_id)
     had_audio=False
-    if _is_mp3(audio) and len(audio)>1000:
+    if _is_audio(audio) and len(audio)>1000:
         path=_audio_path_for_hash(lesson['content_hash'])
         if created or not _audio_profile_ok(path, level):
             path.write_bytes(audio); _write_audio_profile(path, level)

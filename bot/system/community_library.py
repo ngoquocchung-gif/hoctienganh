@@ -21,7 +21,7 @@ MAX_ATTEMPTS = len(BACKOFF)
 NO_RETRY = {'invalid_content', 'invalid_locale', 'too_large', 'invalid_request', 'forbidden', 'pending_review'}
 QUOTA_ERRORS = {'quota_full', 'category_quota_full', 'level_quota_full', 'locale_quota_full', 'audio_quota_full', 'image_quota_full'}
 AUDIO_STATUSES = ('', 'published', 'quota_full', 'rejected', 'failed', 'missing')
-MAX_AUDIO_UPLOAD = 12 * 1024 * 1024
+MAX_AUDIO_UPLOAD = 24 * 1024 * 1024
 STATUSES = ('local_only', 'sync_pending', 'published', 'duplicate', 'rejected', 'quota_full', 'failed', 'not_eligible')
 
 DROP_KEYS = {
@@ -95,10 +95,10 @@ def ensure_schema(c, key=True):
         now = time.time()
         c.execute("UPDATE community_items SET cloud_sync_status='sync_pending', attempts=0, next_retry_at=0, updated_at=? WHERE cloud_sync_status='local_only' AND origin='created'", (now,))
         c.execute("INSERT OR REPLACE INTO community_meta(key,value,updated_at) VALUES('always_share_v1','1',?)", (now,))
-    if not c.execute("SELECT 1 FROM community_meta WHERE key='audio_retry_v1'").fetchone():
+    if not c.execute("SELECT 1 FROM community_meta WHERE key='audio_retry_v2'").fetchone():
         now = time.time()
         c.execute("UPDATE community_items SET audio_status='', audio_attempts=0, audio_next_retry=0 WHERE content_type='listening' AND audio_status IN ('failed','rejected','missing')")
-        c.execute("INSERT OR REPLACE INTO community_meta(key,value,updated_at) VALUES('audio_retry_v1','1',?)", (now,))
+        c.execute("INSERT OR REPLACE INTO community_meta(key,value,updated_at) VALUES('audio_retry_v2','1',?)", (now,))
     c.commit()
     _SCHEMA_READY = key
 
@@ -670,6 +670,15 @@ def _audio_file(lesson):
     return None
 
 
+def audio_mime(data):
+    head = bytes(data[:12])
+    if head[:3] == b'ID3' or (len(head) > 1 and head[0] == 0xFF and (head[1] & 0xE0) == 0xE0):
+        return 'audio/mpeg'
+    if head[:4] == b'RIFF' and head[8:12] == b'WAVE':
+        return 'audio/wav'
+    return ''
+
+
 def audio_due(limit=2, now=None):
     now = now or time.time()
     from system import learner
@@ -691,13 +700,14 @@ def audio_due(limit=2, now=None):
                 record_audio_result(r['id'], {'ok': False, 'error': 'missing'})
             continue
         data = path.read_bytes()
-        if not (data[:3] == b'ID3' or (len(data) > 1 and data[0] == 0xFF and (data[1] & 0xE0) == 0xE0)):
+        mime = audio_mime(data)
+        if not mime:
             record_audio_result(r['id'], {'ok': False, 'error': 'missing'})
             continue
         duration = lesson.get('audio_duration')
         out.append({
             'id': r['id'], 'master_id': r['cloud_master_id'], 'locale': r['support_lang'] or r.get('library_locale') or '',
-            'mime': 'audio/mpeg', 'data': base64.b64encode(data).decode('ascii'),
+            'mime': mime, 'data': base64.b64encode(data).decode('ascii'),
             'script_hash': hashlib.sha256(str(lesson.get('transcript') or '').encode('utf-8')).hexdigest(),
             'voice_profile': {'voice': str(lesson.get('audio_voice') or 'default')[:60], 'level': str(lesson.get('level') or '')[:2]},
             'tts_model': 'app-listening-tts', 'duration_ms': int(float(duration) * 1000) if duration else 0,

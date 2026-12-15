@@ -60,7 +60,7 @@
       const r = await c.call('random', seen.locale, 'listening', seen.level || level, seen.exclude || []);
       const item = r && r.ok && r.item;
       if (!item || !item.master || !item.content) return null;
-      const a = ((item.manifest && item.manifest.audio) || []).find((x) => /audio\/mpeg/.test(x.mime_type || '')) || null;
+      const a = ((item.manifest && item.manifest.audio) || []).find((x) => /^audio\/(mpeg|wav|x-wav|wave)/.test(x.mime_type || '')) || null;
       let audio = null;
       if (a) {
         try {

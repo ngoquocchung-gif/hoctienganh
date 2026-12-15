@@ -220,7 +220,7 @@
       console.warn('[community] sync', e && e.message);
     }
     try {
-      const au = await pyHttp('GET', '/api/community/audio_outbox?limit=4');
+      const au = await pyHttp('GET', '/api/community/audio_outbox?limit=2');
       for (const it of (au && au.items) || []) {
         const r = await publishAudio(it.locale, it.master_id, { bytes: fromB64(it.data), mime: it.mime, timeline: null, voice_profile: it.voice_profile || {}, tts_model: it.tts_model, script_hash: it.script_hash, duration_ms: it.duration_ms || 0 });
         await pyHttp('POST', '/api/community/audio_outbox/result', { id: it.id, result: r });
