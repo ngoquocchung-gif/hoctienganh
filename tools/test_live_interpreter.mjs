@@ -76,7 +76,7 @@ class FakeWS {
   const it2 = new LVI({ WebSocket: FakeWS, getKeys: () => ['k1'], langA: 'vi', langB: 'en', mode: 'a2b', storage: { getItem: () => null, setItem() {} }, on: {} });
   let err = null;
   try { await it2.startWithoutMic(); } catch (e) { err = e; }
-  check(err && err.kind === 'model' && /đã thử hết/.test(err.message), 'hết model dự phòng → báo lỗi rõ ràng (không treo)');
+  check(err && err.kind === 'model' && err.message && !/404|gemini|model/i.test(err.message), 'hết model dự phòng → báo lỗi rõ ràng, không lộ tên model hay mã lỗi (không treo)');
 }
 
 class FakeClock {
