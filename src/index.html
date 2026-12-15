@@ -99,11 +99,6 @@
         <div class="greet-tx"><div class="today" id="today"></div><h1 class="hello" id="hello" data-i18n="app.html.home.chao_ban">Hi there</h1></div>
         <button class="level-pill" id="levelBadge" data-view="progress" aria-label="Current level and goal" data-i18n-attr="aria-label:app.html.home.trinh_do_hien_tai_va_muc">A1 → B1</button>
       </div>
-      <div class="hero-stats">
-        <button class="hs" data-view="progress"><svg class="ic sm"><use href="#i-flame"/></svg><b id="stStreak">–</b> <span data-i18n="app.html.home.ngay_lien_tiep">day streak</span></button>
-        <button class="hs" data-view="progress"><svg class="ic sm"><use href="#i-words"/></svg><b id="stWords">–</b> <span data-i18n="app.html.home.tu_da_hoc">words learned</span></button>
-      </div>
-      <button class="btn btn-hero btn-lg btn-block" id="ctaToday" data-tile="menu:lesson"><span data-i18n="app.html.home.bat_dau_hoc">START LEARNING</span><svg class="ic"><use href="#i-arrow"/></svg></button>
     </section>
 
     <div class="keyban" id="keyWarn" data-keyban="home" role="region" aria-label="No API key yet" hidden data-i18n-attr="aria-label:app.html.home.chua_co_api_key"></div>
@@ -139,10 +134,9 @@
   </section>
 
   <section id="vLearn" class="view" hidden aria-label="Learn" data-i18n-attr="aria-label:app.html.learn.hoc_tap">
-    <nav class="jump" aria-label="Go to group" data-i18n-attr="aria-label:app.html.learn.di_toi_nhom">
-      <button data-jump="lSkills"><svg class="ic sm"><use href="#i-grid"/></svg><span data-i18n="app.html.learn.ky_nang">Skills</span></button>
-      <button data-jump="lAi"><svg class="ic sm"><use href="#i-sparkle"/></svg><span data-i18n="app.html.learn.bai_hoc_ai">AI Lessons</span></button>
-      <button data-jump="lLib"><svg class="ic sm"><use href="#i-archive"/></svg><span data-i18n="app.html.learn.kho_bai">Library</span></button>
+    <nav class="jump" id="learnTabs" role="tablist" aria-label="Go to group" data-i18n-attr="aria-label:app.html.learn.di_toi_nhom">
+      <button class="on" role="tab" aria-selected="true" data-slide="lSkills"><svg class="ic sm"><use href="#i-grid"/></svg><span data-i18n="app.html.learn.ky_nang">Skills</span></button>
+      <button role="tab" aria-selected="false" data-slide="lAi"><svg class="ic sm"><use href="#i-sparkle"/></svg><span data-i18n="app.html.learn.bai_hoc_ai">AI Lessons</span></button>
     </nav>
 
     <div class="keyban" id="learnKeyWarn" data-keyban="learn" role="region" aria-label="No API key yet" hidden data-i18n-attr="aria-label:app.html.learn.chua_co_api_key"></div>
@@ -153,8 +147,9 @@
       <span class="btn btn-soft btn-sm" aria-hidden="true" data-i18n="app.html.learn.tiep_tuc">Continue</span>
     </button>
 
-    <section class="block" id="lSkills">
-      <div class="sec-head"><h3 class="sec"><span class="sec-no">1</span><span data-i18n="app.html.lskills.luyen_ky_nang">Skill practice</span></h3><span class="sec-note" data-i18n="app.html.lskills.chon_ky_nang_can_luyen">choose a skill to practice</span></div>
+    <div class="hpager" id="learnPager">
+      <section class="hpage" id="lSkills">
+      <div class="sec-head"><h3 class="sec"><span data-i18n="app.html.lskills.luyen_ky_nang">Skill practice</span></h3><span class="sec-note" data-i18n="app.html.lskills.chon_ky_nang_can_luyen">choose a skill to practice</span></div>
       <div class="skills five">
         <button class="skill tile" data-webapp="/webapp/grammar" style="--k:var(--k-grammar)"><i><svg class="ic"><use href="#i-grammar"/></svg></i><span data-i18n="app.html.lskills.ngu_phap">Grammar</span><small data-i18n="app.html.lskills.lo_trinh_a1_c2">A1 → C2 path</small></button>
         <button class="skill tile" data-tile="menu:listening" style="--k:var(--k-listen)"><i><svg class="ic"><use href="#i-headphones"/></svg></i><span data-i18n="app.html.lskills.luyen_nghe">Listening</span><small data-i18n="app.html.lskills.nghe_cau_hoi">Listen + questions</small></button>
@@ -164,24 +159,14 @@
       </div>
     </section>
 
-    <section class="block" id="lAi">
-      <div class="sec-head"><h3 class="sec"><span class="sec-no">2</span><span data-i18n="app.html.lai.bai_hoc_ai">AI Lessons</span></h3><span class="sec-note" data-i18n="app.html.lai.co_anh_va_audio_anh_viet">with images and bilingual audio</span></div>
+    <section class="hpage" id="lAi">
+      <div class="sec-head"><h3 class="sec"><span data-i18n="app.html.lai.bai_hoc_ai">AI Lessons</span></h3><span class="sec-note" data-i18n="app.html.lai.co_anh_va_audio_anh_viet">with images and bilingual audio</span></div>
       <div class="ai-grid">
-        <button class="ai-tile" data-webapp="/webapp/hoc-homnay?tab=today" style="--k:var(--k-grammar)"><span class="ri"><svg class="ic"><use href="#i-book-ab"/></svg></span><b data-i18n="app.html.lai.thu_vien_bai">Lesson library</b><small data-i18n="app.html.lai.bai_dung_san_theo_tinh_huong">Ready-made situational lessons + lessons you create</small></button>
         <button class="ai-tile" data-webapp="/webapp/hoc-homnay?tab=mine" style="--k:var(--k-listen)"><span class="ri"><svg class="ic"><use href="#i-archive"/></svg></span><b data-i18n="app.html.lai.bai_hoc_cua_toi">My lessons</b><small data-i18n="app.html.lai.mo_lai_bai_ai_da_tao">Reopen AI lessons you created</small></button>
         <button class="ai-tile accent" data-webapp="/webapp/hoc-homnay?tab=create" style="--k:var(--k-write)"><span class="ri"><svg class="ic"><use href="#i-sparkle"/></svg></span><b data-i18n="app.html.lai.tao_bai_moi">Create a lesson</b><small data-i18n="app.html.lai.nhap_chu_de_ai_viet_ve">Enter a topic → AI writes, illustrates and narrates</small></button>
-        <button class="ai-tile" data-webapp="/webapp/taobai" style="--k:var(--c-muted)"><span class="ri"><svg class="ic"><use href="#i-image"/></svg></span><b data-i18n="app.html.lai.xuong_tao_bai">Lesson studio</b><small data-i18n="app.html.lai.tao_tung_buoc_lam_lai_anh">Build step by step, redo images/audio</small></button>
       </div>
     </section>
-
-    <section class="block" id="lLib">
-      <div class="sec-head"><h3 class="sec"><span class="sec-no">3</span><span data-i18n="app.html.llib.kho_bai_da_hoc">Lesson library</span></h3></div>
-      <button class="feature soft" data-view="library">
-        <span class="ri lg" style="--k:var(--k-grammar)"><svg class="ic"><use href="#i-archive"/></svg></span>
-        <span class="rt"><b data-i18n="app.html.llib.mo_kho_bai">Open library</b><small id="libCountSub" data-i18n="app.html.llib.moi_man_hoc_da_qua_tim">Every study screen you've finished · search and filter by skill and date</small></span>
-        <svg class="ic chev"><use href="#i-chev"/></svg>
-      </button>
-    </section>
+    </div>
   </section>
 
   <section id="vTutor" class="view" hidden aria-label="AI Tutor" data-i18n-attr="aria-label:app.html.tutor.gia_su_ai">

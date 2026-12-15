@@ -103,15 +103,9 @@ def main():
             page.click('#lrpClose')
 
             page.click('#tabbar [data-view=home]')
-            e2e.wait_js(page, "/KẾ HOẠCH/.test(document.querySelector('#ctaToday span').textContent)", 30000)
-            check(f'[{scheme}] Trang chủ: nút chính "Học theo kế hoạch"', True, page.inner_text('#ctaToday'))
-            page.screenshot(path=str(SHOTS / f'lh_{tag}_home.png'))
-            page.click('#ctaToday')
             page.wait_for_timeout(800)
-            opened = page.is_visible('#webapp') or page.is_visible('#vLesson')
-            check(f'[{scheme}] Bấm nút chính → mở hoạt động tiếp theo của kế hoạch', opened)
-            if page.is_visible('#webapp'):
-                page.click('#waClose')
+            check(f'[{scheme}] Trang chủ: hero chỉ còn lời chào + trình độ, không còn chip số liệu và nút kế hoạch', page.locator('#vHome #ctaToday, #vHome .hero-stats').count() == 0)
+            page.screenshot(path=str(SHOTS / f'lh_{tag}_home.png'))
             tabs = page.locator('#tabbar [data-view]').count()
             check(f'[{scheme}] Vẫn đúng 5 tab điều hướng', tabs == 5)
             ctx.close()

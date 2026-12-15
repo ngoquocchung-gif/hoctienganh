@@ -22,6 +22,10 @@ SHOTS.mkdir(exist_ok=True)
 CALLS = []
 
 
+def open_library(page):
+    page.evaluate("(() => { let b = document.getElementById('tmpOpenLibrary'); if (!b) { b = document.createElement('button'); b.id = 'tmpOpenLibrary'; b.dataset.view = 'library'; document.getElementById('vLearn').appendChild(b); } b.click(); })()")
+
+
 def serve():
     class H(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a):
@@ -284,12 +288,10 @@ def main():
 
         page.reload()
         page.wait_for_selector('#boot', state='hidden', timeout=120000)
-        wait_js(page, "document.getElementById('stWords').textContent.trim() !== '–'", timeout=60000)
-        words = page.inner_text('#stWords')
-        check('Trang chủ hiện số liệu thật từ CSDL sau khi mở lại (từ đã học)', words.strip() not in ('', '0'), 'từ đã học=' + words)
+        wait_js(page, "document.getElementById('hello').textContent.trim() !== ''", timeout=60000)
         page.screenshot(path=str(SHOTS / '06_home_after.png'))
         page.click('#tabbar [data-view=learn]')
-        page.click('#vLearn [data-view=library]')
+        open_library(page)
         page.wait_for_timeout(500)
         n_items = page.locator('#libList .li').count()
         check('Kho bài: bài cũ còn nguyên sau khi mở lại app', n_items >= 5, f'{n_items} bài')
@@ -329,7 +331,7 @@ def main():
             page.click(f'#tabbar [data-view={v}]'); page.wait_for_timeout(400)
             shown.append(page.is_visible(f'#{vid}') and page.locator(f'#tabbar [data-view={v}]').get_attribute('aria-current') == 'page')
         check('Thanh điều hướng 5 khu vực, mỗi tab mở đúng màn', tabs == ['home', 'learn', 'tutor', 'progress', 'settings'] and all(shown), f'{tabs} {shown}')
-        page.click('#tabbar [data-view=learn]'); page.click('#vLearn [data-view=library]'); page.wait_for_timeout(300)
+        page.click('#tabbar [data-view=learn]'); open_library(page); page.wait_for_timeout(300)
         on_learn = page.locator('#tabbar [data-view=learn]').get_attribute('aria-current') == 'page'
         page.click('#btnBack'); page.wait_for_timeout(300)
         check('Màn con (Kho bài) giữ tab Học tập sáng và nút ← quay về Học tập', on_learn and page.is_visible('#vLearn'))
@@ -343,7 +345,7 @@ def main():
         ptxt = page.inner_text('#progressBody')
         check('Tiến độ: dữ liệu thật từ CSDL (tổng quan, 7 ngày qua, 6000 từ), không có NaN/undefined',
               'Tổng quan' in ptxt and '7 ngày qua' in ptxt and 'Lộ trình 6000 từ' in ptxt and not re.search(r'NaN|undefined|null', ptxt), ptxt[:80].replace('\n', ' '))
-        page.click('#tabbar [data-view=learn]'); page.click('#vLearn [data-view=library]'); page.wait_for_timeout(300)
+        page.click('#tabbar [data-view=learn]'); open_library(page); page.wait_for_timeout(300)
         n_all = page.locator('#libList .li').count()
         page.locator('#libDays button', has_text='Hôm nay').click(); page.wait_for_timeout(300)
         n_today = page.locator('#libList .li').count()
@@ -354,9 +356,9 @@ def main():
         check('Học tập → Bài học của tôi mở đúng tab trong Bài học AI', hf is not None and hf.evaluate("!document.getElementById('view-mine').classList.contains('hide')"))
         page.click('#waClose'); page.wait_for_timeout(400)
         page.click('#tabbar [data-view=home]'); page.wait_for_timeout(1200)
-        check('Trang chủ gọn: không còn Việc hôm nay / Lộ trình 6000 từ, có 2 số liệu + 4 lối tắt',
-              page.locator('#vHome #planList, #vHome #ctaV6, #vHome .statbar').count() == 0
-              and page.locator('#vHome .hero-stats .hs').count() == 2 and page.locator('#vHome .quick .tile').count() == 4)
+        check('Trang chủ gọn: không còn Việc hôm nay / Lộ trình 6000 từ / chip số liệu / nút kế hoạch, có 4 lối tắt',
+              page.locator('#vHome #planList, #vHome #ctaV6, #vHome .statbar, #vHome .hero-stats, #vHome #ctaToday').count() == 0
+              and page.locator('#vHome .quick .tile').count() == 4)
         page.screenshot(path=str(SHOTS / '08_home_final.png'))
         browser.close()
     srv.shutdown()

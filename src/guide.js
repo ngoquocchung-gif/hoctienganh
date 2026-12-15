@@ -108,7 +108,6 @@
         { p: '@@guide.sections.tab_hoc_tap_bai_hoc_ai' },
         {
           list: [
-            '@@guide.sections.thu_vien_bai_o_thu_vien',
             '@@guide.sections.bai_cua_toi_cac_bai_ban',
             '@@guide.sections.tao_bai_go_chu_de_muon',
           ],
@@ -116,7 +115,7 @@
         { p: '@@guide.sections.moi_bai_duoc_chia_thanh_lo' },
         { p: '@@guide.sections.phan_cach_hoc_bai_nay_la' },
         { tip: '@@guide.sections.bai_tao_moi_dung_luot_ai' },
-        { acts: [['@@guide.sections.mo_bai_hoc_ai', 'webapp:/webapp/hoc-homnay?tab=today'], ['@@guide.sections.tao_bai_moi', 'webapp:/webapp/hoc-homnay?tab=create']] },
+        { acts: [['@@guide.sections.mo_bai_hoc_ai', 'webapp:/webapp/hoc-homnay?tab=mine'], ['@@guide.sections.tao_bai_moi', 'webapp:/webapp/hoc-homnay?tab=create']] },
       ],
     },
     {
@@ -210,13 +209,6 @@
           ],
         },
         { tip: '@@guide.sections.khong_thay_thong_bao_vao_cai' },
-      ],
-    },
-    {
-      id: 'library', ic: '🗂️', c: '#0284c7', t: '@@guide.sections.kho_bai_da_hoc', s: '@@guide.sections.moi_man_hoc_da_qua',
-      blocks: [
-        { p: '@@guide.sections.tab_hoc_tap_kho_bai_da' },
-        { note: '@@guide.sections.muon_don_bot_tab_ca_nhan' },
       ],
     },
     {

@@ -76,9 +76,6 @@ button:disabled{opacity:.55;cursor:not-allowed}
 body.reading main{padding:0}
 body.reading .reader-bar,body.reading .reader-status{display:none}
 body.reading .lv-media{border-radius:0 0 20px 20px}
-.app-xlink{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;text-align:start}
-.app-xlink small{display:block;font-weight:400}
-.app-xlink .go{margin-inline-start:auto}
 .cl-banner{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between;padding:10px 12px;border-radius:14px;background:var(--c-primary-soft,#eef0ff);color:var(--c-text,#141a2e);font-size:14px;line-height:1.45;margin-bottom:10px}
 .cl-banner button{padding:8px 12px;min-height:38px}
 .cl-chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -102,21 +99,13 @@ button.cl-badge{border:0;cursor:pointer;font-family:inherit;min-height:0;width:a
   <section id="shell">
     <div class="page-head"><div><h1 data-i18n="hh.title">📚 Bài học AI</h1><p class="muted" data-i18n="hh.subtitle">Chọn một bài, học theo từng bước và đánh dấu tiến độ.</p></div></div>
       <div class="tabs" role="tablist">
-        <button class="tab active" data-view="today" role="tab" data-i18n="hh.tab_library">📚 Thư viện bài</button>
-        <button class="tab" data-view="mine" role="tab" data-i18n="hh.tab_mine">📦 Bài của tôi</button>
+        <button class="tab active" data-view="mine" role="tab" data-i18n="hh.tab_mine">📦 Bài của tôi</button>
         <button class="tab" data-view="create" role="tab" data-i18n="hh.tab_create">✨ Tạo bài</button>
         <button class="tab" data-view="community" role="tab" data-i18n="cl.tab">🌍 Cộng đồng</button>
       </div>
 
-    <section id="view-today" class="view">
+    <section id="view-mine" class="view">
       <button type="button" class="resume hide" id="resume"></button>
-      <div class="filters"><input id="librarySearch" type="search" placeholder="🔎 Tìm bài, chủ đề, tình huống..." data-i18n-attr="placeholder:hh.search"><div class="levels" id="libraryLevels"></div></div>
-      <div class="meta-line" id="libraryMeta" data-i18n="hh.loading">Đang tải kho bài học...</div>
-      <div id="warehouseLibrary" class="grid"></div>
-      <div class="pager"><button class="secondary" id="prevPage" data-i18n="hh.prev">‹ Trước</button><span id="pageInfo" class="muted">1 / 1</span><button class="secondary" id="nextPage" data-i18n="hh.next">Sau ›</button></div>
-    </section>
-
-    <section id="view-mine" class="view hide">
       <div class="filters"><input id="mineSearch" type="search" placeholder="🔎 Tìm trong bài của tôi..." data-i18n-attr="placeholder:hh.search_mine"><div class="levels" id="mineLevels"></div></div>
       <div class="meta-line" id="mineMeta"></div>
       <div id="lessonLibrary" class="grid"></div>
@@ -135,7 +124,7 @@ button.cl-badge{border:0;cursor:pointer;font-family:inherit;min-height:0;width:a
     <section id="view-create" class="view hide">
       <div class="card">
         <h2 data-i18n="hh.create_title">✨ Tạo bài mới bằng AI</h2>
-        <p class="muted" style="margin:0" data-i18n="hh.create_desc">AI viết bài theo trình độ và tiến độ của bạn, kèm ảnh minh họa và audio. Bài mới được lưu trên máy, nằm đầu “Thư viện bài” và trong “Bài của tôi”.</p>
+        <p class="muted" style="margin:0" data-i18n="hh.create_desc">AI viết bài theo trình độ và tiến độ của bạn, kèm ảnh minh họa và audio. Bài mới được lưu trên máy và nằm trong “Bài của tôi”.</p>
         <label class="f" for="topic" data-i18n="hh.topic_label">Chủ đề (không bắt buộc)</label>
         <input id="topic" maxlength="160" placeholder="Ví dụ: check-in khách sạn, phỏng vấn xin việc..." data-i18n-attr="placeholder:hh.topic_ph">
         <button class="primary" id="start" style="margin-top:12px" data-i18n="hh.create_btn">🚀 Tạo bài mới</button>
@@ -144,7 +133,6 @@ button.cl-badge{border:0;cursor:pointer;font-family:inherit;min-height:0;width:a
         <div id="status" class="status muted" data-i18n="hh.create_hint">Nhập chủ đề (hoặc để trống) rồi bấm Tạo bài mới.</div>
         <div class="actions" id="actions"></div>
       </div>
-      <button class="app-xlink secondary" type="button" data-app-open="/webapp/taobai"><span><span data-i18n="hh.studio">🖼️ Xưởng tạo bài từng bước</span><small data-i18n="hh.studio_desc">Theo dõi chi tiết từng bước, tạo lại riêng ảnh hoặc audio</small></span><span class="go">›</span></button>
     </section>
   </section>
 
@@ -168,7 +156,7 @@ const statusEl = $('status'), bar = $('bar'), startBtn = $('start'), topicEl = $
 const LS_KEYS = 'english_coach_gemini_keys', LS_KEY_LEGACY = 'english_coach_gemini_key', LS_LAST = 'english_coach_vip_last_job', LS_ACTIVE = 'english_coach_vip_active_job', LS_DRAFT = 'english_coach_vip_draft_', LS_OPEN = 'lv_last_open';
 const PAGE_SIZE = 12, LEVELS = ['', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 const geminiState = {};
-let busy = false, currentView = 'today', openKey = '', shownJob = '';
+let busy = false, currentView = 'mine', openKey = '', shownJob = '';
 const urls = {};
 const urlParams = new URLSearchParams(location.search);
 if (urlParams.get('topic')) topicEl.value = urlParams.get('topic').slice(0, 160);
@@ -252,8 +240,7 @@ function setView(v) {
   document.querySelectorAll('.view').forEach(x => x.classList.add('hide'));
   $('view-' + v)?.classList.remove('hide');
   document.querySelectorAll('.tab').forEach(b => { b.classList.toggle('active', b.dataset.view === v); b.setAttribute('aria-selected', b.dataset.view === v); });
-  if (v === 'mine') renderMine();
-  if (v === 'today') { renderWarehouse(); renderResume(); refreshWarehouse(); }
+  if (v === 'mine') { renderMine(); renderResume(); }
   if (v === 'community' && Comm) Comm.show();
   window.scrollTo(0, 0);
 }
@@ -272,118 +259,9 @@ function levelChips(boxId, onChange) {
   box.onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; cur = b.dataset.l; box.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); onChange(); };
   return () => cur;
 }
-const libLevel = levelChips('libraryLevels', () => { libPage = 1; renderWarehouse(); });
 const mineLevel = levelChips('mineLevels', () => { minePage = 1; renderMine(); });
 function match(r, q, level) { const blob = [r.title, r.level, r.category, r.theme, r.place, r.situation, r.introduction_vi, r.introduction_en].map(x => String(x || '')).join(' ').toLowerCase(); return (!q || blob.includes(q)) && (!level || String(r.level || '').toUpperCase() === level); }
 function progressHtml(key) { const p = View.progress(key); if (!p || !p.n || !p.d) return ''; return `<div class="pbar" title="${esc(Lx('hh.sections', p))}"><i style="width:${Math.round(p.d * 100 / p.n)}%"></i></div><div class="m">${esc(Lx(p.d >= p.n ? 'hh.done_all' : 'hh.done_part', p))}</div>`; }
-
-let warehouseRows = [], ownRows = [], libPage = 1;
-async function loadOwn() { ownRows = await store.allLessons().catch(() => []); return ownRows; }
-async function refreshWarehouse() { await loadOwn(); if (currentView === 'today') renderWarehouse(); }
-function ownMatch(r, q, level) { return match({ ...(r.lesson || {}), title: r.title, level: r.level }, q, level); }
-async function loadWarehouse() {
-  try {
-    const all = []; let page = 1, pages = 1;
-    do { const d = await api.get('/api/vip/lesson/library?page=' + page + '&page_size=200'); (d.items || []).forEach(x => all.push(x)); pages = d.pages || 1; page++; } while (page <= pages && page <= 50);
-    warehouseRows = all;
-  } catch (e) { warehouseRows = []; $('libraryMeta').removeAttribute('data-i18n'); $('libraryMeta').textContent = '⚠️ ' + (e.message || Lx('hh.err_library')); return false; }
-  return true;
-}
-function renderWarehouse() {
-  const box = $('warehouseLibrary'), q = $('librarySearch').value.trim().toLowerCase(), lv = libLevel();
-  const own = ownRows.filter(r => ownMatch(r, q, lv)).map(r => ({ own: true, r }));
-  const rows = own.concat(warehouseRows.filter(r => match(r, q, lv))), total = ownRows.length + warehouseRows.length, pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  libPage = Math.min(Math.max(1, libPage), pages);
-  const slice = rows.slice((libPage - 1) * PAGE_SIZE, libPage * PAGE_SIZE);
-  $('libraryMeta').removeAttribute('data-i18n');
-  if (total || !/⚠️/.test($('libraryMeta').textContent)) $('libraryMeta').textContent = Lx(q || lv ? 'hh.count_match' : 'hh.count_all', { n: rows.length }) + (ownRows.length && !(q || lv) ? ' · ' + Lx('hh.count_own', { n: ownRows.length }) : '');
-  $('pageInfo').textContent = libPage + ' / ' + pages; $('prevPage').disabled = libPage <= 1; $('nextPage').disabled = libPage >= pages;
-  $('prevPage').parentElement.classList.toggle('hide', pages <= 1);
-  Object.keys(urls).filter(k => k.startsWith('kthumb-')).forEach(k => setUrl(k, null));
-  if (!slice.length) {
-    box.innerHTML = total ? '<div class="empty"><span class="big">🔍</span>' + esc(Lx('hh.no_match')) + '</div>'
-      : '<div class="empty"><span class="big">📭</span>' + Lx('hh.empty_library') + '<div class="actions" style="justify-content:center;margin-top:10px"><button class="primary" style="width:auto" onclick="setView(\'create\')">' + esc(Lx('hh.new_lesson')) + '</button></div></div>';
-    return;
-  }
-  box.innerHTML = slice.map(x => x.own ? ownTile(x.r) : libTile(x)).join('');
-  box.querySelectorAll('[data-own]').forEach(b => b.onclick = () => openMine(b.dataset.own));
-  box.querySelectorAll('[data-lib]').forEach(b => b.onclick = () => openWarehouseLesson(b.dataset.lib));
-  libThumbs(box);
-}
-const libThumbCache = new Map();
-let libThumbObs = null;
-async function showLibThumb(el) {
-  const id = el.dataset.libimg; let u = libThumbCache.get(id);
-  if (!u) { const b = await api.blob(`/api/vip/lesson/library/${encodeURIComponent(id)}/asset/image`).catch(() => null); if (!b) return; u = URL.createObjectURL(b); libThumbCache.set(id, u); }
-  el.innerHTML = `<img src="${u}" alt="">`;
-}
-function libThumbs(root) {
-  const els = [...root.querySelectorAll('.ico[data-libimg]')];
-  if (!('IntersectionObserver' in window)) { els.forEach(showLibThumb); return; }
-  libThumbObs = libThumbObs || new IntersectionObserver((list) => list.forEach((x) => { if (x.isIntersecting) { libThumbObs.unobserve(x.target); showLibThumb(x.target); } }), { rootMargin: '200px' });
-  els.forEach((el) => { if (libThumbCache.has(el.dataset.libimg)) showLibThumb(el); else libThumbObs.observe(el); });
-}
-function libTile(r) {
-  return `<button type="button" class="tile" data-lib="${esc(r.id)}"><div class="top"><div class="ico"${r.has_image ? ` data-libimg="${esc(r.id)}"` : ''}>${iconFor(r)}</div><div style="min-width:0"><div class="t">${esc(r.title || 'English Lesson')}</div><div class="m"><span class="lvl">${esc(r.level || '')}</span>${esc(r.place || r.category || r.theme || '')}</div></div></div>${r.introduction_vi || r.introduction_en ? `<div class="d">${esc(r.introduction_vi || r.introduction_en)}</div>` : ''}${progressHtml('lib:' + r.id)}</button>`;
-}
-function ownTile(r) {
-  const L = r.lesson || {}, thumb = r.imageBlob ? setUrl('kthumb-' + r.jobId, r.imageBlob) : '', intro = L.introduction_vi || L.introduction_en || '';
-  return `<button type="button" class="tile own" data-own="${esc(r.jobId)}"><div class="top"><div class="ico">${thumb ? `<img src="${thumb}" alt="">` : iconFor(L)}</div><div style="min-width:0"><div class="t">${esc(r.title || 'English Lesson')}</div><div class="m"><span class="mine-tag">${esc(Lx(window.CommunityLib && CommunityLib.parseJob(r.jobId) ? 'cl.downloaded_tag' : 'hh.own_tag'))}</span><span class="lvl">${esc(r.level || '')}</span>${esc(fmtDate(r.createdAt))}${L.place ? ' · ' + esc(L.place) : ''}</div></div></div>${intro ? `<div class="d">${esc(intro)}</div>` : ''}${progressHtml('job:' + r.jobId)}</button>`;
-}
-$('librarySearch').oninput = () => { libPage = 1; renderWarehouse(); };
-$('prevPage').onclick = () => { libPage--; renderWarehouse(); window.scrollTo(0, 0); };
-$('nextPage').onclick = () => { libPage++; renderWarehouse(); window.scrollTo(0, 0); };
-
-async function openWarehouseLesson(id) {
-  let d;
-  try { d = await api.get('/api/vip/lesson/library/' + encodeURIComponent(id)); }
-  catch (e) { $('libraryMeta').textContent = '⚠️ ' + (e.message || Lx('hh.err_open')); return; }
-  shownJob = ''; openKey = 'lib:' + id; ls(() => localStorage.setItem(LS_OPEN, JSON.stringify({ kind: 'lib', id: String(id), title: d.lesson?.title || '' })));
-  View.render($('lessonContent'), d.lesson, readerOpts({ key: openKey, imageNote: Lx('hh.img_loading'), onRetrySync: () => syncWarehouseAudio(id, d, true) }));
-  showReader(Lx('hh.src_library'));
-  readerStatus('');
-  setUrl('audio-main', null); setUrl('audio-vi', null); setUrl('audio-en', null);
-  const load = (url, slot) => api.blob(url).then(b => setUrl(slot, b));
-  if (d.image_url) load(d.image_url, 'image').then(u => View.setImage(u), () => View.setImage(null, Lx('hh.err_img')));
-  else View.setImage(null, Lx('cl.img_missing'));
-  if (d.audio_main_url) {
-    View.setLessonAudio(null, null, { working: true, note: Lx('hh.audio_loading') });
-    api.blob(d.audio_main_url).then(b => {
-      if (openKey !== 'lib:' + id) return;
-      libAudio[id] = b;
-      const tl = d.audio_timeline || null, u = setUrl('audio-main', b);
-      View.setLessonAudio(u, tl && tl.transcribe_status !== 'pending' ? tl : null, { durationMs: d.audio_duration_ms || 0, canRetrySync: true });
-      if (!tl || tl.transcribe_status === 'pending') syncWarehouseAudio(id, d, false);
-    }, () => { if (openKey === 'lib:' + id) View.setLessonAudio(null, null, { note: Lx('hh.err_audio') }); });
-  } else {
-    ['vi', 'en'].forEach(k => View.setAudio(k, null, Lx('hh.audio_loading'), { legacy: true }));
-    if (d.audio_vi_url) load(d.audio_vi_url, 'audio-vi').then(u => View.setAudio('vi', u), () => View.setAudio('vi', null, Lx('hh.err_audio_guide'), { legacy: true })); else View.setAudio('vi', null, Lx('hh.no_audio_guide'), { legacy: true });
-    if (d.audio_en_url) load(d.audio_en_url, 'audio-en').then(u => View.setAudio('en', u), () => View.setAudio('en', null, Lx('hh.err_audio_dialog'), { legacy: true })); else View.setAudio('en', null, Lx('hh.no_audio_dialog'), { legacy: true });
-  }
-}
-
-const libAudio = {};
-async function syncWarehouseAudio(id, d, manual) {
-  const key = 'lib:' + id, blob = libAudio[id], still = () => openKey === key;
-  if (!blob || audioBusy[key]) return;
-  audioBusy[key] = true;
-  const url = urls['audio-main'] || '', show = (tl, o) => { if (still()) View.setLessonAudio(url, tl, Object.assign({ canRetrySync: true, durationMs: d.audio_duration_ms || 0 }, o || {})); };
-  try {
-    let gemini; try { gemini = await geminiForRetry(); } catch (e) { show(null, { note: '⚠️ ' + Core.apiErrorVi(e, Lx('vc.what.timing')) }); return; }
-    if (!gemini.keys().length) { show(null, { note: manual ? '⚠️ ' + Core.KIND_VI.no_key : Lx('hh.need_key_sync') }); return; }
-    show(null, { syncing: true });
-    const tl0 = d.audio_timeline || {};
-    const script = Array.isArray(tl0.script_segments) && tl0.script_segments.length ? { segments: tl0.script_segments } : Core.buildLessonAudioScript(d.lesson || {});
-    let bytes = null; try { bytes = new Uint8Array(await blob.arrayBuffer()); } catch (e) { bytes = null; }
-    const dur = d.audio_duration_ms || (bytes && Core.wavDurationMs(bytes)) || 0;
-    const out = await Core.syncLessonAudio({ log, ui: { step() {}, lessonAudio() {} } }, key, gemini, blob, dur, script, { bytes });
-    const tl = Object.assign({}, out.timeline || {}, { script_segments: script.segments });
-    d.audio_timeline = tl;
-    show(tl);
-    try { await api.post('/api/lesson/' + encodeURIComponent(id) + '/timeline', { timeline: tl }); }
-    catch (e) { log('[audio] lưu timeline bài kho ' + id + ' lỗi: ' + (e.message || e)); }
-  } finally { delete audioBusy[key]; }
-}
 
 let mineRows = [], minePage = 1;
 async function renderMine() {
@@ -425,7 +303,6 @@ async function renderMine() {
     if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = Lx('hh.delete_confirm'); setTimeout(() => { if (b.isConnected) { b.dataset.armed = ''; b.textContent = Lx('hh.delete'); } }, 4000); return; }
     const id = b.dataset.del; await store.remove(id); drafts.del(id); api.post('/api/vip/lesson/delete', { job_id: id }).catch(() => {});
     ls(() => { if (localStorage.getItem(LS_LAST) === id) localStorage.removeItem(LS_LAST); const o = JSON.parse(localStorage.getItem(LS_OPEN) || 'null'); if (o && o.id === id) localStorage.removeItem(LS_OPEN); });
-    ownRows = ownRows.filter(x => x.jobId !== id);
     renderMine();
   });
 }
@@ -557,10 +434,9 @@ async function run(request) {
   actionsEl.innerHTML = '';
   if (result.ok) {
     forgetActive(result.jobId);
-    await loadOwn();
     if (window.CommunityLib) store.getLesson(result.jobId).then(r => r && CommunityLib.offerLesson(result.jobId, r.lesson)).catch(() => {});
-    if (!$('lessonCard').classList.contains('hide')) currentView = 'today';
-    action(Lx('hh.view_library'), () => { libPage = 1; setView('today'); }, 'primary');
+    if (!$('lessonCard').classList.contains('hide')) currentView = 'mine';
+    action(Lx('hh.view_library'), () => setView('mine'), 'primary');
     const extras = [];
     if (result.image !== 'ok') extras.push(Lx('hh.part_image'));
     const au = audioSummary(result.audio);
@@ -584,20 +460,17 @@ startBtn.onclick = () => run({ topic: topicEl.value.trim(), requestId: Core.uid(
 
 function renderResume() {
   const el = $('resume'), o = ls(() => JSON.parse(localStorage.getItem(LS_OPEN) || 'null'), null);
-  if (!o || !o.id) { el.classList.add('hide'); return; }
-  const p = View.progress((o.kind === 'lib' ? 'lib:' : 'job:') + o.id);
+  if (!o || !o.id || o.kind === 'lib') { el.classList.add('hide'); return; }
+  const p = View.progress('job:' + o.id);
   if (p && p.n && p.d >= p.n) { el.classList.add('hide'); return; }
   el.innerHTML = `<span style="font-size:26px">▶️</span><span><small>${esc(Lx('hh.resume'))}${p && p.n ? ' · ' + esc(Lx('hh.resume_part', p)) : ''}</small><b>${esc(o.title || Lx('hh.latest'))}</b></span><span class="go">›</span>`;
   el.classList.remove('hide');
-  el.onclick = () => o.kind === 'lib' ? openWarehouseLesson(o.id) : openMine(o.id);
+  el.onclick = () => openMine(o.id);
 }
-
-document.querySelectorAll('[data-app-open]').forEach(b => b.onclick = () => { const u = b.dataset.appOpen; try { parent.AppHost.openWebApp(u, Lx('hh.studio')); } catch (e) { location.href = u; } });
 
 function applyLang() {
   window.AppI18n.apply(document); document.title = Lx('hh.back_name');
-  if (currentView === 'today') { if (warehouseRows.length || ownRows.length) renderWarehouse(); renderResume(); }
-  if (currentView === 'mine') renderMine();
+  if (currentView === 'mine') { renderMine(); renderResume(); }
   if (currentView === 'community' && Comm) Comm.reload();
 }
 window.addEventListener('app-lang', applyLang);
@@ -621,10 +494,10 @@ const Comm = window.CommunityLib ? CommunityLib.mount({
 }) : null;
 
 (async function init() {
-  if (!Core || !View) { $('libraryMeta').textContent = Lx('hh.err_source'); return; }
+  if (!Core || !View) { $('mineMeta').textContent = Lx('hh.err_source'); return; }
   window.AppI18n.apply(document); document.title = Lx('hh.back_name');
   const t0 = urlParams.get('tab');
-  setView(['today', 'mine', 'create', 'community'].includes(t0) ? t0 : 'today');
+  setView(['mine', 'create', 'community'].includes(t0) ? t0 : 'mine');
   viewInit = true;
   if (window.AppWebView && AppWebView.onBack) AppWebView.onBack(() => {
     if (!$('lessonCard').classList.contains('hide')) { $('readerBack').click(); return true; }
@@ -632,8 +505,6 @@ const Comm = window.CommunityLib ? CommunityLib.mount({
     return false;
   });
   if (!readKeys().length) setStatus(Lx('hh.no_key_first'), 'warn');
-  await Promise.all([loadWarehouse(), loadOwn()]);
-  if (currentView === 'today') { renderWarehouse(); renderResume(); }
 })();
 </script>
 </body>

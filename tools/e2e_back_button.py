@@ -120,11 +120,11 @@ def main():
         back(600)
         check('Bấm "◀️ Quay lại" của trang API Key rồi Back → đóng trang (không quay vòng về API Key)', not is_open())
 
-        fr = open_webapp('/webapp/hoc-homnay?tab=today', "!!document.querySelector('.tab[data-view=\"mine\"]')")
+        fr = open_webapp('/webapp/hoc-homnay?tab=mine', "!!document.querySelector('.tab[data-view=\"create\"]')")
         page.wait_for_timeout(400)
-        fr.click('.tab[data-view="mine"]'); page.wait_for_timeout(300)
+        fr.click('.tab[data-view="create"]'); page.wait_for_timeout(300)
         back()
-        check('Bài học AI: Back ở tab "Bài của tôi" → về tab "Thư viện bài"', frame().evaluate("!document.getElementById('view-today').classList.contains('hide')"))
+        check('Bài học AI: Back ở tab "Tạo bài" → về tab "Bài của tôi"', frame().evaluate("!document.getElementById('view-mine').classList.contains('hide')"))
         back()
         check('Back ở tab đầu → đóng trang', not is_open())
 

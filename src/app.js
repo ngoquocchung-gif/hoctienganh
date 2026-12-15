@@ -683,13 +683,8 @@
         const d = Data.dash; if (!d) return;
         const lvl = d.level || 'A1', tgt = d.target_level || 'B1';
         $('levelBadge').textContent = `${lvl} → ${tgt}`;
-        $('stStreak').textContent = d.streak || 0;
-        const v6 = d.v6 || {};
-        $('stWords').textContent = nf((d.vocab_count || 0) + (v6.started || 0));
         const rv = (d.due && d.due.total) || 0;
         $('ctaReview').hidden = !rv; $('reviewTitle').textContent = Lx('app.home.on_tap_ngay_muc_den_han', { rv: rv });
-        const tl = Data.ins && Data.ins.today_lesson;
-        $('ctaToday').querySelector('span').textContent = !tl ? Lx('app.home.bat_dau_hoc') : tl.status === 'completed' ? Lx('app.home.hoc_them') : Lx('app.home.tiep_tuc_hoc');
       } catch (e) { console.warn('dashboard', e); }
       LearnHub.refreshEntries().catch((e) => console.warn('learning hub', e));
     },
@@ -721,8 +716,6 @@
   const Hubs = {
     async refreshLearn() {
       Home.renderResume();
-      const n = Library.items({ limit: 9999 }).length;
-      $('libCountSub').textContent = n ? Lx('app.hubs.man_hoc_da_luu_tim_loc', { n: nf(n) }) : Lx('app.hubs.moi_man_hoc_da_qua_se');
       if (window.AppPro) window.AppPro.paintBadges();
     },
     vocabStat(v6) {
@@ -999,24 +992,12 @@
         c.querySelector('#lhErrClose').onclick = closeSheet; c.querySelector('#lhErrRetry').onclick = retry;
       });
     },
-    paintHomeCta(p) {
-      const btn = $('ctaToday'); if (!btn) return;
-      const nxt = p && p.next_task;
-      ['tile', 'cmd', 'webapp', 'lpTask'].forEach((k) => delete btn.dataset[k]);
-      if (nxt && nxt.deep_link) {
-        btn.dataset.lpTask = String(nxt.id);
-        btn.querySelector('span').textContent = Lx('app.learn_hub.hoc_theo_ke_hoach', { completed: (p.totals && p.totals.completed) || 0, tasks: (p.totals && p.totals.tasks) || 0 });
-        btn.setAttribute('aria-label', Lx('app.learn_hub.bat_dau_2', { title: nxt.title }));
-      } else { btn.dataset.tile = 'menu:lesson'; btn.removeAttribute('aria-label'); }
-      return !!(nxt && nxt.deep_link);
-    },
     async refreshEntries() {
       let p = null, q = null;
       try { p = await this.ensurePlan(); } catch (e) { console.warn('plan', e); }
       try { q = await this.api('GET', '/api/learning/review?limit=5'); } catch (e) { console.warn('review', e); }
       const rv = $('ctaReview');
       if (rv && q) { rv.hidden = !q.total_due; delete rv.dataset.cmd; rv.dataset.lp = 'review'; $('reviewTitle').textContent = Lx('app.learn_hub.on_tap_ngay_muc_den_han', { total_due: nf(q.total_due) }); }
-      if (p) this.paintHomeCta(p);
       return { p, q };
     },
     async fillProgress(box) {
@@ -1223,10 +1204,25 @@
       const bar = b.parentElement; bar.scrollTo({ left: b.offsetLeft - (bar.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
-    for (const id of ['vLearn', 'vSettings']) {
-      const v = $(id); let raf = 0;
-      v.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => syncJump(v)); }, { passive: true });
-    }
+    const vs = $('vSettings'); let raf = 0;
+    vs.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => syncJump(vs)); }, { passive: true });
+    setupLearnPager();
+  }
+  function setupLearnPager() {
+    const pager = $('learnPager'), bar = $('learnTabs');
+    const tabs = [...bar.querySelectorAll('[data-slide]')];
+    const paint = (i) => tabs.forEach((b, n) => { b.classList.toggle('on', n === i); b.setAttribute('aria-selected', String(n === i)); });
+    const dir = () => (getComputedStyle(pager).direction === 'rtl' ? -1 : 1);
+    bar.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-slide]'); if (!b) return;
+      const i = tabs.indexOf(b); paint(i);
+      pager.scrollTo({ left: dir() * i * pager.clientWidth, behavior: 'smooth' });
+    });
+    let raf = 0;
+    pager.addEventListener('scroll', () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => { if (pager.clientWidth) paint(Math.min(tabs.length - 1, Math.round(Math.abs(pager.scrollLeft) / pager.clientWidth))); });
+    }, { passive: true });
   }
   function syncJump(view) {
     if (view._jumpLock && Date.now() < view._jumpLock) return;
