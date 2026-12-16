@@ -75,12 +75,12 @@ lock = []
 for f in lvl_files + ['src/app.js', 'src/premium.js', 'src/inpage.js']:
     src = (APP / f).read_text(encoding='utf-8')
     for mm in re.finditer(r"(?:isLocked|requirePro)\(\s*'(\w+)'", src):
-        if mm.group(1) != 'exam':
+        if mm.group(1) not in ('exam', 'career_english'):
             lock.append(f'{f}:{mm.group(1)}')
     if re.search(r"(?:isPro|pro\.status)\([^)]*\)[^;\n]{0,80}\b(?:B2|C1|C2)\b|\b(?:B2|C1|C2)\b[^;\n]{0,80}(?:isPro|requirePro|isLocked)", src):
         lock.append(f'{f}:level')
-check(not lock, 'Không có khóa PRO theo trình độ CEFR ở Gặp giáo viên / Hội thoại Live (chỉ khóa Luyện thi)', lock)
-check("LOCKED = Lx.map({ exam:" in prem and re.search(r'function isLocked\(feature\) \{ return feature === .exam.', prem), 'isLocked chỉ áp dụng cho Luyện thi IELTS/SAT')
+check(not lock, 'Không có khóa PRO theo trình độ CEFR ở Gặp giáo viên / Hội thoại Live (chỉ khóa Luyện thi và Tiếng Anh chuyên ngành)', lock)
+check(re.search(r"LOCKED = Lx\.map\(\{\s*exam:", prem) and "function isLocked(feature) { return ((feature === 'exam' && !!CFG.lockExam) || feature === CAREER) && !isPro(); }" in prem and "const CAREER = 'career_english';" in prem, 'isLocked chỉ áp dụng cho Luyện thi IELTS/SAT và Tiếng Anh chuyên ngành')
 
 print(f'\n{passed} passed, {failed} failed')
 sys.exit(1 if failed else 0)

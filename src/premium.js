@@ -26,8 +26,12 @@
     voice: { name: '@@premium.features.hoi_thoai_live', short: '@@premium.features.hoi_thoai_live', icon: 'i-wave' },
     interp: { name: '@@premium.features.phien_dich_live', short: '@@premium.features.phien_dich_live', icon: 'i-globe' },
   });
-  const LOCKED = Lx.map({ exam: { name: '@@premium.locked.luyen_thi_ielts_sat', short: '@@premium.locked.luyen_thi', icon: 'i-cap' } });
+  const LOCKED = Lx.map({
+    exam: { name: '@@premium.locked.luyen_thi_ielts_sat', short: '@@premium.locked.luyen_thi', icon: 'i-cap' },
+    career_english: { name: '@@premium.locked.career_english', short: '@@premium.locked.career_english_short', icon: 'i-people' },
+  });
   const CHANNEL_FEATURE = { teacher_live: 'teacher', voice_live: 'voice' };
+  const CAREER = 'career_english';
   const PLANS = Lx.map([
     { id: 'm12', months: 12, name: '@@premium.plans.12_thang', tag: '@@premium.plans.thanh_thao', price: 599000, rcPackage: '$rc_annual', badge: '@@premium.plans.tiet_kiem_nhat',
       goal: '@@premium.plans.ca_nam_luyen_noi_deu_dan' },
@@ -62,7 +66,7 @@
     ['i-wave', Lx('premium.benefits.hoi_thoai_live_khong_gioi_han'), Lx('premium.benefits.noi_truc_tiep_ai_tra_loi')],
     ['i-globe', Lx('premium.benefits.phien_dich_live_khong_gioi_han'), Lx('premium.benefits.dich_giong_noi_hai_chieu_phu')],
     ['i-brain', Lx('premium.benefits.giao_vien_nho_diem_yeu_cua'), Lx('premium.benefits.loi_hay_lap_duoc_ghi_lai')],
-    ['i-sparkle', Lx('premium.benefits.sap_co_tinh_nang_moi'), Lx('premium.benefits.tieng_anh_chuyen_nganh')],
+    ['i-people', Lx('premium.benefits.career_english'), Lx('premium.benefits.career_english_sub')],
   ];
 
   const LIMIT_MSG = { teacher: 'premium.wall.het_luot_teacher', voice: 'premium.wall.het_luot_voice', interp: 'premium.wall.het_luot_interp' };
@@ -111,7 +115,7 @@
   }
   function daysLeft(ts) { return ts ? Math.max(1, Math.ceil((ts - clock()) / DAY)) : 0; }
   function resetText(q) { return q.resetAt ? Lx('premium.reset_text.lam_moi_sau_ngay', { reset_at: daysLeft(q.resetAt) }) : (Number(CFG.cycleDays) === 30 ? Lx('premium.reset_text.lam_moi_moi_thang') : Lx('premium.reset_text.lam_moi_moi_ngay', { cycle_days: CFG.cycleDays })); }
-  function isLocked(feature) { return feature === 'exam' && !!CFG.lockExam && !isPro(); }
+  function isLocked(feature) { return ((feature === 'exam' && !!CFG.lockExam) || feature === CAREER) && !isPro(); }
   function emit() {
     try { if (window.Ads && window.Ads.setPremium && window.Ads.premium !== isPro()) window.Ads.setPremium(isPro()); } catch (_) {}
     scheduleExpiry();
@@ -407,6 +411,15 @@
     const msg = Lx('rw.need_video', { name: FEATURES[feature].name });
     return { status: 403, headers: { 'content-type': 'application/json; charset=utf-8' }, body: new TextEncoder().encode(JSON.stringify({ ok: false, reward_required: true, feature, message: msg })) };
   }
+  function careerApi(url) {
+    let p = String(url || '').split('#')[0].split('?')[0];
+    for (let i = 0; i < 3; i++) { try { const d = decodeURIComponent(p); if (d === p) break; p = d; } catch (_) { break; } }
+    return p.replace(/\\/g, '/').toLowerCase().split('/').some((seg) => /^career[-_]english(\.html)?$/.test(seg.trim()));
+  }
+  function jsonCareerLocked() {
+    const msg = Lx('premium.json402.career_english', { name: LOCKED.career_english.name });
+    return { status: 402, headers: { 'content-type': 'application/json; charset=utf-8' }, body: new TextEncoder().encode(JSON.stringify({ ok: false, pro_required: true, feature: CAREER, message: msg })) };
+  }
   function jsonUnverified() {
     const msg = Lx('premium.json_unverified.chua_kiem_tra_duoc_luot_mien');
     toast(msg, 5000);
@@ -414,6 +427,10 @@
   }
   async function beforeApi(req, ctx) {
     const url = String(req.url || ''), method = String(req.method || 'GET').toUpperCase();
+    if (careerApi(url) && !isPro()) {
+      setTimeout(() => api.openPaywall({ feature: CAREER, reason: 'locked', source: 'career_api' }), 50);
+      return jsonCareerLocked();
+    }
     if (method !== 'POST') return null;
     const feature = SETUP.test(url) ? (CHANNEL_FEATURE[parse(bodyText(req)).channel] || 'teacher') : TR_START.test(url) ? 'interp' : '';
     if (feature) {
@@ -457,6 +474,7 @@
   }
 
   function badgeText(feature) {
+    if (feature === CAREER) return isPro() ? { cls: 'on', html: `${ic('i-crown', 'xs')}PRO` } : { cls: 'out', html: Lx('premium.badge_text.chi_danh_cho_pro', { xs: ic('i-lock', 'xs') }) };
     if (feature === 'exam') {
       if (!CFG.lockExam) return null;
       return isPro() ? { cls: 'on', html: `${ic('i-crown', 'xs')}PRO` } : { cls: 'out', html: Lx('premium.badge_text.chi_danh_cho_pro', { xs: ic('i-lock', 'xs') }) };
@@ -543,15 +561,17 @@
       const pro = isPro();
       const f = this.ctx.feature && FEATURES[this.ctx.feature] ? this.ctx.feature : '';
       const exam = this.ctx.feature === 'exam';
+      const career = this.ctx.feature === CAREER;
       const head = this.ctx.reason === 'limit' && f
         ? `<div class="pw-alert">${Lx(LIMIT_MSG[f], { sm: ic('i-lock', 'sm'), limit: limitOf(f) })}</div>`
         : this.ctx.reason === 'time' ? `<div class="pw-alert">${Lx('premium.wall.het_thoi_gian', { sm: ic('i-lock', 'sm') })}</div>`
-        : exam ? `<div class="pw-alert">${Lx('premium.wall.chi_danh_cho_goi_pro_khong', { sm: ic('i-lock', 'sm'), name: esc(LOCKED.exam.name) })}</div>` : '';
+        : exam ? `<div class="pw-alert">${Lx('premium.wall.chi_danh_cho_goi_pro_khong', { sm: ic('i-lock', 'sm'), name: esc(LOCKED.exam.name) })}</div>`
+        : career ? `<div class="pw-alert">${Lx('premium.wall.chi_danh_cho_goi_pro_khong', { sm: ic('i-lock', 'sm'), name: esc(LOCKED.career_english.name) })}</div>` : '';
       const top = `<button class="pw-x" type="button" data-pw="close" aria-label="${Lx('premium.wall.dong')}">${ic('i-close')}</button>
         <section class="pw-hero">
           <span class="pw-kicker">${ic('i-crown', 'sm')}ENGLISH AI TUTOR PRO</span>
-          <h1 id="pwTitle">${pro ? Lx('premium.wall.ban_dang_dung_pro') : exam ? Lx('premium.wall.luyen_thi_ielts_sat_danh_rieng') : Lx('premium.wall.noi_tieng_anh_moi_ngay_voi')}</h1>
-          <p>${pro ? Lx('premium.wall.cam_on_ban_da_dong_hanh') : exam ? Lx('premium.wall.thi_thu_ielts_4_ky_nang') : Lx('premium.wall.mo_khoa_tron_ven_goi_giong', { va_luyen_thi_ielts_sat: CFG.lockExam ? ' ' + Lx('premium.wall.va_luyen_thi_ielts_sat') : '.' })}</p>
+          <h1 id="pwTitle">${pro ? Lx('premium.wall.ban_dang_dung_pro') : exam ? Lx('premium.wall.luyen_thi_ielts_sat_danh_rieng') : career ? Lx('premium.wall.career_english_title') : Lx('premium.wall.noi_tieng_anh_moi_ngay_voi')}</h1>
+          <p>${pro ? Lx('premium.wall.cam_on_ban_da_dong_hanh') : exam ? Lx('premium.wall.thi_thu_ielts_4_ky_nang') : career ? Lx('premium.wall.career_english_sub') : Lx('premium.wall.mo_khoa_tron_ven_goi_giong', { va_luyen_thi_ielts_sat: CFG.lockExam ? ' ' + Lx('premium.wall.va_luyen_thi_ielts_sat') : '.' })}</p>
           ${head}
           ${pro ? '' : allUnlimited() ? `<div class="pw-meters"><small>${Lx('premium.wall.ban_mien_phi_khong_gioi_han', { mins: freeMin('teacher'), luyen_thi_ielts_sat_chi_danh: CFG.lockExam ? Lx('premium.wall.luyen_thi_ielts_sat_chi_danh') : '' })}</small></div>` : `<div class="pw-meters">${this.meter('teacher')}${this.meter('voice')}${this.meter('interp')}<small>${Lx('premium.wall.ban_mien_phi_moi_thang_luot', { teacher: limitOf('teacher'), voice: limitOf('voice'), interp: limitOf('interp'), teacher2: freeMin('teacher') ? Lx('premium.wall.moi_buoi_giao_vien_toi_da', { teacher: freeMin('teacher') }) : '', voice2: freeMin('voice') ? Lx('premium.wall.moi_buoi_hoi_thoai_live_toi', { voice: freeMin('voice') }) : '', luyen_thi_ielts_sat_chi_danh: CFG.lockExam ? Lx('premium.wall.luyen_thi_ielts_sat_chi_danh') : '', teacher3: esc(resetText(quotaOf('teacher'))) })}</small></div>`}
         </section>
@@ -593,6 +613,7 @@
         [Lx('premium.wall.tro_chuyen_voi_giao_vien_co'), free('teacher'), unl], [Lx('premium.wall.hoi_thoai_live'), free('voice'), unl], [Lx('premium.wall.phien_dich_live'), free('interp'), unl],
         [Lx('premium.wall.trinh_do_a1_c2'), full, full],
         [Lx('premium.wall.luyen_thi_ielts_sat'), CFG.lockExam ? Lx('premium.wall.khoa') : Lx('premium.wall.mo'), Lx('premium.wall.mo')],
+        [Lx('premium.wall.career_english'), Lx('premium.wall.khoa'), Lx('premium.wall.mo')],
         [Lx('premium.wall.quang_cao'), Lx('premium.wall.co'), Lx('premium.wall.khong')],
         [Lx('premium.wall.tinh_nang_moi_sap_co'), Lx('premium.wall.khong'), yes]];
       this.el.innerHTML = `<div class="pw-scroll">${top}
@@ -652,7 +673,7 @@
     },
     get ready() { return ready; },
     requirePro(feature, ctx) { if (!isLocked(feature)) return true; api.openPaywall(Object.assign({ feature, reason: 'locked' }, ctx || {})); return false; },
-    status() { return { pro: isPro(), plan: state.plan, planName: planLabel(state.plan, state.lifetime), trial: !!state.trial, lifetime: !!(isPro() && state.lifetime), statusText: isPro() ? statusLine(state) : '', expires: state.expires, willRenew: state.willRenew, billing: Billing.ready, server: Quota.enabled(), serverSyncedAt: Quota.lastAt, pending: Quota.pending.length, weakDevice: Quota.weak, sessionMin: Number(CFG.freeSessionMin) || 0, refundsLeft: Math.max(0, MAX_REFUNDS - (quota.refunds || 0)), teacher: quotaOf('teacher'), voice: quotaOf('voice'), interp: quotaOf('interp'), examLocked: isLocked('exam'), cycleDays: Number(CFG.cycleDays) || 30 }; },
+    status() { return { pro: isPro(), plan: state.plan, planName: planLabel(state.plan, state.lifetime), trial: !!state.trial, lifetime: !!(isPro() && state.lifetime), statusText: isPro() ? statusLine(state) : '', expires: state.expires, willRenew: state.willRenew, billing: Billing.ready, server: Quota.enabled(), serverSyncedAt: Quota.lastAt, pending: Quota.pending.length, weakDevice: Quota.weak, sessionMin: Number(CFG.freeSessionMin) || 0, refundsLeft: Math.max(0, MAX_REFUNDS - (quota.refunds || 0)), teacher: quotaOf('teacher'), voice: quotaOf('voice'), interp: quotaOf('interp'), examLocked: isLocked('exam'), careerLocked: isLocked(CAREER), cycleDays: Number(CFG.cycleDays) || 30 }; },
     onChange(f) { listeners.add(f); return () => listeners.delete(f); },
     openPaywall(ctx) { Wall.show(ctx || {}); },
     closePaywall() { Wall.close(); },

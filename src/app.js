@@ -820,7 +820,7 @@
   };
 
   const LH_MODULE = Lx.map({ review: '@@app.lh_module.on_voi_gia_su', vocab6000: '@@app.lh_module.6000_tu', grammar: '@@app.lh_module.ngu_phap', grammar_chat: '@@app.lh_module.ngu_phap_chat', teacher_live: '@@app.lh_module.giao_vien_live',
-    lesson: '@@app.lh_module.bai_hoc', exam_ielts: 'IELTS', exam_sat: 'SAT', vocabulary: '@@app.lh_module.tu_vung_chat', listening: '@@app.lh_module.luyen_nghe', speaking: '@@app.lh_module.luyen_noi', writing: '@@app.lh_module.luyen_viet' });
+    lesson: '@@app.lh_module.bai_hoc', exam_ielts: 'IELTS', exam_sat: 'SAT', vocabulary: '@@app.lh_module.tu_vung_chat', listening: '@@app.lh_module.luyen_nghe', speaking: '@@app.lh_module.luyen_noi', writing: '@@app.lh_module.luyen_viet', career_english: '@@app.lh_module.career_english' });
   const LH_REASON = Lx.map({ due: '@@app.lh_reason.den_han', weak_area: '@@app.lh_reason.can_cai_thien', recent_error: '@@app.lh_reason.sai_gan_day', recommended: '@@app.lh_reason.de_xuat' });
   const LH_STATUS = Lx.map({ pending: '@@app.lh_status.chua_lam', in_progress: '@@app.lh_status.dang_hoc', completed: '@@app.lh_status.da_xong', skipped: '@@app.lh_status.bo_qua' });
   const LH_CONF = Lx.map({ insufficient: '@@app.lh_conf.chua_du_du_lieu', low: '@@app.lh_conf.tin_cay_thap', medium: '@@app.lh_conf.tin_cay_vua', high: '@@app.lh_conf.tin_cay_cao' });
@@ -1372,6 +1372,7 @@
     [/^\/webapp\/taobai\/?$/, '/webapp/taobai.html', '@@app.routes.xuong_tao_bai_tung_buoc'],
     [/^\/webapp\/hoc-homnay\/?$/, '/webapp/hoc_homnay.html', '@@app.routes.bai_hoc_ai'],
     [/^\/webapp\/exam(\.html)?\/?$/, '/webapp/exam.html', '@@app.routes.luyen_thi_ielts_sat'],
+    [/^\/webapp\/career[-_]english(\.html)?\/?$/i, '/webapp/career_english.html', '@@app.routes.career_english'],
     [/^\/webapp\/grammar(\.html)?\/?$/, '/webapp/grammar.html', '@@app.routes.ngu_phap_a1_c2'],
     [/^\/webapp\/speaking(\.html)?\/?$/, '/webapp/speaking.html', '@@app.routes.luyen_noi'],
     [/^\/webapp\/listening(\.html)?\/?$/, '/webapp/listening.html', '@@app.routes.luyen_nghe'],
@@ -1382,9 +1383,16 @@
     [/^\/webapp\/taobai\.html$/, '/webapp/taobai.html', '@@app.routes.xuong_tao_bai_tung_buoc'],
     [/^\/webapp\/hoc_homnay\.html$/, '/webapp/hoc_homnay.html', '@@app.routes.bai_hoc_ai'],
   ]);
+  const CAREER_PAGE = /^\/webapp\/career[-_]english(\.html)?(\/|$|\?|#)/i;
+  function careerBlocked(path) {
+    if (!CAREER_PAGE.test(String(path || ''))) return false;
+    const P = window.AppPro;
+    return !P || !P.requirePro || !P.requirePro('career_english', { source: 'career_english' });
+  }
   function examBlocked(url) {
+    let src = ''; try { src = mapWebAppUrl(url).src; } catch (_) { return CAREER_PAGE.test(String(url || '')) && careerBlocked(String(url)); }
+    if (careerBlocked(src)) return true;
     const P = window.AppPro; if (!P || !P.isLocked) return false;
-    let src = ''; try { src = mapWebAppUrl(url).src; } catch (_) { return false; }
     return /^\/webapp\/exam\.html/.test(src) && !P.requirePro('exam', { source: 'exam' });
   }
   function mapWebAppUrl(url) {
@@ -1471,6 +1479,7 @@
       if (!href || href === 'about:blank') return;
       let path = ''; try { path = new URL(href).pathname; } catch (_) {}
       if (isVoiceSrc(path) && !this.voicePass) { this.close(); this.open('/webapp/voice', Lx('app.lesson.hoi_thoai_live')); return; }
+      if (careerBlocked(path)) { this.close(); return; }
       const H = this.hist, top = H[H.length - 1], k = frameKey(href);
       const title = this.pendingTitle || frameTitle(href) || (top && top.title) || $('waTitle').textContent || 'WebApp';
       if (this.goingBack && top) { top.href = href; this.setTitle(top.title); }
@@ -1550,7 +1559,7 @@
     keyCount: () => appKeys().gemini.length,
     async apiFetch(req) {
       const proCtx = {};
-      const blocked = window.AppPro ? await window.AppPro.beforeApi(req, proCtx) : null;
+      const blocked = window.AppPro ? await window.AppPro.beforeApi(req, proCtx) : (/career[-_]english/i.test(String(req.url || '')) ? { status: 402, headers: { 'content-type': 'application/json; charset=utf-8' }, body: new TextEncoder().encode(JSON.stringify({ ok: false, pro_required: true, feature: 'career_english' })) } : null);
       if (blocked) return blocked;
       let out = null;
       try {

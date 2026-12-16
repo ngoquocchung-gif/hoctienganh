@@ -99,7 +99,7 @@ CREATE TABLE IF NOT EXISTS learning_plan_settings (
 '''
 
 SOURCE_MODULES = ('grammar', 'exam_ielts', 'exam_sat', 'vocab6000', 'vocabulary', 'listening', 'speaking', 'writing',
-                  'quiz', 'teacher_live', 'ai_lesson', 'lesson', 'review')
+                  'quiz', 'teacher_live', 'ai_lesson', 'lesson', 'review', 'career_english')
 ACTIVITY_TYPES = ('lesson_complete', 'topic_practice_complete', 'grammar_review_complete', 'placement_complete',
                   'quiz_submit', 'review', 'review_session_complete', 'exam_section_complete', 'exam_complete',
                   'drill_complete', 'writing_submit', 'speaking_session_complete', 'listening_complete', 'session_complete')
@@ -114,7 +114,7 @@ _REF_RX = re.compile(r'^[A-Za-z0-9:_.\-]{0,160}$')
 _KEY_RX = re.compile(r'^[A-Za-z0-9:_.\- ]{0,120}$')
 METADATA_KEYS = ('correct_count', 'question_count', 'total', 'correct', 'band', 'bands', 'section', 'exam', 'kind', 'mode',
                  'label', 'domain', 'route', 'step', 'mastery', 'next_review_days', 'title', 'topic_level', 'rw', 'math',
-                 'criteria', 'attempt_no', 'timed', 'sections')
+                 'criteria', 'attempt_no', 'timed', 'sections', 'industry')
 _FORBIDDEN_META = re.compile(r'(key|token|secret|pass|audio|blob|transcript|cookie|auth|session)', re.I)
 METADATA_MAX_BYTES = 2048
 CLIENT_IDENTITY_FIELDS = ('chat_id', 'user_id', 'uid', 'telegram_id')

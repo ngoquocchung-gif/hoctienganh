@@ -57,6 +57,12 @@ src/i18n.js ── chọn ngôn ngữ ── Lang.sync() ── Server.call('set
 - Audio được tạo từ bản đã bản địa hóa và dùng lại cho người cùng `support_lang` khi trùng script, cặp giọng và model TTS.
 - Chi tiết: `context/AI_CONTEXT_CORE.md` 4.21.
 
+## 5c. Career English (Tiếng Anh chuyên ngành)
+
+- Giao diện `ce.*` (trang), `ce.err.*` (thông báo lỗi của máy chủ cục bộ, Python đọc qua `i18n.tr(..., _ns='app')` nên `ce.err.` nằm trong `PY_APP_PREFIXES` của `tools/build.py`), `premium.*career_english*`, `app.routes.career_english`, `inpage.common.career_english*`: đủ 17 ngôn ngữ nhóm 1. Nhóm 2 giữ fallback hiện có.
+- Nội dung bài luôn là tiếng Anh. Phần giải thích theo `support` là **lớp phủ** (`l10n`) tạo khi cần, cache theo `ngôn ngữ + content_version + content_hash` (bảng `career_english_localizations`); `support = en` thì không tạo; không lùi về tiếng Việt. Danh mục ngành/chuyên môn/vai trò dịch qua `/api/career-english/catalog/l10n`, cache theo `catalog_version()`; ngành thêm bằng dữ liệu chưa có khóa `ce.ind.*` thì hiện tên tiếng Anh trong danh mục.
+- Chi tiết: `docs/CAREER_ENGLISH.md` mục 8. Kiểm thử: `tools/test_career_english.py` (mọi khóa `ce.*` mà trang dùng, kể cả các họ khóa động, có bản dịch ở 17 ngôn ngữ; JS/HTML/CSS không còn chữ Việt cứng).
+
 ## 6. Nâng cấp từ bản cũ và sao lưu
 
 - Người dùng cũ (đã có `app_onboarded`) không phải onboarding lại. Chưa có `app_lang` thì coi như chưa chọn: tự theo điện thoại; máy tiếng Việt vẫn thấy tiếng Việt như cũ, máy ngôn ngữ khác thấy hộp báo một lần (`LangSheet.upgradeNotice()` trong `src/app.js`, khóa `app.lang.upgrade_*`) để giữ ngôn ngữ mới hoặc chọn lại. Mặc định `'vi'` cũ trong SQLite không được coi là lựa chọn.
@@ -81,6 +87,7 @@ Thêm một ngôn ngữ đầy đủ: thêm vào `registry.json` (`status: full`
 | `node tools/test_i18n.mjs` | Nhận ngôn ngữ máy, giữ lựa chọn tay, fallback, RTL |
 | `python3 tools/test_language_context.py` | Prompt AI theo ngôn ngữ giải thích |
 | `python3 tools/test_v6_l10n.py` | Nghĩa 6000 từ theo ngôn ngữ, cache, offline |
+| `python3 tools/test_career_english.py` | Career English: khóa `ce.*` đủ 17 ngôn ngữ, họ khóa động, thông báo lỗi theo ngôn ngữ giao diện, không chữ Việt cứng |
 | `node tools/test_audio_l10n.mjs`, `python3 tools/test_rtl.py` | Giọng đọc theo ngôn ngữ; CSS logical cho RTL |
 | `python3 tools/test_community_library.py`, `node --no-warnings tools/test_community_worker.mjs` | Thư viện cộng đồng: overlay theo `support_lang`, kiểm tra hệ chữ/lẫn tiếng Việt, phân vùng locale |
 | `RUN_E2E=1 bash tools/test_all.sh` | Thêm `e2e_offline.py`, `e2e_backup.py`, `e2e_contrast.py` (de/ru/ar/th/hi/ja/ko/zh) trên trình duyệt; cần Playwright và `www/` đã build |

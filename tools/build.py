@@ -22,7 +22,7 @@ PYODIDE_FILES = [
     'pillow-11.3.0-cp313-cp313-pyemscripten_2025_0_wasm32.whl', 'pyodide_http-0.2.2-py3-none-any.whl',
 ]
 PY_SKIP_DIRS = {'__pycache__', 'tests', 'tools', 'logs', 'temp', '.git', 'data'}
-PY_APP_PREFIXES = ('pw.', 'wp.', 'sp.', 'wr.', 'v6.l10n.', 'cl.', 'app.app_keys.ban')
+PY_APP_PREFIXES = ('pw.', 'wp.', 'sp.', 'wr.', 'v6.l10n.', 'cl.', 'ce.err.', 'app.app_keys.ban')
 WEB_BOT_PREFIXES = ('bot.situations.',)
 
 ROUTE_MAP = {
@@ -31,7 +31,7 @@ ROUTE_MAP = {
     'tu6000': 'vocab6000/index.html', 'live-translator.js': 'live_translator.js', 'live-interpreter.js': 'live_interpreter.js',
     'live-teacher.js': 'live_teacher.js', 'vip-lesson-core.js': 'vip_lesson_core.js',
     'lesson-view.js': 'lesson_view.js', 'lesson-view.css': 'lesson_view.css',
-    'exam': 'exam.html', 'grammar': 'grammar.html',
+    'exam': 'exam.html', 'grammar': 'grammar.html', 'career-english': 'career_english.html',
     'speaking': 'speaking.html', 'listening': 'listening.html', 'writing': 'writing.html', 'quiz': 'quiz.html',
 }
 ROUTE_RX = re.compile(r"(['\"`])/webapp/(" + '|'.join(sorted((re.escape(k) for k in ROUTE_MAP), key=len, reverse=True)) + r")(?=['\"`?#])")

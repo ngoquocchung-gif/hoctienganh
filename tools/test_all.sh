@@ -62,6 +62,8 @@ step "test_live_wakelock (buổi Live giữ màn hình sáng)"; run node tools/t
 step "test_learning_hub (AI Learning Brain: event, ôn tập tổng hợp, kế hoạch hôm nay)"; run python3 tools/test_learning_hub.py
 step "test_teacher_persona (Cô Lily / Thầy Leo + giọng đọc Live)"; run python3 tools/test_teacher_persona.py
 step "test_practice_web (đợt 24: API trang Luyện nói / nghe / viết / Kiểm tra)"; run python3 tools/test_practice_web.py
+step "test_career_english (Career English: CSDL, nội dung AI, an toàn lĩnh vực, âm thanh, trang web, 17 ngôn ngữ, sao lưu)"; run python3 tools/test_career_english.py
+step "test_career_pro (Career English chỉ cho PRO: chặn mọi URL/phương thức, hết hạn, hoàn tiền)"; run node --no-warnings tools/test_career_pro.mjs
 step "test_i18n (catalog 40 ngôn ngữ, tr()/fallback/enum, giao diện tách ngôn ngữ giải thích)"; run python3 tools/test_i18n.py
 step "test_i18n.mjs (nhận ngôn ngữ máy, chọn tay được giữ, fallback, RTL)"; run node tools/test_i18n.mjs
 step "test_language_context (GĐ4: gia sư AI giải thích đúng ngôn ngữ – test 3, 4, 5)"; run python3 tools/test_language_context.py

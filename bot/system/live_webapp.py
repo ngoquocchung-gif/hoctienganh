@@ -1229,3 +1229,5 @@ def add_routes(app):
     practice_web.add_routes(app)
     from system import community_web
     community_web.add_routes(app)
+    from system import career_english_web
+    career_english_web.add_routes(app)

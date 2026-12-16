@@ -605,12 +605,48 @@ def _install_async_ai(ai, tts):
         run.__name__ = name + '_async'
         return run
 
+    async def synthesize_lesson(plan, language=None, _skip=()):
+        tts._check_plan(plan)
+        model, key = tts._lesson_target(_skip)
+        url, payload = tts.lesson_request(plan, model)
+        voice = '+'.join(f"{s['speaker']}={s['voice']}" for s in plan['speakers']) if plan['mode'] == 'multi' else plan['voice']
+        tts.TTS_STATS['lesson_synthesis_requests'] += 1
+        try:
+            status, body = await _http_json(url, {'x-goog-api-key': key}, payload, tts.TTS_TIMEOUT, label='TTS')
+        except Exception as exc:
+            tts._usage('TTS-Once', model, False)
+            raise tts.TTSOnceError(f'TTS result unknown (sent once, not resent) model={model}: {str(exc)[:200]}', 'unknown', 1, model) from exc
+        try:
+            wav = tts._tts_response(status, body) if status >= 400 else tts._tts_response(status, '', json.loads(body))
+            if not wav or len(wav) <= 44:
+                raise RuntimeError('TTS returned empty audio')
+        except Exception as exc:
+            msg = str(exc)
+            tts._usage('TTS-Once', model, False)
+            reg = tts._registry()
+            if reg and status in (400, 403, 429) and reg.is_no_free_error(status, msg):
+                reg.report(model, False, status, msg)
+                if len(_skip) < 4:
+                    return await synthesize_lesson(plan, language, tuple(_skip) + (model,))
+            if tts._is_quota(msg):
+                tts._KEY_MODEL_QUOTA[(key, model)] = tts._now()
+            elif tts._is_unavailable(msg):
+                tts._UNAVAILABLE[model] = tts._now()
+                if reg:
+                    reg.report(model, False, 0, msg)
+            raise tts.TTSOnceError(f'TTS failed (sent once, not retried) model={model}: {msg[:300]}', 'failed', 1, model) from exc
+        tts._usage('TTS-Once', model, True)
+        reg = tts._registry()
+        if reg:
+            reg.report(model, True)
+        return wav, {'model': model, 'voice': voice, 'mode': plan['mode'], 'synthesis_requests': 1, 'status': 'ok'}
+
     table = {
         ai.generate: generate, ai.generate_json: generate_json, ai._generate_json_native: generate_json_native,
         ai.generate_conversation: generate_conversation, ai.generate_json_audio: generate_json_audio,
         ai.transcribe_and_feedback: transcribe_and_feedback,
         tts.synthesize: synth('synthesize'), tts.synthesize_fast: synth('synthesize_fast'),
-        tts.synthesize_support: synth('synthesize_support'),
+        tts.synthesize_support: synth('synthesize_support'), tts.synthesize_lesson: synthesize_lesson,
     }
     _ASYNC_OVERRIDES.update(table)
     STATE['async_ai'] = sorted(getattr(f, '__name__', str(f)) for f in table)

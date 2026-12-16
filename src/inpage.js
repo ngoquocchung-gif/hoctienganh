@@ -334,6 +334,7 @@
         ? { name: Lx('inpage.common.gap_giao_vien'), desc: Lx('inpage.common.tro_chuyen_voi_co_lily_theo') }
         : { name: Lx('inpage.common.luyen_thi_ielts_sat'), desc: Lx('inpage.common.tao_de_cham_bai_va_chua') };
     } else if (/\/exam\.html$/.test(path)) cfg = { name: Lx('inpage.common.luyen_thi_ielts_sat'), desc: Lx('inpage.common.tao_de_cham_bai_va_chua_2') };
+    else if (/\/career_english\.html$/.test(path)) cfg = { name: Lx('inpage.common.career_english'), desc: Lx('inpage.common.career_english_desc'), compact: true };
     else if (/\/grammar\.html$/.test(path)) cfg = { name: Lx('inpage.common.ngu_phap'), desc: Lx('inpage.common.bai_hoc_luyen_tap_va_on'), compact: true, closable: true };
     else if (/\/voice\.html$/.test(path)) cfg = { name: Lx('inpage.common.hoi_thoai_live'), desc: Lx('inpage.common.hoi_thoai_live_can_key_de') };
     else if (/\/translator\.html$/.test(path)) cfg = { name: Lx('inpage.common.phien_dich_live'), desc: Lx('inpage.common.phien_dich_live_can_key_de'), compact: true };
