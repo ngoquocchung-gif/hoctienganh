@@ -119,10 +119,11 @@
     gemini = gemini.slice(0, 3);
     return { gemini, groq: LS.get('app_groq_keys', []), cloudflare: LS.get('app_cloudflare', []), first_name: LS.get('app_name', Lx('app.app_keys.ban')) };
   }
+  const AISTUDIO_URL = 'https://aistudio.google.com/apikey';
   function keyBannerHtml() {
     return `<div class="kb-head"><span class="kb-ico"><svg class="ic"><use href="#i-key"/></svg></span>
       <span class="kb-tx">${Lx('app.key_banner_html.chua_co_api_key')}<small>${Lx('app.key_banner_html.why')}</small></span></div>
-      <div class="kb-act"><button class="btn btn-primary btn-sm" type="button" data-kb="enter"><svg class="ic sm"><use href="#i-key"/></svg><span>${Lx('app.key_banner_html.nhap_api_key')}</span></button><button class="btn btn-soft btn-sm" type="button" data-kb="guide"><svg class="ic sm"><use href="#i-help"/></svg><span>${Lx('app.render_settings.cach_lay_key')}</span></button></div>`;
+      <div class="kb-act"><button class="btn btn-primary btn-sm" type="button" data-kb="enter"><svg class="ic sm"><use href="#i-key"/></svg><span>${Lx('app.key_banner_html.nhap_api_key')}</span></button><button class="btn btn-soft btn-sm" type="button" data-kb="studio"><svg class="ic sm"><use href="#i-globe"/></svg><span>${Lx('app.key_sheet.mo_google_ai_studio')}</span></button><button class="btn btn-sm kb-video" type="button" data-kb="video">${esc(Lx('kv.btn'))}</button></div>`;
   }
   function renderKeyBanners() {
     const none = !appKeys().gemini.length;
@@ -135,7 +136,8 @@
           e.stopPropagation();
           const k = b.dataset.kb;
           if (k === 'enter') KeySheet.open();
-          else openGuide('key');
+          else if (k === 'studio') openExternal(AISTUDIO_URL);
+          else KeyVideo.open();
         };
       });
     });
@@ -634,7 +636,7 @@
         <div class="pe-act"><button class="pbtn primary pe-retry"><span class="bi">↻</span><span>${Lx('app.lesson.thu_lai')}</span></button>${key ? Lx('app.lesson.nhap_api_key_cach_lay_key') : ''}</div>`;
       d.querySelector('.pe-retry').onclick = () => { this.error = null; Chat.retry(err.last); };
       const k = d.querySelector('.pe-key'); if (k) k.onclick = () => KeySheet.open();
-      const h = d.querySelector('.pe-how'); if (h) h.onclick = () => openGuide('key');
+      const s = d.querySelector('.pe-studio'); if (s) s.onclick = () => openExternal(AISTUDIO_URL);
       return d;
     },
   };
@@ -1900,7 +1902,7 @@
         <div class="ai-status ${nKeys ? 'ok' : 'no'}"><span class="ri" style="--k:${nKeys ? 'var(--c-success)' : 'var(--c-warning)'}">${ico('i-key')}</span>
           <span class="rt"><b>${nKeys ? Lx('app.render_settings.gia_su_ai_da_san_sang') : Lx('app.render_settings.chua_co_api_key_2')}</b><small>${nKeys ? Lx('app.render_settings.dang_dung_3_api_key_key', { n_keys: nKeys, gemini: esc(maskKey(k.gemini[0])) }) : Lx('app.render_settings.can_api_key_de_giao_vien')}${Server.ready ? '' : ' ' + Lx('app.render_settings.gia_su_dang_khoi_dong')}</small></span></div>
         <button class="btn pri wide" id="fKeys">${ico('i-key', 'sm')}${nKeys ? Lx('app.render_settings.quan_ly_api_key') : Lx('app.render_settings.them_api_key')}</button>
-        <div class="btn2"><button class="btn" id="fKeyCheck">${Lx('app.render_settings.kiem_tra_key_2')}</button><button class="btn" id="fKeyHow">${Lx('app.render_settings.cach_lay_key')}</button></div>
+        <div class="btn2"><button class="btn" id="fKeyCheck">${Lx('app.render_settings.kiem_tra_key_2')}</button><button class="btn" id="fKeyStudio">${Lx('app.key_sheet.mo_google_ai_studio')}</button></div>
         <div class="small muted key-tip">${Lx('app.render_settings.nap_du_3_key_moi_key', { ban_da_nap_du_3_3: nKeys < 3 ? Lx('app.render_settings.ban_dang_co_3_key', { n_keys: nKeys }) : Lx('app.render_settings.ban_da_nap_du_3_3') })}</div>
         <div id="fKeyRes"></div>
         <details class="subcard cf-box" id="fCfBox"${renderSettings.cfOpen ? ' open' : ''}><summary><span class="ri" style="--k:var(--k-write)">${ico('i-image')}</span><span class="rt">${Lx('app.render_settings.anh_minh_hoa_cho_bai_hoc')}<small>${cf.token && cf.account ? Lx('app.render_settings.da_bat') : Lx('app.render_settings.khong_bat_buoc_mien_phi_qua')}</small></span><svg class="ic chev"><use href="#i-chev"/></svg></summary>
@@ -1964,7 +1966,7 @@
       b.disabled = false; b.textContent = Lx('app.render_settings.kiem_tra_key_2');
     });
     on('fKeys', () => KeySheet.open());
-    on('fKeyHow', () => openGuide('key'));
+    on('fKeyStudio', () => openExternal(AISTUDIO_URL));
     on('fKeyGuide', () => openGuide('key'));
     on('fGuide', () => openGuide(null));
     on('fStart', () => openGuide('start'));
@@ -2029,14 +2031,15 @@
   }
   const KEY_MAX = 3;
   const KEY_RE = /(AIza[0-9A-Za-z_\-]{30,}|AQ\.[0-9A-Za-z_\-.]{20,})/g;
-  const KEY_VIDEO_ID = '6M6V8qOvMVM';
+  const KEY_VIDEO_URL = 'https://youtube.com/shorts/6M6V8qOvMVM';
+  const KEY_VIDEO_ID = (KEY_VIDEO_URL.match(/(?:shorts\/|youtu\.be\/|embed\/|[?&]v=)([\w-]{11})/) || [])[1] || '';
   const KeyVideo = {
-    page: 'https://youtube.com/shorts/' + KEY_VIDEO_ID,
+    page: KEY_VIDEO_URL,
     origin: 'https://www.youtube.com',
     onMsg: null, timer: 0,
     isOpen() { return !$('sheet').hidden && $('sheetCard').dataset.kind === 'key-video'; },
     src() { return `${this.origin}/embed/${KEY_VIDEO_ID}?playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`; },
-    open(after) {
+    open() {
       sheet(`${sheetHead('i-play', 'var(--c-danger)', Lx('kv.title'), Lx('kv.sub'))}
         <div class="kv-stage"><div class="kv-frame" id="kvFrame"></div></div>
         <div class="cfres no kv-err" id="kvErr" role="alert" hidden>${esc(Lx('kv.error'))}</div>
@@ -2062,7 +2065,7 @@
         window.addEventListener('message', this.onMsg);
         clearTimeout(this.timer); this.timer = setTimeout(fail, 15000);
         const x = c.querySelector('.sh-x'); if (x) { try { x.focus({ preventScroll: true }); } catch (_) {} }
-      }, { cls: 'tall kv-sheet', kind: 'key-video', onClose: () => { this.stop(); if (after) setTimeout(after, 0); } });
+      }, { cls: 'tall kv-sheet', kind: 'key-video', onClose: () => this.stop() });
     },
     stop() {
       clearTimeout(this.timer); this.timer = 0;
@@ -2126,7 +2129,6 @@
           <small>${!n ? Lx('app.key_sheet.nap_du_3_key_moi_key') : full ? Lx('app.key_sheet.hoan_tat_app_tu_luan_phien') : Lx('app.key_sheet.them_key_nua_de_ai_chay', { n: KEY_MAX - n })}</small></div>
         ${full ? `<div class="ks-done"><span>✅</span>${Lx('app.key_sheet.hoan_tat_ai_da_san_sang')}<small>${Lx('app.key_sheet.ban_da_nap_du_3_key')}</small></div>` : `
         <div class="ks-form">
-          ${n ? '' : `<button class="btn wide ks-video" type="button" data-k="video">${esc(Lx('kv.btn'))}</button>`}
           <button class="btn pri wide" type="button" data-k="paste">${Lx('app.key_sheet.dan_key_vua_sao_chep')}</button>
           <label class="field"><span>${Lx('app.key_sheet.hoac_cham_giu_o_nay_dan')}</span><input id="ksInput" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${Lx('app.key_sheet.aiza_hoac_aq')}"></label>
           <button class="btn wide" type="button" data-k="add">${Lx('app.key_sheet.luu_key')}</button>${msg}
@@ -2156,7 +2158,7 @@
           this.say('hint', Lx('app.key_sheet.dien_thoai_chua_cho_doc_bo'));
           const i = $('ksInput'); if (i) { i.focus(); i.classList.add('pulse'); setTimeout(() => i.classList.remove('pulse'), 3600); }
         }
-      } else if (k === 'video') { const back = this.opts; KeyVideo.open(() => this.open(back)); }
+      }
       else if (k === 'add') { const i = $('ksInput'); this.addFrom(i ? i.value : ''); }
       else if (k === 'check') this.checkAll();
       else if (k === 'more') { this.msg = null; this.render(); const i = $('ksInput'); if (i) { i.scrollIntoView({ behavior: 'smooth', block: 'center' }); i.focus(); } }

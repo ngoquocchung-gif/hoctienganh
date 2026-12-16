@@ -366,6 +366,7 @@
       '.app-keyban .kb-a button{all:unset;box-sizing:border-box;flex:1 1 150px;min-height:42px;padding:9px 12px;border-radius:12px;text-align:center;font:700 14.5px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer;white-space:normal}',
       '.app-keyban .kb-a .p{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff}',
       '.app-keyban .kb-a .s{background:#fff;color:#3730a3;border:1px solid #d9dcf5}',
+      '.app-keyban .kb-a button.v{flex-basis:100%}',
       '.app-keyban .kb-g{all:unset;display:block;margin-top:8px;padding:6px 0;cursor:pointer;font-weight:700;font-size:13.5px;color:#4338ca}',
       '.app-keyban.ok{background:#e8f7ee;border-color:#8fd3a8;color:#0f3d22}.app-keyban.ok .kb-t span{color:#2d5c40}.app-keyban.ok .kb-i{background:rgba(22,163,74,.18)}',
       '.app-keyban.dk{color:#fde9b8;background:linear-gradient(160deg,rgba(245,158,11,.20),rgba(23,27,47,.96) 75%);border-color:rgba(251,191,36,.45);box-shadow:0 8px 22px rgba(0,0,0,.35)}',
@@ -388,6 +389,7 @@
       const k = b.dataset.k;
       if (k === 'enter') { if (!window.AppWebView.openKeys(cfg.name)) location.href = '/webapp/api-key.html?back=' + encodeURIComponent(here()) + '&from=' + encodeURIComponent(cfg.name); }
       else if (k === 'studio') { if (host) host.openExternal(AISTUDIO); else window.open(AISTUDIO, '_blank'); }
+      else if (k === 'video') window.AppWebView.openKeyVideo();
       else if (k === 'guide') { try { window.parent.AppGuide('key'); } catch (_) { location.href = '/webapp/api-key.html?back=' + encodeURIComponent(here()) + '&from=' + encodeURIComponent(cfg.name); } }
       else if (k === 'reload') location.reload();
       else if (k === 'x') { try { sessionStorage.setItem(DISMISS, '1'); } catch (_) {} if (box) box.remove(); box = null; mode = 'off'; }
@@ -410,7 +412,10 @@
         box.setAttribute('role', 'region'); box.setAttribute('aria-label', Lx('inpage.render.chua_co_api_key'));
         box.addEventListener('click', onClick);
       }
-      if (want !== mode) { mode = want; box.classList.toggle('ok', has); box.innerHTML = has ? okHtml() : html(); }
+      if (want !== mode) {
+        mode = want; box.classList.toggle('ok', has); box.innerHTML = has ? okHtml() : html();
+        if (!has) box.querySelector('.kb-a').insertAdjacentHTML('beforeend', `<button type="button" class="s v" data-k="video">${esc(Lx('kv.btn'))}</button>`);
+      }
       mount();
     }
     const start = () => {

@@ -61,10 +61,12 @@
   };
   PX.keyBanner = function () {
     let none = false; try { none = !!(window.AppWebView && AppWebView.keys && AppWebView.keys.count && AppWebView.keys.count() === 0); } catch (_) {}
-    return none ? '<div class="ex-warn"><b>' + Hx('wp.key_title') + '</b><span>' + Hx('wp.key_text') + '</span><button class="ex-btn pri sm" data-keys>' + Hx('wp.key_btn') + '</button></div>' : '';
+    return none ? '<div class="ex-warn"><b>' + Hx('wp.key_title') + '</b><span>' + Hx('wp.key_text') + '</span><div class="ex-keys"><button class="ex-btn pri sm" data-keys>' + Hx('wp.key_btn') + '</button><button class="ex-btn soft sm" data-studio>🌐 ' + Hx('app.key_sheet.mo_google_ai_studio') + '</button><button class="ex-btn ghost sm" data-video>' + Hx('kv.btn') + '</button></div></div>' : '';
   };
   PX.bindKeys = function (root) {
     const b = (root || PX.view).querySelector('[data-keys]'); if (!b) return;
+    b.parentNode.querySelector('[data-studio]').onclick = () => window.AppWebView.openLink('https://aistudio.google.com/apikey');
+    b.parentNode.querySelector('[data-video]').onclick = () => window.AppWebView.openKeyVideo();
     b.onclick = () => { try { if (window.AppWebView && AppWebView.openKeys && AppWebView.openKeys(document.title.split(' · ')[0])) return; } catch (_) {} EX.toast(Lx('wp.key_hint')); };
   };
 

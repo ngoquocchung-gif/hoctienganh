@@ -62,16 +62,18 @@ def main():
 
         for view, ban in (('home', '#keyWarn'), ('learn', '#learnKeyWarn'), ('tutor', '#tutorKeyWarn')):
             page.click(f'#tabbar [data-view="{view}"]'); page.wait_for_selector(f'#v{view.capitalize()}:not([hidden]) {ban}:not([hidden])', timeout=10000)
-            check(f'Banner chưa có key ({view}): chỉ 1 dòng ngắn + 2 nút, không còn các bước hướng dẫn',
-                  'Chưa có API key' in page.inner_text(ban) and len(page.query_selector_all(f'{ban} [data-kb]')) == 2
-                  and not page.query_selector(f'{ban} .kb-steps') and len(page.inner_text(ban)) < 80, page.inner_text(ban).replace('\n', ' | '))
+            check(f'Banner chưa có key ({view}): nút Nhập key, Mở Google AI Studio, Xem video; không còn các bước hướng dẫn',
+                  [b.get_attribute('data-kb') for b in page.query_selector_all(f'{ban} [data-kb]')] == ['enter', 'studio', 'video']
+                  and not page.query_selector(f'{ban} .kb-steps'), page.inner_text(ban).replace('\n', ' | '))
         page.click('#tabbar [data-view="home"]'); page.wait_for_selector('#keyWarn:not([hidden])', timeout=10000)
         page.click('#keyWarn [data-kb="enter"]'); page.wait_for_timeout(300)
         check('Nút "Nhập API key" mở popup chỉ có ô nhập, không có hướng dẫn dài', kind() == 'keys' and page.is_visible('#sheetCard #ksInput')
               and not page.query_selector('#sheetCard .ks-flow') and not page.query_selector('#sheetCard .ks-help'))
         page.click('#sheetCard .sh-x'); page.wait_for_timeout(300)
-        page.click('#keyWarn [data-kb="guide"]'); page.wait_for_selector('#vGuide:not([hidden])', timeout=10000)
-        check('Nút hướng dẫn lấy key mở trang hướng dẫn chi tiết', page.is_visible('#vGuide'))
+        page.evaluate("() => { window.__opened = []; window.__open = window.open; window.open = (u) => { window.__opened.push(String(u)); return null; }; }")
+        page.click('#keyWarn [data-kb="studio"]'); page.wait_for_timeout(300)
+        check('Nút "Mở Google AI Studio" mở đúng trang lấy key', page.evaluate('window.__opened') == ['https://aistudio.google.com/apikey'], str(page.evaluate('window.__opened')))
+        page.evaluate('() => { window.open = window.__open; }')
 
         settings()
         page.click('#fKeys'); page.wait_for_timeout(300)

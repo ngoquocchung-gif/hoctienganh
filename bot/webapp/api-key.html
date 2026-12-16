@@ -7,7 +7,6 @@ h1{margin:0;font-size:21px}h2{margin:0 0 4px;font-size:18px}
 .muted{color:#64748b;font-size:14px;line-height:1.5}
 button{border:0;border-radius:12px;padding:12px 16px;font-weight:700;cursor:pointer;font-size:15.5px}
 .primary{background:#4f46e5;color:#fff}.danger{background:#ffe8e8;color:#b42318}.back{background:#edf2f7}
-.video{background:var(--c-danger-soft,#fdeceb);color:var(--c-danger,#b42318);border:1.5px solid color-mix(in srgb,var(--c-danger,#b42318) 30%,transparent)}
 .wide{display:block;width:100%;margin-top:10px}
 .hero{display:flex;gap:14px;align-items:center}
 .hero .ico{flex:none;width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:26px;background:var(--c-warning-soft,#fff5e1)}
@@ -79,8 +78,7 @@ details li{margin:6px 0;line-height:1.5}
   <ol class="flow">
     <li id="st1" class="now"><span class="num">1</span><div class="bd"><div data-i18n-html="app.key_sheet.mo_trang_lay_key_cua_google"><b>Mở trang lấy key của Google</b></div>
       <div class="muted" id="signIn"></div>
-      <button class="primary wide" id="openStudio">🌐 <span data-i18n="app.key_sheet.mo_google_ai_studio">Mở Google AI Studio</span></button>
-      <button class="video wide" id="openVideo" data-i18n="kv.btn">🎬 Xem video hướng dẫn</button></div></li>
+      <button class="primary wide" id="openStudio">🌐 <span data-i18n="app.key_sheet.mo_google_ai_studio">Mở Google AI Studio</span></button></div></li>
     <li id="st2"><span class="num">2</span><div class="bd"><div data-i18n-html="app.key_sheet.tao_key_va_sao_chep"><b>Tạo key và sao chép</b></div>
       <div class="muted" data-i18n-html="app.key_sheet.bam_create_api_key_da_co">Bấm <kbd>Create API key</kbd> (nếu đã có sẵn key thì dùng luôn), rồi bấm nút sao chép ⧉ cạnh key.</div>
       <div class="mock" aria-hidden="true" dir="ltr"><div class="mbar"><b>API Keys</b><span class="cta">Create API key</span></div><div class="row"><code>AIzaSyB•••••••••••••••••••</code><span class="cp">⧉</span></div></div></div></li>
@@ -115,7 +113,6 @@ const tg=window.AppWebView;if(tg){tg.ready();tg.expand()}
 const $=id=>document.getElementById(id);
 const Lx=(k,v)=>window.AppI18n.t(k,v),Kx=(k,v)=>Lx('app.key_sheet.'+k,v);
 const AISTUDIO='https://aistudio.google.com/apikey';
-const KEY_VIDEO='https://youtube.com/shorts/6M6V8qOvMVM';
 const KEY_RE=/(AIza[0-9A-Za-z_\-]{30,}|AQ\.[0-9A-Za-z_\-.]{20,})/g;
 let keys=[];try{const x=JSON.parse(localStorage.getItem('english_coach_gemini_keys')||'[]');if(Array.isArray(x))keys=[...new Set(x.map(v=>String(v).trim()).filter(Boolean))]}catch(e){}
 const verdicts={};
@@ -184,7 +181,6 @@ $('paste').onclick=async()=>{
   try{if(!navigator.clipboard||!navigator.clipboard.readText)throw 0;const t=await navigator.clipboard.readText();if(!t||!t.trim())throw 0;addFrom(t)}
   catch(_){status('hint',Kx('dien_thoai_chua_cho_doc_bo'));const i=$('keys');i.focus();i.classList.add('pulse');setTimeout(()=>i.classList.remove('pulse'),3600)}
 };
-$('openVideo').onclick=()=>{if(tg&&tg.openKeyVideo&&tg.openKeyVideo())return;if(tg&&tg.openLink)tg.openLink(KEY_VIDEO);else window.open(KEY_VIDEO,'_blank')};
 $('openStudio').onclick=()=>{try{sessionStorage.setItem('kp_away','1')}catch(_){}step(2);if(tg&&tg.openLink)tg.openLink(AISTUDIO);else window.open(AISTUDIO,'_blank')};
 function cameBack(){let away=false;try{away=sessionStorage.getItem('kp_away')==='1'}catch(_){}if(!away||document.visibilityState==='hidden')return;try{sessionStorage.removeItem('kp_away')}catch(_){}
   step(3);$('st3').scrollIntoView({behavior:'smooth',block:'center'});const p=$('paste');p.classList.add('pulse');setTimeout(()=>p.classList.remove('pulse'),3600);status('hint',Kx('da_sao_chep_key_bam_dan'))}

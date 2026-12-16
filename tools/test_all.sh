@@ -73,7 +73,7 @@ if [ "${RUN_E2E:-0}" = "1" ]; then
   step "e2e_offline (GĐ8 test 8: ngoại tuyến, ngôn ngữ đã lưu, RTL)"; run python3 tools/e2e_offline.py
   step "e2e_backup (GĐ8 test 9: sao lưu/khôi phục giữ ngôn ngữ + tiến độ, không chứa API key)"; run python3 tools/e2e_backup.py
   step "e2e_contrast (tương phản, tràn ngang, RTL, font de/ru/ar/th/hi/ja/ko/zh)"; run python3 tools/e2e_contrast.py
-  step "e2e_lang_scan (es/ja/ar: mọi màn + 13 WebApp không còn chữ tiếng Việt, kể cả giá trị cũ trong hồ sơ)"; run python3 tools/e2e_lang_scan.py
+  step "e2e_lang_scan (fr/es/ja/ar: mọi màn, bảng, chính sách và 14 WebApp không lẫn tiếng Việt, có dữ liệu học mẫu)"; run python3 tools/e2e_lang_scan.py
   step "e2e_exam_audio (audio chữa bài IELTS/SAT, Listening, Giáo viên: không đọc lời chỉ dẫn)"; run python3 tools/e2e_exam_audio.py
 fi
 if [ "${RUN_PYODIDE_TESTS:-1}" != "0" ]; then
