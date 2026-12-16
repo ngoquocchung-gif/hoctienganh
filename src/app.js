@@ -2031,7 +2031,7 @@
   }
   const KEY_MAX = 3;
   const KEY_RE = /(AIza[0-9A-Za-z_\-]{30,}|AQ\.[0-9A-Za-z_\-.]{20,})/g;
-  const KEY_VIDEO_URL = 'https://youtube.com/shorts/6M6V8qOvMVM';
+  const KEY_VIDEO_URL = 'https://youtube.com/shorts/ys7BEdIIHIU';
   const KEY_VIDEO_ID = (KEY_VIDEO_URL.match(/(?:shorts\/|youtu\.be\/|embed\/|[?&]v=)([\w-]{11})/) || [])[1] || '';
   const KeyVideo = {
     page: KEY_VIDEO_URL,
