@@ -109,7 +109,7 @@ def main():
         page.click('#fPolicy')
         e2e.wait_js(page, "document.querySelectorAll('#pvBody h2').length >= 3", 10000)
         check('Chính sách quyền riêng tư hiện trong bảng trượt (không mở khung WebApp)', kind() == 'privacy' and not wa_open()
-              and not page.query_selector('#pvBody script') and page.evaluate("[...document.querySelectorAll('#pvBody h1')].map((h) => h.textContent).join('|')") == 'Privacy Policy (English)')
+              and not page.query_selector('#pvBody script') and page.evaluate("[...document.querySelectorAll('#pvBody h1')].map((h) => h.textContent).join('|')") == '')
         page.wait_for_timeout(400); page.screenshot(path=str(e2e.SHOTS / 'sheet_privacy.png'))
         page.click('#sheetCard .sh-x'); page.wait_for_timeout(200)
         check('Nút ✕ ở đầu bảng đóng bảng', kind() == '')

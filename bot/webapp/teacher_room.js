@@ -154,7 +154,7 @@
           + '<span class="tr-v-dot" aria-hidden="true"></span><span class="tr-v-tx"><b>' + esc(x[0]) + '</b><small>' + esc(x[1]) + '</small></span></button></div>';
       }).join('') + '</div>'
       + '<div class="tr-d-tip">' + Lx('rm.vs_tip') + '</div>'
-      + '<button type="button" class="tr-start" data-close>✓ Xong</button>';
+      + '<button type="button" class="tr-start" data-close>✓ ' + Lx('app.report.xong') + '</button>';
   }
   function openVoiceSheet() { ensureVoiceSheet(); vsWho = TP ? TP.get().id : PERSONA.id; renderVoiceSheet(); openSheet('trVoiceSheet'); $('trVoiceIn').scrollTop = 0; }
   function closeVoiceSheet() {

@@ -262,7 +262,7 @@
     }
     async function aiPractice() {
       if (!EX.keys().length) { EX.toast(T('gr.nokey')); return; }
-      body.innerHTML = '<div class="card-s"><span class="kick">🤖 LUYỆN SÂU VỚI AI</span><div id="aiBox"></div></div>';
+      body.innerHTML = '<div class="card-s"><span class="kick">' + T('gr.ai_deep') + '</span><div id="aiBox"></div></div>';
       const ld = EX.loading($('aiBox'), T('gr.aiload'), [T('gr.aistep1'), T('gr.aistep2'), T('gr.aistep3')]);
       try {
         const r = await EX.ai('You are an expert English grammar teacher for learners who speak ' + EX.lang().en + '. Topic: ' + t.en + ', CEFR ' + t.lv + '.\nForm:\n' + t.f + '\n' + EX.langNote() + '\nCreate 8 varied ORIGINAL exercises at ' + t.lv + ' level with everyday contexts: 3 "mcq" (a sentence with ______ and 4 options), 3 "gap" (a sentence with ______, the base word in brackets if needed, one correct answer plus acceptable alternatives), 2 "error" (a sentence split into 4 underlined parts A-D in "choices"; the learner picks the wrong part).\n' +

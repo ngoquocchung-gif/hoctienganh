@@ -2358,7 +2358,7 @@
           const h1 = m.querySelector('h1'); if (h1) h1.remove();
           this.html = m.innerHTML;
         }
-        const body = $('pvBody'); if (body && $('sheetCard').dataset.kind === 'privacy') body.innerHTML = this.html;
+        const body = $('pvBody'); if (body && $('sheetCard').dataset.kind === 'privacy') { body.innerHTML = this.html; window.AppI18n.apply(body); }
       } catch (e) {
         const body = $('pvBody'); if (!body) return;
         body.innerHTML = `<div class="cfres no">${Lx('app.privacy_sheet.khong_mo_duoc_chinh_sach', { e: esc(String((e && e.message) || e).slice(0, 80)) })}</div><button class="btn wide" type="button" id="pvFrame">${Lx('app.privacy_sheet.mo_dang_trang')}</button>`;
@@ -2718,6 +2718,7 @@
     sync() { if (Server.ready) Server.call('set_locale', null, this.state()).catch(() => {}); },
     changed() {
       document.querySelectorAll('[data-keyban]').forEach((el) => { delete el.dataset.kbDone; });
+      Object.assign(LearnHub, { plan: null, review: null, overview: null, explain: {} });
       this.sync();
       UI.show(UI.view);
     },

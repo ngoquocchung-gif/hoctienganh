@@ -99,6 +99,10 @@ def _t(key, **v):
     return i18n.tr(key, _ns='app', **v)
 
 
+def _quiz_label(topic, label):
+    return _t('qz.' + topic) if topic in QUIZ_LABELS else (label or _t('qz.title'))
+
+
 def _err(error, message, status=400):
     return web.json_response({'ok': False, 'error': error, 'message': message}, status=status, headers=_NO_CACHE)
 
@@ -899,7 +903,7 @@ async def quiz_start_api(request):
         if len(questions) < 5:
             raise _UserError('empty_bank', _t('pw.empty_bank'), 502)
         item = await asyncio.to_thread(_qs_create, key, QUIZ_LABELS[key], level, questions)
-        return _ok({'set_id': item['id'], 'topic': key, 'label': QUIZ_LABELS[key], 'level': level, 'questions': questions, 'picks': [], 'index': 0})
+        return _ok({'set_id': item['id'], 'topic': key, 'label': _quiz_label(key, ''), 'level': level, 'questions': questions, 'picks': [], 'index': 0})
     return await _guard('quiz_start', run)
 
 
@@ -1026,7 +1030,7 @@ def _lib_quiz(uid):
         finished = last.get('status') == 'done' or (bool(done) and not any(p is not None for p in last.get('picks') or []))
         scores = [round(int(x.get('correct') or 0) / max(1, int(x.get('total') or n)) * 100) for x in done]
         items.append({'skill': 'quiz', 'id': last['id'], 'review_id': done[0]['id'] if done else None, 'kind': last.get('topic') or 'mixed',
-                      'title': last.get('label') or 'Kiểm tra', 'sub': '%d câu · “%s”' % (n, _brief((last['questions'][0] or {}).get('question') if n else '', 46)), 'level': last.get('level') or '', 'state': 'done' if finished else 'doing',
+                      'title': _quiz_label(last.get('topic'), last.get('label')), 'sub': '%s · “%s”' % (_t('qz.n_q', n=n), _brief((last['questions'][0] or {}).get('question') if n else '', 46)), 'level': last.get('level') or '', 'state': 'done' if finished else 'doing',
                       'score': max(scores) if scores else None, 'unit': '%', 'tries': len(done), 'at': last.get('finished') or last.get('updated') or last.get('created'),
                       'progress': None if finished else {'i': len([p for p in last.get('picks') or [] if p is not None]), 'n': n}})
     items.sort(key=lambda it: it['id'], reverse=True)
@@ -1117,7 +1121,7 @@ async def open_api(request):
             else:
                 resume = True
             picks = [p for p in item.get('picks') or []]
-            out = {'set_id': item['id'], 'topic': item['topic'], 'label': item['label'], 'level': item['level'], 'questions': item['questions'],
+            out = {'set_id': item['id'], 'topic': item['topic'], 'label': _quiz_label(item['topic'], item['label']), 'level': item['level'], 'questions': item['questions'],
                    'picks': picks, 'index': min(len(picks), len(item['questions']) - 1)}
             resumed = resume
         out['resumed'] = bool(resumed)
@@ -1197,7 +1201,7 @@ def _review_quiz(uid, ident):
     picks = item.get('picks') or []
     total = int(item.get('total') or len(item['questions']))
     right = int(item.get('correct') or 0)
-    return {'label': item.get('label') or '', 'level': item.get('level') or '', 'topic': item.get('topic') or 'mixed', 'total': total, 'correct': right,
+    return {'label': _quiz_label(item.get('topic'), item.get('label')), 'level': item.get('level') or '', 'topic': item.get('topic') or 'mixed', 'total': total, 'correct': right,
             'score': round(right / max(1, total) * 100), 'at': item.get('finished'),
             'questions': [{'question': q.get('question', ''), 'options': q.get('options') or [], 'answer': q.get('answer'), 'explanation': q.get('explanation') or '',
                            'pick': picks[i] if i < len(picks) else None} for i, q in enumerate(item['questions'])]}

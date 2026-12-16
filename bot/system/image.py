@@ -2,7 +2,7 @@ import base64
 import random
 import time
 import requests
-from system import config
+from system import config, i18n
 from system.ai import generate
 
 _CF_COOLDOWN = {}
@@ -30,7 +30,7 @@ def _mark_cooldown(idx):
 def generate_image(prompt):
     credentials = _available_credentials()
     if not credentials:
-        raise RuntimeError('Thiếu cặp CLOUDFLARE_API_TOKEN_<n> + CLOUDFLARE_ACCOUNT_ID_<n>')
+        raise RuntimeError(i18n.tr('bot.image.err.no_pair'))
     random.SystemRandom().shuffle(credentials)
     last = None
 
@@ -61,7 +61,7 @@ def generate_image(prompt):
                     if raw:
                         config.logger.info('[Image][Cloudflare] OK account=...%s token=...%s', account_id[-6:], token[-4:])
                         return raw
-                last = RuntimeError('Cloudflare không trả dữ liệu ảnh hợp lệ.')
+                last = RuntimeError(i18n.tr('bot.image.err.invalid'))
             else:
                 detail = r.text[:500]
                 last = RuntimeError(f'Cloudflare HTTP {r.status_code}: {detail}')

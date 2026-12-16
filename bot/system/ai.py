@@ -2,7 +2,7 @@ import base64
 import json
 import random
 import requests
-from system import config, billing, quota, error_taxonomy, language
+from system import config, billing, quota, error_taxonomy, language, i18n
 from system.plan_driver import drive_sync as _drive_sync
 
 GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent'
@@ -113,10 +113,10 @@ def _parse_call_response(status, text, data=None):
                 texts.append(part['text'])
     out = '\n'.join(texts).strip()
     if not out:
-        raise RuntimeError('AI không trả nội dung')
+        raise RuntimeError(i18n.tr('bot.ai.err.empty'))
     finish_reasons = [c.get('finishReason') for c in data.get('candidates', []) if c.get('finishReason')]
     if 'MAX_TOKENS' in finish_reasons:
-        raise RuntimeError('Nội dung AI bị cắt do MAX_TOKENS; yêu cầu lesson JSON dài hơn giới hạn hiện tại')
+        raise RuntimeError(i18n.tr('bot.ai.err.truncated'))
     return out
 
 
@@ -365,7 +365,7 @@ def _attempt_loop(attempts, label='Gemini', on_503='skip', fail_message='Gemini 
                 continue
         config.logger.warning('[AI] %s fail model=%s key=...%s: %s', label, model, key[-4:], str(exc)[:300])
     if last is None and cooled:
-        raise RuntimeError('Gemini HTTP 429: mọi key đang tạm nghỉ vì vừa hết lượt. Thử lại sau ít phút.')
+        raise RuntimeError(i18n.tr('bot.ai.err.quota'))
     raise last or RuntimeError(fail_message)
 
 
@@ -379,7 +379,7 @@ def _usage(feature, model, ok):
 
 def _text_plan(profile=None, label='Gemini'):
     if not config.GEMINI_KEYS:
-        raise RuntimeError('Chưa có GEMINI_KEY_0... hoặc GEMINI_API_KEY')
+        raise RuntimeError(i18n.tr('bot.ai.err.no_key'))
     models, ordered = _text_models(profile)
     attempts = _attempts(models, config.GEMINI_KEYS, keep_order=ordered)
     config.logger.info(

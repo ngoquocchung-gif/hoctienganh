@@ -2,6 +2,7 @@
 import asyncio
 import base64
 import json
+import re
 import os
 import shutil
 import subprocess
@@ -407,9 +408,14 @@ check("connect-src 'self' https://lib.example.com" in build.csp_allow_quota(html
 spec.loader.exec_module(build)
 pv_on = build.render_privacy('Dev', 'dev@example.com', {}, {'url': 'https://lib.example.com'})
 pv_off = build.render_privacy('Dev', 'dev@example.com', {}, {})
-check('Thư viện bài học cộng đồng' in pv_on and 'community lesson library' in pv_on and 'không có máy chủ riêng' not in pv_on, 'chính sách trong app có dòng thư viện cộng đồng khi bật')
-check('luôn' in pv_on and 'always' in pv_on and 'tắt chia sẻ' not in pv_on and 'bản dịch' not in pv_on and 'theo ngôn ngữ' in pv_on, 'chính sách nói rõ: luôn chia sẻ nội dung AI, lưu theo từng ngôn ngữ, không còn tùy chọn tắt')
-check('Thư viện bài học cộng đồng' not in pv_off and 'no developer-operated servers' in pv_off, 'không bật thư viện → chính sách giữ nguyên')
+vi = json.loads((APP / 'bot' / 'i18n' / 'vi' / 'app.json').read_text(encoding='utf-8'))
+en = json.loads((APP / 'bot' / 'i18n' / 'en' / 'app.json').read_text(encoding='utf-8'))
+check('priv.lib_name' in pv_on and 'priv.community_note' in pv_on and 'priv.server' in pv_on and 'priv.noserver' not in pv_on, 'chính sách trong app có dòng thư viện cộng đồng khi bật')
+check('luôn' in vi['priv.lib_data'] and 'always' in en['priv.lib_data'] and 'tắt chia sẻ' not in vi['priv.lib_data'] and 'bản dịch' not in vi['priv.lib_data'] and 'theo ngôn ngữ' in vi['priv.lib_use'],
+      'chính sách nói rõ: luôn chia sẻ nội dung AI, lưu theo từng ngôn ngữ, không còn tùy chọn tắt')
+check('priv.lib_name' not in pv_off and 'priv.noserver' in pv_off, 'không bật thư viện → chính sách giữ nguyên')
+used = set(re.findall(r'data-i18n(?:-html)?="([^"]+)"', build.render_privacy('Dev', 'dev@example.com', {'rcKey': 'x', 'quotaUrl': 'https://q'}, {'url': 'https://lib.example.com'})))
+check(used and not (used - set(vi)) and not (used - set(en)), 'mọi khóa trong trang quyền riêng tư đều có bản dịch')
 wf = (APP / '.github' / 'workflows' / 'android.yml').read_text(encoding='utf-8')
 check('COMMUNITY_LIBRARY_URL: ${{ vars.COMMUNITY_LIBRARY_URL }}' in wf, 'CI truyền biến COMMUNITY_LIBRARY_URL (variable, không phải secret)')
 

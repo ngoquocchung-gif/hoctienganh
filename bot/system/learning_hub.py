@@ -126,7 +126,6 @@ PRIORITY_RECOMMENDED = 25.0
 PLANNER_WEIGHTS = {'review': 40.0, 'weak': 30.0, 'goal': 20.0, 'new': 10.0}
 PLANNER_MINUTES = (10, 15, 20, 30, 45, 60)
 PLANNER_DEFAULT_MINUTES = 20
-CONFIDENCE_RULE = 'insufficient <2 · low 2–3 · medium ≥4 và ≥2 ngày · high ≥8 và ≥3 ngày (đếm bằng chứng có chấm)'
 WEAK_SKILL_SCORE = 55.0
 WEAK_SKILL_MIN_SCORED = 3
 
@@ -139,6 +138,9 @@ _TEACHER_SKILL_VI = {
     'listening': ltr('bot.learning_hub.learning_hub.nghe_hieu'), 'speaking_fluency': ltr('bot.learning_hub.learning_hub.noi_luu_loat'), 'grammar_accuracy': ltr('bot.learning_hub.learning_hub.ngu_phap_chinh_xac'),
     'vocabulary_knowledge': ltr('bot.learning_hub.learning_hub.von_tu'), 'active_vocabulary': ltr('bot.learning_hub.learning_hub.dung_tu_chu_dong'), 'pronunciation': ltr('bot.speaking.speaking.phat_am'),
     'reading': ltr('bot.learning_hub.learning_hub.doc_hieu'), 'writing': ltr('bot.learning_hub.learning_hub.viet'), 'naturalness': ltr('bot.learning_hub.learning_hub.dien_dat_tu_nhien'), 'conversational_confidence': ltr('bot.learning_hub.learning_hub.tu_tin_giao_tiep'),
+}
+_CONFIDENCE_LABELS = {
+    'low': ltr('bot.learning_hub.rv_skills.tin_cay_thap'), 'medium': ltr('bot.learning_hub.rv_skills.tin_cay_vua'), 'high': ltr('bot.learning_hub.rv_skills.tin_cay_cao'),
 }
 _SOURCE_VI = {
     'live': ltr('bot.learning_hub.learning_hub.giao_vien_live'), 'teacher_live': ltr('bot.learning_hub.learning_hub.giao_vien_live'), 'tutor': ltr('bot.learning_hub.learning_hub.gia_su_ai'), 'text_teacher': ltr('bot.learning_hub.learning_hub.gia_su_ai'),
@@ -763,7 +765,7 @@ def _rv_skills(chat_id, now):
         out.append(_item('skill:' + key, 'teacher_live', app, app if app in ('vocabulary', 'grammar', 'listening', 'speaking', 'writing') else 'speaking',
                          tr('bot.learning_hub.rv_skills.dang_yeu', label=s['label']), 'weak_area', PRIORITY_WEAK + (WEAK_SKILL_SCORE - s['score']) / 4,
                          _SKILL_LINK.get(app, 'tile:menu:speaking'),
-                         subtitle=tr('bot.learning_hub.rv_skills.diem_bang_chung_100_lan_cham', score=s['score'], scored_count=s['scored_count'], confidence=s['confidence']),
+                         subtitle=tr('bot.learning_hub.rv_skills.diem_bang_chung_100_lan_cham', score=s['score'], scored_count=s['scored_count'], confidence=str(_CONFIDENCE_LABELS.get(s['confidence'], s['confidence']))),
                          minutes=10, target={'skill': key, 'app_skill': app}))
     return out
 
@@ -964,7 +966,7 @@ def _plan_candidates(chat_id, settings, now):
         module, link, title, desc, mn, pref, mx = SKILL_ACTIVITY[gs]
         bonus = 8 if gs in (settings.get('focus_skills') or []) else 0
         cands.append(_cand('goal:' + gs, 'goal', module, 'practice', gs, title, desc, mn, pref, mx, 20 + bonus * 5, link,
-                           {'skill': gs, 'goal': goal}, ltr('bot.learning_hub.plan_candidates.theo_muc_tieu', goal=i18n.enum_label('goal', goal)) if goal else ltr('bot.learning_hub.plan_candidates.ky_nang_ban_chon_tap_trung')))
+                           {'skill': gs, 'goal': goal}, ltr('bot.learning_hub.plan_candidates.theo_muc_tieu', goal=ltr(f'bot.enum.goal.{i18n.enum_key("goal", goal)}') if i18n.enum_key('goal', goal) else goal) if goal else ltr('bot.learning_hub.plan_candidates.ky_nang_ban_chon_tap_trung')))
     if settings['include_new_learning']:
         v6s = _safe(errors, 'vocab6000', lambda: _v6_state(chat_id, now, with_quota=True), None)
         if v6s:
@@ -1080,7 +1082,8 @@ def build_daily_plan(chat_id, plan_date=None, daily_minutes=None, force=False, n
         finally:
             c.close()
     changed_minutes = bool(row) and int(row['daily_minutes']) != settings['daily_minutes']
-    if row and not force and not changed_minutes:
+    changed_lang = bool(row) and _loads(row['settings_json'], {}).get('lang') != i18n.ui()
+    if row and not force and not changed_minutes and not changed_lang:
         sync_plan_progress(uid, pdate, now)
         extra = _top_up_due(uid, row, settings, now)
         out = get_daily_plan(uid, pdate)
@@ -1121,7 +1124,7 @@ def build_daily_plan(chat_id, plan_date=None, daily_minutes=None, force=False, n
             c.execute("UPDATE learning_plans SET status='active', daily_minutes=?, goal=?, settings_json=?, summary=?, updated_at=? WHERE id=?",
                       (settings['daily_minutes'], settings['goal'],
                        _dumps({**{k: settings[k] for k in ('daily_minutes', 'focus_skills', 'include_new_learning', 'include_review')},
-                               'provisional': facts['provisional']}), summary, now, plan_id))
+                               'provisional': facts['provisional'], 'lang': i18n.ui()}), summary, now, plan_id))
             c.commit()
         except Exception:
             c.rollback()
@@ -1410,7 +1413,7 @@ def get_overview(chat_id, days=7, now=None) -> dict:
         'speaking': 'partial', 'listening': 'connected', 'writing': 'connected',
     }
     return {'ok': True, 'generated_at': now, 'profile': _safe(errors, 'profile', lambda: _profile(chat_id), {}),
-            'skills': skills, 'confidence_rule': CONFIDENCE_RULE, 'activity': act,
+            'skills': skills, 'confidence_rule': tr('bot.learning_hub.learning_hub.quy_tac_tin_cay'), 'activity': act,
             'review': {'total_due': review.get('total_due', 0), 'by_module': review.get('by_module', {}),
                        'groups': review.get('groups', {}), 'top': review.get('items', [])[:3]},
             'weak_areas': _safe(errors, 'weak', lambda: _weak_areas(chat_id, review), []),

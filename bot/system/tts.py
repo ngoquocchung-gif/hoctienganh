@@ -164,7 +164,7 @@ def _find_audio(obj):
 
 def _to_wav(audio_bytes, mime=''):
     if not audio_bytes:
-        raise RuntimeError('Giọng đọc AI trả audio rỗng')
+        raise RuntimeError(i18n.tr('bot.tts.err.empty_audio'))
     if audio_bytes[:4] == b'RIFF':
         return audio_bytes
     import re
@@ -174,12 +174,12 @@ def _to_wav(audio_bytes, mime=''):
 
 def _decode(found):
     if not found:
-        raise RuntimeError('Giọng đọc AI không trả audio')
+        raise RuntimeError(i18n.tr('bot.tts.err.no_audio'))
     b64, mime = found
     try:
         raw = base64.b64decode(b64)
     except Exception as e:
-        raise RuntimeError(f'Audio giọng đọc AI không hợp lệ (base64): {e}') from e
+        raise RuntimeError(i18n.tr('bot.tts.err.bad_audio', e=str(e))) from e
     return _to_wav(raw, mime)
 
 
@@ -272,7 +272,7 @@ def _rotate_plan(text, language, style, tag, prefer_fast=False, max_keys=None):
                     if reg:
                         reg.report(model, True)
                     return data, voice
-                value = RuntimeError('Giọng đọc AI trả audio rỗng')
+                value = RuntimeError(i18n.tr('bot.tts.err.empty_audio'))
             e = value
             last = e; msg = str(e)
             _usage(tag, model, False)
@@ -296,7 +296,7 @@ def _rotate_plan(text, language, style, tag, prefer_fast=False, max_keys=None):
             reasons.append(f'{model}: {msg[:80]}')
     if not attempted and _KEY_MODEL_QUOTA:
         _KEY_MODEL_QUOTA.clear()
-        raise TTSExhaustedError('Giọng đọc AI: mọi model đều vừa báo hết lượt (HTTP 429 quota). Thử lại sau ít phút.')
+        raise TTSExhaustedError(i18n.tr('bot.tts.err.all_models'))
     raise TTSExhaustedError(
         f'Giọng đọc AI không tạo được audio sau {attempted} lần thử ({len(models)} model × {len(keys)} key)'
         + (f': {last}' if last else '') + (' | ' + '; '.join(reasons[-6:]) if reasons else ''))
@@ -343,28 +343,28 @@ def _lesson_target(skip=()):
         raise TTSOnceError('No Gemini TTS keys configured')
     models = [m for m in tts_model_order(True) if _is_style_model(m) and m not in skip]
     if not models:
-        raise TTSOnceError('Giọng đọc AI: không có model TTS hỗ trợ siêu dữ liệu người nói theo từng lượt (cần Gemini 3.8 TTS trở lên)')
+        raise TTSOnceError(i18n.tr('bot.tts.err.no_multi'))
     model = models[0]
     now = _now()
     key = next((k for k in dict.fromkeys(config.GEMINI_KEYS) if now - _KEY_MODEL_QUOTA.get((k, model), 0) >= 600), None)
     if key is None:
-        raise TTSOnceError('Giọng đọc AI: mọi key vừa báo hết lượt (HTTP 429). Thử lại sau ít phút.', model=model)
+        raise TTSOnceError(i18n.tr('bot.tts.err.all_keys'), model=model)
     return model, key
 
 
 def _check_plan(plan):
     turns = plan.get('turns') if isinstance(plan, dict) else None
     if not turns or any(not str(t.get('text') or '').strip() for t in turns):
-        raise TTSOnceError('Giọng đọc AI: không có nội dung để đọc')
+        raise TTSOnceError(i18n.tr('bot.tts.err.nothing'))
     speakers = plan.get('speakers') or []
     if plan.get('mode') == 'multi':
         tags = [s.get('speaker') for s in speakers]
         if tags != ['S1', 'S2'] or len({s.get('voice') for s in speakers}) != 2 or not all(s.get('voice') for s in speakers):
-            raise TTSOnceError('Giọng đọc AI: cấu hình hai giọng không hợp lệ')
+            raise TTSOnceError(i18n.tr('bot.tts.err.bad_duo'))
         if any(t.get('speaker') not in tags for t in turns):
-            raise TTSOnceError('Giọng đọc AI: có lượt đọc chưa gán người nói')
+            raise TTSOnceError(i18n.tr('bot.tts.err.no_speaker'))
     elif plan.get('mode') != 'single' or not plan.get('voice') or len(speakers) != 1:
-        raise TTSOnceError('Giọng đọc AI: cấu hình một giọng không hợp lệ')
+        raise TTSOnceError(i18n.tr('bot.tts.err.bad_single'))
 
 
 def lesson_request(plan, model):
@@ -397,11 +397,11 @@ def synthesize_lesson(plan, language=None, _skip=()):
     except Exception as e:
         _usage('TTS-Once', model, False)
         config.logger.warning('[TTS-Once] status=unknown model=%s key=...%s synthesis_requests=1 (not resent automatically): %s', model, key[-4:], str(e)[:200])
-        raise TTSOnceError(f'Giọng đọc AI chưa rõ kết quả (đã gửi 1 lần, không tự gửi lại) model={model}: {str(e)[:200]}', 'unknown', 1, model) from e
+        raise TTSOnceError(i18n.tr('bot.tts.err.unknown', model=model, e=str(e)[:200]), 'unknown', 1, model) from e
     try:
         wav = _tts_response(r.status_code, r.text, None) if r.status_code >= 400 else _tts_response(r.status_code, '', r.json())
         if not wav or len(wav) <= 44:
-            raise RuntimeError('Giọng đọc AI trả audio rỗng')
+            raise RuntimeError(i18n.tr('bot.tts.err.empty_audio'))
     except Exception as e:
         msg = str(e)
         _usage('TTS-Once', model, False)
@@ -420,7 +420,7 @@ def synthesize_lesson(plan, language=None, _skip=()):
                 reg.report(model, False, 0, msg)
         config.logger.warning('[TTS-Once] status=failed model=%s key=...%s mode=%s chars=%d language=%s synthesis_requests=1: %s',
                               model, key[-4:], plan['mode'], chars, language, msg[:300])
-        raise TTSOnceError(f'Giọng đọc AI lỗi (đã gửi 1 lần, không tự thử lại, không lùi về một giọng) model={model}: {msg[:300]}', 'failed', 1, model) from e
+        raise TTSOnceError(i18n.tr('bot.tts.err.failed', model=model, msg=msg[:300]), 'failed', 1, model) from e
     _usage('TTS-Once', model, True)
     reg = _registry()
     if reg:

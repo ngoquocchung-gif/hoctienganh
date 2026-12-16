@@ -22,7 +22,7 @@ PYODIDE_FILES = [
     'pillow-11.3.0-cp313-cp313-pyemscripten_2025_0_wasm32.whl', 'pyodide_http-0.2.2-py3-none-any.whl',
 ]
 PY_SKIP_DIRS = {'__pycache__', 'tests', 'tools', 'logs', 'temp', '.git', 'data'}
-PY_APP_PREFIXES = ('pw.', 'wp.', 'sp.', 'wr.', 'v6.l10n.', 'cl.', 'ce.err.', 'app.app_keys.ban')
+PY_APP_PREFIXES = ('pw.', 'wp.', 'sp.', 'wr.', 'v6.l10n.', 'cl.', 'ce.err.', 'qz.', 'app.app_keys.ban')
 WEB_BOT_PREFIXES = ('bot.situations.',)
 
 ROUTE_MAP = {
@@ -325,28 +325,19 @@ def render_privacy(developer='', email='', pro=None, community=None):
     t = (APP / 'src' / 'privacy.html').read_text(encoding='utf-8')
     pro = pro or {}
     community = community or {}
-    rows, en = [], []
+    rows = []
     if community.get('url'):
-        rows.append('<tr><td>Thư viện bài học cộng đồng của nhà phát triển (Cloudflare R2 + D1)</td>'
-                    '<td>Nội dung giáo dục do AI tạo luôn được gửi lên thư viện (bài học, bài luyện nghe/nói/viết, câu hỏi, đáp án, giải thích, từ vựng, ảnh minh họa, audio bài học và bài nghe), kèm ngôn ngữ giải thích của bài và một mã cài đặt ngẫu nhiên đã mã hóa một chiều. Không gửi lịch sử trò chuyện, cuộc gọi Live, ghi âm/giọng nói, bài viết của bạn, điểm số, tiến độ, hồ sơ, API key hay thông tin đăng nhập; nội dung có email, khóa API hoặc tên của bạn bị chặn, ảnh được xóa EXIF.</td>'
-                    '<td>Lưu một bản dùng chung, chia theo ngôn ngữ giải thích, để người học cùng ngôn ngữ dùng lại mà không phải tạo lại bằng AI; chống trùng, chống spam, kiểm duyệt. Nội dung đã chia sẻ là nội dung giáo dục ẩn danh và có thể được giữ trong thư viện; muốn gỡ một bài, hãy bấm 🚩 hoặc email nhà phát triển.</td></tr>')
-        en.append('AI-generated educational content (lessons, listening/speaking/writing exercises, questions, answers, explanations, vocabulary, illustrations, lesson and listening audio) is always stored on the developer\'s Cloudflare server (R2 + D1), in a separate library for the explanation language of each item, together with a one-way hashed random installation ID, so other learners of the same language can reuse it. Chat history, Live sessions, recordings, your own writing, scores, progress, profile, API keys and login data are never sent.')
+        rows.append('<tr><td data-i18n="priv.lib_name"></td><td data-i18n="priv.lib_data"></td><td data-i18n="priv.lib_use"></td></tr>')
     if pro.get('rcKey'):
-        rows.append('<tr><td>Google Play Billing &amp; RevenueCat (khi mua gói PRO)<br><a href="https://www.revenuecat.com/privacy">Quyền riêng tư RevenueCat</a></td>'
-                    '<td>Mã giao dịch Google Play, gói đã mua, thời hạn, một mã người dùng ẩn danh do RevenueCat tạo. Không gửi tên, email hay dữ liệu học tập.</td>'
-                    '<td>Xác nhận, gia hạn và khôi phục gói PRO. Thanh toán do Google Play xử lý.</td></tr>')
-        en.append('Purchases are processed by Google Play; RevenueCat receives the purchase token, product, expiry and an anonymous user ID to verify and restore PRO.')
+        rows.append('<tr><td><span data-i18n-html="priv.pro_name"></span><br><a href="https://www.revenuecat.com/privacy" data-i18n="priv.rc_link"></a></td>'
+                    '<td data-i18n="priv.pro_data"></td><td data-i18n="priv.pro_use"></td></tr>')
     if pro.get('quotaUrl'):
-        rows.append('<tr><td>Máy chủ đếm lượt miễn phí của nhà phát triển (Cloudflare)</td>'
-                    '<td>Mã máy đã mã hóa một chiều (SHA-256 của Android ID, không gửi mã gốc), tính năng dùng (giáo viên/Hội thoại Live/Phiên dịch Live), mã cuộc gọi Live và thời điểm. Không gửi tên, email, API key hay nội dung hội thoại.</td>'
-                    '<td>Đếm lượt miễn phí và chống gian lận. Bộ đếm giữ tới hết chu kỳ; mã cuộc gọi xóa sau 30 ngày.</td></tr>')
-        en.append('To count free sessions and prevent abuse, a one-way hashed device ID (SHA-256 of the Android ID), the feature used, the Live session ID and a timestamp are sent to the developer\'s Cloudflare server; session IDs are deleted after 30 days.')
-    servers = (' Developer-operated servers: ' + ', '.join(x for x, on in (('free-session counter', pro.get('quotaUrl')), ('community lesson library', community.get('url'))) if on) + '.') if (pro.get('quotaUrl') or community.get('url')) else ' There are no developer-operated servers.'
+        rows.append('<tr><td data-i18n="priv.quota_name"></td><td data-i18n="priv.quota_data"></td><td data-i18n="priv.quota_use"></td></tr>')
+    summary = '<span data-i18n="priv.%s"></span>' % ('server' if pro.get('quotaUrl') or community.get('url') else 'noserver')
     if community.get('url'):
-        t = t.replace('Ứng dụng không có tài khoản và không có máy chủ riêng.',
-                      'Ứng dụng không có tài khoản. Máy chủ của nhà phát triển không lưu tiến độ học hay API key; thư viện cộng đồng luôn nhận nội dung học do AI tạo (không gồm dữ liệu cá nhân), lưu riêng theo ngôn ngữ giải thích.')
-    t = t.replace('__PRO_ROWS__', ''.join(rows)).replace('__EN_SERVERS__', servers + (' ' + ' '.join(en) if en else ''))
-    return (t.replace('__DEVELOPER__', developer or '[TÊN NHÀ PHÁT TRIỂN]').replace('__CONTACT_EMAIL__', email or '[EMAIL LIÊN HỆ]')
+        summary += ' <span data-i18n="priv.community_note"></span>'
+    t = t.replace('__PRO_ROWS__', ''.join(rows)).replace('__SUMMARY__', summary)
+    return (t.replace('__DEVELOPER__', developer or '[DEVELOPER]').replace('__CONTACT_EMAIL__', email or '[CONTACT EMAIL]')
              .replace('__UPDATED__', time.strftime('%d/%m/%Y')))
 
 

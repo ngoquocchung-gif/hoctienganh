@@ -27,7 +27,7 @@
     const lv = (ov && ov.profile && ov.profile.level) || '';
     const recent = (st.recent || []).slice();
     const hist = recent.slice(0, 8).map((r) => ({
-      icon: r.mode === 'picture' ? '🖼️' : '🎤', title: r.mode === 'picture' ? Lx('sp.pic_prefix', { name: String(r.title || '').replace(/^[^—]*— /, '') }) : String(r.title || Lx('sp.item')), sub: PX.ago(r.created_at) + ' · ' + PX.date(r.created_at),
+      icon: r.mode === 'picture' ? '🖼️' : '🎤', title: r.mode === 'picture' ? (String(r.title || '').includes('— ') ? Lx('sp.pic_prefix', { name: String(r.title).replace(/^[^—]*— /, '') }) : Lx('sp.picture')) : String(r.title || Lx('sp.item')), sub: PX.ago(r.created_at) + ' · ' + PX.date(r.created_at),
       text: PX.num(r.score) + '/10', cls: PX.cls10(r.score),
     }));
     const kindIcon = (it) => (it.kind === 'picture' ? '🖼️' : '🎤');
