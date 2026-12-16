@@ -353,7 +353,7 @@ def main():
         page.click('#tabbar [data-view=learn]')
         page.locator('#vLearn [data-webapp="/webapp/hoc-homnay?tab=mine"]').click(); page.wait_for_timeout(4000)
         hf = next((f for f in page.frames if 'hoc_homnay' in f.url), None)
-        check('Học tập → Bài học của tôi mở đúng tab trong Bài học AI', hf is not None and hf.evaluate("!document.getElementById('view-mine').classList.contains('hide')"))
+        check('Học tập → Bài học của tôi mở đúng tab trong Bài học AI', hf is not None and hf.evaluate("document.querySelector('.tab[data-view=\"mine\"]').classList.contains('active')"))
         page.click('#waClose'); page.wait_for_timeout(400)
         page.click('#tabbar [data-view=home]'); page.wait_for_timeout(1200)
         check('Trang chủ gọn: không còn Việc hôm nay / Lộ trình 6000 từ / chip số liệu / nút kế hoạch, có 4 lối tắt',

@@ -69,7 +69,7 @@ def main():
             page.wait_for_selector('#webapp:not([hidden])', timeout=10000)
             page.wait_for_timeout(2500)
             fr = page.query_selector('#waFrame').content_frame()
-            fr.wait_for_selector('#view-create:not(.hide)', timeout=30000)
+            fr.wait_for_selector('.tab[data-view="create"].active', timeout=30000)
             state = fr.evaluate("({dir: document.documentElement.dir, over: document.documentElement.scrollWidth - window.innerWidth, text: document.body.innerText})")
             check(f'{lang} bài học AI: chiều chữ, không tràn ngang', state['dir'] == ('rtl' if lang in ('ar', 'he') else 'ltr') and state['over'] <= 1, f"{state['dir']} {state['over']}")
             check(f'{lang} bài học AI: nút theo ngôn ngữ, không còn tiếng Việt', cat['hh.create_btn'] in state['text'] and not VIETNAMESE.search(state['text']), ' | '.join(l for l in state['text'].split('\n') if VIETNAMESE.search(l))[:300])

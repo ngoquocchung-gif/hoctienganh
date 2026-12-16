@@ -6,8 +6,13 @@
 <title>Bài học AI</title>
 <link rel="stylesheet" href="/webapp/lesson-view.css">
 <style>
+html,body{height:100%}
 body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:var(--c-bg,#f5f6fb);margin:0;color:var(--c-text,#141a2e)}
-main{max-width:820px;margin:auto;padding:14px 14px 28px}
+main{box-sizing:border-box;height:100%;max-width:848px;margin:auto;padding:14px 14px 0;display:flex;flex-direction:column}
+#shell{flex:1;min-height:0;display:flex;flex-direction:column}
+.hpager{flex:1;min-height:0;margin-inline:-14px;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.hpager::-webkit-scrollbar{display:none}
+.hpage{flex:0 0 100%;min-width:0;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;padding:2px 14px 28px;scroll-snap-align:start;scroll-snap-stop:always}
 .card{background:var(--c-surface,#fff);border-radius:18px;padding:16px;margin:0 0 12px;box-shadow:0 1px 6px #0000000d}
 h1{font-size:22px;margin:0}
 h2{font-size:18px;margin:0 0 8px}
@@ -19,9 +24,9 @@ button.primary{background:var(--c-primary-fill,#4f46e5);color:#fff;width:100%}
 button.secondary{background:var(--c-surface-2,#f0f2f8);color:var(--c-text,#141a2e)}
 button:disabled{opacity:.55;cursor:not-allowed}
 .hide{display:none!important}
-.page-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 2px 12px}
+.page-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 2px 12px}
 .page-head p{margin:2px 0 0}
-.tabs{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--c-surface-2,#f0f2f8);margin-bottom:12px}
+.tabs{flex:none;display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--c-surface-2,#f0f2f8);margin-bottom:12px}
 .tabs button{flex:1;min-width:0;min-height:46px;padding:6px 4px;background:transparent;color:var(--c-muted,#5b6378);font-size:13.5px;line-height:1.25;overflow-wrap:anywhere}
 .tabs button.active{background:var(--c-surface,#fff);color:var(--c-primary,var(--c-primary-fill,#4f46e5));box-shadow:0 1px 4px #0000001a}
 .filters{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
@@ -114,7 +119,7 @@ button.mk-go:disabled{box-shadow:none}
 .reader-bar button{padding:8px 12px;min-height:40px}
 .reader-status{font-size:13.5px;color:var(--c-muted,#5b6378);line-height:1.45;margin:0 0 10px;padding:8px 12px;border-radius:12px;background:var(--c-surface-2,#f0f2f8);overflow-wrap:anywhere}
 .reader-status:empty{display:none}
-body.reading main{padding:0}
+body.reading main{padding:0;height:auto;display:block}
 body.reading .reader-bar,body.reading .reader-status{display:none}
 body.reading .lv-media{border-radius:0 0 20px 20px}
 .cl-banner{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between;padding:10px 12px;border-radius:14px;background:var(--c-primary-soft,#eef0ff);color:var(--c-text,#141a2e);font-size:14px;line-height:1.45;margin-bottom:10px}
@@ -143,7 +148,8 @@ button.cl-badge{border:0;cursor:pointer;font-family:inherit;min-height:0;width:a
         <button class="tab" data-view="community" role="tab" data-i18n="cl.tab">🌍 Cộng đồng</button>
       </div>
 
-    <section id="view-mine" class="view">
+    <div class="hpager" id="hhPager">
+    <section id="view-mine" class="view hpage">
       <button type="button" class="resume hide" id="resume"></button>
       <div class="filters"><input id="mineSearch" type="search" placeholder="🔎 Tìm trong bài học của tôi..." data-i18n-attr="placeholder:hh.search_mine"><div class="levels" id="mineLevels"></div></div>
       <div class="meta-line" id="mineMeta"></div>
@@ -151,16 +157,7 @@ button.cl-badge{border:0;cursor:pointer;font-family:inherit;min-height:0;width:a
       <div class="pager"><button class="secondary" id="minePrev" data-i18n="hh.prev">‹ Trước</button><span id="minePageInfo" class="muted">1 / 1</span><button class="secondary" id="mineNext" data-i18n="hh.next">Sau ›</button></div>
     </section>
 
-    <section id="view-community" class="view hide">
-      <div id="clNote"></div>
-      <div class="filters"><input id="clSearch" type="search" data-i18n-attr="placeholder:cl.search_ph"><div class="levels" id="clLevels"></div>
-        <div class="cl-chips" id="clChips"><select id="clType" data-i18n-attr="aria-label:cl.f_all_types"></select><button type="button" data-f="has_audio" data-i18n="cl.f_has_audio"></button><button type="button" data-f="has_image" data-i18n="cl.f_has_image"></button><button type="button" data-f="missing" data-i18n="cl.f_missing"></button></div></div>
-      <div class="meta-line" id="clMeta"></div>
-      <div id="clGrid" class="grid"></div>
-      <div class="pager"><button class="secondary hide" id="clMore" data-i18n="cl.more"></button></div>
-    </section>
-
-    <section id="view-create" class="view hide">
+    <section id="view-create" class="view hpage">
       <div class="mk-hero">
         <span class="mk-spark" aria-hidden="true">✨</span>
         <h2 data-i18n="hh.create_title">Tạo bài học mới</h2>
@@ -179,6 +176,16 @@ button.cl-badge{border:0;cursor:pointer;font-family:inherit;min-height:0;width:a
         <div class="actions" id="actions"></div>
       </div>
     </section>
+
+    <section id="view-community" class="view hpage">
+      <div id="clNote"></div>
+      <div class="filters"><input id="clSearch" type="search" data-i18n-attr="placeholder:cl.search_ph"><div class="levels" id="clLevels"></div>
+        <div class="cl-chips" id="clChips"><select id="clType" data-i18n-attr="aria-label:cl.f_all_types"></select><button type="button" data-f="has_audio" data-i18n="cl.f_has_audio"></button><button type="button" data-f="has_image" data-i18n="cl.f_has_image"></button><button type="button" data-f="missing" data-i18n="cl.f_missing"></button></div></div>
+      <div class="meta-line" id="clMeta"></div>
+      <div id="clGrid" class="grid"></div>
+      <div class="pager"><button class="secondary hide" id="clMore" data-i18n="cl.more"></button></div>
+    </section>
+    </div>
   </section>
 
   <section id="lessonCard" class="lesson hide">
@@ -278,19 +285,39 @@ const drafts = {
   del: jobId => { ls(() => localStorage.removeItem(LS_DRAFT + jobId)); },
 };
 
-let viewStack = [], viewInit = false, viewBack = false;
-function setView(v) {
+let viewStack = [], viewInit = false, viewBack = false, tabLock = 0, settleTimer = 0;
+const VIEWS = ['mine', 'create', 'community'], hhPager = $('hhPager');
+const pageAt = () => Math.round(Math.abs(hhPager.scrollLeft) / (hhPager.clientWidth || 1));
+function paintTabs(v) { document.querySelectorAll('.tab').forEach(b => { b.classList.toggle('active', b.dataset.view === v); b.setAttribute('aria-selected', b.dataset.view === v); }); }
+function movePager(v, smooth) {
+  const w = hhPager.clientWidth;
+  if (!w) return;
+  if (smooth) tabLock = Date.now() + 800;
+  hhPager.scrollTo({ left: VIEWS.indexOf(v) * w * (getComputedStyle(hhPager).direction === 'rtl' ? -1 : 1), behavior: smooth ? 'smooth' : 'auto' });
+}
+function setView(v, smooth) {
   if (viewInit && !viewBack && currentView && currentView !== v) { viewStack.push(currentView); if (viewStack.length > 20) viewStack.shift(); }
   currentView = v;
   $('lessonCard').classList.add('hide'); $('lessonCard').classList.remove('show'); $('shell').classList.remove('hide'); document.body.classList.remove('reading');
-  document.querySelectorAll('.view').forEach(x => x.classList.add('hide'));
-  $('view-' + v)?.classList.remove('hide');
-  document.querySelectorAll('.tab').forEach(b => { b.classList.toggle('active', b.dataset.view === v); b.setAttribute('aria-selected', b.dataset.view === v); });
+  paintTabs(v);
+  movePager(v, smooth);
   if (v === 'mine') { renderMine(); renderResume(); }
   if (v === 'community' && Comm) Comm.show();
   window.scrollTo(0, 0);
 }
-document.querySelectorAll('.tab').forEach(b => b.onclick = () => setView(b.dataset.view));
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => setView(b.dataset.view, true));
+hhPager.addEventListener('scroll', () => {
+  if (!hhPager.clientWidth) return;
+  if (Date.now() > tabLock) paintTabs(VIEWS[pageAt()]);
+  clearTimeout(settleTimer);
+  settleTimer = setTimeout(() => {
+    if (!hhPager.clientWidth) return;
+    tabLock = 0;
+    const w = VIEWS[pageAt()];
+    if (w !== currentView) setView(w); else paintTabs(w);
+  }, 120);
+}, { passive: true });
+window.addEventListener('resize', () => movePager(currentView));
 function showReader(source) {
   $('shell').classList.add('hide'); $('lessonCard').classList.remove('hide'); $('lessonCard').classList.add('show'); document.body.classList.add('reading');
   $('readerSource').textContent = source || '';
@@ -353,8 +380,8 @@ async function renderMine() {
   });
 }
 $('mineSearch').oninput = () => { minePage = 1; renderMine(); };
-$('minePrev').onclick = () => { minePage--; renderMine(); window.scrollTo(0, 0); };
-$('mineNext').onclick = () => { minePage++; renderMine(); window.scrollTo(0, 0); };
+$('minePrev').onclick = () => { minePage--; renderMine(); $('view-mine').scrollTop = 0; };
+$('mineNext').onclick = () => { minePage++; renderMine(); $('view-mine').scrollTop = 0; };
 
 function renderJobLesson(jobId, lesson, imageBlob, source) {
   shownJob = jobId; openKey = 'job:' + jobId;

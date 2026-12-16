@@ -16,6 +16,7 @@ Màn con (không có tab, nút ← và Back Android quay về tab đã mở nó)
 
 - Một hệ thống điều hướng duy nhất: `UI.show(view)` / `UI.back()` trong `src/app.js`, mở cho test và WebApp qua `window.AppNav = {show, back, view}`.
 - Vuốt ngang chuyển giữa 5 tab theo thứ tự trên (`setupSwipeNav()`); trang ngang bên trong (Học tập, Cá nhân) được ưu tiên, chỉ khi tới đầu/cuối mới sang tab kề. Màn con không vuốt, thanh tab dưới vẫn dùng bình thường.
+- Trang Bài học AI (WebApp) cũng vuốt ngang giữa Bài học của tôi → Tạo bài học mới → Cộng đồng; bấm tab ở đầu trang vẫn dùng được.
 - Một event delegation trên `#views` cho `data-tile`, `data-cmd`, `data-webapp`, `data-guide`, `data-view` (nội dung bài học `#screen` được bỏ qua).
 - Bảng trượt của app thay trang web ở Cá nhân: `KeySheet` (API key), `PrivacySheet`, bảng 6000 từ, Giờ nhận từ.
 - Lối mở WebApp: `ROUTES` (`src/app.js`) ↔ `ROUTE_MAP` (`tools/build.py`); thêm trang mới phải sửa cả hai.

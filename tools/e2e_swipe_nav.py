@@ -162,6 +162,98 @@ def run(page, cdp, check, rtl):
     page.wait_for_timeout(300)
 
 
+def run_ai_lessons(page, cdp, check, rtl):
+    tag = '[RTL] ' if rtl else ''
+    frame = lambda: next(f for f in page.frames if 'hoc_homnay' in f.url)
+    sgn = -1 if rtl else 1
+    names = ['mine', 'create', 'community']
+
+    page.evaluate("AppHost.openWebApp('/webapp/hoc-homnay?tab=mine', 'AI')")
+    for _ in range(60):
+        if page.evaluate("(() => { const f = document.getElementById('waFrame'); const d = f && f.contentDocument; return !!(d && d.getElementById('hhPager') && d.querySelector('.tab.active')); })()"):
+            break
+        page.wait_for_timeout(500)
+    page.wait_for_timeout(800)
+    if rtl:
+        frame().evaluate("document.documentElement.dir = 'rtl'")
+        page.wait_for_timeout(300)
+
+    def geo():
+        return page.evaluate("""(() => {
+          const f = document.getElementById('waFrame'), d = f.contentDocument, fr = f.getBoundingClientRect(), p = d.getElementById('hhPager'), r = p.getBoundingClientRect();
+          return { x: fr.left + r.left, y: fr.top + r.top, w: r.width, h: r.height };
+        })()""")
+
+    def state():
+        return frame().evaluate("({ cur: currentView, tab: (document.querySelector('.tab.active') || {}).dataset?.view, left: document.getElementById('hhPager').scrollLeft, w: document.getElementById('hhPager').clientWidth })")
+
+    def at(idx):
+        s = state()
+        return s['cur'] == names[idx] and s['tab'] == names[idx] and abs(abs(s['left']) - idx * s['w']) < 2
+
+    def go(dx):
+        g = geo()
+        x0 = g['x'] + g['w'] / 2 - dx / 2
+        swipe(cdp, x0, g['y'] + g['h'] * 0.7, x0 + dx, g['y'] + g['h'] * 0.7)
+        page.wait_for_timeout(1100)
+
+    fwd, back = -170 * sgn, 170 * sgn
+
+    pages = frame().evaluate("[...document.querySelectorAll('#hhPager > .hpage')].map(s => s.id)")
+    check(tag + 'Bài học AI: 3 trang ngang Bài học của tôi → Tạo bài học mới → Cộng đồng', pages == ['view-mine', 'view-create', 'view-community'], pages)
+    g = geo()
+    check(tag + 'Bài học AI: khung vuốt chiếm trọn chiều ngang màn hình', abs(g['w'] - page.evaluate('window.innerWidth')) < 2, g)
+    check(tag + 'Bài học AI: mở bằng ?tab=mine ở trang đầu', at(0), state())
+
+    go(back)
+    check(tag + 'Trang đầu: vuốt lùi không đi đâu, không đóng trang', at(0) and page.evaluate("!document.getElementById('webapp').hidden"), state())
+
+    go(fwd)
+    check(tag + 'Vuốt: Bài học của tôi → Tạo bài học mới (tab sáng đúng)', at(1), state())
+    go(fwd)
+    check(tag + 'Vuốt: Tạo bài học mới → Cộng đồng (tab sáng đúng)', at(2), state())
+    stack = frame().evaluate("viewStack.join()")
+    check(tag + 'Vuốt cũng ghi lịch sử cho nút Back như bấm tab', stack == 'mine,create', stack)
+    go(fwd)
+    check(tag + 'Trang cuối: vuốt tiếp không đi đâu', at(2), state())
+    go(back)
+    check(tag + 'Vuốt lùi: Cộng đồng → Tạo bài học mới', at(1), state())
+    go(back)
+    check(tag + 'Vuốt lùi: Tạo bài học mới → Bài học của tôi', at(0), state())
+
+    for i in (1, 2, 0):
+        frame().click(f'.tab[data-view="{names[i]}"]')
+        page.wait_for_timeout(900)
+        check(tag + f'Bấm tab {names[i]} → cuộn đúng trang, tab sáng đúng', at(i), state())
+
+    frame().evaluate("document.getElementById('lessonLibrary').style.minHeight = '2400px'")
+    g = geo()
+    swipe(cdp, g['x'] + g['w'] * 0.5, g['y'] + g['h'] * 0.8, g['x'] + g['w'] * 0.5 + 10, g['y'] + g['h'] * 0.2, steps=8)
+    page.wait_for_timeout(600)
+    top = frame().evaluate("document.getElementById('view-mine').scrollTop")
+    check(tag + 'Vuốt dọc: trang cuộn dọc riêng, không đổi trang ngang', top > 100 and at(0), f'{top} {state()}')
+    swipe(cdp, g['x'] + g['w'] * 0.5, g['y'] + g['h'] * 0.3, g['x'] + g['w'] * 0.5 + sgn * -20, g['y'] + g['h'] * 0.5, steps=6)
+    page.wait_for_timeout(400)
+    check(tag + 'Vuốt chéo/ngắn không đổi trang', at(0), state())
+    frame().evaluate("document.getElementById('view-mine').scrollTop = 0; document.getElementById('lessonLibrary').style.minHeight = ''")
+
+    frame().click('.tab[data-view="community"]')
+    page.wait_for_timeout(900)
+    frame().evaluate("showReader('t')")
+    page.wait_for_timeout(200)
+    check(tag + 'Mở trình đọc bài: danh sách ẩn, trình đọc hiện', frame().evaluate("document.getElementById('shell').classList.contains('hide') && !document.getElementById('lessonCard').classList.contains('hide')"))
+    frame().evaluate("document.getElementById('readerBack').click()")
+    page.wait_for_timeout(600)
+    check(tag + 'Đóng trình đọc → về đúng trang Cộng đồng (không về trang đầu)', at(2) and frame().evaluate("document.getElementById('lessonCard').classList.contains('hide')"), state())
+    go(back)
+    check(tag + 'Sau khi đóng trình đọc vẫn vuốt được', at(1), state())
+
+    page.click('#waClose')
+    page.wait_for_timeout(500)
+    page.evaluate("window.AppNav.show('home')")
+    page.wait_for_timeout(300)
+
+
 def main():
     e2e.serve()
     errors, results = [], []
@@ -190,6 +282,7 @@ def main():
                 page.evaluate("document.documentElement.dir = 'rtl'")
                 page.wait_for_timeout(300)
             run(page, cdp, check, rtl)
+            run_ai_lessons(page, cdp, check, rtl)
             ctx.close()
         browser.close()
 
