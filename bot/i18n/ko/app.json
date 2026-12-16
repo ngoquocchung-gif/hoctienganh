@@ -6513,5 +6513,20 @@
 "app.html.lskills.career_english": "직무 영어",
 "app.html.lskills.career_english_sub": "내 커리어를 위한 전문 영어",
 "inpage.common.career_english": "직무 영어",
-"inpage.common.career_english_desc": "내 Gemini 키로 레슨 만들기, 말하기·쓰기 채점, 롤플레이를 할 수 있습니다."
+"inpage.common.career_english_desc": "내 Gemini 키로 레슨 만들기, 말하기·쓰기 채점, 롤플레이를 할 수 있습니다.",
+"app.key_sheet.mo_trang_lay_key_cua_google": "<b>Google 키 페이지 열기</b>",
+"app.key_sheet.mo_google_ai_studio": "Google AI Studio 열기",
+"app.key_sheet.tao_key_va_sao_chep": "<b>키를 만들고 복사하기</b>",
+"app.key_sheet.bam_create_api_key_da_co": "<kbd>Create API key</kbd>를 누른 다음(이미 키가 있으면 그대로 사용하세요) 키 옆의 복사 버튼 ⧉을 누르세요.",
+"app.key_sheet.quay_lai_day_va_dan": "<b>여기로 돌아와 붙여넣기</b>",
+"app.key_sheet.gap_kho_khan": "<b>문제가 있나요?</b>",
+"app.key_sheet.khong_thay_nut_create_api_key": "<b>Create API key 버튼이 없을 때:</b> 휴대폰에서 상단 모서리의 ☰를 누르고 <kbd>Get API key</kbd>를 선택하세요.",
+"app.key_sheet.bao_khong_co_quyen_ban_dang": "<b>권한이 없다고 나올 때:</b> 학교나 회사 Gmail을 사용 중입니다. 개인 Gmail로 로그인하세요.",
+"app.key_sheet.google_yeu_cau_tu_18_tuoi": "키를 만들려면 <b>Google 기준 만 18세 이상</b>이어야 합니다.",
+"app.key_sheet.key_bat_dau_bang_aiza_hoac": "<b>AIza… 또는 AQ.로 시작하는 키</b>는 모두 사용할 수 있습니다. 빠진 글자 없이 전체를 붙여넣으세요.",
+"app.key_sheet.xem_huong_dan_chi_tiet_co": "📖 그림이 있는 자세한 안내 보기",
+"app.key_sheet.dang_nhap_gmail_ca_nhan_lan": "개인 Gmail로 로그인하세요{khac_voi_cac_key_da_nap}. 처음에 Google이 요청하면 약관에 동의하세요.",
+"app.key_sheet.lay_api_key_3_buoc_khoang": "3단계로 API 키 받기",
+"app.key_sheet.them_key_thu_3_buoc": "{n}번째 키 추가: 3단계",
+"app.key_sheet.da_sao_chep_key_bam_dan": "키를 복사했나요? “📋 복사한 키 붙여넣기”을 누르세요."
 }

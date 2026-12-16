@@ -8,7 +8,7 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--c-bg);color:var(--c-text);font:var(--fs-md)/var(--lh) var(--font);overflow:hidden;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-body{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:calc(env(safe-area-inset-bottom) + var(--ad-bottom,0px));transition:padding-bottom .2s}
+body{display:flex;flex-direction:column;overflow-wrap:break-word;padding-top:env(safe-area-inset-top);padding-bottom:calc(env(safe-area-inset-bottom) + var(--ad-bottom,0px));transition:padding-bottom .2s}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:none;box-shadow:var(--focus)}
 h1,h2,h3,h4{letter-spacing:-.3px}
@@ -143,7 +143,7 @@ body.answering #vLesson{padding-bottom:180px}
 .quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .tile{--k:var(--c-primary);border:1px solid color-mix(in srgb,var(--k) 18%,var(--c-border));background:color-mix(in srgb,var(--k) 7%,var(--c-surface));border-radius:var(--card-r);padding:14px 4px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--c-text);min-height:100px}
 .tile i{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;color:var(--k);background:var(--c-surface);box-shadow:var(--sh-1)}
-.tile span{font-size:12.5px;font-weight:var(--fw-bold);text-align:center;line-height:1.25}
+.tile span{font-size:12.5px;font-weight:var(--fw-bold);text-align:center;line-height:1.25;max-width:100%;overflow-wrap:break-word;hyphens:auto}
 .teacher-card{display:flex;align-items:center;gap:14px;width:100%;margin-top:16px;border:0;border-radius:var(--r-2xl);padding:16px;text-align:start;color:#fff;background:var(--g-night);box-shadow:0 10px 28px rgba(30,27,75,.3);position:relative;overflow:hidden}
 .teacher-card::after{content:'';position:absolute;right:-40px;top:-50px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(167,139,250,.35),transparent 70%);pointer-events:none}
 .teacher-card .eyebrow{color:#c7d2fe}
