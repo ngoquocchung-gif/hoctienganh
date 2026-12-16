@@ -55,7 +55,7 @@ step "test_pro_worker (máy chủ đếm lượt PRO, chống lách)"; run node 
 step "test_community_worker (thư viện cộng đồng theo ngôn ngữ: R2 + D1, ngăn dung lượng, đặt chỗ, ảnh, audio, random, migration, kiểm duyệt)"; run node --no-warnings tools/test_community_worker.mjs
 step "test_community_client (app ↔ Worker thư viện cộng đồng: luôn chia sẻ, đồng bộ, audio, luyện nghe)"; run node --no-warnings tools/test_community_client.mjs
 step "test_community_library (Python: lọc riêng tư, hàng chờ local-first, luyện nghe + audio)"; run python3 tools/test_community_library.py
-step "test_pro_billing (RevenueCat: 3/12 tháng, Trọn đời, hết hạn, hoàn tiền, khôi phục, Paywall)"; run node tools/test_pro_billing.mjs
+step "test_pro_billing (RevenueCat: 3/12 tháng, hết hạn, hoàn tiền, khôi phục, Paywall)"; run node tools/test_pro_billing.mjs
 step "test_commercial_config (hạn mức Free, quảng cáo, CI, Worker, trình độ A1–C2 đồng bộ)"; run python3 tools/test_commercial_config.py
 step "test_rewarded_sessions (video thưởng → 1 buổi Gặp giáo viên / Hội thoại Live, ticket, chống cấp trùng, bỏ thưởng 2 giờ)"; run node tools/test_rewarded_sessions.mjs
 step "test_live_wakelock (buổi Live giữ màn hình sáng)"; run node tools/test_live_wakelock.mjs

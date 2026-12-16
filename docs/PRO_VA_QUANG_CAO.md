@@ -21,13 +21,10 @@ Mã nguồn: PRO ở `src/premium.js` (logic, hẹn giờ hết hạn, trang PRO
 |---|---|---|---|
 | PRO 12 tháng · Thành thạo | 599.000đ | Thuê bao tự gia hạn, `$rc_annual` | Chọn sẵn; ≈ 49.900đ/tháng; −25% so với gia hạn 3 tháng cả năm |
 | PRO 3 tháng · Tăng tốc | 199.000đ | Thuê bao tự gia hạn, `$rc_three_month` | ≈ 66.300đ/tháng; hủy được trên Google Play |
-| PRO Trọn đời | 1.490.000đ | Sản phẩm một lần **Non-consumable**, `$rc_lifetime` | Thẻ riêng (viền vàng nét đứt); "thanh toán một lần", không ghi giá theo tháng/năm |
 
 Gói 1 tháng (79.000đ, `$rc_monthly`) và 6 tháng (349.000đ, `$rc_six_month`) **đã ngừng bán cho khách mới** nhưng **không được xóa** khỏi Play Console/RevenueCat: khách cũ vẫn gia hạn, khôi phục, nhận hoàn tiền và được nhận diện "PRO 1 tháng / PRO 6 tháng" vì entitlement `pro` vẫn gắn hai sản phẩm này.
 
-**Trọn đời:** `applyCustomerInfo` coi entitlement đang active mà không có `expirationDate` là Trọn đời (`state.lifetime`), trạng thái "Mua một lần · không có ngày hết hạn". Người đang có thuê bao mở trang PRO thấy thẻ "Chuyển sang PRO Trọn đời" kèm nhắc tắt gia hạn thuê bao cũ trong Google Play (Google không tự hủy). Hoàn tiền/thu hồi: RevenueCat gỡ entitlement → listener/`refresh` → FREE, quảng cáo bật lại.
-
-**Mua sản phẩm một lần:** dùng cùng hàm `purchasePackage({ aPackage })` như thuê bao, qua Offering package `$rc_lifetime` (nếu đặt identifier khác, app nhận package có `packageType` = `LIFETIME`). CHƯA XÁC MINH: chưa đọc được typings `@revenuecat/purchases-capacitor@15.1.0` trong môi trường này (không có `node_modules`, không có mạng); cần kiểm tra trên Internal Testing.
+**Không bán gói Trọn đời (từ 16/12/2026).** Entitlement `pro` đang active mà không có `expirationDate` (ví dụ quyền cấp tay trên RevenueCat) vẫn được tính là PRO. Hoàn tiền/thu hồi: RevenueCat gỡ entitlement → listener/`refresh` → FREE, quảng cáo bật lại.
 
 **Khi PRO hết hạn (sửa lỗi quảng cáo không bật lại):**
 - `premium.js` hẹn giờ theo `state.expires`; tới hạn gọi lại RevenueCat (`getCustomerInfo`). Mất mạng/lỗi thì vẫn coi là hết hạn (không tự gia hạn khi chưa có xác nhận); Google Play xác nhận gia hạn thì PRO trở lại. Mỗi lần app về foreground: `AppPro.recheck()` (cả từ `visibilitychange` và `appStateChange`).
@@ -70,11 +67,10 @@ Các giá trị hạn mức `PRO_FREE_*`, `PRO_CYCLE_DAYS` và tần suất qu�
 ### 1.3 Bật thanh toán (checklist)
 
 1. **Play Console → Kiếm tiền → Gói thuê bao:** giữ nguyên các gói cũ (1 tháng, 6 tháng – không xóa, không đổi ID); bảo đảm có gói 3 tháng (199.000đ) và 12 tháng (599.000đ), mỗi gói một base plan tự gia hạn; ưu đãi dùng thử 7 ngày cho gói 12 tháng là tùy chọn (điều kiện "chưa từng mua gói thuê bao nào của app") – app chỉ hiện dùng thử khi ưu đãi này tồn tại.
-   **Play Console → Kiếm tiền → Sản phẩm trong ứng dụng:** tạo sản phẩm **một lần, không tiêu hao** (non-consumable) ID đề xuất `pro_lifetime` (kiểm tra không trùng ID đã có), giá 1.490.000đ cho Việt Nam. Không cấu hình Trọn đời thành thuê bao.
-2. **RevenueCat:** nối Google Play bằng service account JSON → nhập sản phẩm `pro_lifetime` → gắn vào **cùng** entitlement `pro` (entitlement phải gắn đủ: 3 tháng, 12 tháng, Trọn đời và các sản phẩm cũ 1 tháng, 6 tháng) → Offering "default" (current): `$rc_three_month` → gói 3 tháng, `$rc_annual` → gói 12 tháng, `$rc_lifetime` → `pro_lifetime` (giữ `$rc_monthly`/`$rc_six_month` nếu muốn, app không bán chúng). Bật *Real-time developer notifications* để hoàn tiền/thu hồi cập nhật quyền.
+2. **RevenueCat:** nối Google Play bằng service account JSON → nhập sản phẩm 3 tháng và 12 tháng → gắn vào **cùng** entitlement `pro` (entitlement phải gắn đủ: 3 tháng, 12 tháng và các sản phẩm cũ 1 tháng, 6 tháng) → Offering "default" (current): `$rc_three_month` → gói 3 tháng, `$rc_annual` → gói 12 tháng (giữ `$rc_monthly`/`$rc_six_month` nếu muốn, app không bán chúng). Bật *Real-time developer notifications* để hoàn tiền/thu hồi cập nhật quyền.
 3. Plugin `@revenuecat/purchases-capacitor` đã có trong `package.json`; CI tự cài và bước "Check payment plugin is installed" báo ✅/❌. `AndroidManifest.xml` dùng `launchMode="singleTop"` (RevenueCat yêu cầu; `singleTask` có thể hủy giao dịch khi người mua xác nhận qua app ngân hàng).
 4. Đặt biến CI ở 1.2.
-5. Thử bằng tài khoản *License testing* (không dùng thẻ thật), cài từ kênh thử nghiệm nội bộ: mua 3 tháng, 12 tháng, Trọn đời; mua Trọn đời khi đang có thuê bao; hủy thuê bao; để thuê bao thử hết hạn (gia hạn rút ngắn) và xác nhận quảng cáo bật lại; hoàn tiền Trọn đời trong Play Console và xác nhận quyền bị thu hồi; "Khôi phục giao dịch" trên máy thứ hai.
+5. Thử bằng tài khoản *License testing* (không dùng thẻ thật), cài từ kênh thử nghiệm nội bộ: mua 3 tháng, 12 tháng; hủy thuê bao; để thuê bao thử hết hạn (gia hạn rút ngắn) và xác nhận quảng cáo bật lại; hoàn tiền một đơn trong Play Console và xác nhận quyền bị thu hồi; "Khôi phục giao dịch" trên máy thứ hai.
 6. Pháp lý: chính sách quyền riêng tư (`src/privacy.html` tự thêm dòng RevenueCat/máy chủ đếm lượt khi build; bản web `docs/play/website/privacy-policy.html` phải tự cập nhật) và An toàn dữ liệu trên Play Console (xem `docs/play/HUONG_DAN_CH_PLAY.md`).
 
 ### 1.4 Chống lách lượt miễn phí
@@ -103,7 +99,7 @@ Chặn các mục cần máy chủ phải triển khai `tools/pro-quota-worker` 
 
 **Rủi ro khác:** máy chủ sập hoặc sai `PRO_QUOTA_KEY` → người đã đối chiếu trong 2 ngày vẫn học được, người mới cài thấy "chưa kiểm tra được lượt miễn phí" (thử kỹ trên kênh thử nghiệm). Máy chủ nhận mã máy đã mã hóa → khai báo An toàn dữ liệu (*Mã thiết bị*, chống gian lận, không chia sẻ). Lời khuyên nạp nhiều key từ nhiều Gmail có thể vi phạm Điều khoản API của Google (mục 2(d)); rủi ro thuộc tài khoản của người dùng, nên đổi câu thành "mỗi key ở một dự án khác nhau" nếu muốn an toàn hơn.
 
-**Test:** `node tools/test_pro_billing.mjs` (RevenueCat giả: mua 3/12 tháng, Trọn đời, hết hạn, mất mạng, hoàn tiền, khôi phục, gói cũ, Paywall), `python3 tools/test_commercial_config.py` (đồng bộ cấu hình), `python3 tools/e2e_ads_pro_cycle.py` (FREE → PRO → FREE → PRO trên trình duyệt), `python3 tools/e2e_pro_exploits.py`, `node tools/test_pro_worker.mjs`, `python3 tools/e2e_live_pro.py`, `node tools/test_live_wakelock.mjs`. Chưa xác minh trên điện thoại thật: plugin RevenueCat và `DeviceIdentity`.
+**Test:** `node tools/test_pro_billing.mjs` (RevenueCat giả: mua 3/12 tháng, hết hạn, mất mạng, hoàn tiền, khôi phục, gói cũ, Paywall), `python3 tools/test_commercial_config.py` (đồng bộ cấu hình), `python3 tools/e2e_ads_pro_cycle.py` (FREE → PRO → FREE → PRO trên trình duyệt), `python3 tools/e2e_pro_exploits.py`, `node tools/test_pro_worker.mjs`, `python3 tools/e2e_live_pro.py`, `node tools/test_live_wakelock.mjs`. Chưa xác minh trên điện thoại thật: plugin RevenueCat và `DeviceIdentity`.
 
 **Nên theo dõi:** tỉ lệ chạm hết lượt, mở trang PRO → đăng ký → mua thành công theo gói, dùng thử → trả tiền, hủy sau tháng đầu, số buổi Live/người/tuần, tỉ lệ gỡ app và điểm đánh giá CH Play. Ý tưởng dài hạn: gói "PRO+" không cần API key (AI qua máy chủ trung gian), đổi lại phải trả chi phí AI theo lượt.
 

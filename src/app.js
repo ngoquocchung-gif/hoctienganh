@@ -1177,6 +1177,7 @@
     else if (kind === 'webapp') WebApp.open(arg);
     else if (kind === 'settings') UI.show('settings');
     else if (kind === 'remind') RemindSheet.open();
+    else if (kind === 'pro' && window.AppPro) window.AppPro.openPaywall({ source: 'guide' });
   }
   function renderGuide() {
     const open = guideSection; guideSection = null;

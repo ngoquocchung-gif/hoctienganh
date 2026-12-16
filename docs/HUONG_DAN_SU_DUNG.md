@@ -11,14 +11,15 @@ _English AI Tutor – gia sư tiếng Anh chạy ngay trên điện thoại củ
 5. [📚 Bài học AI](#5-today)
 6. [🗺️ Lộ trình 6000 từ vựng](#6-v6)
 7. [🎯 Luyện kỹ năng](#7-skills)
-8. [👩‍🏫 Giáo viên AI và Hội thoại Live](#8-ai)
-9. [👑 Gói PRO](#9-pro)
-10. [📊 Tiến độ và hồ sơ học](#10-progress)
-11. [⏰ Nhắc học mỗi ngày](#11-remind)
-12. [💾 Sao lưu và chuyển sang máy mới](#12-backup)
-13. [📣 Quảng cáo](#13-ads)
-14. [🔒 Dữ liệu và quyền riêng tư](#14-privacy)
-15. [🛠️ Khắc phục sự cố](#15-faq)
+8. [💼 Tiếng Anh chuyên ngành](#8-career)
+9. [👩‍🏫 Giáo viên AI và Hội thoại Live](#9-ai)
+10. [👑 Gói PRO](#10-pro)
+11. [📊 Tiến độ và hồ sơ học](#11-progress)
+12. [⏰ Nhắc học mỗi ngày](#12-remind)
+13. [💾 Sao lưu và chuyển sang máy mới](#13-backup)
+14. [📣 Quảng cáo](#14-ads)
+15. [🔒 Dữ liệu và quyền riêng tư](#15-privacy)
+16. [🛠️ Khắc phục sự cố](#16-faq)
 
 <a id="1-key"></a>
 ## 1. 🔑 Lấy API key (miễn phí)
@@ -39,7 +40,7 @@ _Bắt buộc để gia sư hoạt động · khoảng 3 phút_
 6. **Dán key vào app** – Bấm nút ◀ Quay lại của điện thoại để về English AI Tutor (hoặc mở tab **Cá nhân** → **Dịch vụ AI** → **Quản lý API key**). Bấm **📋 Dán key vừa sao chép**. Nếu điện thoại không cho dán tự động: chạm và giữ vào ô bên dưới, chọn **Dán**, app tự lưu ngay.
 7. **Xong!** – App tự kiểm tra key với Google. Thấy dòng **🎉 Xong! Key dùng được** là hoàn tất, bấm **✅ Xong, bắt đầu học**. Nếu báo ❌, sao chép lại toàn bộ key rồi dán lần nữa.
 
-> ℹ️ Khi chưa có key, đầu mỗi màn và mỗi trang cần AI (Gặp giáo viên, Hội thoại Live, Phiên dịch, Bài học AI, Luyện thi…) hiện khung vàng **Chưa có API key** kèm 3 bước trên và nút **🔑 Nhập API key**. Nạp key xong, app đưa bạn về lại đúng trang đó.
+> ℹ️ Khi chưa có key, đầu mỗi màn và mỗi trang cần AI hiện khung **chưa có key** với 3 nút: **Nhập API key**, **Mở Google AI Studio** và **🎬 Xem video hướng dẫn**. Nạp key xong, app đưa bạn về lại đúng trang đó.
 
 > 💡 Trên điện thoại, nếu không thấy menu bên trái của AI Studio, bấm biểu tượng ☰ ở góc trên rồi chọn **Get API key** hoặc **API Keys**. Cũng có thể mở menu ⋮ của Chrome và bật **Trang web cho máy tính**.
 
@@ -59,7 +60,7 @@ Lưu ý: lượt miễn phí được tính **theo dự án (project), không th
 
 - **Kiểm tra key báo "❌ không hợp lệ hoặc bị khóa"**  
   Thường do sao chép thiếu ký tự hoặc thừa dấu cách. Xóa key đó trong app, sao chép lại toàn bộ key rồi dán. Nếu vẫn lỗi, tạo key mới ở một dự án mới.
-- **Báo "⚠️ hết lượt (429)" hoặc thẻ lỗi nói AI quá tải**  
+- **Báo “hết lượt” hoặc thẻ lỗi nói AI đang quá tải**  
   Bạn đã dùng hết lượt miễn phí trong phút hoặc trong ngày. Đợi vài phút (lượt theo ngày làm mới khoảng 14–15 giờ chiều), hoặc nạp đủ 3 key (mỗi key từ một Gmail khác) để app luân phiên, ít bị gián đoạn.
 - **Nút Create API key bị mờ hoặc báo "không có quyền"**  
   Tài khoản đang thuộc trường học/công ty. Hãy đăng nhập bằng Gmail cá nhân.
@@ -68,7 +69,7 @@ Lưu ý: lượt miễn phí được tính **theo dự án (project), không th
 
 ### Ảnh minh họa cho bài tự tạo (không bắt buộc)
 
-**Bài học AI → Tạo bài học mới** (tab Học tập) có thể kèm ảnh minh họa. Ảnh được tạo ngay trên điện thoại của bạn bằng dịch vụ **Cloudflare Workers AI** (mô hình FLUX.2), dùng tài khoản Cloudflare miễn phí của bạn, có hạn mức miễn phí mỗi ngày. Không có Cloudflare thì bài học vẫn đầy đủ, chỉ không có ảnh.
+**Bài học AI → Tạo bài học mới** (tab **Học tập**) có thể kèm ảnh minh họa. Ảnh được tạo bằng **Cloudflare Workers AI** với tài khoản Cloudflare miễn phí của bạn, có hạn mức miễn phí mỗi ngày. Không có Cloudflare thì bài học vẫn đầy đủ, chỉ không có ảnh.
 
 1. **Mở Cloudflare** – Đăng ký hoặc đăng nhập tại `dash.cloudflare.com`.
 2. **Lấy token và Account ID** – Vào mục **AI → Workers AI** → **Use REST API** → **Create a Workers AI API Token** → **Create API Token** → **Copy API Token**. Trên cùng trang, sao chép giá trị **Account ID**.
@@ -80,21 +81,21 @@ Lưu ý: lượt miễn phí được tính **theo dự án (project), không th
 
 _Những việc nên làm ngay lần đầu_
 
-1. **Mở app lần đầu** – Nhập tên bạn muốn giáo viên gọi (không bắt buộc), rồi bấm **Bắt đầu thôi**. API key chỉ cần khi bạn bắt đầu học bài hoặc trò chuyện với gia sư AI: lúc đó app sẽ nhắc, và bạn có thể thêm key bất cứ lúc nào ở tab **Cá nhân**. Lần mở đầu tiên app cần **10–40 giây** để nạp "bộ não" gia sư; những lần sau nhanh hơn.
-2. **Đặt trình độ và mục tiêu** – Tab **Cá nhân** → **Thay đổi hồ sơ học** → **🇬🇧 Trình độ** và **🎯 Mục tiêu**. Gia sư dựa vào đây để chọn độ khó của bài.
-3. **Học bài đầu tiên** – Tab **Học tập** → **Bài học AI → Tạo bài học mới**: gia sư soạn bài theo trình độ và chủ đề bạn chọn, kèm ảnh minh họa và audio.
+1. **Mở app lần đầu** – Chọn **tiếng mẹ đẻ** của bạn, nhập tên muốn được gọi (không bắt buộc) rồi bấm **Bắt đầu thôi**. Chưa cần API key ngay: khi bạn học bài hoặc trò chuyện với gia sư AI, app sẽ nhắc. Lần mở đầu tiên app cần **10–40 giây** để khởi động.
+2. **Đặt trình độ và mục tiêu** – Tab **Cá nhân** → **Hồ sơ** → chạm **Trình độ hiện tại**, **Trình độ mục tiêu** và **Mục tiêu học**. Gia sư dựa vào đó để chọn độ khó của bài.
+3. **Học bài đầu tiên** – Tab **Học tập** → **Bài học AI** → **Tạo bài học mới**: gõ chủ đề hoặc để trống, gia sư soạn bài theo trình độ của bạn, kèm ảnh và audio.
 4. **Bắt đầu lộ trình 6000 từ** – Ở **Trang chủ** bấm ô **Từ vựng** → **Học từ mới**. Khi có từ đến hạn, hãy bấm **Ôn từ đến hạn** trước: ôn xong rồi mới học từ mới để nhớ lâu hơn.
-5. **Hẹn giờ học mỗi ngày** – Tab **Cá nhân** → **Học tập & nhắc học** → **Giờ nhận từ mới mỗi ngày** → chọn giờ (app bật lịch ngay). Khi điện thoại hỏi quyền thông báo, chọn **Cho phép**.
+5. **Hẹn giờ học mỗi ngày** – Nhắc từ mới được **bật sẵn lúc 20:00**. Khi điện thoại hỏi quyền thông báo, chọn **Cho phép**. Đổi giờ: tab **Cá nhân** → **Học tập & nhắc học** → **Giờ nhận từ mới mỗi ngày**.
 
 <a id="3-home"></a>
 ## 3. 🏠 App có gì: 5 khu vực
 
 _Bản đồ nhanh của app_
 
-Thanh dưới cùng có 5 khu vực. Màn Bài học và Hướng dẫn mở ra từ các khu vực này; nút ← ở góc trên quay lại đúng chỗ bạn vừa ở.
+Thanh dưới cùng có 5 khu vực: chạm để chuyển hoặc **vuốt ngang** giữa các khu vực. Nút ← ở góc trên quay lại chỗ bạn vừa ở.
 
-- 🏠 **Trang chủ** – gọn trong một màn: khối màu trên cùng có lời chào và trình độ của bạn. Chỉ khi cần mới hiện **Tiếp tục học** (bài dở), **Ôn tập ngay** (mục đến hạn) và tin gia sư gửi. Bên dưới: 4 ô **Luyện nhanh** (Từ vựng, Luyện nói, Luyện nghe, Bài học AI), thẻ giáo viên AI và 2 bài học gần đây.
-- 📘 **Học tập** – vuốt ngang giữa 2 trang, có thanh tab ở trên: **Luyện kỹ năng** (Ngữ pháp, Nghe, Nói, Viết, Kiểm tra) và **Bài học AI** (Bài học của tôi · Tạo bài học mới). Bài học theo trình độ, Kế hoạch hôm nay và Ôn tập tổng hợp nằm ở **Tiến độ**; Từ vựng nằm ở ô **Từ vựng** của Trang chủ. Chấm đỏ trên tab = gia sư vừa gửi nội dung mới.
+- 🏠 **Trang chủ** – lời chào và trình độ của bạn; khi cần sẽ hiện bài đang học dở và mục đến hạn ôn. Bên dưới là 4 ô **luyện nhanh** và thẻ gọi giáo viên AI.
+- 📘 **Học tập** – vuốt ngang giữa 2 trang: **kỹ năng** (ngữ pháp, nghe, nói, viết, kiểm tra và **Tiếng Anh chuyên ngành**) và **Bài học AI**. Kế hoạch hôm nay và ôn tập tổng hợp nằm ở **Tiến độ**.
 - 💬 **Gia sư AI** – nói chuyện với AI: **Gặp giáo viên** (cô Lily), nhóm **Nói chuyện với AI** (Hội thoại Live, Phiên dịch Live) và **Luyện thi IELTS & SAT**. Tạo bài bằng AI nằm ở Học tập → Bài học AI.
 - 📈 **Tiến độ** – tổng quan (chuỗi ngày, từ đã học, mục cần ôn, trình độ → mục tiêu), 7 ngày qua so với tuần trước, điểm từng kỹ năng, **điểm cần cải thiện** (lỗi hay lặp, từ hay quên, ngữ pháp thường sai) và lộ trình 6000 từ. Chỉ hiện số liệu thật đã ghi nhận.
 - 👤 **Cá nhân** – thanh chuyển nhanh tới 6 nhóm: **Hồ sơ**, **Học tập & nhắc học**, **Giao diện** (chế độ Sáng / Tối / Tự động theo máy – áp dụng cho mọi trang), **Dịch vụ AI** (API key, ảnh minh họa), **Dữ liệu** (sao lưu – khôi phục, báo cáo, quyền riêng tư) và **Trợ giúp**; mục Quảng cáo khi bật.
@@ -126,10 +127,11 @@ Tab **Học tập** → **Bài học AI**. Trang này có 3 tab (bấm thẳng m
 
 - **📦 Bài học của tôi**: các bài bạn đã tạo, lưu vĩnh viễn trên điện thoại cho đến khi bạn tự xóa hoặc gỡ app.
 - **✨ Tạo bài học mới**: gõ chủ đề muốn học (ví dụ "gọi món ở quán cà phê"), hoặc để trống để gia sư tự chọn, rồi bấm **🚀 Tạo bài học mới**. Mất khoảng 30–90 giây.
+- **🌍 Cộng đồng**: bài học và bài luyện do AI tạo mà người học cùng ngôn ngữ đã chia sẻ. Tìm, lọc rồi mở để học mà không cần tạo lại.
 
 Mỗi bài được chia thành lộ trình nhiều phần đánh số: Hội thoại → Từ vựng → Ngữ pháp → Phát âm → Luyện tập → Nói → Viết → Mini quiz → Ôn tập. Học xong phần nào bấm **✓ Xong phần này**, app tự mở phần tiếp theo và lưu tiến độ.
 
-Phần **Cách học bài này** là hướng dẫn bằng Tiếng Việt riêng cho từng bài (nhập vai, săn lỗi sai, nói đuổi, kể chuyện, thử thách tốc độ…), kèm audio lời dẫn. Bấm vào câu hội thoại hoặc nút 🔊 để nghe lại; bật **Che nghĩa** / **Che lời thoại** để tự kiểm tra; Mini quiz chấm điểm ngay.
+Ảnh minh họa nằm trên cùng; **vuốt ngang** để sang phần trước hoặc sau. Ở phần hội thoại, bấm **▶ Phát toàn bài** hoặc 🔊 để nghe; bật **Che nghĩa để tự kiểm tra** / **Che lời thoại để luyện nghe** để tự kiểm tra. Mini quiz chấm điểm ngay.
 
 > 💡 Bài tạo mới dùng lượt AI của key bạn. Nếu báo lỗi chất lượng, chỉ cần bấm tạo lại.
 
@@ -164,15 +166,28 @@ _Ngữ pháp, nghe, nói, viết, kiểm tra · từ vựng_
 - 📝 **Kiểm tra** (trang riêng): chọn số câu (5 / 10 / 15) và chủ đề (từ vựng, ngữ pháp, nghe hiểu, tổng hợp). Mỗi lần một câu, có giải thích ngay; cuối bài xem lại câu sai và **Làm lại câu sai** (không tính điểm). Bộ câu hỏi đã tạo được **giữ lại** ở mục **Bài kiểm tra của bạn** (tối đa 24 bộ gần nhất): làm dở thì **Làm tiếp** đúng câu đang dừng; làm xong thì **Làm lại bộ câu này** hoặc **Xem lại kết quả**.
 - ↩️ **Nút Back** trong các trang kỹ năng lùi từng bước (ví dụ Nhận xét → Nói → Chọn bài → Học tập). Đang ghi âm thì Back hủy lần ghi; còn đang làm dở bài nghe / viết / kiểm tra thì app tự lưu và báo "Đã lưu", lần sau mở lại ở mục bài của bạn để làm tiếp.
 
-<a id="8-ai"></a>
-## 8. 👩‍🏫 Giáo viên AI và Hội thoại Live
+<a id="8-career"></a>
+## 8. 💼 Tiếng Anh chuyên ngành
+
+_Học tiếng Anh theo đúng nghề của bạn · chỉ dành cho gói PRO_
+
+Tab **Học tập** → **Tiếng Anh chuyên ngành**. Chọn 1 trong 16 ngành hoặc tự nhập nghề; gia sư lập lộ trình và soạn từng bài khi bạn mở, vẫn dùng API key của bạn.
+
+1. **Tạo hồ sơ nghề** – Chọn ngành, chuyên môn, vị trí công việc, mục tiêu và trình độ.
+2. **Kiểm tra đầu vào (có thể bỏ qua)** – Bài kiểm tra ngắn giúp lộ trình vừa sức hơn. Không muốn làm thì bỏ qua để tạo lộ trình ngay.
+3. **Học từng bài** – Mỗi bài có từ vựng, mẫu câu, hội thoại, nghe, đọc, nói, viết và nhập vai. Bài được tính hoàn thành khi kiểm tra đạt từ 60% và có ít nhất một lượt nói, viết hoặc nhập vai.
+
+> ℹ️ Nội dung do AI tạo, không thay cho chứng chỉ nghề hay tư vấn chuyên môn.
+
+<a id="9-ai"></a>
+## 9. 👩‍🏫 Giáo viên AI và Hội thoại Live
 
 _Nói chuyện trực tiếp bằng giọng nói_
 
 - 👩‍🏫 **Gặp giáo viên**: phòng học của Cô Lily. Mục **① Chọn cách học** có 3 lựa chọn: **🗣️ Trò chuyện với cô Lily theo chủ đề** (gọi bằng giọng nói: chọn 1 trong 116 chủ đề, 46 tình huống đóng vai hoặc tự nhập chủ đề), **📘 Học ngữ pháp với cô Lily** (A1 → C2; chọn Thầy Leo thì hai nút này hiện "thầy Leo") và bên dưới là **📖 Cuộc gọi 1–1 theo lộ trình** (giáo viên chọn bài vừa sức → giảng ngắn → giao bài → chấm điểm và chỉ rõ sai → đúng, rồi sang bước tiếp; bài chọn đáp án chỉ cần chạm). Mục ② có Ôn điểm yếu, Kiểm tra trình độ, Chọn mức học; mục ④ có lộ trình, tiến độ và **trình độ khi gọi giáo viên** (A1 → C2, mặc định là trình độ hiện tại của bạn). Đang học dở thì nút **▶️ Tiếp tục cuộc gọi** hiện ngay đầu trang. Thanh trên cùng chuyển nhanh giữa Gọi 1–1, Hỏi gia sư, Tình huống, Nói, Phát âm, Chat và Kế hoạch.
 - 🧑‍🏫 **Chọn giáo viên & giọng đọc**: có ở **Gặp giáo viên** (mở **Chọn chủ đề** hoặc **Ngữ pháp** → dòng **Cô Lily · giọng …** dưới hàng trình độ) và ở **Hội thoại Live** (ngay dưới phần chọn trình độ) → bấm **Đổi ›**. Chọn **Cô Lily** (14 giọng nữ) hoặc **Thầy Leo** (16 giọng nam) rồi chạm tên giọng để chọn – lựa chọn được lưu và dùng chung cho mọi nơi. Đổi giáo viên thì ảnh, tên và cách xưng hô (cô / thầy) đổi theo ở mọi chỗ; giọng áp dụng cho cuộc gọi Gặp giáo viên, Hội thoại Live và phần đọc to trong phòng giáo viên.
 - 🎙️ **Hội thoại Live**: trò chuyện tự nhiên bằng giọng nói. Trước khi gọi, chọn **trình độ A1 → C2** (mặc định luôn là trình độ trong hồ sơ của bạn – chọn mức khác nếu muốn; chạm lại trình độ của mình để quay về) và chọn **giáo viên + giọng đọc** (Cô Lily hoặc Thầy Leo, cùng lựa chọn với Gặp giáo viên): giáo viên dùng Tiếng Việt ít dần theo cấp – A1 khoảng 85% Tiếng Việt (chỉ dạy từng từ, cụm tiếng Anh ngắn và giải nghĩa ngay), A2 65%, B1 40%, B2 20%, C1 5%, C2 hoàn toàn tiếng Anh; Gặp giáo viên dùng chung lựa chọn trình độ này. Giáo viên nhớ lỗi bạn hay gặp và từ bạn đã học; có thể bật phụ đề Anh ⇄ Tiếng Việt, cuối cuộc gọi có tổng kết lỗi và từ mới. Bản miễn phí: mỗi cuộc gọi tối đa 4 phút; PRO không giới hạn thời gian cuộc gọi.
-- 🌐 **Phiên dịch**: chọn hai ngôn ngữ (ví dụ Tiếng Việt ⇄ Anh) rồi bấm **🎙️ Bắt đầu phiên dịch**; mỗi người nói ngôn ngữ của mình, app đọc bản dịch ngay. Nên dùng tai nghe. Bản miễn phí có **2 lượt mỗi tháng**, PRO không giới hạn.
+- 🌐 **Phiên dịch**: chọn hai ngôn ngữ rồi bấm bắt đầu; mỗi người nói ngôn ngữ của mình, app đọc bản dịch ngay. Nên dùng tai nghe. Bản miễn phí không giới hạn số cuộc gọi, mỗi cuộc tối đa **4 phút**; PRO không giới hạn thời gian.
 - 🎓 **Luyện thi IELTS & SAT** (tab Gia sư AI → Luyện thi): chọn IELTS hoặc Digital SAT, luyện từng kỹ năng hoặc thi thử, có chấm điểm ước tính. Đây là tính năng **chỉ dành cho gói PRO**, không có lượt dùng thử – bản miễn phí sẽ thấy màn hình mời nâng cấp.
 - 🎭 **Đóng vai, Hỏi gia sư và Chat chữ**: nằm trong **Gặp giáo viên** (thanh trên cùng: Hỏi gia sư, Tình huống, Chat). Không còn ô riêng ở Trang chủ hay tab Gia sư AI để tránh trùng lặp.
 - ✨ **Tạo bài học bằng AI**: tab Học tập → Bài học AI → Tạo bài học mới (bài có ảnh minh họa và audio).
@@ -181,32 +196,41 @@ _Nói chuyện trực tiếp bằng giọng nói_
 
 > ℹ️ Hội thoại bằng giọng nói tốn lượt AI nhanh hơn học bằng chữ. Nếu hay hết lượt, xem mục "Muốn dùng được nhiều hơn mỗi ngày" ở phần lấy key.
 
-<a id="9-pro"></a>
-## 9. 👑 Gói PRO
+<a id="10-pro"></a>
+## 10. 👑 Gói PRO
 
-_Giáo viên, Hội thoại Live, Phiên dịch và Luyện thi không giới hạn_
+_Không quảng cáo, không giới hạn thời gian, mở nội dung PRO_
 
-**Trò chuyện với giáo viên** (theo chủ đề, học ngữ pháp, cuộc gọi 1–1), **Hội thoại Live** và **Phiên dịch Live** **không giới hạn số cuộc gọi** ở bản miễn phí. Mỗi cuộc gọi miễn phí dài tối đa **4 phút** (còn 1 phút app sẽ nhắc, hết giờ giáo viên tổng kết rồi kết thúc); với giáo viên và Hội thoại Live, mỗi cuộc gọi cần xem 1 video quảng cáo ngắn trước khi bắt đầu. Gói **PRO không giới hạn thời gian cuộc gọi** và không có quảng cáo: bạn và giáo viên tự quyết định lúc kết thúc, màn hình được giữ sáng suốt cuộc gọi.
+- **Miễn phí**: học từ vựng, ngữ pháp, bài học AI, luyện nghe – nói – viết. Gọi giáo viên, Hội thoại Live và Phiên dịch không giới hạn số cuộc, tối đa **4 phút/cuộc**; có quảng cáo, và gọi giáo viên hoặc Hội thoại Live cần xem 1 video trước mỗi cuộc.
+- **PRO**: không quảng cáo, không giới hạn thời gian cuộc gọi, mở **Luyện thi IELTS & SAT**, **Tiếng Anh chuyên ngành** và các tính năng PRO mới.
 
-Gói **PRO** mở khóa các tính năng trên không giới hạn theo app, mở **Luyện thi IELTS & SAT** (chỉ dành cho PRO, không dùng thử) và tắt quảng cáo. Có 3 lựa chọn: **12 tháng** (giá mỗi tháng thấp nhất), **3 tháng** và **Trọn đời** (thanh toán một lần, không gia hạn, không có ngày hết hạn). Gói thuê bao tự gia hạn và hủy được qua **Google Play**; gói Trọn đời mua một lần qua Google Play.
+Hai gói: **12 tháng** và **3 tháng**, đều là thuê bao tự gia hạn và hủy được trong Google Play. Giá theo tiền tệ nước bạn hiện ngay trên trang gói.
+
+### Cách mua PRO
+
+1. **Mở trang gói** – Tab **Cá nhân** → **Hồ sơ** → thẻ PRO → **Xem gói**.
+2. **Chọn gói** – Chạm vào gói muốn mua rồi bấm nút mua ở cuối trang.
+3. **Thanh toán qua Google Play** – Kiểm tra giá trong bảng của Google và xác nhận. PRO mở ngay sau khi thanh toán xong.
 
 > ℹ️ PRO không thay cho API key: AI vẫn chạy bằng key Google miễn phí của bạn. Hủy gói: Google Play → ảnh đại diện → **Thanh toán và gói thuê bao** → **Gói thuê bao** → English AI Tutor → **Hủy**. Đổi máy: đăng nhập cùng tài khoản Google Play rồi bấm **Khôi phục giao dịch** trong trang PRO.
 
-<a id="10-progress"></a>
-## 10. 📊 Tiến độ và hồ sơ học
+<a id="11-progress"></a>
+## 11. 📊 Tiến độ và hồ sơ học
 
 _Xem mình tiến bộ đến đâu_
 
 - Tab **Tiến độ**: tổng quan, điểm từng kỹ năng (nói, nghe, ngữ pháp, từ vựng, viết), hoạt động 7 ngày qua, lộ trình 6000 từ và điểm cần cải thiện.
 - **Báo cáo tuần chi tiết** (trong tab Tiến độ): bản tổng kết đầy đủ của gia sư.
-- Tab **Cá nhân** → **Hồ sơ học viên**: trình độ, mục tiêu, chế độ sửa lỗi, giọng đọc, ngôn ngữ giải thích, phong cách giáo viên, mục tiêu mỗi ngày.
-- Tab **Cá nhân** → **Ngôn ngữ**: **Ngôn ngữ ứng dụng** (chữ trên màn hình, nút, thông báo) và **Ngôn ngữ giải thích** (giáo viên AI dùng để giải thích, sửa lỗi). Mặc định theo ngôn ngữ điện thoại; bài học, hội thoại và bài tập luôn bằng tiếng Anh.
+- Tab **Cá nhân** → **Hồ sơ**: trình độ hiện tại, trình độ mục tiêu, mục tiêu học, giáo viên AI, cách sửa lỗi và mức hỗ trợ bằng tiếng mẹ đẻ.
+- Tab **Cá nhân** → **Giao diện** → **Ngôn ngữ**: đổi **ngôn ngữ ứng dụng** và **ngôn ngữ giải thích** của giáo viên AI. Bài học, hội thoại và bài tập luôn bằng tiếng Anh.
 - **Từ hôm nay** (Trang chủ → Từ vựng): danh sách từ mới của ngày.
 
-<a id="11-remind"></a>
-## 11. ⏰ Nhắc học mỗi ngày
+<a id="12-remind"></a>
+## 12. ⏰ Nhắc học mỗi ngày
 
 _Thông báo đúng giờ, kể cả khi đóng app_
+
+> ℹ️ Nhắc từ mới được bật sẵn lúc 20:00. Muốn đổi giờ hoặc tắt, làm theo các bước dưới đây.
 
 1. **Mở lịch** – Tab **Cá nhân** → **Học tập & nhắc học** → **Giờ nhận từ mới mỗi ngày**.
 2. **Chọn giờ** – Trong bảng hiện lên, bấm một giờ có sẵn (06:30, 12:00, 20:00, 21:30) hoặc chọn giờ khác ở ô bên dưới. App bật lịch và lưu ngay.
@@ -214,39 +238,41 @@ _Thông báo đúng giờ, kể cả khi đóng app_
 
 > 💡 Không thấy thông báo? Vào **Cài đặt điện thoại → Ứng dụng → English AI Tutor**: bật **Thông báo**, chọn Pin **Không hạn chế**. Một số máy (Xiaomi, OPPO, vivo, Samsung…) cần bật thêm **Tự khởi chạy**. Muốn tắt lịch: mở lại **Giờ nhận từ mới mỗi ngày** và tắt công tắc **Nhận từ mới mỗi ngày**.
 
-<a id="12-backup"></a>
-## 12. 💾 Sao lưu và chuyển sang máy mới
+<a id="13-backup"></a>
+## 13. 💾 Sao lưu và chuyển sang máy mới
 
 _Đừng để mất tiến độ_
 
-> ⚠️ Mọi tiến độ học nằm trên điện thoại. **Gỡ app hoặc xóa dữ liệu app là mất tiến độ**, nên hãy sao lưu định kỳ.
+> ⚠️ Tiến độ học nằm trên điện thoại. Nếu máy bật sao lưu Google, cài lại app **có thể** tự khôi phục API key và dữ liệu học (không gồm audio), nhưng không đảm bảo. Hãy **sao lưu định kỳ**, nhất là trước khi gỡ app hoặc đổi máy.
 
 1. **Sao lưu** – Tab **Cá nhân** → **Xuất bản sao lưu** → **Sao lưu đầy đủ** (có thể tick "kèm audio bài học") → chọn nơi lưu tệp `english_ai_tutor_….eatbackup`: Google Drive, Gmail, hoặc Zalo "Cloud của tôi". Tệp không chứa API key.
 2. **Khôi phục trên máy mới** – Cài app → tab **Cá nhân** → **Khôi phục dữ liệu** → chọn tệp .eatbackup (hoặc .db kiểu cũ) đã lưu. App khởi động lại với tiến độ cũ; nhớ dán lại API key.
-3. **Nhập lại key** – API key và Kho bài không nằm trong bản sao lưu: nhập lại key theo mục "Lấy API key".
+3. **Nhập lại key** – API key không nằm trong tệp sao lưu: nếu app chưa có key, hãy nhập lại theo mục lấy API key.
 
-<a id="13-ads"></a>
-## 13. 📣 Quảng cáo
+<a id="14-ads"></a>
+## 14. 📣 Quảng cáo
 
 _Vì sao có quảng cáo và cách nhận cuộc gọi bằng video_
 
-- App miễn phí nhờ quảng cáo. Thường chỉ có một dải quảng cáo nhỏ ở cuối màn hình.
-- Quảng cáo toàn màn hình chỉ xuất hiện khi bạn **vừa học xong** một phần và chuyển sang việc khác, có giới hạn số lần mỗi ngày.
+- App miễn phí nhờ quảng cáo: một dải quảng cáo nhỏ ở cuối màn hình và đôi khi một thẻ quảng cáo ở Trang chủ.
+- Quảng cáo toàn màn hình chỉ xuất hiện khi bạn **vừa học xong** một phần hoặc quay lại app sau một lúc lâu, có giới hạn số lần mỗi ngày.
 - Không có quảng cáo khi bạn đang làm bài, đang gõ, đang ghi âm, đang dùng Giáo viên AI, Hội thoại Live hay Phiên dịch.
 - Gặp giáo viên và Hội thoại Live (bản miễn phí): không giới hạn số cuộc gọi; khi bấm bắt đầu, xem **1 video quảng cáo ngắn** để nhận **1 cuộc gọi** (tối đa 4 phút/cuộc gọi). Gói PRO không cần xem và không giới hạn thời gian cuộc gọi.
 
-<a id="14-privacy"></a>
-## 14. 🔒 Dữ liệu và quyền riêng tư
+<a id="15-privacy"></a>
+## 15. 🔒 Dữ liệu và quyền riêng tư
 
 _App lưu gì, gửi đi đâu_
 
-- Tiến độ, từ vựng, lỗi, lịch ôn và bài đã tạo lưu **trên điện thoại của bạn**, không có máy chủ riêng nào giữ dữ liệu học.
+- Tiến độ, từ vựng, lỗi và lịch ôn lưu **trên điện thoại của bạn**.
 - Nội dung cần AI xử lý (câu trả lời, bài viết, giọng nói khi chấm bài) được gửi thẳng tới **Google Gemini** bằng key của bạn.
+- Khi thư viện cộng đồng được bật, nội dung học do AI tạo (bài học, bài luyện, ảnh, audio) được **tự động chia sẻ** lên đó, không gồm dữ liệu cá nhân. Đừng đưa thông tin riêng tư vào chủ đề bài.
+- Việc mua PRO do **Google Play** và RevenueCat xử lý; app không nhìn thấy số thẻ của bạn.
 - Quảng cáo do Google AdMob cung cấp. Nếu có nút **Quyền riêng tư quảng cáo** trong tab Cá nhân, bạn có thể đổi lựa chọn bất cứ lúc nào.
 - Quyền app xin: **Micro** (luyện nói, giáo viên AI, phiên dịch) và **Thông báo** (nhắc học). Có thể tắt trong Cài đặt điện thoại.
 
-<a id="15-faq"></a>
-## 15. 🛠️ Khắc phục sự cố
+<a id="16-faq"></a>
+## 16. 🛠️ Khắc phục sự cố
 
 _Câu hỏi thường gặp_
 
@@ -264,4 +290,6 @@ _Câu hỏi thường gặp_
   Ở một số bước gia sư không cần câu trả lời gõ tay (ví dụ bài nói chấm bằng giọng). Làm theo gợi ý trên thẻ màu xanh hiện ra.
 - **Đổi điện thoại có mất tiến độ không?**  
   Có, nếu chưa sao lưu. Xem mục "Sao lưu và chuyển sang máy mới".
+- **Đã mua PRO nhưng chưa mở khóa hoặc vẫn còn quảng cáo?**  
+  Kiểm tra mạng và chắc rằng Google Play đang dùng đúng tài khoản đã mua, rồi mở trang gói và bấm **Khôi phục giao dịch**. Nếu vẫn chưa được, đóng hẳn app rồi mở lại.
 

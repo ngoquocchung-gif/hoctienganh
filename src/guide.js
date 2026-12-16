@@ -24,7 +24,7 @@
           ],
         },
         { acts: [['@@guide.sections.mo_trang_nhap_key', 'keys']] },
-        { note: '@@guide.sections.khi_chua_co_key_dau_moi' },
+        { note: '@@guide.sections.khi_chua_co_key_banner' },
         { tip: '@@guide.sections.tren_dien_thoai_neu_khong_thay' },
         { h: '@@guide.sections.muon_dung_duoc_nhieu_hon_moi' },
         { p: '@@guide.sections.ban_mien_phi_gioi_han_so' },
@@ -36,13 +36,13 @@
         {
           qa: [
             ['@@guide.sections.kiem_tra_key_bao_khong_hop', '@@guide.sections.thuong_do_sao_chep_thieu_ky'],
-            ['@@guide.sections.bao_het_luot_429_hoac_the', '@@guide.sections.ban_da_dung_het_luot_mien'],
+            ['@@guide.sections.bao_het_luot_the_loi', '@@guide.sections.ban_da_dung_het_luot_mien'],
             ['@@guide.sections.nut_create_api_key_bi_mo', '@@guide.sections.tai_khoan_dang_thuoc_truong_hoc'],
             ['@@guide.sections.khong_mo_duoc_trang_ai_studio', '@@guide.sections.kiem_tra_mang_thu_bang_chrome'],
           ],
         },
         { h: '@@guide.sections.anh_minh_hoa_cho_bai_tu' },
-        { p: '@@guide.sections.bai_hoc_ai_tao_bai_moi' },
+        { p: '@@guide.sections.anh_bai_hoc_cloudflare' },
         {
           steps: [
             { t: '@@guide.sections.mo_cloudflare', d: '@@guide.sections.dang_ky_hoac_dang_nhap_tai' },
@@ -58,24 +58,24 @@
       blocks: [
         {
           steps: [
-            { t: '@@guide.sections.mo_app_lan_dau', d: '@@guide.sections.nhap_ten_ban_muon_giao_vien' },
-            { t: '@@guide.sections.dat_trinh_do_va_muc_tieu', d: '@@guide.sections.tab_ca_nhan_thay_doi_ho' },
-            { t: '@@guide.sections.hoc_bai_dau_tien', d: '@@guide.sections.trang_chu_bat_dau_hoc_gia' },
+            { t: '@@guide.sections.mo_app_lan_dau', d: '@@guide.sections.mo_app_chon_tieng_me_de' },
+            { t: '@@guide.sections.dat_trinh_do_va_muc_tieu', d: '@@guide.sections.dat_trinh_do_o_ho_so' },
+            { t: '@@guide.sections.hoc_bai_dau_tien', d: '@@guide.sections.tao_bai_hoc_dau_tien' },
             { t: '@@guide.sections.bat_dau_lo_trinh_6000_tu', d: '@@guide.sections.o_trang_chu_bam_o_tu' },
-            { t: '@@guide.sections.hen_gio_hoc_moi_ngay', d: '@@guide.sections.tab_ca_nhan_hoc_tap_nhac' },
+            { t: '@@guide.sections.hen_gio_hoc_moi_ngay', d: '@@guide.sections.nhac_tu_moi_bat_san' },
           ],
         },
-        { acts: [['@@guide.sections.mo_ho_so_hoc', 'tile:menu:settings'], ['@@guide.sections.hen_gio_hoc', 'remind:']] },
+        { acts: [['@@guide.sections.mo_ho_so_hoc', 'settings:'], ['@@guide.sections.hen_gio_hoc', 'remind:']] },
       ],
     },
     {
       id: 'home', ic: '🏠', c: '#7c3aed', t: '@@guide.sections.app_co_gi_5_khu_vuc', s: '@@guide.sections.ban_do_nhanh_cua_app',
       blocks: [
-        { p: '@@guide.sections.thanh_duoi_cung_co_5_khu' },
+        { p: '@@guide.sections.thanh_duoi_vuot_ngang' },
         {
           list: [
-            '@@guide.sections.trang_chu_gon_trong_mot_man',
-            '@@guide.sections.hoc_tap_3_nhom_danh_so',
+            '@@guide.sections.trang_chu_loi_chao',
+            '@@guide.sections.hoc_tap_2_trang',
             '@@guide.sections.gia_su_ai_noi_chuyen_voi',
             '@@guide.sections.tien_do_tong_quan_chuoi_ngay',
             '@@guide.sections.ca_nhan_thanh_chuyen_nhanh_toi',
@@ -110,10 +110,11 @@
           list: [
             '@@guide.sections.bai_cua_toi_cac_bai_ban',
             '@@guide.sections.tao_bai_go_chu_de_muon',
+            '@@guide.sections.bai_cong_dong',
           ],
         },
         { p: '@@guide.sections.moi_bai_duoc_chia_thanh_lo' },
-        { p: '@@guide.sections.phan_cach_hoc_bai_nay_la' },
+        { p: '@@guide.sections.cach_hoc_vuot_ngang' },
         { tip: '@@guide.sections.bai_tao_moi_dung_luot_ai' },
         { acts: [['@@guide.sections.mo_bai_hoc_ai', 'webapp:/webapp/hoc-homnay?tab=mine'], ['@@guide.sections.tao_bai_moi', 'webapp:/webapp/hoc-homnay?tab=create']] },
       ],
@@ -159,6 +160,21 @@
       ],
     },
     {
+      id: 'career', ic: '💼', c: '#0369a1', t: '@@ce.title', s: '@@guide.sections.chuyen_nganh_tom_tat',
+      blocks: [
+        { p: '@@guide.sections.chuyen_nganh_gioi_thieu' },
+        {
+          steps: [
+            { t: '@@guide.sections.cn_ho_so', d: '@@guide.sections.cn_ho_so_mo_ta' },
+            { t: '@@guide.sections.cn_kiem_tra', d: '@@guide.sections.cn_kiem_tra_mo_ta' },
+            { t: '@@guide.sections.cn_hoc_bai', d: '@@guide.sections.cn_hoc_bai_mo_ta' },
+          ],
+        },
+        { note: '@@guide.sections.chuyen_nganh_luu_y' },
+        { acts: [['@@guide.sections.mo_chuyen_nganh', 'webapp:/webapp/career-english']] },
+      ],
+    },
+    {
       id: 'ai', ic: '👩‍🏫', c: '#db2777', t: '@@guide.sections.giao_vien_ai_va_hoi_thoai', s: '@@guide.sections.noi_chuyen_truc_tiep_bang_giong',
       blocks: [
         {
@@ -166,7 +182,7 @@
             '@@guide.sections.gap_giao_vien_phong_hoc_cua',
             '@@guide.sections.chon_giao_vien_giong_doc_co',
             '@@guide.sections.hoi_thoai_live_tro_chuyen_tu',
-            '@@guide.sections.phien_dich_chon_hai_ngon_ngu',
+            '@@guide.sections.phien_dich_khong_gioi_han',
             '@@guide.sections.luyen_thi_ielts_sat_tab_gia',
             '@@guide.sections.dong_vai_hoi_gia_su_va',
             '@@guide.sections.tao_bai_hoc_bang_ai_tab',
@@ -177,11 +193,25 @@
       ],
     },
     {
-      id: 'pro', ic: '👑', c: '#b7791f', t: '@@guide.sections.goi_pro', s: '@@guide.sections.giao_vien_hoi_thoai_live_phien',
+      id: 'pro', ic: '👑', c: '#b7791f', t: '@@guide.sections.goi_pro', s: '@@guide.sections.pro_tom_tat',
       blocks: [
-        { p: '@@guide.sections.tro_chuyen_voi_giao_vien_theo' },
-        { p: '@@guide.sections.goi_pro_mo_khoa_khong_gioi' },
+        {
+          list: [
+            '@@guide.sections.pro_ban_mien_phi',
+            '@@guide.sections.pro_ban_tra_phi',
+          ],
+        },
+        { p: '@@guide.sections.pro_hai_goi' },
+        { h: '@@guide.sections.pro_cach_mua' },
+        {
+          steps: [
+            { t: '@@guide.sections.pro_mo_trang', d: '@@guide.sections.pro_mo_trang_mo_ta' },
+            { t: '@@guide.sections.pro_chon_goi', d: '@@guide.sections.pro_chon_goi_mo_ta' },
+            { t: '@@guide.sections.pro_thanh_toan', d: '@@guide.sections.pro_thanh_toan_mo_ta' },
+          ],
+        },
         { note: '@@guide.sections.pro_khong_thay_cho_api_key' },
+        { acts: [['@@guide.sections.mo_trang_pro', 'pro:']] },
       ],
     },
     {
@@ -191,8 +221,8 @@
           list: [
             '@@guide.sections.tab_tien_do_tong_quan_diem',
             '@@guide.sections.bao_cao_tuan_chi_tiet_trong',
-            '@@guide.sections.tab_ca_nhan_ho_so_hoc',
-            '@@guide.sections.ngon_ngu_ung_dung_va_giai_thich',
+            '@@guide.sections.ho_so_hoc_vien_muc',
+            '@@guide.sections.ngon_ngu_o_giao_dien',
             '@@guide.sections.tu_hom_nay_trang_chu_tu',
           ],
         },
@@ -201,6 +231,7 @@
     {
       id: 'remind', ic: '⏰', c: '#ca8a04', t: '@@guide.sections.nhac_hoc_moi_ngay', s: '@@guide.sections.thong_bao_dung_gio_ke_ca',
       blocks: [
+        { note: '@@guide.sections.nhac_bat_san_luu_y' },
         {
           steps: [
             { t: '@@guide.sections.mo_lich', d: '@@guide.sections.tab_ca_nhan_hoc_tap_nhac_2' },
@@ -214,12 +245,12 @@
     {
       id: 'backup', ic: '💾', c: '#475569', t: '@@guide.sections.sao_luu_va_chuyen_sang_may', s: '@@guide.sections.dung_de_mat_tien_do',
       blocks: [
-        { warn: '@@guide.sections.moi_tien_do_hoc_nam_tren' },
+        { warn: '@@guide.sections.sao_luu_luu_y' },
         {
           steps: [
             { t: '@@guide.sections.sao_luu', d: '@@guide.sections.tab_ca_nhan_xuat_ban_sao' },
             { t: '@@guide.sections.khoi_phuc_tren_may_moi', d: '@@guide.sections.cai_app_tab_ca_nhan_khoi' },
-            { t: '@@guide.sections.nhap_lai_key', d: '@@guide.sections.api_key_va_kho_bai_khong' },
+            { t: '@@guide.sections.nhap_lai_key', d: '@@guide.sections.sao_luu_nhap_key' },
           ],
         },
       ],
@@ -229,8 +260,8 @@
       blocks: [
         {
           list: [
-            '@@guide.sections.app_mien_phi_nho_quang_cao',
-            '@@guide.sections.quang_cao_toan_man_hinh_chi',
+            '@@guide.sections.quang_cao_banner',
+            '@@guide.sections.quang_cao_toan_man',
             '@@guide.sections.khong_co_quang_cao_khi_ban',
             '@@guide.sections.xem_video_nhan_buoi',
           ],
@@ -242,8 +273,10 @@
       blocks: [
         {
           list: [
-            '@@guide.sections.tien_do_tu_vung_loi_lich',
+            '@@guide.sections.du_lieu_tren_may',
             '@@guide.sections.noi_dung_can_ai_xu_ly',
+            '@@guide.sections.du_lieu_cong_dong',
+            '@@guide.sections.du_lieu_thanh_toan',
             '@@guide.sections.quang_cao_do_google_admob_cung',
             '@@guide.sections.quyen_app_xin_micro_luyen_noi',
           ],
@@ -262,6 +295,7 @@
             ['@@guide.sections.go_tieng_viet_nhung_chu_khong', '@@guide.sections.cap_nhat_app_len_ban_moi'],
             ['@@guide.sections.go_tra_loi_ma_gia_su', '@@guide.sections.o_mot_so_buoc_gia_su'],
             ['@@guide.sections.doi_dien_thoai_co_mat_tien', '@@guide.sections.co_neu_chua_sao_luu_xem'],
+            ['@@guide.sections.pro_chua_mo_khoa', '@@guide.sections.pro_chua_mo_khoa_tra_loi'],
           ],
         },
         { acts: [['@@guide.sections.danh_sach_lenh_cua_gia_su', 'cmd:/help']] },

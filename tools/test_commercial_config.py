@@ -62,8 +62,7 @@ check('FREE_LIMIT = "5"' in toml and 'FREE_INTERP = "2"' in toml and 'CYCLE_DAYS
 print('Gói bán & entitlement')
 plans = re.search(r'const PLANS = Lx\.map\(\[(.*?)\]\);', prem, re.S).group(1)
 ids = re.findall(r"id: '(\w+)'", plans)
-check(ids == ['m12', 'm3', 'life'], 'Paywall: m12 → m3 → life', ids)
-check("rcPackage: '$rc_lifetime'" in plans and 'lifetime: true' in plans and 'price: 1490000' in plans, 'Trọn đời: gói $rc_lifetime, 1.490.000đ, cờ lifetime')
+check(ids == ['m12', 'm3'], 'Paywall: m12 → m3', ids)
 check('$rc_monthly' not in plans and '$rc_six_month' not in plans, 'Không bán 1 tháng / 6 tháng cho khách mới')
 check(all(k in prem for k in ("monthly: '@@premium.product_names.1_thang'", "six_month: '@@premium.product_names.6_thang'")), 'Vẫn nhận diện tên gói cũ 1 tháng / 6 tháng của khách đã mua')
 

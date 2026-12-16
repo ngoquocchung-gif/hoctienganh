@@ -143,5 +143,5 @@ POST `catalog/l10n`, `profiles`, `profiles/{id}`, `profiles/{id}/archive|level|t
 ## 15. Kiểm thử
 
 - `python3 tools/test_career_english.py` – 392 kiểm tra: danh mục, schema/migration, hồ sơ, tạo lộ trình, phục hồi tạo dở, tạo bài, an toàn lĩnh vực, chấm và hoàn thành, từ vựng/ôn tập, báo cáo, lớp dịch, kiểm tra đầu vào, nhập vai, âm thanh (giọng, request, timeline, cache), bản async trong Pyodide, handler web, sao lưu/khôi phục/đa người dùng, vệ sinh mã nguồn, khóa i18n 17 ngôn ngữ, không còn chữ Việt cứng ở JS/HTML/CSS.
-- `node tools/test_career_pro.mjs` – 39 kiểm tra khóa PRO: FREE bị chặn ở 34 dạng URL × 10 phương thức, PRO đi qua, hết hạn, hoàn tiền, Trọn đời, mất mạng, thứ tự cổng trong `beforeApi`.
+- `node tools/test_career_pro.mjs` – 39 kiểm tra khóa PRO: FREE bị chặn ở 34 dạng URL × 10 phương thức, PRO đi qua, hết hạn, hoàn tiền, quyền không ngày hết hạn, mất mạng, thứ tự cổng trong `beforeApi`.
 - Cả hai đã đăng ký trong `tools/test_all.sh`.

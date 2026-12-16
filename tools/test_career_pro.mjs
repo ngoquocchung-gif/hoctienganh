@@ -138,7 +138,7 @@ await sleep(150);
 const wall = created ? created.innerHTML : '';
 check(wall.length > 200, 'Gọi API khi FREE → tự mở Paywall');
 check(/Tiếng Anh chuyên ngành cho nghề của bạn/.test(wall), 'Paywall dùng lời mời riêng cho Tiếng Anh chuyên ngành', wall.slice(0, 200));
-check(/data-plan="m12"/.test(wall) && /data-plan="life"/.test(wall), 'Paywall vẫn đủ gói 12 tháng / 3 tháng / Trọn đời');
+check(/data-plan="m12"/.test(wall) && /data-plan="m3"/.test(wall), 'Paywall vẫn đủ gói 12 tháng / 3 tháng');
 P.closePaywall();
 
 check(P.requirePro('career_english', { source: 'test' }) === false, 'requirePro("career_english") = false khi FREE');
@@ -174,10 +174,10 @@ const afterPost = await gate('/api/career-english/lessons/1/progress', 'POST');
 check(afterPost && afterPost.status === 402, 'Hết hạn → POST lưu tiến độ cũng bị chặn (không ghi thêm)');
 check(P.status().careerLocked === true, 'status().careerLocked = true sau khi hết hạn');
 
-console.log('Hoàn tiền / thu hồi và Trọn đời');
-RC.push(ci(ent('pro_lifetime', null)));
+console.log('Hoàn tiền / thu hồi và quyền không ngày hết hạn');
+RC.push(ci(ent('rc_promo_pro', null)));
 await sleep(40);
-check(P.isPro() && (await gate('/api/career-english/catalog', 'GET')) === null, 'PRO Trọn đời → dùng được');
+check(P.isPro() && (await gate('/api/career-english/catalog', 'GET')) === null, 'PRO không ngày hết hạn → dùng được');
 RC.push(ci(null));
 await sleep(40);
 const refunded = await gate('/api/career-english/catalog', 'GET');

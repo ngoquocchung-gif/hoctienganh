@@ -104,7 +104,7 @@ def main():
 
         ev("AppPro.devGrant(null)"); p.wait_for_timeout(2500)
         ev("document.dispatchEvent(new Event('visibilitychange'))"); p.wait_for_timeout(300)
-        check('PRO Trọn đời: không bao giờ bật lại quảng cáo khi còn hiệu lực', ev('AppPro.isPro() && AppPro.status().lifetime && Ads.premium') and banner().count() == 0)
+        check('PRO không có ngày hết hạn: không bật lại quảng cáo khi còn hiệu lực', ev('AppPro.isPro() && !AppPro.status().expires && Ads.premium') and banner().count() == 0)
 
         ev("AppPro.devGrant(3/86400)")
         p.wait_for_timeout(5500)

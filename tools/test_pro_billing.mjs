@@ -67,9 +67,9 @@ check(!P.isPro() && ads.calls.length === 0, 'Mới cài: FREE, không đụng t�
 const q = P.status();
 check(q.teacher.limit === 5 && q.voice.limit === 5 && q.interp.limit === 2 && q.cycleDays === 30, 'Hạn mức FREE 5/5/2 lượt, chu kỳ 30 ngày', JSON.stringify([q.teacher.limit, q.voice.limit, q.interp.limit]));
 check(P.config.freeTeacherMin === 3 && P.config.freeSessionMin === 3 && P.config.freeInterpMin === 3, 'Mỗi buổi miễn phí tối đa 3 phút cho cả 3 tính năng', JSON.stringify(P.config));
-check(P.PLANS.map((p) => p.id).join(',') === 'm12,m3,life', 'Paywall chỉ còn 12 tháng → 3 tháng → Trọn đời', P.PLANS.map((p) => p.id));
+check(P.PLANS.map((p) => p.id).join(',') === 'm12,m3', 'Paywall chỉ còn 2 gói: 12 tháng → 3 tháng', P.PLANS.map((p) => p.id));
 check(P.PLANS.every((p) => !/\$rc_(monthly|six_month)/.test(p.rcPackage)), 'Không gói 1 tháng / 6 tháng nào bán qua Paywall mới');
-check(P.PLANS.find((p) => p.lifetime).price === 1490000 && P.PLANS.find((p) => p.id === 'm12').price === 599000 && P.PLANS.find((p) => p.id === 'm3').price === 199000, 'Giá chốt: 599.000đ / 199.000đ / 1.490.000đ');
+check(P.PLANS.find((p) => p.id === 'm12').price === 599000 && P.PLANS.find((p) => p.id === 'm3').price === 199000, 'Giá chốt: 599.000đ / 199.000đ');
 
 let el = null;
 const realCreate = sandbox.document.createElement;
@@ -79,22 +79,18 @@ await sleep(100);
 const html = () => el.innerHTML;
 const click = async (sel) => { await el.handlers.click({ target: { closest: (s) => (s === '[data-plan]' ? (sel.plan ? { dataset: { plan: sel.plan } } : null) : s === '[data-pw]' ? (sel.pw ? { dataset: { pw: sel.pw } } : null) : null) } }); await sleep(60); };
 const h = html();
-const i12 = h.indexOf('data-plan="m12"'), i3 = h.indexOf('data-plan="m3"'), il = h.indexOf('data-plan="life"');
-check(i12 > 0 && i12 < i3 && i3 < il, 'Thứ tự hiển thị: 12 tháng, 3 tháng, Trọn đời');
+const i12 = h.indexOf('data-plan="m12"'), i3 = h.indexOf('data-plan="m3"');
+check(i12 > 0 && i12 < i3, 'Thứ tự hiển thị: 12 tháng, 3 tháng');
 check(/data-plan="m12"[^>]*aria-checked="true"/.test(h.replace(/class="[^"]*"\s*/g, '')) || /pw-plan on[^"]*" role="radio" aria-checked="true" data-plan="m12"/.test(h), 'Gói 12 tháng được chọn mặc định');
 check(!/1 tháng|6 tháng/.test(h), 'Paywall không còn chữ "1 tháng" / "6 tháng"');
 check(h.includes('≈ 49.900đ/tháng') && h.includes('≈ 66.300đ/tháng'), '12 tháng ≈ 49.900đ/tháng, 3 tháng ≈ 66.300đ/tháng');
 check(h.includes('−25%') && h.includes('Tiết kiệm 25% so với gia hạn gói 3 tháng'), '12 tháng: tiết kiệm 25% so với mua 3 tháng liên tiếp');
-const lifeCard = h.slice(il, h.indexOf('</button>', il));
-check(lifeCard.includes('thanh toán một lần') && !/tháng|năm/.test(lifeCard.replace(/Trọn đời|Mua một lần|PRO không có ngày hết hạn|Thanh toán một lần, không gia hạn, quyền PRO không có ngày hết hạn/g, '')), 'Thẻ Trọn đời: "thanh toán một lần", không ghi giá theo tháng/năm', lifeCard);
-check(h.includes('pw-plan life'), 'Trọn đời là thẻ riêng, khác biệt trực quan (class life)');
+check(!h.includes('data-plan="life"') && !h.includes('Trọn đời') && !h.includes('1.490.000'), 'Offering còn gói $rc_lifetime trên RevenueCat thì app cũng không bán, không hiện chữ Trọn đời');
 check(!h.includes('ngày dùng thử'), 'Không hiện ưu đãi dùng thử khi Google Play không cấu hình ưu đãi');
 check(h.includes('5 lượt × 3 phút') && h.includes('2 lượt × 3 phút'), 'Bảng so sánh: 5 lượt × 3 phút (giáo viên, Live), 2 lượt × 3 phút (Phiên dịch)');
 check(h.includes('Trình độ CEFR A1–C2') && (h.match(/Đầy đủ/g) || []).length >= 2, 'Bảng so sánh: CEFR A1–C2 đầy đủ cho cả Free và PRO');
 check(h.includes('Không giới hạn thời gian cuộc gọi') && !h.includes('AI không giới hạn') && h.includes('PRO không bao gồm API key'), 'Cột PRO: "Không giới hạn thời gian cuộc gọi" (không quảng cáo "AI không giới hạn") + PRO không gồm API key');
 check(h.includes('Bạn đã sử dụng hết 5 cuộc gọi miễn phí với giáo viên trong chu kỳ này') && h.includes('cô Lily/thầy Leo'), 'Hết lượt giáo viên: lời mời nâng cấp đúng ngữ cảnh');
-await click({ plan: 'life' });
-check(html().includes('Mua PRO Trọn đời · 1.490.000 ₫') && html().includes('Không tự động gia hạn') && !html().includes('tự động gia hạn cho tới khi bạn hủy'), 'Chọn Trọn đời: nút "Mua PRO Trọn đời", điều khoản thanh toán một lần, không gia hạn', html().slice(html().indexOf('pw-foot')));
 await click({ plan: 'm3' });
 check(html().includes('mỗi 3 tháng, tự động gia hạn') && html().includes('hủy bất cứ lúc nào trên Google Play'), 'Gói 3 tháng: thuê bao tự gia hạn, có thể hủy qua Google Play');
 P.closePaywall();
@@ -115,21 +111,15 @@ await sleep(30); P.recheck();
 check(P.isPro() && P.status().willRenew === false, 'Hủy tự gia hạn nhưng còn hạn: vẫn PRO, quảng cáo không bật sớm');
 
 P.openPaywall({}); await sleep(30);
-check(html().includes('Chuyển sang PRO Trọn đời') && html().includes('data-pw="buy-life"') && html().includes('không tự hủy'), 'Đang có thuê bao: Paywall mời mua Trọn đời + nhắc tắt gia hạn thuê bao cũ');
-await click({ pw: 'buy-life' }); await sleep(50);
-const st = P.status();
-check(RC.purchases.at(-1) === '$rc_lifetime' && st.pro && st.lifetime && st.expires === 0 && st.planName === 'PRO Trọn đời', 'Mua Trọn đời khi đang có thuê bao → PRO Trọn đời, không ngày hết hạn', JSON.stringify(st));
-check(html().includes('Mua một lần · không có ngày hết hạn') && !html().includes('data-pw="buy-life"'), 'Màn PRO hiện "Mua một lần · không có ngày hết hạn", không mời mua lại');
+check(!html().includes('Trọn đời') && html().includes('PRO 3 tháng'), 'Đang có thuê bao: màn PRO không mời mua thêm gói nào');
 P.closePaywall();
-await sleep(1800); P.recheck();
-check(P.isPro() && ads.calls.at(-1) === true, 'Trọn đời: chờ qua bộ hẹn giờ + quay lại app vẫn PRO, quảng cáo không bật lại');
-
+RC.push(ci(ent('rc_promo_pro', null))); await sleep(30);
+check(P.isPro() && P.status().expires === 0 && ads.calls.at(-1) === true, 'Quyền không có ngày hết hạn (cấp tay trên RevenueCat) vẫn là PRO, quảng cáo tắt');
 RC.push(ci(null)); await sleep(30);
-check(!P.isPro() && ads.calls.at(-1) === false, 'Trọn đời bị hoàn tiền/thu hồi (RevenueCat báo) → FREE, quảng cáo bật lại');
-
-RC.info = ci(ent('pro_lifetime', null));
+check(!P.isPro() && ads.calls.at(-1) === false, 'Hoàn tiền / thu hồi (RevenueCat báo) → FREE, quảng cáo bật lại');
+RC.info = ci(ent('annual:yearly', Date.now() + 365 * DAY));
 P.openPaywall({}); await sleep(30); await click({ pw: 'restore' }); await sleep(30);
-check(P.isPro() && P.status().lifetime && ads.calls.at(-1) === true, 'Khôi phục giao dịch trên máy mới → mở lại Trọn đời');
+check(P.isPro() && P.status().planName === 'PRO 12 tháng' && ads.calls.at(-1) === true, 'Khôi phục giao dịch trên máy mới → mở lại PRO');
 P.closePaywall();
 
 RC.push(ci(ent('six_month:base-6m', Date.now() + 40 * DAY))); await sleep(30);
