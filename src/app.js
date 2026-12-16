@@ -30,7 +30,7 @@
     card.className = 'sheet-card' + (opts.cls ? ' ' + opts.cls : ''); card.dataset.kind = opts.kind || '';
     card.innerHTML = html; s.hidden = false; card.scrollTop = 0;
     if (window.Ads) window.Ads.block('sheet', true);
-    s.onclick = (e) => { if (e.target === s) closeSheet(); };
+    s.onclick = (e) => { if (e.target === s && !opts.lock) closeSheet(); };
     card.querySelectorAll('[data-sheet-close]').forEach((b) => { b.onclick = () => closeSheet(); });
     sheetOnClose = opts.onClose || null;
     if (onMount) onMount(card);
@@ -2227,23 +2227,52 @@
         if (r) r.onclick = async () => { await I.reset(); toast(Lx('app.lang.reset_done', { lang: this.nm(I.ui()) })); this.open(); };
       }, { kind: 'lang', onClose: () => { if (UI.view === 'settings') renderSettings(); } });
     },
+    row(code, title, sub, on, attrs) {
+      return `<button type="button" class="choice lg-choice${on ? ' on' : ''}" role="radio" aria-checked="${on}" data-lg="${esc(code)}"${attrs || ''}><span class="cl"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span>${on ? `<span class="pf-ck" aria-hidden="true">${ico('i-check')}</span>` : ''}</button>`;
+    },
+    langRow(l, on) {
+      return this.row(l.code, `<span lang="${esc(l.code)}" dir="${esc(l.dir)}">${esc(l.native)}</span>`, `<span lang="en" dir="ltr">${esc(l.english)}</span>${l.status !== 'full' ? ' · ' + Lx('app.lang.partial') : ''}`, on, ` data-q="${esc(fold(l.native + ' ' + l.english + ' ' + l.code + ' ' + window.AppI18n.nameOf(l.code)))}"`);
+    },
+    list(rows) {
+      return `<div class="searchbox lg-search">${ico('i-search')}<input id="lgQ" type="search" autocomplete="off" placeholder="${esc(Lx('app.lang.search'))}" aria-label="${esc(Lx('app.lang.search'))}"></div>
+        <div class="choices lg-list" role="radiogroup">${rows}</div>
+        <div class="small muted lg-empty" hidden>${Lx('app.lang.no_match')}</div>`;
+    },
+    search(c) {
+      const q = c.querySelector('#lgQ'), empty = c.querySelector('.lg-empty');
+      q.oninput = () => {
+        const v = fold(q.value.trim()); let n = 0;
+        c.querySelectorAll('[data-lg]').forEach((b) => { const auto = b.dataset.lg === 'auto'; const show = !v || auto || (b.dataset.q || '').includes(v); b.hidden = !show; if (show && !auto) n++; });
+        empty.hidden = n > 0;
+      };
+    },
+    first(done, chosen, view) {
+      const I = window.AppI18n, dev = I.device(), all = I.locales();
+      const rows = all.filter((l) => l.code === dev).concat(all.filter((l) => l.code !== dev)).map((l) => this.langRow(l, l.code === chosen)).join('');
+      const title = Lx('app.lang.first_title'), english = 'What is your native language?';
+      sheet(`<div class="vh-head sh-head"><span class="ri lg" style="--k:var(--c-info)">${ico('i-globe')}</span><span class="rt"><h2>${title}</h2>${title === english ? '' : `<small lang="en" dir="ltr">${english}</small>`}</span></div>
+        <div class="small muted lg-hint">${Lx('app.lang.first_sub')}</div>
+        ${this.list(rows)}
+        <button class="btn pri wide" type="button" id="lgGo"${chosen ? '' : ' disabled'}>${Lx('app.lang.first_continue')}</button>`, (c) => {
+        const q = c.querySelector('#lgQ'), box = c.querySelector('.lg-list');
+        this.search(c);
+        if (view) { q.value = view.q; q.oninput(); box.scrollTop = view.top; }
+        c.querySelectorAll('[data-lg]').forEach((b) => {
+          b.onclick = async () => {
+            const keep = { q: q.value, top: box.scrollTop };
+            await I.setUi(b.dataset.lg);
+            this.first(done, b.dataset.lg, keep);
+          };
+        });
+        c.querySelector('#lgGo').onclick = () => { I.markSeen(); done(); };
+      }, { kind: 'lang-first', cls: 'lg-first', lock: true });
+    },
     pick(field, after) {
       const I = window.AppI18n, cur = I.pref()[field];
       const autoName = field === 'ui' ? Lx('app.lang.follow_device_named', { lang: esc(this.nm(I.device())) }) : Lx('app.lang.same_as_app_named', { lang: esc(this.nm(I.ui())) });
-      const row = (code, title, sub, attrs) => `<button type="button" class="choice lg-choice${cur === code ? ' on' : ''}" role="radio" aria-checked="${cur === code}" data-lg="${esc(code)}"${attrs || ''}><span class="cl"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span>${cur === code ? `<span class="pf-ck" aria-hidden="true">${ico('i-check')}</span>` : ''}</button>`;
       sheet(`${sheetHead('i-globe', 'var(--c-info)', field === 'ui' ? Lx('app.lang.app_language') : Lx('app.lang.support_language'), field === 'ui' ? Lx('app.lang.pick_ui_sub') : Lx('app.lang.pick_support_sub'))}
-        <div class="searchbox lg-search">${ico('i-search')}<input id="lgQ" type="search" autocomplete="off" placeholder="${esc(Lx('app.lang.search'))}" aria-label="${esc(Lx('app.lang.search'))}"></div>
-        <div class="choices lg-list" role="radiogroup">
-          ${row('auto', autoName, '', ' data-q="auto"')}
-          ${I.locales().map((l) => row(l.code, `<span lang="${esc(l.code)}" dir="${esc(l.dir)}">${esc(l.native)}</span>`, `<span lang="en" dir="ltr">${esc(l.english)}</span>${l.status !== 'full' ? ' · ' + Lx('app.lang.partial') : ''}`, ` data-q="${esc(fold(l.native + ' ' + l.english + ' ' + l.code + ' ' + I.nameOf(l.code)))}"`)).join('')}
-        </div>
-        <div class="small muted lg-empty" hidden>${Lx('app.lang.no_match')}</div>`, (c) => {
-        const q = c.querySelector('#lgQ'), empty = c.querySelector('.lg-empty');
-        q.oninput = () => {
-          const v = fold(q.value.trim()); let n = 0;
-          c.querySelectorAll('[data-lg]').forEach((b) => { const show = !v || b.dataset.lg === 'auto' || (b.dataset.q || '').includes(v); b.hidden = !show; if (show) n++; });
-          empty.hidden = n > 1;
-        };
+        ${this.list(this.row('auto', autoName, '', cur === 'auto', ' data-q="auto"') + I.locales().map((l) => this.langRow(l, cur === l.code)).join(''))}`, (c) => {
+        this.search(c);
         c.querySelectorAll('[data-lg]').forEach((b) => {
           b.onclick = async () => {
             const code = b.dataset.lg;
@@ -2691,25 +2720,27 @@
     if (LS.get('app_onboarded', false)) return false;
     draft = draft || {};
     const I = window.AppI18n;
+    if (I.pref().ui === 'auto') { LangSheet.first(() => onboarding(draft)); return true; }
     sheet(`<h2>${Lx('app.onboarding.chao_mung_den_english_ai_tutor')}</h2>
       <p class="ob-tag">${Lx('app.onboarding.gia_su_tieng_anh_ca_nhan')}</p>
       <ul class="ob-pts"><li>${Lx('app.onboarding.hl_daily')}</li><li>${Lx('app.onboarding.hl_skills')}</li><li>${Lx('app.onboarding.hl_teacher')}</li></ul>
       <label class="field"><span>${Lx('app.onboarding.ban_muon_giao_vien_goi_ban')}</span><input id="oName" placeholder="${Lx('app.onboarding.vi_du_chung')}" maxlength="40" value="${esc(draft.name || '')}"></label>
-      <button class="ob-lang" type="button" id="oLang"><span class="ri" style="--k:var(--c-info)">${ico('i-globe')}</span><span class="rt"><small>${Lx('app.lang.app_language')}</small><b lang="${esc(I.ui())}">${esc(LangSheet.nm(I.ui()))}</b></span><span class="ob-lang-ch">${Lx('app.lang.change')}</span></button>
+      <button class="ob-lang" type="button" id="oLang"><span class="ri" style="--k:var(--c-info)">${ico('i-globe')}</span><span class="rt"><small>${Lx('app.lang.native')}</small><b lang="${esc(I.ui())}">${esc(LangSheet.nm(I.ui()))}</b></span><span class="ob-lang-ch">${Lx('app.lang.change')}</span></button>
       <button class="btn pri" id="oGo" style="width:100%;margin-top:6px">${Lx('app.onboarding.bat_dau_hoc')}</button>
       <div class="note ob-note">${Lx('app.onboarding.privacy_note')}</div>`, (c) => {
       c.querySelector('#oLang').onclick = () => {
         const d = { name: c.querySelector('#oName').value };
-        LangSheet.pick('ui', () => onboarding(d));
+        LangSheet.first(() => onboarding(d), I.ui());
       };
       c.querySelector('#oGo').onclick = () => {
         I.markSeen();
         const name = c.querySelector('#oName').value.trim(); if (name) LS.set('app_name', name);
         LS.set('app_onboarded', true); pushKeys(true); closeSheet();
+        Notify.refresh();
         Server.update({ kind: 'message', text: '/start' }).then(() => Home.refresh()).catch(() => {});
         Home.refresh();
       };
-    });
+    }, { kind: 'onboarding', lock: true });
     return true;
   }
 
@@ -2721,6 +2752,7 @@
       Object.assign(LearnHub, { plan: null, review: null, overview: null, explain: {} });
       this.sync();
       UI.show(UI.view);
+      if (LS.get('app_onboarded', false)) Notify.refresh();
     },
   };
 
@@ -2734,7 +2766,7 @@
     Lang.sync();
     Server.call('models').then((r) => Models.set(r && r.result)).catch(() => {});
     Home.refresh();
-    Notify.refresh();
+    if (LS.get('app_onboarded', false)) Notify.refresh();
     if (readyOnce) { console.log('[worker] restarted'); return; }
     readyOnce = true;
     if (window.AppCommunity) window.AppCommunity.attach((method, url, body) => LearnHub.api(method, url, body));
@@ -2749,7 +2781,8 @@
     const App = plugin('App');
     const hardwareBack = () => {
       if (window.AppPro && window.AppPro.paywallOpen) { window.AppPro.closePaywall(); return 'paywall'; }
-      if (!$('sheet').hidden) { closeSheet(); return 'sheet'; }
+      if (!$('sheet').hidden && ['lang-first', 'onboarding'].indexOf($('sheetCard').dataset.kind) < 0) { closeSheet(); return 'sheet'; }
+      if (!$('sheet').hidden) { if (App) App.minimizeApp ? App.minimizeApp() : App.exitApp(); return 'exit'; }
       if (!$('recBar').hidden) { Recorder.stop(true); return 'rec'; }
       if (!$('composer').hidden && UI.view === 'lesson' && !WebApp.isOpen()) { Answer.hide(); return 'answer'; }
       if (document.querySelector('.zoom')) { document.querySelector('.zoom').remove(); return 'zoom'; }

@@ -915,6 +915,8 @@ Chọn đúng nhóm theo yêu cầu:
 - `src/i18n.js` (JS) hoặc `bot/system/i18n.py` (Python)
 - File chứa khóa đang sửa (tìm `Lx('khóa'` / `tr('khóa'`)
 
+**Chọn tiếng mẹ đẻ lần đầu:** `LangSheet.first()` và `onboarding()` trong `src/app.js`, CSS `.lg-first`, khóa `app.lang.first_*`/`app.lang.native`.
+
 **Mở rộng:** `src/app.js` (`LangSheet`, `Lang.sync`), `src/inpage.js` (WebApp), `tools/build.py` (`build_i18n`), `tools/test_i18n.py`, `tools/test_i18n.mjs`. Thêm khóa mới: thêm vào `vi` và `en` trước, rồi đủ 15 ngôn ngữ nhóm 1 (test bắt buộc đủ khóa).
 
 **Ngôn ngữ giải thích trong prompt AI (GĐ4):**

@@ -28,6 +28,7 @@ def main():
             page.on('console', lambda m: m.type == 'error' and 'favicon' not in m.text and errors.append('console: ' + m.text))
             page.goto(f'http://127.0.0.1:{e2e.PORT}/index.html')
             page.wait_for_selector('#boot', state='hidden', timeout=120000)
+            e2e.pick_language(page)
             page.wait_for_selector('#oName', timeout=10000)
             page.fill('#oName', 'Lan'); page.evaluate("k => localStorage.setItem('english_coach_gemini_keys', JSON.stringify([k]))", 'AIzaSyTEST_KEY_1234567890abcdef'); page.click('#oGo')
             page.wait_for_selector('#vHome:not([hidden])', timeout=60000)

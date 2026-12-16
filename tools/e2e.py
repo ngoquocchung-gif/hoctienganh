@@ -22,6 +22,13 @@ SHOTS.mkdir(exist_ok=True)
 CALLS = []
 
 
+def pick_language(page):
+    page.wait_for_selector('#lgGo, #oName', timeout=60000)
+    if page.query_selector('#lgGo'):
+        page.click('#sheetCard [data-lg="%s"]' % page.evaluate('AppI18n.device()'))
+        page.click('#lgGo')
+
+
 def open_library(page):
     page.evaluate("(() => { let b = document.getElementById('tmpOpenLibrary'); if (!b) { b = document.createElement('button'); b.id = 'tmpOpenLibrary'; b.dataset.view = 'library'; document.getElementById('vLearn').appendChild(b); } b.click(); })()")
 
@@ -165,6 +172,7 @@ def main():
         page.goto(f'http://127.0.0.1:{PORT}/index.html')
         page.wait_for_selector('#boot', state='hidden', timeout=120000)
         check('Khởi động runtime Python', True, f'{time.time() - t0:.1f}s')
+        pick_language(page)
         page.wait_for_selector('#oName', timeout=10000)
         page.fill('#oName', 'Chung')
         page.evaluate("k => localStorage.setItem('english_coach_gemini_keys', JSON.stringify([k]))", 'AIzaSyTEST_KEY_1234567890abcdef')

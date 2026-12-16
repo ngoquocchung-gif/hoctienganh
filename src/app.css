@@ -799,6 +799,10 @@ body.typing .rec{bottom:calc(120px + env(safe-area-inset-bottom))}
 .lg-list .choice small{color:var(--c-muted);font-weight:400}
 .lg-hint{margin:8px 2px 12px}
 .lg-empty{text-align:center;padding:12px}
+.lg-list .choice.on{border-color:var(--c-primary);background:var(--c-primary-soft)}
+.sheet-card.lg-first{display:flex;flex-direction:column;height:94vh;max-height:94vh}
+.lg-first>*{flex:none}
+.lg-first .lg-list{flex:1;min-height:120px;max-height:none;margin-bottom:10px}
 [dir=rtl] .ic.chev,[dir=rtl] #btnBack .ic,[dir=rtl] .wa-bar #waClose .ic{transform:scaleX(-1)}
 [dir=rtl] .subcard>summary .chev{transform:rotate(90deg)}
 [dir=rtl] .subcard[open]>summary .chev{transform:rotate(-90deg)}

@@ -41,6 +41,7 @@ def main():
         p.on('pageerror', lambda e: errs.append(str(e)))
         p.goto(f'http://127.0.0.1:{e2e.PORT}/index.html')
         p.wait_for_selector('#boot', state='hidden', timeout=120000)
+        e2e.pick_language(p)
         p.fill('#oName', 'Chung'); p.evaluate("k => localStorage.setItem('english_coach_gemini_keys', JSON.stringify([k]))", 'AIzaSyTEST_KEY_1234567890abcdef'); p.click('#oGo')
         p.wait_for_selector('#vHome:not([hidden])', timeout=60000)
         p.wait_for_timeout(800)

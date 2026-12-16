@@ -8,6 +8,7 @@ import threading
 import time
 from pathlib import Path
 
+import e2e
 from playwright.sync_api import sync_playwright
 
 APP = Path(__file__).resolve().parent.parent
@@ -101,6 +102,7 @@ def main():
         page.on('console', lambda m: m.type == 'error' and errs.append('console: ' + m.text))
         page.goto(f'http://127.0.0.1:{PORT}/index.html')
         page.wait_for_selector('#boot', state='hidden', timeout=120000)
+        e2e.pick_language(page)
         page.wait_for_selector('#oName', timeout=15000)
         page.fill('#oName', 'UX')
         page.evaluate("k => localStorage.setItem('english_coach_gemini_keys', JSON.stringify([k]))", GOOD)

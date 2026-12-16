@@ -42,6 +42,7 @@ def main():
             p = ctx.new_page()
             p.goto(f'http://127.0.0.1:{e2e.PORT}/index.html')
             p.wait_for_selector('#boot', state='hidden', timeout=120000)
+            e2e.pick_language(p)
             p.wait_for_selector('#oName', timeout=15000)
             check(f'{loc} onboarding', leaks(p.main_frame))
             p.fill('#oName', 'Chung'); p.fill('#oKey', 'AIzaSyTEST_KEY_1234567890abcdef'); p.click('#oGo')

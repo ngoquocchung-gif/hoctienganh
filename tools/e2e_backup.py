@@ -10,6 +10,7 @@ import threading
 import zipfile
 from pathlib import Path
 
+import e2e
 from playwright.sync_api import sync_playwright
 
 APP = Path(__file__).resolve().parent.parent
@@ -95,6 +96,7 @@ def main():
         page.on('pageerror', lambda e: errs.append(str(e)))
         page.goto(f'http://127.0.0.1:{PORT}/index.html')
         page.wait_for_selector('#boot', state='hidden', timeout=120000)
+        e2e.pick_language(page)
         page.wait_for_selector('#oName', timeout=15000)
         page.fill('#oName', label)
         if key:

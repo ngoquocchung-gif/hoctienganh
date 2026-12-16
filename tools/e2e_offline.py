@@ -8,6 +8,7 @@ import threading
 from pathlib import Path
 from urllib.parse import urlparse
 
+import e2e
 from playwright.sync_api import sync_playwright
 
 APP = Path(__file__).resolve().parent.parent
@@ -57,6 +58,7 @@ def main():
         page.goto(f'http://127.0.0.1:{PORT}/index.html')
         page.wait_for_selector('#boot', state='hidden', timeout=120000)
         if onboard:
+            e2e.pick_language(page)
             page.wait_for_selector('#oName', timeout=15000)
             page.fill('#oName', onboard[0])
             if onboard[1]:
