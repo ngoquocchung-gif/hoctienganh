@@ -613,7 +613,7 @@
         <details class="pw-faq"><summary>${Lx('premium.wall.pro_co_thay_cho_api_key')}</summary><p>${Lx('premium.wall.khong_tri_tue_nhan_tao_van')}</p></details>
         <details class="pw-faq"><summary>${Lx('premium.wall.huy_goi_the_nao')}</summary><p>${Lx('premium.wall.mo_google_play_anh_dai_dien')}</p></details>
         <details class="pw-faq"><summary>${Lx('premium.wall.doi_dien_thoai_co_mat_pro')}</summary><p>${Lx('premium.wall.khong_dang_nhap_cung_tai_khoan')}</p></details>
-        <div class="pw-links"><button type="button" data-pw="restore">${Lx('premium.wall.khoi_phuc_giao_dich')}</button><button type="button" data-pw="privacy">${Lx('premium.wall.quyen_rieng_tu')}</button></div>
+        <div class="pw-links"><button type="button" data-pw="restore">${Lx('premium.wall.khoi_phuc_giao_dich')}</button><button type="button" data-pw="privacy">${Lx('premium.wall.quyen_rieng_tu')}</button><button type="button" data-pw="terms">${Lx('terms.title')}</button></div>
         </div>
         <footer class="pw-foot">
           <button class="pw-cta" type="button" data-pw="buy"${this.busy ? ' disabled' : ''}>${this.busy ? Lx('premium.wall.dang_mo_google_play') : esc(cta)}</button>
@@ -628,6 +628,7 @@
       const a = b.dataset.pw;
       if (a === 'close') this.close();
       else if (a === 'privacy') { this.close(); try { window.AppHost.openWebApp('privacy.html', Lx('premium.wall.chinh_sach_quyen_rieng_tu')); } catch (_) {} }
+      else if (a === 'terms') { this.close(); try { window.AppHost.openWebApp('terms.html', Lx('terms.title')); } catch (_) {} }
       else if (a === 'manage') api.manage();
       else if (a === 'restore') {
         await Billing.init();

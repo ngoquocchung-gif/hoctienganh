@@ -39,13 +39,14 @@ Mỗi lần build, số `versionCode` tự tăng theo số lần chạy, nên m�
 CH Play bắt buộc có đường link công khai tới chính sách quyền riêng tư. AdMob cũng cần trang web có file `app-ads.txt`. Repo `hoctienganh` là repo riêng tư, nên hãy tạo một repo công khai riêng, rất đơn giản:
 
 1. GitHub → **New repository** → tên đúng là **`ngoquocchung-gif.github.io`** → Public → Create.
-2. **Add file → Upload files**, kéo 3 file trong `docs/play/website/` vào: `index.html`, `privacy-policy.html`, `app-ads.txt`.
+2. **Add file → Upload files**, kéo 4 file trong `docs/play/website/` vào: `index.html`, `privacy-policy.html`, `terms-of-use.html`, `app-ads.txt`.
 3. Trước khi tải lên, mở từng file bằng Notepad, thay:
    - `[EMAIL LIÊN HỆ]` → email của bạn
    - `[TÊN NHÀ PHÁT TRIỂN]` → tên trong Play Console
    - trong `app-ads.txt`: `pub-0000000000000000` → mã nhà xuất bản AdMob của bạn (AdMob → Cài đặt → Thông tin tài khoản)
 4. Sau 1–2 phút, các đường link sau sẽ hoạt động:
    - Chính sách: `https://ngoquocchung-gif.github.io/privacy-policy.html`
+   - Điều khoản sử dụng: `https://ngoquocchung-gif.github.io/terms-of-use.html` (dán link vào cuối mô tả trên CH Play)
    - Trang web nhà phát triển: `https://ngoquocchung-gif.github.io`
 
 Trong app, chính sách cũng có sẵn ở **Cá nhân → Chính sách quyền riêng tư**, tự điền email và tên từ biến `CONTACT_EMAIL` và `DEVELOPER_NAME`.

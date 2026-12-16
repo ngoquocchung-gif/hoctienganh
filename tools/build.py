@@ -302,6 +302,7 @@ def write_app_config(build):
     cfg['community'] = {'url': cl_url if re.match(r'^https://[^\s/]+', cl_url) else ''}
     (WWW / 'app.config.json').write_text(json.dumps(cfg, ensure_ascii=False), encoding='utf-8')
     (WWW / 'privacy.html').write_text(render_privacy(env('DEVELOPER_NAME'), env('CONTACT_EMAIL'), cfg['pro'], cfg['community']), encoding='utf-8')
+    (WWW / 'terms.html').write_text(render_terms(env('DEVELOPER_NAME'), env('CONTACT_EMAIL')), encoding='utf-8')
     log('gói PRO:', 'thanh toán Google Play qua RevenueCat' if cfg['pro']['rcKey'] else 'CHƯA có REVENUECAT_ANDROID_KEY → chỉ chạy lượt miễn phí',
         '| số cuộc gọi miễn phí: ' + ', '.join(f"{n} {('không giới hạn' if not v else f'{v} lượt/{cfg['pro']['cycleDays']} ngày')}" for n, v in (('giáo viên', cfg['pro']['freeLimit']), ('Hội thoại Live', cfg['pro']['freeLimit']), ('Phiên dịch Live', cfg['pro']['freeInterp']))),
         f"| cuộc gọi miễn phí tối đa {cfg['pro']['freeTeacherMin'] or '∞'} phút với giáo viên / {cfg['pro']['freeSessionMin'] or '∞'} phút Hội thoại Live / {cfg['pro']['freeInterpMin'] or '∞'} phút Phiên dịch Live",
@@ -319,6 +320,11 @@ def csp_allow_quota(html, url):
     if not m or m.group(1).endswith('.workers.dev') or m.group(1) in html:
         return html
     return html.replace('connect-src \'self\'', f"connect-src 'self' {m.group(1)}", 1)
+
+
+def render_terms(developer='', email=''):
+    t = (APP / 'src' / 'terms.html').read_text(encoding='utf-8')
+    return t.replace('__DEVELOPER__', developer or '[DEVELOPER]').replace('__CONTACT_EMAIL__', email or '[CONTACT EMAIL]')
 
 
 def render_privacy(developer='', email='', pro=None, community=None):

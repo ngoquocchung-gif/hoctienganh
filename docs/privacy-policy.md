@@ -25,7 +25,7 @@ Tìm hiểu cách Google sử dụng dữ liệu: https://policies.google.com/te
 - **Internet**: kết nối tới các dịch vụ nêu trên (và thư viện cộng đồng nếu có).
 
 ## 5. Trẻ em
-Ứng dụng không hướng tới trẻ em dưới 13 tuổi và không cố ý thu thập dữ liệu của trẻ em.
+Ứng dụng dành cho người từ 18 tuổi trở lên, không hướng tới trẻ em và không cố ý thu thập dữ liệu của trẻ em.
 
 ## 6. Liên hệ
 Mọi câu hỏi về quyền riêng tư, vui lòng gửi tới [email].

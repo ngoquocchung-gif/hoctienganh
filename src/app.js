@@ -1471,7 +1471,7 @@
       const waT = title !== 'WebApp' ? title : (label || title);
       this.setTitle(waT); this.pendingTitle = waT;
       $('webapp').hidden = false;
-      this.canReport = !/privacy|api-key/.test(src); $('waReport').hidden = !this.canReport;
+      this.canReport = !/privacy|terms|api-key/.test(src); $('waReport').hidden = !this.canReport;
       if (ads()) ads().onWebApp(true);
       const hi = src.indexOf('#'); const base = hi >= 0 ? src.slice(0, hi) : src; const hash = hi >= 0 ? src.slice(hi) : '';
       $('waFrame').src = base + (base.includes('?') ? '&' : '?') + 'v=' + BUILD + hash;
@@ -1490,7 +1490,7 @@
       else if (top && frameKey(top.href) === k) top.href = href;
       else { H.push({ href, title }); this.setTitle(title); }
       this.goingBack = false; this.pendingTitle = '';
-      this.canReport = !/privacy|api-key/.test(href); $('waReport').hidden = !this.canReport;
+      this.canReport = !/privacy|terms|api-key/.test(href); $('waReport').hidden = !this.canReport;
       try { w.addEventListener('hashchange', () => { const cur = this.hist[this.hist.length - 1]; try { if (cur && frameKey(cur.href) === frameKey(w.location.href)) cur.href = w.location.href; } catch (_) {} }); } catch (_) {}
     },
     back() {
@@ -1936,6 +1936,7 @@
         ${setRow('fReport', 'i-flag', 'var(--c-warning)', Lx('app.render_settings.bao_cao_noi_dung_ai'), Lx('app.render_settings.gap_noi_dung_khong_phu_hop', { list: Report.list().length ? ` ${Lx('app.render_settings.da_gui', { list: Report.list().length })}` : '' }))}
         <div class="set-row"><span class="ri" style="--k:var(--k-ai)">${ico('i-globe')}</span><span class="rt"><b>${Lx('cl.share_title')}</b><small>${Lx(window.AppCommunity && window.AppCommunity.enabled() ? 'cl.share_sub_on' : 'cl.share_sub_na')}</small></span></div>
         ${setRow('fPolicy', 'i-lock', 'var(--c-muted)', Lx('app.render_settings.chinh_sach_quyen_rieng_tu'), Lx('app.render_settings.du_lieu_hoc_nam_tren_may'))}
+        ${setRow('fTerms', 'i-info', 'var(--c-muted)', Lx('terms.title'), Lx('terms.sub'))}
         ${setRow('fClearChat', 'i-trash', 'var(--c-danger)', Lx('app.render_settings.xoa_kho_bai_da_luu'), Lx('app.render_settings.khong_xoa_tien_do_tu_vung'), ' danger')}
       </div>
 
@@ -2011,7 +2012,8 @@
     };
     if (c.querySelector('#fPrivacy')) c.querySelector('#fPrivacy').onclick = () => A.privacyOptions();
     on('fReport', () => Report.open('lesson'));
-    on('fPolicy', () => PrivacySheet.open());
+    on('fPolicy', () => DocSheet.open('privacy'));
+    on('fTerms', () => DocSheet.open('terms'));
     on('fLang', () => LangSheet.open());
     on('fTheme', () => ThemeSheet.open());
     on('fExport', () => { if (ads() && ads().noteExternal) ads().noteExternal(); exportDb(); });
@@ -2367,10 +2369,12 @@
   window.addEventListener('storage', (e) => { if (!e.key || e.key === 'english_coach_teacher') Teacher.apply(); });
   Teacher.apply();
 
-  const PrivacySheet = {
-    html: '',
-    async open() {
-      sheet(`${sheetHead('i-lock', 'var(--c-muted)', Lx('app.privacy_sheet.chinh_sach_quyen_rieng_tu'), Lx('app.privacy_sheet.du_lieu_hoc_nam_tren_may'))}
+  const DocSheet = {
+    html: {},
+    async open(kind, onClose) {
+      const terms = kind === 'terms', page = kind + '.html';
+      const title = terms ? Lx('terms.title') : Lx('app.privacy_sheet.chinh_sach_quyen_rieng_tu');
+      sheet(`${sheetHead(terms ? 'i-info' : 'i-lock', 'var(--c-muted)', title, terms ? Lx('terms.sub') : Lx('app.privacy_sheet.du_lieu_hoc_nam_tren_may'))}
         <div class="doc-sheet" id="pvBody"><div class="pg-empty">${ico('i-clock')}<span>${Lx('app.privacy_sheet.dang_mo')}</span></div></div>
         <button class="btn wide" type="button" data-sheet-close>${Lx('app.privacy_sheet.dong')}</button>`, (c) => {
         c.querySelector('#pvBody').onclick = (e) => {
@@ -2378,23 +2382,23 @@
           const h = a.getAttribute('href') || '';
           if (/^(https?:|mailto:)/i.test(h)) { e.preventDefault(); openExternal(h); }
         };
-      }, { cls: 'tall', kind: 'privacy' });
+      }, { cls: 'tall', kind, onClose });
       try {
-        if (!this.html) {
-          const r = await fetch('privacy.html', { cache: 'no-cache' });
+        if (!this.html[kind]) {
+          const r = await fetch(page, { cache: 'no-cache' });
           if (!r.ok) throw new Error('HTTP ' + r.status);
           const d = new DOMParser().parseFromString(await r.text(), 'text/html');
           const m = d.querySelector('main') || d.body;
           m.querySelectorAll('script,style,link,meta,iframe,object,embed,form').forEach((x) => x.remove());
           m.querySelectorAll('*').forEach((el) => [...el.attributes].forEach((a) => { if (/^on/i.test(a.name) || /^\s*javascript:/i.test(a.value)) el.removeAttribute(a.name); }));
           const h1 = m.querySelector('h1'); if (h1) h1.remove();
-          this.html = m.innerHTML;
+          this.html[kind] = m.innerHTML;
         }
-        const body = $('pvBody'); if (body && $('sheetCard').dataset.kind === 'privacy') { body.innerHTML = this.html; window.AppI18n.apply(body); }
+        const body = $('pvBody'); if (body && $('sheetCard').dataset.kind === kind) { body.innerHTML = this.html[kind]; window.AppI18n.apply(body); }
       } catch (e) {
         const body = $('pvBody'); if (!body) return;
-        body.innerHTML = `<div class="cfres no">${Lx('app.privacy_sheet.khong_mo_duoc_chinh_sach', { e: esc(String((e && e.message) || e).slice(0, 80)) })}</div><button class="btn wide" type="button" id="pvFrame">${Lx('app.privacy_sheet.mo_dang_trang')}</button>`;
-        body.querySelector('#pvFrame').onclick = () => { closeSheet(); WebApp.open('privacy.html', Lx('app.privacy_sheet.chinh_sach_quyen_rieng_tu')); };
+        body.innerHTML = `<div class="cfres no">${Lx(terms ? 'terms.open_failed' : 'app.privacy_sheet.khong_mo_duoc_chinh_sach', { e: esc(String((e && e.message) || e).slice(0, 80)) })}</div><button class="btn wide" type="button" id="pvFrame">${Lx('app.privacy_sheet.mo_dang_trang')}</button>`;
+        body.querySelector('#pvFrame').onclick = () => { closeSheet(); WebApp.open(page, title); };
       }
     },
   };
@@ -2730,7 +2734,12 @@
       <label class="field"><span>${Lx('app.onboarding.ban_muon_giao_vien_goi_ban')}</span><input id="oName" placeholder="${Lx('app.onboarding.vi_du_chung')}" maxlength="40" value="${esc(draft.name || '')}"></label>
       <button class="ob-lang" type="button" id="oLang"><span class="ri" style="--k:var(--c-info)">${ico('i-globe')}</span><span class="rt"><small>${Lx('app.lang.native')}</small><b lang="${esc(I.ui())}">${esc(LangSheet.nm(I.ui()))}</b></span><span class="ob-lang-ch">${Lx('app.lang.change')}</span></button>
       <button class="btn pri" id="oGo" style="width:100%;margin-top:6px">${Lx('app.onboarding.bat_dau_hoc')}</button>
-      <div class="note ob-note">${Lx('app.onboarding.privacy_note')}</div>`, (c) => {
+      <div class="note ob-note">${Lx('app.onboarding.privacy_note')}</div>
+      <div class="note ob-note">${Lx('terms.accept')} <button class="ob-terms" type="button" id="oTerms">${Lx('terms.title')}</button></div>`, (c) => {
+      c.querySelector('#oTerms').onclick = () => {
+        const d = { name: c.querySelector('#oName').value };
+        DocSheet.open('terms', () => onboarding(d));
+      };
       c.querySelector('#oLang').onclick = () => {
         const d = { name: c.querySelector('#oName').value };
         LangSheet.first(() => onboarding(d), I.ui());
