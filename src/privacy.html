@@ -12,7 +12,7 @@ main{max-width:760px;margin:0 auto;padding:18px 16px 40px}
 h1{font-size:24px;line-height:1.3;margin:6px 0 4px}h2{font-size:18.5px;margin:26px 0 8px}
 .meta{color:var(--muted);font-size:14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:12px 0}
-table{width:100%;border-collapse:collapse;font-size:14.5px}th,td{border-top:1px solid var(--line);padding:8px 6px;text-align:start;vertical-align:top}th{color:var(--muted);font-weight:600}
+table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:14.5px}th,td{border-top:1px solid var(--line);padding:8px 6px;text-align:start;vertical-align:top;overflow-wrap:anywhere}th:first-child{width:28%}th{color:var(--muted);font-weight:600}
 a{color:var(--pri)}ul{padding-inline-start:20px}li{margin:4px 0}
 </style>
 <script src="i18n.js"></script>
@@ -38,7 +38,8 @@ a{color:var(--pri)}ul{padding-inline-start:20px}li{margin:4px 0}
 <tr><td>Google Gemini API<br><a href="https://ai.google.dev/gemini-api/terms" data-i18n="priv.terms"></a> · <a href="https://policies.google.com/privacy" data-i18n="priv.privacy_link"></a></td><td data-i18n="priv.gemini_data"></td><td data-i18n="priv.gemini_use"></td></tr>
 <tr><td><span data-i18n="priv.cf_name"></span><br><a href="https://www.cloudflare.com/privacypolicy/" data-i18n="priv.privacy_link"></a></td><td data-i18n="priv.cf_data"></td><td data-i18n="priv.cf_use"></td></tr>
 <tr><td>Google AdMob<br><a href="https://policies.google.com/technologies/ads" data-i18n="priv.ads_link"></a></td><td data-i18n="priv.ads_data"></td><td data-i18n="priv.ads_use"></td></tr>
-__PRO_ROWS__<tr><td data-i18n="priv.report_name"></td><td data-i18n="priv.report_data"></td><td data-i18n="priv.report_use"></td></tr>
+__PRO_ROWS__<tr><td><span data-i18n="priv.yt_name"></span><br><a href="https://policies.google.com/privacy" data-i18n="priv.privacy_link"></a></td><td data-i18n="priv.yt_data"></td><td data-i18n="priv.yt_use"></td></tr>
+<tr><td data-i18n="priv.report_name"></td><td data-i18n="priv.report_data"></td><td data-i18n="priv.report_use"></td></tr>
 </table>
 <p data-i18n="priv.https"></p>
 
@@ -48,6 +49,12 @@ __PRO_ROWS__<tr><td data-i18n="priv.report_name"></td><td data-i18n="priv.report
 <li data-i18n-html="priv.notif"></li>
 <li data-i18n-html="priv.internet"></li>
 </ul>
+
+<h2 data-i18n="priv.s_keep"></h2>
+<ul data-i18n-html="priv.keep"></ul>
+
+<h2 data-i18n="priv.s_sec"></h2>
+<p data-i18n="priv.sec"></p>
 
 <h2 data-i18n="priv.s4"></h2>
 <p data-i18n="priv.age"></p>

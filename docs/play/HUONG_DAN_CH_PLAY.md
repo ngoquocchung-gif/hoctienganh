@@ -101,13 +101,14 @@ Chọn danh mục **Tham khảo, tin tức hoặc giáo dục**. Trả lời:
 Câu hỏi chung:
 - **Thu thập hoặc chia sẻ dữ liệu?** Có.
 - **Mã hóa khi truyền?** Có (mọi kết nối HTTPS).
-- **Cho phép yêu cầu xóa dữ liệu?** Có. Dữ liệu học tập nằm trên máy: người dùng xóa trong app hoặc gỡ app. Báo cáo đã gửi: xóa theo yêu cầu qua email.
+- **Cho phép yêu cầu xóa dữ liệu?** Có. Dữ liệu học tập nằm trên máy: người dùng gỡ app và tắt/xóa bản sao lưu Google (xóa trong app chỉ xóa API key và kho bài). Báo cáo đã gửi và dữ liệu trên máy chủ: xóa theo yêu cầu qua email.
 - **Tài khoản?** Không có tài khoản.
 
 Loại dữ liệu khai báo:
 
 | Loại dữ liệu | Thu thập | Chia sẻ | Bắt buộc? | Mục đích |
 |---|---|---|---|---|
+| Thông tin cá nhân → Tên (tên gọi người dùng nhập, gửi tới Gemini để gia sư xưng hô) | Có | Không¹ | Không bắt buộc | Chức năng ứng dụng, Cá nhân hóa |
 | Âm thanh → Bản ghi giọng nói | Có | Không¹ | Không bắt buộc | Chức năng ứng dụng |
 | Hoạt động trong ứng dụng → Nội dung khác do người dùng tạo (câu trả lời, câu hỏi gửi tới AI) | Có | Không¹ | Không bắt buộc | Chức năng ứng dụng |
 | Hoạt động trong ứng dụng → Lượt tương tác với ứng dụng | Có | Có (AdMob) | Bắt buộc | Quảng cáo, Phân tích |
@@ -118,11 +119,11 @@ Loại dữ liệu khai báo:
 | Hoạt động trong ứng dụng → Nội dung khác do người dùng tạo (bài học/bài luyện do AI tạo gửi lên thư viện cộng đồng, kèm ngôn ngữ giải thích) | Có | Không² | Bắt buộc (không tắt được) | Chức năng ứng dụng |
 | Mã thiết bị hoặc mã khác → mã cài đặt ngẫu nhiên của thư viện cộng đồng (Worker lưu SHA-256 có muối) | Có | Không | Bắt buộc | Chức năng ứng dụng, Chống gian lận |
 
-¹ Giọng nói và nội dung gửi thẳng tới Google Gemini **theo thao tác của người dùng, bằng key của chính họ**. Google coi đây là "xử lý thay mặt" chứ không phải chia sẻ. Nếu muốn thận trọng hơn, có thể đánh dấu "Chia sẻ" cho 2 dòng này, không bị phạt.
+¹ Giọng nói và nội dung gửi thẳng tới Google Gemini **theo thao tác của người dùng, bằng key của chính họ**. Google coi đây là "xử lý thay mặt" chứ không phải chia sẻ. Nếu muốn thận trọng hơn, có thể đánh dấu "Chia sẻ" cho các dòng có dấu ¹, không bị phạt.
 
 ² Chỉ áp dụng khi build có `COMMUNITY_LIBRARY_URL`. Nội dung lưu trên máy chủ Cloudflare của chính nhà phát triển và hiện cho người học khác cùng ngôn ngữ trong app, không chuyển cho bên thứ ba. Từ 15/12/2026 app luôn gửi nội dung AI (không còn công tắc), nên phải khai "Bắt buộc"; nếu muốn thận trọng hơn có thể đánh dấu "Chia sẻ".
 
-Không khai báo: tên, email, danh bạ, ảnh, tin nhắn, vị trí chính xác, thông tin thanh toán (số thẻ do Google Play xử lý), sức khỏe. Nếu sau này bật máy chủ đếm lượt (`PRO_QUOTA_URL`), mục *Mã thiết bị hoặc mã khác* đã khai báo sẵn (do AdMob) — chỉ cần chắc chắn có mục đích "Chống gian lận". Tên gọi người dùng nhập chỉ nằm trên máy, không gửi đi.
+Không khai báo: email, danh bạ, ảnh, tin nhắn, vị trí chính xác, thông tin thanh toán (số thẻ do Google Play xử lý), sức khỏe. Nếu sau này bật máy chủ đếm lượt (`PRO_QUOTA_URL`), mục *Mã thiết bị hoặc mã khác* đã khai báo sẵn (do AdMob) — chỉ cần chắc chắn có mục đích "Chống gian lận". Tên gọi người dùng nhập được gửi tới Gemini trong lời dặn cho gia sư AI nên phải khai ở dòng *Tên*.
 
 ## E. Thử nghiệm kín (bắt buộc với tài khoản cá nhân mới)
 

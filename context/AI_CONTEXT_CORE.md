@@ -246,7 +246,7 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 | `docs/HUONG_DAN_SU_DUNG.md` | Hướng dẫn người dùng bản tiếng Việt, sinh từ `src/guide.js` + catalog `vi` bằng `node tools/gen_guide.mjs`; không sửa tay. |
 | `docs/MULTILINGUAL_ARCHITECTURE.md` | Tổng quan đa ngôn ngữ cho người bảo trì (tóm tắt; chi tiết ở mục 4.20). |
 | `docs/play/HUONG_DAN_CH_PLAY.md`, `docs/play/NOI_DUNG_TRANG_CUA_HANG.md` | Chỉ đọc khi phát hành Google Play / sửa listing (17 ngôn ngữ) / Data Safety. |
-| `docs/privacy-policy.md`, `src/privacy.html`, `docs/play/website/privacy-policy.html` | Đối chiếu riêng từng bản chính sách quyền riêng tư khi thay đổi xử lý dữ liệu. |
+| `docs/privacy-policy.md`, `src/privacy.html`, `docs/play/website/privacy-policy.html` | Đối chiếu riêng từng bản chính sách quyền riêng tư khi thay đổi xử lý dữ liệu. Lưu ý: tên gọi và hồ sơ học được gửi tới Gemini; Android Backup chứa gần như toàn bộ dữ liệu học (trừ audio). |
 | `tools/pro-quota-worker/README.md` | Cài máy chủ đếm lượt PRO (Cloudflare Worker + D1). |
 
 ## 6. Bản đồ file cần đọc theo loại thay đổi
