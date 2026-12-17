@@ -817,8 +817,8 @@ function voicedWav(pitches) {
   pitches.forEach((f, k) => { for (let i = 0; i < line; i++) pcm.writeInt16LE(Math.round([1, 2, 3, 4].reduce((v, h) => v + Math.sin(2 * Math.PI * f * h * i / rate) / h, 0) * 4000), (k * step + i) * 2); });
   return new Blob([Core.pcmToWav([new Uint8Array(pcm)], rate, 1)], { type: 'audio/wav' });
 }
-test('kiểm tra lẫn giọng trên audio đã lưu: theo giới đã gán và theo cao độ từng câu', async () => {
-  const lesson = lessonFull(), lines = Core.buildLessonAudioScript(lesson).segments.filter(x => x.type === 'dialogue_line');
+test('kiểm tra lẫn giọng trên audio đã lưu: theo giới đã gán, theo âm sắc + cao độ từng câu', async () => {
+  const lesson = lessonOf([[TOM, ANNA], [DAVID, LISA], [JAMES, EMMA]]), lines = Core.buildLessonAudioScript(lesson).segments.filter(x => x.type === 'dialogue_line');
   const right = lines.map(x => x.gender === 'male' ? 115 : 210), ids = lines.map(x => x.id);
   const rec = (pitches, extra) => Object.assign({ audioBlob: voicedWav(pitches), ttsMode: 'multi', audioTimeline: { segments: ids.map((id, k) => ({ id, timing_status: 'matched', start_ms: k * 2000, end_ms: k * 2000 + 1650 })) } }, extra);
   const swapped = right.map(f => f === 115 ? 210 : 115), one = right.map((f, k) => k === 1 ? 115 : f);
@@ -830,6 +830,10 @@ test('kiểm tra lẫn giọng trên audio đã lưu: theo giới đã gán và 
   assert.deepStrictEqual(await Core.checkLessonVoices(lesson, rec(swapped, { ttsMode: 'single' })), []);
   assert.deepStrictEqual(await Core.checkLessonVoices(lesson, rec(swapped, { audioTimeline: null })), []);
   assert.deepStrictEqual(await Core.checkLessonVoices(lesson, rec(right, { audioScript: [{ id: ids[0], gender: 'female' }], ttsVoiceSplit: 'ok' })), [ids[0]]);
+  assert.deepStrictEqual(await Core.checkLessonVoices(lesson, rec(right.map((f, k) => k === 0 ? 175 : f))), [], 'câu nam cao giọng hơn (biểu cảm) không bị coi là lẫn');
+  const few = lessonFull(), fewIds = Core.buildLessonAudioScript(few).segments.filter(x => x.type === 'dialogue_line').map(x => x.id);
+  const fewRec = { audioBlob: voicedWav(fewIds.map(() => 115)), ttsMode: 'multi', audioTimeline: { segments: fewIds.map((id, k) => ({ id, timing_status: 'matched', start_ms: k * 2000, end_ms: k * 2000 + 1650 })) } };
+  assert.deepStrictEqual(await Core.checkLessonVoices(few, fewRec), [], 'ít hơn 3 câu mỗi giọng: không đủ căn cứ, không báo');
 });
 
 (async () => {

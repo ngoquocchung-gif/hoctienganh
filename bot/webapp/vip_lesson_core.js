@@ -992,7 +992,7 @@
     female: ['Achernar', 'Aoede', 'Autonoe', 'Callirrhoe', 'Despina', 'Erinome', 'Gacrux', 'Kore', 'Laomedeia', 'Leda', 'Pulcherrima', 'Sulafat', 'Vindemiatrix', 'Zephyr'],
     male: ['Achird', 'Algenib', 'Algieba', 'Alnilam', 'Charon', 'Enceladus', 'Fenrir', 'Iapetus', 'Orus', 'Puck', 'Rasalgethi', 'Sadachbia', 'Sadaltager', 'Schedar', 'Umbriel', 'Zubenelgenubi'],
   };
-  var PITCH_MIN_FRAMES = 8, PITCH_MAX_FRAMES = 100;
+  var PITCH_MIN_FRAMES = 8, PITCH_MAX_FRAMES = 100, VOICE_MIN_LINES = 3, VOICE_MIN_MS = 600, VOICE_MIN_FRAMES = 20, VOICE_WRONG_SCORE = 1, VOICE_WRONG_PITCH = 0.2, VOICE_SWAP_RATIO = 1.35, VOICE_SAME_SCORE = -0.3;
   var GENDERS = ['male', 'female'], CHANNEL_OF = { male: 'S1', female: 'S2' }, TEACHER_GENDER = { lily: 'female', leo: 'male' };
   var NARRATOR_SPEAKERS = ['teacher', 'narrator'];
   var CONTEXT_STYLE = 'calm, clear storytelling', DEFAULT_LINE_STYLE = 'natural, conversational', STYLE_MAX = 90;
@@ -1873,21 +1873,82 @@
     var s = list.slice().sort(function (a, b) { return a - b; }), n = s.length;
     return n % 2 ? s[(n - 1) / 2] : Math.sqrt(s[n / 2 - 1] * s[n / 2]);
   }
-  function wrongVoiceLines(lines) {
-    var male = lines.filter(function (x) { return x.gender === 'male'; }), female = lines.filter(function (x) { return x.gender === 'female'; });
-    var pitch = function (x) { return x.pitch; };
-    if (!male.length || !female.length) return lines.filter(function (x) { return x.gender === 'male' ? x.pitch > 190 : x.pitch < 135; });
-    var m = middle(male.map(pitch)), f = middle(female.map(pitch));
-    if (f >= m * 1.25) {
-      var edge = Math.sqrt(m * f);
-      return lines.filter(function (x) { return x.gender === 'male' ? x.pitch > edge * 1.08 : x.pitch < edge / 1.08; });
+  function fftInPlace(re, im) {
+    var n = re.length, i, j, b, len, k, t;
+    for (i = 1, j = 0; i < n; i++) {
+      for (b = n >> 1; j & b; b >>= 1) j ^= b;
+      j ^= b;
+      if (i < j) { t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
     }
-    if (m >= f * 1.25) return lines;
-    var all = middle(lines.map(pitch));
-    if (all >= 175) return male;
-    if (all <= 135) return female;
-    var high = male.filter(function (x) { return x.pitch >= 180; }), low = female.filter(function (x) { return x.pitch <= 135; });
-    return high.length && low.length ? high.concat(low) : [];
+    for (len = 2; len <= n; len <<= 1) {
+      var ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang), half = len >> 1;
+      for (i = 0; i < n; i += len) {
+        var cr = 1, ci = 0;
+        for (k = 0; k < half; k++) {
+          var h = i + k + half, vr = re[h] * cr - im[h] * ci, vi = re[h] * ci + im[h] * cr;
+          re[h] = re[i + k] - vr; im[h] = im[i + k] - vi; re[i + k] += vr; im[i + k] += vi;
+          t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t;
+        }
+      }
+    }
+  }
+  function voiceFrames(pcm, channels, rate, fromMs, toMs) {
+    var N = 512, BANDS = 24, COEFS = 12, hop = Math.round(rate / 100), out = [], i, b, c;
+    var from = Math.max(0, Math.floor(fromMs * rate / 1000)), to = Math.min(Math.floor(pcm.length / channels), Math.floor(toMs * rate / 1000));
+    if (to - from < N * 4) return out;
+    var mel = function (f) { return 1127 * Math.log(1 + f / 700); }, lo = mel(100), hi = mel(Math.min(7000, rate / 2 - 100)), edges = [];
+    for (b = 0; b < BANDS + 2; b++) edges.push(700 * (Math.exp((lo + (hi - lo) * b / (BANDS + 1)) / 1127) - 1) * N / rate);
+    var win = new Float32Array(N), re = new Float32Array(N), im = new Float32Array(N), band = new Float32Array(BANDS), starts = [], energy = [];
+    for (i = 0; i < N; i++) win[i] = 0.54 - 0.46 * Math.cos(2 * Math.PI * i / (N - 1));
+    for (var at = from; at + N <= to; at += hop) { var e = 0; for (i = 0; i < N; i++) { var v = pcm[(at + i) * channels]; e += v * v; } starts.push(at); energy.push(e); }
+    var floor = energy.slice().sort(function (x, y) { return x - y; })[Math.floor(energy.length * 0.9)] * 0.05;
+    starts.forEach(function (at, k) {
+      if (!(energy[k] > floor)) return;
+      for (i = 0; i < N; i++) { re[i] = pcm[(at + i) * channels] / 32768 * win[i]; im[i] = 0; }
+      fftInPlace(re, im);
+      for (b = 0; b < BANDS; b++) {
+        var sum = 1e-10, l = edges[b], m = edges[b + 1], r = edges[b + 2];
+        for (i = Math.ceil(l); i <= Math.floor(r); i++) { var w = i <= m ? (i - l) / (m - l) : (r - i) / (r - m); if (w > 0) sum += w * (re[i] * re[i] + im[i] * im[i]); }
+        band[b] = Math.log(sum);
+      }
+      var f = new Float32Array(COEFS);
+      for (c = 1; c <= COEFS; c++) { var s = 0; for (b = 0; b < BANDS; b++) s += band[b] * Math.cos(Math.PI * c * (b + 0.5) / BANDS); f[c - 1] = s; }
+      out.push(f);
+    });
+    return out;
+  }
+  function voiceModel(lines) {
+    var n = 0, dim = 12, mu = new Float64Array(dim), va = new Float64Array(dim), d;
+    lines.forEach(function (x) { x.frames.forEach(function (f) { n++; for (d = 0; d < dim; d++) mu[d] += f[d]; }); });
+    for (d = 0; d < dim; d++) mu[d] /= n || 1;
+    lines.forEach(function (x) { x.frames.forEach(function (f) { for (d = 0; d < dim; d++) va[d] += (f[d] - mu[d]) * (f[d] - mu[d]); }); });
+    for (d = 0; d < dim; d++) va[d] = va[d] / (n || 1) + 1e-3;
+    return { mu: mu, va: va };
+  }
+  function voiceScore(own, other, frames) {
+    var total = 0;
+    frames.forEach(function (f) { for (var d = 0; d < f.length; d++) total += 0.5 * ((f[d] - own.mu[d]) * (f[d] - own.mu[d]) / own.va[d] + Math.log(own.va[d]) - (f[d] - other.mu[d]) * (f[d] - other.mu[d]) / other.va[d] - Math.log(other.va[d])); });
+    return frames.length ? total / frames.length : 0;
+  }
+  function wrongVoiceLines(lines) {
+    var other = function (g) { return g === 'male' ? 'female' : 'male'; };
+    var group = { male: lines.filter(function (x) { return x.gender === 'male'; }), female: lines.filter(function (x) { return x.gender === 'female'; }) };
+    if (group.male.length < VOICE_MIN_LINES || group.female.length < VOICE_MIN_LINES) return [];
+    var pitchOf = function (list) { var p = list.filter(function (x) { return x.pitch; }).map(function (x) { return x.pitch; }); return p.length ? middle(p) : 0; };
+    var m = pitchOf(group.male), f = pitchOf(group.female);
+    if (m && f && m >= f * VOICE_SWAP_RATIO) return lines;
+    var scored = lines.map(function (x) {
+      var rest = group[x.gender].filter(function (y) { return y !== x; }), alt = group[other(x.gender)];
+      var own = pitchOf(rest), oth = pitchOf(alt), gap = Math.abs(Math.log(own / oth));
+      var near = x.pitch && own && oth && gap ? (Math.abs(Math.log(x.pitch / own)) - Math.abs(Math.log(x.pitch / oth))) / gap : 0;
+      return { line: x, score: voiceScore(voiceModel(rest), voiceModel(alt), x.frames), near: near };
+    });
+    var same = middle(scored.map(function (x) { return Math.exp(x.score); }));
+    if (Math.log(same) > VOICE_SAME_SCORE && m && f && Math.max(m, f) < Math.min(m, f) * 1.1) {
+      var both = middle([m, f]);
+      return both >= 175 ? group.male : both <= 130 ? group.female : [];
+    }
+    return scored.filter(function (x) { return x.score > VOICE_WRONG_SCORE && x.near > VOICE_WRONG_PITCH; }).map(function (x) { return x.line; });
   }
   async function checkLessonVoices(lesson, rec) {
     if (!rec || !rec.audioBlob || characterRegistry(lesson).errors.length) return [];
@@ -1906,9 +1967,12 @@
     for (var i = 0; i < lines.length; i++) {
       var at = times[lines[i].id];
       if (!at) continue;
+      var s = at.raw_start_ms != null ? at.raw_start_ms : at.start_ms, e = at.raw_end_ms != null ? at.raw_end_ms : at.end_ms, cut = (e - s) / 4;
+      if (!(e - s - 2 * cut >= VOICE_MIN_MS)) continue;
       await new Promise(function (done) { setTimeout(done, 0); });
-      var found = linePitch(pcm, wav.channels, wav.rate, at.start_ms + 100, at.end_ms - 150);
-      if (found) heard.push({ id: lines[i].id, gender: lines[i].gender, pitch: found });
+      var frames = voiceFrames(pcm, wav.channels, wav.rate, s + cut, e - cut);
+      if (frames.length < VOICE_MIN_FRAMES) continue;
+      heard.push({ id: lines[i].id, gender: lines[i].gender, frames: frames, pitch: linePitch(pcm, wav.channels, wav.rate, s + cut, e - cut) });
     }
     return wrongVoiceLines(heard).map(function (x) { return x.id; });
   }
