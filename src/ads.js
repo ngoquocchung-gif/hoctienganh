@@ -11,7 +11,7 @@
   };
   const DEFAULTS = Lx.map({
     enabled: true, testing: true, ...TEST_IDS,
-    interstitialMinGapSec: 480, firstInterstitialAfterSec: 300, maxInterstitialsPerDay: 4,
+    interstitialMinGapSec: 480, firstInterstitialAfterSec: 300, maxInterstitialsPerDay: 999,
     quizEvery: 15, webappMinSec: 180, bannerDelaySec: 20, rewardLoadWaitSec: 15, rewardMaxShowSec: 600,
     appOpenAwaySec: 600, appOpenMaxPerDay: 1, appOpenMinGapSec: 600, appOpenMinSessions: 2, externalGraceSec: 900,
     paywallQuietSec: 120,
