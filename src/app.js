@@ -1420,7 +1420,7 @@
     let src = ''; try { src = mapWebAppUrl(url).src; } catch (_) {}
     if (!isVoiceSrc(src)) await ads().beforeAction('nav');
   }
-  const SESSION_FEATURES = ['teacher', 'voice'];
+  const SESSION_FEATURES = ['teacher', 'voice', 'interp'];
   const SessionGate = {
     busy: false,
     status(feature) {

@@ -410,7 +410,10 @@ async function start(){
   keys=loadKeys();
   if(!keys.length){say(Lx('tl.no_key'),'error');return}
   if(!LVI){say(Lx('tl.no_engine'),'error');return}
-  busy=true;renderMic();renderPill();say(Lx('tl.opening'));
+  busy=true;renderMic();renderPill();
+  const S=window.AppWebView&&AppWebView.session;
+  if(S&&S.ensure&&!await S.ensure('interp').catch(()=>false)){busy=false;renderMic();renderPill();return}
+  say(Lx('tl.opening'));
   let cur=null;
   try{
     const c=cfg||await loadConfig();

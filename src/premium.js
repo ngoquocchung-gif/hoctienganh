@@ -159,7 +159,7 @@
     emit();
   }
   const TICKET_KEY = 'app_pro_tickets_v1';
-  const TICKET_FEATURES = { teacher: 1, voice: 1 };
+  const TICKET_FEATURES = { teacher: 1, voice: 1, interp: 1 };
   const TICKET_RESTORE_MS = 10 * 60 * 1000;
   const Tickets = {
     list: [],
