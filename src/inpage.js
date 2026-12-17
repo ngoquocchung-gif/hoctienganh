@@ -398,6 +398,7 @@
     css.textContent = [
       '.app-keyban{all:initial;display:block;box-sizing:border-box;width:auto;max-height:60vh;min-height:60px;overflow:auto;flex:0 1 auto;margin:8px 12px;padding:10px 12px;border-radius:18px;font:14.5px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#3b2a05;background:#fff6e0;border:1px solid #f3c66a;box-shadow:0 6px 18px rgba(0,0,0,.08);position:relative;z-index:5}',
       'main>.app-keyban{margin:0 0 10px;flex:none}',
+      'body.in-test .app-keyban{display:none}',
       '.app-keyban :is(div,span,b,details,summary,ol,li){all:revert;box-sizing:border-box}',
       '.app-keyban .kb-h{display:flex;gap:10px;align-items:flex-start}',
       '.app-keyban .kb-i{flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-size:18px;background:rgba(245,158,11,.22)}',
@@ -488,7 +489,7 @@
     }
     const start = () => {
       render();
-      new MutationObserver(() => { if (box && mode !== 'off' && !box.isConnected) mount(); }).observe(document.body, { childList: true });
+      new MutationObserver(() => { if (box && mode !== 'off' && !box.isConnected) mount(); }).observe(document.body, { childList: true, subtree: true });
       window.addEventListener('storage', render);
       window.addEventListener('focus', () => setTimeout(render, 150));
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') render(); });

@@ -19,6 +19,7 @@ button:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(165,180,252,.55)}
 .timer{font:600 12.5px var(--font-mono,ui-monospace,monospace);color:var(--x-muted);min-width:42px;text-align:end}body:not(.running) .timer{display:none}body.running .pill{display:inline-flex}body.running #subtitle{display:none}
 #pillTx{overflow:hidden;text-overflow:ellipsis}
 .iconbtn{width:40px;height:40px;border-radius:12px;background:var(--x-s1);border:1px solid var(--x-line);font-size:18px;display:grid;place-items:center;flex:0 0 auto}
+header.wrap{min-height:0;overflow-y:auto}
 .setup{padding:0 14px 6px}
 .langs{display:grid;grid-template-columns:1fr 44px 1fr;gap:6px;align-items:stretch}
 .lng{display:flex;align-items:center;gap:6px;min-width:0;text-align:start;background:var(--x-s1);border:1px solid var(--x-line);border-radius:16px;padding:8px 8px;min-height:58px}
@@ -33,6 +34,9 @@ button:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(165,180,252,.55)}
 .segc button small{display:block;font-size:10.5px;font-weight:500;opacity:.85;margin-top:1px}
 .segc button[aria-pressed="true"]{background:var(--x-s3);color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 2px 8px rgba(0,0,0,.25)}
 .hint{margin:6px 2px 0;font-size:12.5px;color:var(--x-muted)}.hint b{color:var(--x-text);font-weight:600}
+.setup-tg{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;margin-top:6px;padding:6px 12px;border-radius:12px;background:var(--x-s1);border:1px solid var(--x-line);font-size:13px;font-weight:700;color:var(--x-muted);text-align:start}
+.setup-tg span{flex:1;min-width:0}.setup-tg i{font-style:normal;transition:transform .2s}.setup.open .setup-tg i{transform:rotate(180deg)}
+.setup:not(.open) #setupMore{display:none}body.running .setup-tg{display:none}body.running .setup #setupMore{display:block}
 body.running .setup .langs,body.running #modeRow,body.running #modeLbl,body.running #outLbl,body.running #outHint{display:none}
 body.running #outRow{margin-top:8px}body.running #outRow button{padding:6px 4px;font-size:12.5px}body.running #outRow small{display:none}
 .cbar{display:none;align-items:center;gap:8px;font-size:13px;font-weight:700;padding:2px 2px 0}.cbar .fl{font-size:18px}
@@ -101,13 +105,15 @@ svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;strok
     <span class="timer" id="timer">00:00</span>
     <button class="iconbtn" id="more" type="button" aria-label="Tùy chọn và công cụ" data-i18n-attr="aria-label:tl.more_aria">⋯</button>
   </div>
-  <section class="setup">
+  <section class="setup" id="setup">
     <div class="langs">
       <button class="lng" id="langA" type="button" aria-label="Chọn ngôn ngữ của bạn" data-i18n-attr="aria-label:tl.pick_a_aria"></button>
       <button class="swapb" id="swap" type="button" aria-label="Hoán đổi hai ngôn ngữ" data-i18n-attr="aria-label:tl.swap_aria">⇄</button>
       <button class="lng" id="langB" type="button" aria-label="Chọn ngôn ngữ người đối diện" data-i18n-attr="aria-label:tl.pick_b_aria"></button>
     </div>
     <div class="cbar" id="cbar"></div>
+    <button class="setup-tg" id="setupTg" type="button" aria-expanded="false" aria-controls="setupMore"><span id="setupSum"></span><i aria-hidden="true">▾</i></button>
+    <div id="setupMore">
     <div class="rowlbl" id="modeLbl"><i style="font-style:normal" data-i18n="tl.direction">Chiều dịch</i> <span id="modeNote"></span></div>
     <div class="segc" id="modeRow" role="group" aria-label="Chiều dịch" data-i18n-attr="aria-label:tl.direction">
       <button type="button" data-mode="auto"><span id="mAuto">A ⇄ B</span><small data-i18n="tl.two_way">Hai chiều</small></button>
@@ -121,6 +127,7 @@ svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;strok
       <button type="button" data-out="headphones"><span data-i18n="tl.headphones">🎧 Tai nghe</span><small data-i18n="tl.headphones_sub">Micro luôn nghe</small></button>
     </div>
     <div class="hint" id="outHint"></div>
+    </div>
   </section>
 </header>
 <div id="feedWrap" class="wrap"><div id="feed">
@@ -216,6 +223,7 @@ function applyPrefs(){
   $('mAuto').textContent=a+' ⇄ '+b;$('mA2B').textContent=a+' → '+b;$('mB2A').textContent=b+' → '+a;
   document.querySelectorAll('#modeRow button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.mode===prefs.mode)));
   document.querySelectorAll('#outRow button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.out===prefs.audioOut)));
+  $('setupSum').textContent=[...document.querySelectorAll('#setupMore button[aria-pressed="true"] span')].map(x=>x.textContent).join(' · ');
   $('modeNote').textContent=prefs.mode==='auto'?Lx('tl.mode_auto_note'):Lx('tl.mode_one_note');
   $('subtitle').textContent=prefs.mode==='auto'?vname(prefs.langA)+' ⇄ '+vname(prefs.langB):prefs.mode==='a2b'?vname(prefs.langA)+' → '+vname(prefs.langB):vname(prefs.langB)+' → '+vname(prefs.langA);
   const cb=$('cbar');cb.innerHTML='';cb.append(el('span','fl',flag(prefs.langA)),el('span',null,a+(prefs.mode==='auto'?' ⇄ ':prefs.mode==='a2b'?' → ':' ← ')+b),el('span','fl',flag(prefs.langB)),el('span','muted',prefs.mode==='auto'?Lx('tl.cbar_two'):Lx('tl.cbar_one')));
@@ -254,6 +262,10 @@ $('swap').onclick=()=>{if(it)return;[prefs.langA,prefs.langB]=[prefs.langB,prefs
 document.querySelectorAll('#modeRow button').forEach(b=>b.onclick=()=>{if(it)return;prefs.mode=b.dataset.mode;savePrefs();applyPrefs()});
 document.querySelectorAll('#outRow button').forEach(b=>b.onclick=()=>{prefs.audioOut=b.dataset.out;savePrefs();if(it){it.setOutputMode(prefs.audioOut);outState=it.outputState()}else outState=null;applyPrefs();renderPill();
   say(prefs.audioOut==='headphones'?Lx('tl.say_hp'):prefs.audioOut==='speaker'?Lx('tl.say_spk'):Lx('tl.say_auto'))});
+const SETUP_KEY='app_tl_setup_open';
+function setSetup(open){$('setup').classList.toggle('open',open);$('setupTg').setAttribute('aria-expanded',String(open))}
+$('setupTg').onclick=()=>{const open=!$('setup').classList.contains('open');setSetup(open);try{localStorage.setItem(SETUP_KEY,open?'1':'0')}catch(e){}};
+try{setSetup(localStorage.getItem(SETUP_KEY)==='1')}catch(e){}
 const feed=$('feed');
 function nearBottom(){return feed.scrollHeight-feed.scrollTop-feed.clientHeight<90}
 feed.addEventListener('scroll',()=>{stick=nearBottom();if(stick)$('jump').style.display='none'},{passive:true});
