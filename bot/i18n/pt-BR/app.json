@@ -1095,11 +1095,11 @@
 "premium.wall.het_luot_voice": "{sm}Você usou todas as {limit} conversas Live gratuitas. Desbloqueie o PRO para continuar praticando com a IA.",
 "premium.wall.het_luot_interp": "{sm}Você usou todas as {limit} sessões gratuitas do intérprete Live. Assine o PRO para continuar usando.",
 "premium.wall.het_thoi_gian": "{sm}Sua sessão gratuita terminou. Assine o PRO para praticar por mais tempo.",
-"ads.defaults.hoan_thanh_bai_nghe": "ESCUTA CONCLUÍDA",
+"ads.defaults.hoan_thanh_bai_nghe": "EXERCÍCIO DE ESCUTA CONCLUÍDO",
 "ads.defaults.ket_qua_bai_viet": "RESULTADO DA ESCRITA",
 "ads.defaults.xong_phien_on_tap": "Sessão de revisão concluída",
-"ads.defaults.hoan_thanh_muc_tieu_hom_nay": "Meta de hoje concluída",
-"ads.defaults.ban_da_hoc_du_tu_moi": "Você aprendeu todas as palavras novas de hoje",
+"ads.defaults.hoan_thanh_muc_tieu_hom_nay": "Meta de hoje cumprida!",
+"ads.defaults.ban_da_hoc_du_tu_moi": "Você já aprendeu o suficiente hoje!",
 "ads.defaults.bao_cao_tuan": "RELATÓRIO SEMANAL",
 "ads.mock_plugin.cham_de_dong": "(toque para fechar)",
 "ads.ads.quang_cao_ngan_cam_on_ban": "Anúncio curto · obrigado por apoiar este app gratuito ❤️",
@@ -6538,5 +6538,7 @@
 "terms.h12": "12. Mudanças nos termos",
 "terms.b12": "A nova versão é publicada no app com a data de vigência. Não é retroativa nem reduz os benefícios de um período PRO pago. Se não concordar, você pode parar e cancelar a renovação.",
 "terms.h13": "13. Lei aplicável e reclamações",
-"terms.b13": "Vale a lei do Vietnã, sem retirar direitos obrigatórios do consumidor onde você mora. Envie reclamações para o e-mail no topo. Sem acordo, você pode escolher mediação, arbitragem ou justiça, conforme a lei. Para usuários no Vietnã, prevalece a versão vietnamita."
+"terms.b13": "Vale a lei do Vietnã, sem retirar direitos obrigatórios do consumidor onde você mora. Envie reclamações para o e-mail no topo. Sem acordo, você pode escolher mediação, arbitragem ou justiça, conforme a lei. Para usuários no Vietnã, prevalece a versão vietnamita.",
+"ads.defaults.phan_hoi_noi": "FEEDBACK DE FALA",
+"ads.defaults.diem_hien_tai": "Pontuação atual"
 }

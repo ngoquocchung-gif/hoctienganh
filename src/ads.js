@@ -11,16 +11,16 @@
   };
   const DEFAULTS = Lx.map({
     enabled: true, testing: true, ...TEST_IDS,
-    interstitialMinGapSec: 480, firstInterstitialAfterSec: 300, maxInterstitialsPerDay: 999,
+    interstitialMinGapSec: 480, firstInterstitialAfterSec: 300, maxInterstitialsPerDay: 10,
     quizEvery: 15, webappMinSec: 180, bannerDelaySec: 20, rewardLoadWaitSec: 15, rewardMaxShowSec: 600,
     appOpenAwaySec: 600, appOpenMaxPerDay: 1, appOpenMinGapSec: 600, appOpenMinSessions: 2, externalGraceSec: 900,
     paywallQuietSec: 120,
     nativeHome: true,
     maxAdContentRating: 'ParentalGuidance', childDirected: false, underAgeOfConsent: false,
     breakMarkers: [
-      ['listening', '@@ads.defaults.hoan_thanh_bai_nghe'], ['writing', '@@ads.defaults.ket_qua_bai_viet'], ['speaking', 'SPEAKING FEEDBACK'],
+      ['listening', '@@ads.defaults.hoan_thanh_bai_nghe'], ['writing', '@@ads.defaults.ket_qua_bai_viet'], ['speaking', '@@ads.defaults.phan_hoi_noi'],
       ['review', '@@ads.defaults.xong_phien_on_tap'], ['v6_goal', '@@ads.defaults.hoan_thanh_muc_tieu_hom_nay'], ['v6_done', '@@ads.defaults.ban_da_hoc_du_tu_moi'],
-      ['weekly', '@@ads.defaults.bao_cao_tuan'],
+      ['weekly', '@@ads.defaults.bao_cao_tuan'], ['quiz', '@@ads.defaults.diem_hien_tai'],
     ],
   });
   const LS = {
@@ -341,12 +341,16 @@
     observe(msg) {
       if (!msg || msg.from === 'me') return;
       const text = String((msg.kind === 'text' ? msg.text : msg.caption) || '');
-      for (const [reason, marker] of this.cfg.breakMarkers) if (text.includes(marker)) { this.markBreak(reason); return; }
-      const q = /Điểm hiện tại:\s*(?:<b>|\*\*)?\s*(\d+)\s*\/\s*(\d+)/.exec(text);
-      if (q) {
+      for (const [reason, marker] of this.cfg.breakMarkers) {
+        const at = text.indexOf(marker);
+        if (at < 0) continue;
+        if (reason !== 'quiz') { this.markBreak(reason); return; }
+        const q = /^\D{0,16}(\d+)\s*\/\s*(\d+)/.exec(text.slice(at + marker.length));
+        if (!q) return;
         const answered = Number(q[2]);
         if (answered > this.quizSeen && answered > 0 && answered % this.cfg.quizEvery === 0) this.markBreak('quiz');
         this.quizSeen = answered;
+        return;
       }
     },
     markBreak(reason) { this.pendingBreak = { reason, at: now() }; },

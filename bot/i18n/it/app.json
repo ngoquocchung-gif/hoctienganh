@@ -1099,7 +1099,7 @@
 "ads.defaults.ket_qua_bai_viet": "RISULTATI DI SCRITTURA",
 "ads.defaults.xong_phien_on_tap": "Sessione di ripasso completata",
 "ads.defaults.hoan_thanh_muc_tieu_hom_nay": "Obiettivo di oggi raggiunto",
-"ads.defaults.ban_da_hoc_du_tu_moi": "Hai imparato tutte le parole nuove di oggi",
+"ads.defaults.ban_da_hoc_du_tu_moi": "Abbastanza parole nuove per oggi!",
 "ads.defaults.bao_cao_tuan": "REPORT SETTIMANALE",
 "ads.mock_plugin.cham_de_dong": "(tocca per chiudere)",
 "ads.ads.quang_cao_ngan_cam_on_ban": "Annuncio breve · grazie per sostenere questa app gratuita ❤️",
@@ -6538,5 +6538,7 @@
 "terms.h12": "12. Modifiche ai termini",
 "terms.b12": "La nuova versione è pubblicata nell’app con la data di efficacia. Non è retroattiva e non riduce i vantaggi di un periodo PRO pagato. Se non sei d’accordo, puoi smettere e annullare il rinnovo.",
 "terms.h13": "13. Legge applicabile e reclami",
-"terms.b13": "Si applica la legge del Vietnam, senza togliere i diritti inderogabili dei consumatori del tuo Paese. Invia i reclami all’email in alto. Senza accordo, puoi scegliere mediazione, arbitrato o tribunale secondo legge. Per gli utenti in Vietnam prevale la versione vietnamita."
+"terms.b13": "Si applica la legge del Vietnam, senza togliere i diritti inderogabili dei consumatori del tuo Paese. Invia i reclami all’email in alto. Senza accordo, puoi scegliere mediazione, arbitrato o tribunale secondo legge. Per gli utenti in Vietnam prevale la versione vietnamita.",
+"ads.defaults.phan_hoi_noi": "FEEDBACK SUL PARLATO",
+"ads.defaults.diem_hien_tai": "Punteggio attuale"
 }

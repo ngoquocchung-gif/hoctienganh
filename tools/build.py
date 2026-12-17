@@ -235,7 +235,7 @@ def build_bot_zip():
 ADS_FREQ = (
     ('interstitialMinGapSec', 'ADS_INTERSTITIAL_GAP_SEC', int, 480),
     ('firstInterstitialAfterSec', 'ADS_INTERSTITIAL_FIRST_SEC', int, 300),
-    ('maxInterstitialsPerDay', 'ADS_MAX_PER_DAY', int, 999),
+    ('maxInterstitialsPerDay', 'ADS_MAX_PER_DAY', int, 10),
     ('quizEvery', 'ADS_QUIZ_EVERY', int, 15),
     ('appOpenAwaySec', 'ADS_APP_OPEN_AWAY_SEC', int, 600),
     ('appOpenMaxPerDay', 'ADS_APP_OPEN_MAX_PER_DAY', int, 1),

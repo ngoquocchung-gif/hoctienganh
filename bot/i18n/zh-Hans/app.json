@@ -1089,11 +1089,11 @@
 "premium.wall.het_luot_voice": "{sm}你已用完 {limit} 次免费 Live 对话。解锁 PRO，继续与 AI 练习交流。",
 "premium.wall.het_luot_interp": "{sm}你已用完 {limit} 次免费 Live 口译。升级 PRO 即可继续使用。",
 "premium.wall.het_thoi_gian": "{sm}本次免费课程已结束。升级 PRO 可以练习更长时间。",
-"ads.defaults.hoan_thanh_bai_nghe": "听力完成",
+"ads.defaults.hoan_thanh_bai_nghe": "听力练习完成",
 "ads.defaults.ket_qua_bai_viet": "写作结果",
 "ads.defaults.xong_phien_on_tap": "复习完成",
-"ads.defaults.hoan_thanh_muc_tieu_hom_nay": "已达成今日目标",
-"ads.defaults.ban_da_hoc_du_tu_moi": "你已学完今天的所有新单词",
+"ads.defaults.hoan_thanh_muc_tieu_hom_nay": "今日目标已完成！",
+"ads.defaults.ban_da_hoc_du_tu_moi": "今天的新词够了！",
 "ads.defaults.bao_cao_tuan": "周报",
 "ads.mock_plugin.cham_de_dong": "（点按关闭）",
 "ads.ads.quang_cao_ngan_cam_on_ban": "简短广告 · 感谢你支持这款免费应用 ❤️",
@@ -6532,5 +6532,7 @@
 "terms.h12": "12. 条款变更",
 "terms.b12": "新版本会连同生效日期发布在应用内。变更不溯及既往，也不减少你已付费 PRO 周期的权益。如不同意，你可以停止使用并取消续订。",
 "terms.h13": "13. 适用法律与投诉",
-"terms.b13": "本条款适用越南法律，且不剥夺你居住地的强制性消费者权利。投诉请发至页面顶部邮箱。协商不成时，你可依法选择调解、仲裁或诉讼。对越南用户，译本有差异时以越南语版本为准。"
+"terms.b13": "本条款适用越南法律，且不剥夺你居住地的强制性消费者权利。投诉请发至页面顶部邮箱。协商不成时，你可依法选择调解、仲裁或诉讼。对越南用户，译本有差异时以越南语版本为准。",
+"ads.defaults.phan_hoi_noi": "口语反馈",
+"ads.defaults.diem_hien_tai": "当前得分"
 }

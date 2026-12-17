@@ -1092,8 +1092,8 @@
 "ads.defaults.hoan_thanh_bai_nghe": "DİNLEME TAMAMLANDI",
 "ads.defaults.ket_qua_bai_viet": "YAZMA SONUCU",
 "ads.defaults.xong_phien_on_tap": "Tekrar oturumu tamamlandı",
-"ads.defaults.hoan_thanh_muc_tieu_hom_nay": "Bugünün hedefine ulaşıldı",
-"ads.defaults.ban_da_hoc_du_tu_moi": "Bugünün tüm yeni kelimelerini öğrendin",
+"ads.defaults.hoan_thanh_muc_tieu_hom_nay": "Bugünün hedefi tamam!",
+"ads.defaults.ban_da_hoc_du_tu_moi": "Bugünlük yeni kelime yeter!",
 "ads.defaults.bao_cao_tuan": "HAFTALIK RAPOR",
 "ads.mock_plugin.cham_de_dong": "(kapatmak için dokun)",
 "ads.ads.quang_cao_ngan_cam_on_ban": "Kısa reklam · bu ücretsiz uygulamayı desteklediğin için teşekkürler ❤️",
@@ -6532,5 +6532,7 @@
 "terms.h12": "12. Koşullarda değişiklik",
 "terms.b12": "Yeni sürüm yürürlük tarihiyle uygulamada yayımlanır. Geçmişe uygulanmaz ve ödenmiş PRO döneminin haklarını azaltmaz. Kabul etmiyorsanız kullanımı bırakıp yenilemeyi iptal edebilirsiniz.",
 "terms.h13": "13. Geçerli hukuk ve şikâyetler",
-"terms.b13": "Vietnam hukuku uygulanır; yaşadığınız yerdeki zorunlu tüketici haklarınız saklıdır. Şikâyetleri yukarıdaki e-postaya gönderin. Çözülemezse yasaya göre arabuluculuk, tahkim veya mahkemeyi seçebilirsiniz. Vietnam’daki kullanıcılar için Vietnamca metin esastır."
+"terms.b13": "Vietnam hukuku uygulanır; yaşadığınız yerdeki zorunlu tüketici haklarınız saklıdır. Şikâyetleri yukarıdaki e-postaya gönderin. Çözülemezse yasaya göre arabuluculuk, tahkim veya mahkemeyi seçebilirsiniz. Vietnam’daki kullanıcılar için Vietnamca metin esastır.",
+"ads.defaults.phan_hoi_noi": "KONUŞMA GERİ BİLDİRİMİ",
+"ads.defaults.diem_hien_tai": "Güncel puan"
 }

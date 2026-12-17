@@ -1099,8 +1099,8 @@
 "ads.defaults.ket_qua_bai_viet": "RÉSULTATS D'ÉCRITURE",
 "ads.defaults.xong_phien_on_tap": "Séance de révision terminée",
 "ads.defaults.hoan_thanh_muc_tieu_hom_nay": "Objectif du jour atteint",
-"ads.defaults.ban_da_hoc_du_tu_moi": "Tu as appris tous tes nouveaux mots du jour",
-"ads.defaults.bao_cao_tuan": "RAPPORT HEBDOMADAIRE",
+"ads.defaults.ban_da_hoc_du_tu_moi": "Assez de nouveaux mots pour aujourd'hui !",
+"ads.defaults.bao_cao_tuan": "BILAN HEBDO",
 "ads.mock_plugin.cham_de_dong": "(touche pour fermer)",
 "ads.ads.quang_cao_ngan_cam_on_ban": "Courte pub · merci de soutenir cette app gratuite ❤️",
 "ads.ads.khong_mo_duoc_tuy_chon_quyen": "Impossible d'ouvrir les options de confidentialité.",
@@ -6538,5 +6538,7 @@
 "terms.h12": "12. Modification des conditions",
 "terms.b12": "La nouvelle version est publiée dans l’application avec sa date d’effet. Elle n’est pas rétroactive et ne réduit pas les avantages d’une période PRO payée. En cas de désaccord, vous pouvez arrêter et résilier le renouvellement.",
 "terms.h13": "13. Droit applicable et réclamations",
-"terms.b13": "Le droit vietnamien s’applique, sans vous priver des droits impératifs des consommateurs de votre pays. Adressez vos réclamations à l’e-mail en haut. À défaut d’accord, vous pouvez choisir la médiation, l’arbitrage ou le tribunal selon la loi. Pour les utilisateurs au Vietnam, la version vietnamienne prévaut."
+"terms.b13": "Le droit vietnamien s’applique, sans vous priver des droits impératifs des consommateurs de votre pays. Adressez vos réclamations à l’e-mail en haut. À défaut d’accord, vous pouvez choisir la médiation, l’arbitrage ou le tribunal selon la loi. Pour les utilisateurs au Vietnam, la version vietnamienne prévaut.",
+"ads.defaults.phan_hoi_noi": "RETOUR SUR TON ORAL",
+"ads.defaults.diem_hien_tai": "Score actuel"
 }

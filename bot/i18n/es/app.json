@@ -1095,11 +1095,11 @@
 "premium.wall.het_luot_voice": "{sm}Has usado las {limit} conversaciones Live gratuitas. Desbloquea PRO para seguir practicando con la IA.",
 "premium.wall.het_luot_interp": "{sm}Has usado las {limit} sesiones gratuitas del intérprete Live. Pásate a PRO para seguir usándolo.",
 "premium.wall.het_thoi_gian": "{sm}Tu sesión gratuita ha terminado. Pásate a PRO para practicar durante más tiempo.",
-"ads.defaults.hoan_thanh_bai_nghe": "ESCUCHA COMPLETADA",
+"ads.defaults.hoan_thanh_bai_nghe": "EJERCICIO DE ESCUCHA COMPLETADO",
 "ads.defaults.ket_qua_bai_viet": "RESULTADOS DE ESCRITURA",
 "ads.defaults.xong_phien_on_tap": "Sesión de repaso completada",
-"ads.defaults.hoan_thanh_muc_tieu_hom_nay": "Meta de hoy completada",
-"ads.defaults.ban_da_hoc_du_tu_moi": "Aprendiste todas tus palabras nuevas de hoy",
+"ads.defaults.hoan_thanh_muc_tieu_hom_nay": "¡Objetivo de hoy cumplido!",
+"ads.defaults.ban_da_hoc_du_tu_moi": "¡Ya aprendiste suficientes palabras hoy!",
 "ads.defaults.bao_cao_tuan": "INFORME SEMANAL",
 "ads.mock_plugin.cham_de_dong": "(toca para cerrar)",
 "ads.ads.quang_cao_ngan_cam_on_ban": "Anuncio corto · gracias por apoyar esta app gratuita ❤️",
@@ -6538,5 +6538,7 @@
 "terms.h12": "12. Cambios en los términos",
 "terms.b12": "La nueva versión se publica en la app con su fecha de entrada en vigor. No es retroactiva ni reduce las ventajas de un periodo PRO ya pagado. Si no estás de acuerdo, puedes dejar de usar la app y cancelar la renovación.",
 "terms.h13": "13. Ley aplicable y reclamaciones",
-"terms.b13": "Se aplica la ley de Vietnam, sin quitarte los derechos imperativos del consumidor de tu país. Envía reclamaciones al correo de arriba. Si no se resuelven, puedes elegir mediación, arbitraje o tribunales según la ley. Para usuarios en Vietnam, prevalece la versión vietnamita."
+"terms.b13": "Se aplica la ley de Vietnam, sin quitarte los derechos imperativos del consumidor de tu país. Envía reclamaciones al correo de arriba. Si no se resuelven, puedes elegir mediación, arbitraje o tribunales según la ley. Para usuarios en Vietnam, prevalece la versión vietnamita.",
+"ads.defaults.phan_hoi_noi": "COMENTARIOS SOBRE TU EXPRESIÓN ORAL",
+"ads.defaults.diem_hien_tai": "Puntuación actual"
 }

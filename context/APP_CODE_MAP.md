@@ -842,6 +842,7 @@ Chọn đúng nhóm theo yêu cầu:
 **Bắt buộc:**
 - `src/ads.js`
 - `src/app.js` (các điểm gọi `Ads.block`, `onView`, `onWebApp`, `beforeAction`; `AppHost.lessonBreak(ms)`)
+- `bot/i18n/*/app.json` (`ads.defaults.*`: câu dò điểm dừng, phải khớp `bot.json` cùng ngôn ngữ)
 - `bot/webapp/hoc_homnay.html` (`#readerBack`: rời bài sau ≥ `webappMinSec` → `AppHost.lessonBreak` → `Ads.lessonBreak`, xen kẽ dùng chung bộ giới hạn; không đặt quảng cáo lúc mở bài hay trong lúc học)
 - `src/index.html` (slot/container)
 - `android/app/src/main/AndroidManifest.xml`

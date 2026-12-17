@@ -1089,11 +1089,11 @@
 "premium.wall.het_luot_voice": "{sm}Anda sudah memakai semua {limit} percakapan Live gratis. Buka PRO untuk terus berlatih bercakap dengan AI.",
 "premium.wall.het_luot_interp": "{sm}Anda sudah memakai semua {limit} sesi penerjemah Live gratis. Tingkatkan ke PRO untuk terus menggunakannya.",
 "premium.wall.het_thoi_gian": "{sm}Sesi gratis Anda sudah berakhir. Tingkatkan ke PRO untuk berlatih lebih lama.",
-"ads.defaults.hoan_thanh_bai_nghe": "MENDENGAR SELESAI",
+"ads.defaults.hoan_thanh_bai_nghe": "LATIHAN MENDENGARKAN SELESAI",
 "ads.defaults.ket_qua_bai_viet": "HASIL MENULIS",
-"ads.defaults.xong_phien_on_tap": "Sesi ulasan selesai",
+"ads.defaults.xong_phien_on_tap": "Sesi ulangan selesai!",
 "ads.defaults.hoan_thanh_muc_tieu_hom_nay": "Target hari ini tercapai",
-"ads.defaults.ban_da_hoc_du_tu_moi": "Kamu sudah mempelajari semua kata baru hari ini",
+"ads.defaults.ban_da_hoc_du_tu_moi": "Kata baru hari ini sudah cukup!",
 "ads.defaults.bao_cao_tuan": "LAPORAN MINGGUAN",
 "ads.mock_plugin.cham_de_dong": "(ketuk untuk menutup)",
 "ads.ads.quang_cao_ngan_cam_on_ban": "Iklan singkat · terima kasih sudah mendukung aplikasi gratis ini ❤️",
@@ -6532,5 +6532,7 @@
 "terms.h12": "12. Perubahan ketentuan",
 "terms.b12": "Versi baru diterbitkan di aplikasi beserta tanggal berlakunya. Perubahan tidak berlaku surut dan tidak mengurangi manfaat periode PRO yang sudah dibayar. Jika tidak setuju, Anda dapat berhenti dan membatalkan perpanjangan.",
 "terms.h13": "13. Hukum yang berlaku dan pengaduan",
-"terms.b13": "Ketentuan ini mengikuti hukum Vietnam tanpa menghapus hak konsumen yang wajib di tempat Anda tinggal. Kirim pengaduan ke email di atas. Jika tidak selesai, Anda dapat memilih mediasi, arbitrase, atau pengadilan sesuai hukum. Bagi pengguna di Vietnam, versi bahasa Vietnam diutamakan."
+"terms.b13": "Ketentuan ini mengikuti hukum Vietnam tanpa menghapus hak konsumen yang wajib di tempat Anda tinggal. Kirim pengaduan ke email di atas. Jika tidak selesai, Anda dapat memilih mediasi, arbitrase, atau pengadilan sesuai hukum. Bagi pengguna di Vietnam, versi bahasa Vietnam diutamakan.",
+"ads.defaults.phan_hoi_noi": "UMPAN BALIK BERBICARA",
+"ads.defaults.diem_hien_tai": "Skor saat ini"
 }

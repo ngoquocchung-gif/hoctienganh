@@ -10,9 +10,9 @@ APP = Path(__file__).resolve().parent.parent
 passed = failed = 0
 
 FREE = {'PRO_FREE_LIMIT': '0', 'PRO_FREE_INTERP': '0', 'PRO_CYCLE_DAYS': '30', 'PRO_FREE_TEACHER_MIN': '4', 'PRO_FREE_SESSION_MIN': '4', 'PRO_FREE_INTERP_MIN': '4'}
-ADS = {'ADS_INTERSTITIAL_GAP_SEC': '480', 'ADS_INTERSTITIAL_FIRST_SEC': '300', 'ADS_MAX_PER_DAY': '999', 'ADS_QUIZ_EVERY': '15', 'ADS_APP_OPEN_AWAY_SEC': '600',
+ADS = {'ADS_INTERSTITIAL_GAP_SEC': '480', 'ADS_INTERSTITIAL_FIRST_SEC': '300', 'ADS_MAX_PER_DAY': '10', 'ADS_QUIZ_EVERY': '15', 'ADS_APP_OPEN_AWAY_SEC': '600',
        'ADS_APP_OPEN_MAX_PER_DAY': '1', 'ADS_APP_OPEN_GAP_SEC': '600', 'ADS_BANNER_DELAY_SEC': '20'}
-ADS_JSON = {'interstitialMinGapSec': 480, 'firstInterstitialAfterSec': 300, 'maxInterstitialsPerDay': 999, 'quizEvery': 15, 'appOpenAwaySec': 600,
+ADS_JSON = {'interstitialMinGapSec': 480, 'firstInterstitialAfterSec': 300, 'maxInterstitialsPerDay': 10, 'quizEvery': 15, 'appOpenAwaySec': 600,
             'appOpenMaxPerDay': 1, 'appOpenMinGapSec': 600, 'bannerDelaySec': 20}
 
 
@@ -56,6 +56,13 @@ check(all(f'{k}: {v}' in m for k, v in (('freeLimit', 0), ('freeInterp', 0), ('c
 adsjs = (APP / 'src/ads.js').read_text(encoding='utf-8')
 d = adsjs[adsjs.index('const DEFAULTS'):adsjs.index('breakMarkers')]
 check(all(re.search(rf'\b{k}: {v}\b', d) for k, v in ADS_JSON.items()), 'ads.js DEFAULTS khớp cấu hình đã chốt', d[:300])
+keys = re.findall(r"'@@(ads\.defaults\.\w+)'", adsjs[adsjs.index('breakMarkers'):adsjs.index('const LS')])
+drift = []
+for f in sorted((APP / 'bot/i18n').glob('*/bot.json')):
+    texts = list(json.loads(f.read_text(encoding='utf-8')).values())
+    app = json.loads((f.parent / 'app.json').read_text(encoding='utf-8'))
+    drift += [f'{f.parent.name}:{k}' for k in keys if not any(app[k] in str(v) for v in texts)]
+check(len(keys) == 8 and not drift, 'Điểm dừng quảng cáo khớp câu bot gửi ở mọi ngôn ngữ', drift[:8])
 toml = (APP / 'tools/pro-quota-worker/wrangler.toml').read_text(encoding='utf-8')
 check('FREE_LIMIT = "5"' in toml and 'FREE_INTERP = "2"' in toml and 'CYCLE_DAYS = "30"' in toml, 'Cloudflare Worker wrangler.toml giữ 5/2/30 cho chế độ có giới hạn lượt (app không gửi lượt khi PRO_FREE_LIMIT/PRO_FREE_INTERP = 0)')
 

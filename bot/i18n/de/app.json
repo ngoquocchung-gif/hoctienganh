@@ -1095,11 +1095,11 @@
 "premium.wall.het_luot_voice": "{sm}Du hast alle {limit} kostenlosen Live-Gespräche genutzt. Schalte PRO frei, um weiter mit der KI zu üben.",
 "premium.wall.het_luot_interp": "{sm}Du hast alle {limit} kostenlosen Live-Dolmetsch-Sitzungen genutzt. Mit PRO kannst du ihn weiter verwenden.",
 "premium.wall.het_thoi_gian": "{sm}Deine kostenlose Sitzung ist beendet. Mit PRO übst du länger.",
-"ads.defaults.hoan_thanh_bai_nghe": "HÖREN ABGESCHLOSSEN",
+"ads.defaults.hoan_thanh_bai_nghe": "HÖRÜBUNG ABGESCHLOSSEN",
 "ads.defaults.ket_qua_bai_viet": "SCHREIBERGEBNIS",
 "ads.defaults.xong_phien_on_tap": "Wiederholung abgeschlossen",
 "ads.defaults.hoan_thanh_muc_tieu_hom_nay": "Tagesziel erreicht",
-"ads.defaults.ban_da_hoc_du_tu_moi": "Du hast alle neuen Wörter für heute gelernt",
+"ads.defaults.ban_da_hoc_du_tu_moi": "Genug neue Wörter für heute!",
 "ads.defaults.bao_cao_tuan": "WOCHENBERICHT",
 "ads.mock_plugin.cham_de_dong": "(zum Schließen tippen)",
 "ads.ads.quang_cao_ngan_cam_on_ban": "Kurze Werbung · danke, dass du diese kostenlose App unterstützt ❤️",
@@ -6538,5 +6538,7 @@
 "terms.h12": "12. Änderungen",
 "terms.b12": "Eine neue Fassung wird mit Gültigkeitsdatum in der App veröffentlicht. Sie gilt nicht rückwirkend und mindert keine Vorteile eines bezahlten PRO-Zeitraums. Bist du nicht einverstanden, kannst du aufhören und die Verlängerung kündigen.",
 "terms.h13": "13. Anwendbares Recht und Beschwerden",
-"terms.b13": "Es gilt vietnamesisches Recht, ohne zwingende Verbraucherrechte an deinem Wohnort zu entziehen. Beschwerden bitte an die oben genannte E-Mail. Ohne Einigung kannst du nach dem Gesetz Schlichtung, Schiedsverfahren oder Gericht wählen. Für Nutzer in Vietnam gilt bei Abweichungen die vietnamesische Fassung."
+"terms.b13": "Es gilt vietnamesisches Recht, ohne zwingende Verbraucherrechte an deinem Wohnort zu entziehen. Beschwerden bitte an die oben genannte E-Mail. Ohne Einigung kannst du nach dem Gesetz Schlichtung, Schiedsverfahren oder Gericht wählen. Für Nutzer in Vietnam gilt bei Abweichungen die vietnamesische Fassung.",
+"ads.defaults.phan_hoi_noi": "FEEDBACK ZUM SPRECHEN",
+"ads.defaults.diem_hien_tai": "Aktueller Stand"
 }

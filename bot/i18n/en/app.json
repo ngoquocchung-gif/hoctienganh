@@ -1098,8 +1098,8 @@
 "ads.defaults.hoan_thanh_bai_nghe": "LISTENING COMPLETE",
 "ads.defaults.ket_qua_bai_viet": "WRITING RESULTS",
 "ads.defaults.xong_phien_on_tap": "Review session complete",
-"ads.defaults.hoan_thanh_muc_tieu_hom_nay": "Today's goal complete",
-"ads.defaults.ban_da_hoc_du_tu_moi": "You've learned all your new words for today",
+"ads.defaults.hoan_thanh_muc_tieu_hom_nay": "Today's goal reached!",
+"ads.defaults.ban_da_hoc_du_tu_moi": "You have learned enough new words today!",
 "ads.defaults.bao_cao_tuan": "WEEKLY REPORT",
 "ads.mock_plugin.cham_de_dong": "(tap to close)",
 "ads.ads.quang_cao_ngan_cam_on_ban": "Short ad · thank you for supporting this free app ❤️",
@@ -6538,5 +6538,7 @@
 "terms.h12": "12. Changes to these terms",
 "terms.b12": "A new version is published in the app with its effective date. Changes are not retroactive and don't reduce the benefits of a PRO period you have paid for. If you disagree, you can stop using the app and cancel renewal.",
 "terms.h13": "13. Governing law and complaints",
-"terms.b13": "These terms follow the law of Vietnam and do not remove mandatory consumer rights where you live. Send complaints to the email at the top. If we can't settle them, you may choose mediation, arbitration or court as the law allows. For users in Vietnam, the Vietnamese version prevails if translations differ."
+"terms.b13": "These terms follow the law of Vietnam and do not remove mandatory consumer rights where you live. Send complaints to the email at the top. If we can't settle them, you may choose mediation, arbitration or court as the law allows. For users in Vietnam, the Vietnamese version prevails if translations differ.",
+"ads.defaults.phan_hoi_noi": "SPEAKING FEEDBACK",
+"ads.defaults.diem_hien_tai": "Current score"
 }
