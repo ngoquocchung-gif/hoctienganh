@@ -120,21 +120,27 @@
   }
   const AISTUDIO_URL = 'https://aistudio.google.com/apikey';
   function keyBannerHtml() {
-    return `<div class="kb-head"><span class="kb-ico"><svg class="ic"><use href="#i-key"/></svg></span>
-      <span class="kb-tx">${Lx('app.key_banner_html.chua_co_api_key')}<small>${Lx('app.key_banner_html.why')}</small></span></div>
-      <div class="kb-act"><button class="btn btn-primary btn-sm" type="button" data-kb="enter"><svg class="ic sm"><use href="#i-key"/></svg><span>${Lx('app.key_banner_html.nhap_api_key')}</span></button><button class="btn btn-soft btn-sm" type="button" data-kb="studio"><svg class="ic sm"><use href="#i-globe"/></svg><span>${Lx('app.key_sheet.mo_google_ai_studio')}</span></button><button class="btn btn-sm kb-video" type="button" data-kb="video">${esc(Lx('kv.btn'))}</button></div>`;
+    return `<button class="kb-head" type="button" data-kb="toggle" aria-expanded="false"><span class="kb-ico"><svg class="ic"><use href="#i-key"/></svg></span>
+      <span class="kb-tx">${Lx('app.key_banner_html.chua_co_api_key')}</span><svg class="ic sm kb-chev"><use href="#i-chev"/></svg></button>
+      <div class="kb-body"><small>${Lx('app.key_banner_html.why')}</small><div class="kb-act"><button class="btn btn-primary btn-sm" type="button" data-kb="enter"><svg class="ic sm"><use href="#i-key"/></svg><span>${Lx('app.key_banner_html.nhap_api_key')}</span></button><button class="btn btn-soft btn-sm" type="button" data-kb="studio"><svg class="ic sm"><use href="#i-globe"/></svg><span>${Lx('app.key_sheet.mo_google_ai_studio')}</span></button><button class="btn btn-sm kb-video" type="button" data-kb="video">${esc(Lx('kv.btn'))}</button></div></div>`;
   }
+  const KEYBAN_OPEN = 'app_keyban_open';
   function renderKeyBanners() {
     const none = !appKeys().gemini.length;
+    const open = localStorage.getItem(KEYBAN_OPEN) === '1';
     document.querySelectorAll('[data-keyban]').forEach((el) => {
       el.hidden = !none;
+      el.classList.toggle('open', open);
+      const head = el.querySelector('.kb-head'); if (head) head.setAttribute('aria-expanded', String(open));
       if (!none || el.dataset.kbDone) return;
       el.innerHTML = keyBannerHtml(); el.dataset.kbDone = '1';
+      el.querySelector('.kb-head').setAttribute('aria-expanded', String(open));
       el.querySelectorAll('[data-kb]').forEach((b) => {
         b.onclick = (e) => {
           e.stopPropagation();
           const k = b.dataset.kb;
-          if (k === 'enter') KeySheet.open();
+          if (k === 'toggle') { try { localStorage.setItem(KEYBAN_OPEN, el.classList.contains('open') ? '0' : '1'); } catch (_) {} renderKeyBanners(); }
+          else if (k === 'enter') KeySheet.open();
           else if (k === 'studio') openExternal(AISTUDIO_URL);
           else KeyVideo.open();
         };

@@ -123,13 +123,17 @@ body.answering #vLesson{padding-bottom:180px}
 .notice.warn{background:var(--c-warning-soft);border-color:color-mix(in srgb,var(--c-warning-fill) 45%,transparent)}
 .notice .n-ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--c-warning-fill) 22%,transparent);color:var(--c-warning);flex:none}
 .notice .n-tx{flex:1;display:flex;flex-direction:column;min-width:0}.notice b{font-size:15px}.notice small{font-size:var(--fs-xs);color:var(--c-text-2)}
-.keyban{margin:14px 0 0;padding:14px;border-radius:var(--r-lg);color:var(--c-text);background:var(--c-warning-soft);border:1px solid color-mix(in srgb,var(--c-warning-fill) 45%,transparent)}
+.keyban{margin:14px 0 0;padding:8px 12px;border-radius:var(--r-lg);color:var(--c-text);background:var(--c-warning-soft);border:1px solid color-mix(in srgb,var(--c-warning-fill) 45%,transparent)}
 #vLesson>.keyban{margin:0 0 12px}
-.keyban .kb-head{display:flex;align-items:center;gap:12px}
-.keyban .kb-ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--c-warning-fill) 22%,transparent);color:var(--c-warning)}
+.keyban .kb-head{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.keyban .kb-chev{flex:none;color:var(--c-warning);transform:rotate(90deg);transition:transform .2s}
+.keyban.open .kb-chev{transform:rotate(-90deg)}
+.keyban .kb-body{display:none;padding:8px 0 4px}
+.keyban.open .kb-body{display:block}
+.keyban .kb-ico{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--c-warning-fill) 22%,transparent);color:var(--c-warning)}
 .keyban .kb-tx{flex:1;min-width:0}
 .keyban .kb-tx b{font-size:15.5px;line-height:1.3}
-.keyban .kb-tx small{display:block;margin-top:2px;color:var(--c-text-2);font-size:var(--fs-xs);line-height:1.4}
+.keyban .kb-body>small{display:block;color:var(--c-text-2);font-size:var(--fs-xs);line-height:1.4}
 .keyban .kb-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .key-tip{margin:10px 2px 2px;line-height:1.5}
 .keyban .kb-act .btn{flex:1 1 130px;margin:0;justify-content:center}

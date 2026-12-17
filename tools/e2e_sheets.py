@@ -60,10 +60,14 @@ def main():
         def settings():
             page.click('#tabbar [data-view="settings"]'); page.wait_for_selector('#vSettings:not([hidden]) #fKeys', timeout=10000)
 
+        check('Banner chưa có key mặc định thu gọn, không che nội dung', not page.is_visible('#keyWarn [data-kb="enter"]')
+              and page.evaluate("document.getElementById('keyWarn').offsetHeight") < 70)
+        page.click('#keyWarn .kb-head'); page.wait_for_timeout(200)
+        check('Bấm vào banner → mở rộng và nhớ lựa chọn', page.is_visible('#keyWarn [data-kb="enter"]') and page.evaluate("localStorage.getItem('app_keyban_open')") == '1')
         for view, ban in (('home', '#keyWarn'), ('learn', '#learnKeyWarn'), ('tutor', '#tutorKeyWarn')):
             page.click(f'#tabbar [data-view="{view}"]'); page.wait_for_selector(f'#v{view.capitalize()}:not([hidden]) {ban}:not([hidden])', timeout=10000)
             check(f'Banner chưa có key ({view}): nút Nhập key, Mở Google AI Studio, Xem video; không còn các bước hướng dẫn',
-                  [b.get_attribute('data-kb') for b in page.query_selector_all(f'{ban} [data-kb]')] == ['enter', 'studio', 'video']
+                  [b.get_attribute('data-kb') for b in page.query_selector_all(f'{ban} [data-kb]')] == ['toggle', 'enter', 'studio', 'video']
                   and not page.query_selector(f'{ban} .kb-steps'), page.inner_text(ban).replace('\n', ' | '))
         page.click('#tabbar [data-view="home"]'); page.wait_for_selector('#keyWarn:not([hidden])', timeout=10000)
         page.click('#keyWarn [data-kb="enter"]'); page.wait_for_timeout(300)

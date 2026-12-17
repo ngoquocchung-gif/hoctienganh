@@ -380,28 +380,35 @@
         ? { name: Lx('inpage.common.gap_giao_vien'), desc: Lx('inpage.common.tro_chuyen_voi_co_lily_theo') }
         : { name: Lx('inpage.common.luyen_thi_ielts_sat'), desc: Lx('inpage.common.tao_de_cham_bai_va_chua') };
     } else if (/\/exam\.html$/.test(path)) cfg = { name: Lx('inpage.common.luyen_thi_ielts_sat'), desc: Lx('inpage.common.tao_de_cham_bai_va_chua_2') };
-    else if (/\/career_english\.html$/.test(path)) cfg = { name: Lx('inpage.common.career_english'), desc: Lx('inpage.common.career_english_desc'), compact: true };
-    else if (/\/grammar\.html$/.test(path)) cfg = { name: Lx('inpage.common.ngu_phap'), desc: Lx('inpage.common.bai_hoc_luyen_tap_va_on'), compact: true, closable: true };
+    else if (/\/career_english\.html$/.test(path)) cfg = { name: Lx('inpage.common.career_english'), desc: Lx('inpage.common.career_english_desc') };
+    else if (/\/grammar\.html$/.test(path)) cfg = { name: Lx('inpage.common.ngu_phap'), desc: Lx('inpage.common.bai_hoc_luyen_tap_va_on'), closable: true };
     else if (/\/voice\.html$/.test(path)) cfg = { name: Lx('inpage.common.hoi_thoai_live'), desc: Lx('inpage.common.hoi_thoai_live_can_key_de') };
-    else if (/\/translator\.html$/.test(path)) cfg = { name: Lx('inpage.common.phien_dich_live'), desc: Lx('inpage.common.phien_dich_live_can_key_de'), compact: true };
-    else if (/\/hoc_homnay\.html$/.test(path)) cfg = { name: Lx('inpage.common.bai_hoc_ai'), desc: Lx('inpage.common.tao_bai_moi_bang_ai_can'), compact: true };
+    else if (/\/translator\.html$/.test(path)) cfg = { name: Lx('inpage.common.phien_dich_live'), desc: Lx('inpage.common.phien_dich_live_can_key_de') };
+    else if (/\/hoc_homnay\.html$/.test(path)) cfg = { name: Lx('inpage.common.bai_hoc_ai'), desc: Lx('inpage.common.tao_bai_moi_bang_ai_can') };
     else if (/\/taobai\.html$/.test(path)) cfg = { name: Lx('inpage.common.xuong_tao_bai'), desc: Lx('inpage.common.xuong_tao_bai_dung_ai_de') };
-    else if (/\/vocab6000\/(index\.html)?$/.test(path)) cfg = { name: Lx('inpage.common.hoc_6000_tu'), desc: Lx('inpage.common.hoc_tu_on_tap_va_mindmap'), compact: true, closable: true };
+    else if (/\/vocab6000\/(index\.html)?$/.test(path)) cfg = { name: Lx('inpage.common.hoc_6000_tu'), desc: Lx('inpage.common.hoc_tu_on_tap_va_mindmap'), closable: true };
     if (!cfg || typeof document === 'undefined') return;
     const keys = window.AppWebView.keys;
     const DISMISS = 'app_keyban_hide';
+    const OPEN = 'app_keyban_open';
+    const isOpen = () => { try { return localStorage.getItem(OPEN) === '1'; } catch (_) { return false; } };
     try { if (cfg.closable && sessionStorage.getItem(DISMISS) === '1') return; } catch (_) {}
 
     const css = document.createElement('style');
     css.textContent = [
-      '.app-keyban{all:initial;display:block;box-sizing:border-box;width:auto;max-height:70vh;overflow:auto;flex:none;margin:10px 12px 12px;padding:14px;border-radius:18px;font:14.5px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#3b2a05;background:#fff6e0;border:1px solid #f3c66a;box-shadow:0 6px 18px rgba(0,0,0,.08);position:relative;z-index:5}',
-      'main>.app-keyban{margin:0 0 14px}',
+      '.app-keyban{all:initial;display:block;box-sizing:border-box;width:auto;max-height:60vh;min-height:60px;overflow:auto;flex:0 1 auto;margin:8px 12px;padding:10px 12px;border-radius:18px;font:14.5px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#3b2a05;background:#fff6e0;border:1px solid #f3c66a;box-shadow:0 6px 18px rgba(0,0,0,.08);position:relative;z-index:5}',
+      'main>.app-keyban{margin:0 0 10px;flex:none}',
       '.app-keyban :is(div,span,b,details,summary,ol,li){all:revert;box-sizing:border-box}',
-      '.app-keyban .kb-h{display:flex;gap:12px;align-items:flex-start}',
-      '.app-keyban .kb-i{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:rgba(245,158,11,.22)}',
+      '.app-keyban .kb-h{display:flex;gap:10px;align-items:flex-start}',
+      '.app-keyban .kb-i{flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-size:18px;background:rgba(245,158,11,.22)}',
       '.app-keyban .kb-t{flex:1;min-width:0}',
       '.app-keyban .kb-t b{display:block;font-size:15.5px;line-height:1.3;font-weight:800}',
       '.app-keyban .kb-t span{display:block;margin-top:3px;font-size:13.5px;line-height:1.45;color:#6b5317}',
+      '.app-keyban .kb-c{all:unset;flex:none;cursor:pointer;width:32px;height:32px;display:grid;place-items:center;border-radius:10px;font-size:18px;color:inherit}',
+      '.app-keyban .kb-c:focus-visible{outline:2px solid currentColor}',
+      '.app-keyban:not(.ok) .kb-h{cursor:pointer}',
+      '.app-keyban:not(.ok):not(.open) .kb-h{align-items:center}',
+      '.app-keyban:not(.ok):not(.open) :is(details,.kb-a,.kb-g,.kb-t span){display:none}',
       '.app-keyban .kb-x{all:unset;flex:none;cursor:pointer;width:32px;height:32px;display:grid;place-items:center;border-radius:10px;font-size:18px;color:inherit;opacity:.7}',
       '.app-keyban details{margin-top:10px}',
       '.app-keyban summary{cursor:pointer;font-weight:800;font-size:13.5px;color:#a15c00;list-style:revert;padding:2px 0}',
@@ -424,13 +431,24 @@
     let box = null; let mode = '';
     const here = () => location.pathname + location.search + location.hash;
     function html() {
-      return Lx('inpage.html.chua_co_api_key_cach_lay', { desc: esc(cfg.desc), text: cfg.closable ? Lx('inpage.html.text') : '', open: cfg.compact ? '' : ' open', name: esc(cfg.name) });
+      return Lx('inpage.html.chua_co_api_key_cach_lay', { desc: esc(cfg.desc), text: cfg.closable ? Lx('inpage.html.text') : '', open: '', name: esc(cfg.name) });
     }
     function okHtml() {
       return Lx('inpage.ok_html.da_co_api_key_tai_lai', { name: esc(cfg.name) });
     }
+    function syncOpen() {
+      const open = isOpen();
+      box.classList.toggle('open', open);
+      const c = box.querySelector('.kb-c'); if (c) { c.setAttribute('aria-expanded', String(open)); c.textContent = open ? '▴' : '▾'; }
+    }
     function onClick(e) {
-      const b = e.target && e.target.closest && e.target.closest('[data-k]'); if (!b) return;
+      if (!e.target || !e.target.closest) return;
+      const b = e.target.closest('[data-k]');
+      if (mode === 'need' && (b ? b.dataset.k === 'toggle' : e.target.closest('.kb-h'))) {
+        try { localStorage.setItem(OPEN, isOpen() ? '0' : '1'); } catch (_) {}
+        syncOpen(); return;
+      }
+      if (!b) return;
       e.preventDefault(); e.stopPropagation();
       const k = b.dataset.k;
       if (k === 'enter') { if (!window.AppWebView.openKeys(cfg.name)) location.href = '/webapp/api-key.html?back=' + encodeURIComponent(here()) + '&from=' + encodeURIComponent(cfg.name); }
@@ -460,8 +478,12 @@
       }
       if (want !== mode) {
         mode = want; box.classList.toggle('ok', has); box.innerHTML = has ? okHtml() : html();
-        if (!has) box.querySelector('.kb-a').insertAdjacentHTML('beforeend', `<button type="button" class="s v" data-k="video">${esc(Lx('kv.btn'))}</button>`);
+        if (!has) {
+          box.querySelector('.kb-a').insertAdjacentHTML('beforeend', `<button type="button" class="s v" data-k="video">${esc(Lx('kv.btn'))}</button>`);
+          box.querySelector('.kb-t').insertAdjacentHTML('afterend', `<button type="button" class="kb-c" data-k="toggle" aria-label="${esc(Lx('inpage.render.chua_co_api_key'))}"></button>`);
+        }
       }
+      syncOpen();
       mount();
     }
     const start = () => {

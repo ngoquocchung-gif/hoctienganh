@@ -53,7 +53,9 @@ def main():
         opened = lambda: ev('window.__opened')
         order = "(sel) => [...document.querySelectorAll(sel)].map((b) => b.textContent.trim())"
 
-        labels = ev(order, '#keyWarn button')
+        check('Banner trang chính mặc định thu gọn', not p.is_visible('#keyWarn [data-kb="video"]'))
+        p.click('#keyWarn .kb-head'); p.wait_for_timeout(300)
+        labels = ev(order, '#keyWarn .kb-act button')
         check('Banner trang chính: Nhập API key · Mở Google AI Studio · Xem video (không còn “Cách lấy key”)',
               len(labels) == 3 and labels[0] == 'Nhập API key' and labels[1] == 'Mở Google AI Studio' and 'video hướng dẫn' in labels[2], labels)
         low = ev("(() => { const r = (k) => document.querySelector('#keyWarn [data-kb=\"' + k + '\"]').getBoundingClientRect(); return r('video').top >= Math.max(r('enter').bottom, r('studio').bottom); })()")
@@ -114,6 +116,8 @@ def main():
         for url, sel, name in (('/webapp/hoc-homnay', '.app-keyban [data-k="video"]', 'Banner trang Bài học AI'),
                                ('/webapp/speaking', '.ex-warn [data-video]', 'Hộp báo thiếu key ở trang luyện Nói')):
             fr = frame(url, sel)
+            if not fr.is_visible(sel):
+                fr.click('.app-keyban .kb-c' if 'app-keyban' in sel else '.ex-fold-h'); p.wait_for_timeout(300)
             box = fr.inner_text('.app-keyban' if 'app-keyban' in sel else '.ex-warn')
             check(f'{name}: có “Mở Google AI Studio” và “Xem video hướng dẫn”', 'Mở Google AI Studio' in box and 'Xem video hướng dẫn' in box and not any('Cách lấy key' in b for b in fr.locator('.app-keyban button, .ex-warn button').all_inner_texts()), box.replace('\n', ' | ')[:200])
             before = len(opened())
