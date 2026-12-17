@@ -992,6 +992,7 @@
     female: ['Achernar', 'Aoede', 'Autonoe', 'Callirrhoe', 'Despina', 'Erinome', 'Gacrux', 'Kore', 'Laomedeia', 'Leda', 'Pulcherrima', 'Sulafat', 'Vindemiatrix', 'Zephyr'],
     male: ['Achird', 'Algenib', 'Algieba', 'Alnilam', 'Charon', 'Enceladus', 'Fenrir', 'Iapetus', 'Orus', 'Puck', 'Rasalgethi', 'Sadachbia', 'Sadaltager', 'Schedar', 'Umbriel', 'Zubenelgenubi'],
   };
+  var PITCH_MIN_FRAMES = 8, PITCH_MAX_FRAMES = 100;
   var GENDERS = ['male', 'female'], CHANNEL_OF = { male: 'S1', female: 'S2' }, TEACHER_GENDER = { lily: 'female', leo: 'male' };
   var NARRATOR_SPEAKERS = ['teacher', 'narrator'];
   var CONTEXT_STYLE = 'calm, clear storytelling', DEFAULT_LINE_STYLE = 'natural, conversational', STYLE_MAX = 90;
@@ -1839,6 +1840,79 @@
       } catch (e) { resolve(0); }
     });
   }
+  function linePitch(pcm, channels, rate, fromMs, toMs) {
+    var step = Math.max(1, Math.round(rate / 8000)), r = rate / step;
+    var from = Math.floor(fromMs * rate / 1000), to = Math.min(Math.floor(pcm.length / channels), Math.floor(toMs * rate / 1000));
+    var n = Math.floor((to - from) / step), size = Math.round(r * 0.04), minLag = Math.floor(r / 400), maxLag = Math.ceil(r / 65), need = size + maxLag + 1;
+    if (n < need) return 0;
+    var y = new Float32Array(n), i, j, t;
+    for (i = 0; i < n; i++) { var sum = 0; for (j = 0; j < step; j++) sum += pcm[(from + i * step + j) * channels]; y[i] = sum / step / 32768; }
+    var hop = Math.max(Math.round(r * 0.02), Math.ceil((n - need) / PITCH_MAX_FRAMES)), frames = [];
+    for (i = 0; i + need <= n; i += hop) { var e = 0; for (j = 0; j < size; j++) e += y[i + j] * y[i + j]; frames.push({ at: i, rms: Math.sqrt(e / size) }); }
+    var loud = frames.map(function (x) { return x.rms; }).sort(function (a, b) { return a - b; })[Math.floor(frames.length * 0.9)];
+    var d = new Float32Array(maxLag + 2), found = [];
+    frames.forEach(function (fr) {
+      if (fr.rms < Math.max(0.005, loud * 0.2)) return;
+      var total = 0;
+      for (t = 1; t <= maxLag + 1; t++) {
+        var q = 0;
+        for (j = 0; j < size; j++) { var v = y[fr.at + j] - y[fr.at + j + t]; q += v * v; }
+        total += q; d[t] = total ? q * t / total : 1;
+      }
+      for (t = minLag; t <= maxLag; t++) {
+        if (d[t] >= 0.15) continue;
+        while (t < maxLag && d[t + 1] < d[t]) t++;
+        var bend = d[t - 1] - 2 * d[t] + d[t + 1];
+        found.push(r / (t + (bend ? 0.5 * (d[t - 1] - d[t + 1]) / bend : 0)));
+        break;
+      }
+    });
+    return found.length >= PITCH_MIN_FRAMES ? middle(found) : 0;
+  }
+  function middle(list) {
+    var s = list.slice().sort(function (a, b) { return a - b; }), n = s.length;
+    return n % 2 ? s[(n - 1) / 2] : Math.sqrt(s[n / 2 - 1] * s[n / 2]);
+  }
+  function wrongVoiceLines(lines) {
+    var male = lines.filter(function (x) { return x.gender === 'male'; }), female = lines.filter(function (x) { return x.gender === 'female'; });
+    var pitch = function (x) { return x.pitch; };
+    if (!male.length || !female.length) return lines.filter(function (x) { return x.gender === 'male' ? x.pitch > 190 : x.pitch < 135; });
+    var m = middle(male.map(pitch)), f = middle(female.map(pitch));
+    if (f >= m * 1.25) {
+      var edge = Math.sqrt(m * f);
+      return lines.filter(function (x) { return x.gender === 'male' ? x.pitch > edge * 1.08 : x.pitch < edge / 1.08; });
+    }
+    if (m >= f * 1.25) return lines;
+    var all = middle(lines.map(pitch));
+    if (all >= 175) return male;
+    if (all <= 135) return female;
+    var high = male.filter(function (x) { return x.pitch >= 180; }), low = female.filter(function (x) { return x.pitch <= 135; });
+    return high.length && low.length ? high.concat(low) : [];
+  }
+  async function checkLessonVoices(lesson, rec) {
+    if (!rec || !rec.audioBlob || characterRegistry(lesson).errors.length) return [];
+    var lines = buildLessonAudioScript(lesson).segments.filter(function (x) { return x.type === 'dialogue_line' && x.gender; });
+    var used = {}, times = {};
+    (rec.audioScript || []).forEach(function (x) { used[x.id] = x.gender; });
+    var declared = lines.filter(function (x) { return used[x.id] && used[x.id] !== x.gender; });
+    if (declared.length) return declared.map(function (x) { return x.id; });
+    if (rec.ttsMode === 'single' || rec.ttsVoiceSplit === 'ok') return [];
+    ((rec.audioTimeline && rec.audioTimeline.segments) || []).forEach(function (x) { if (x.timing_status === 'matched') times[x.id] = x; });
+    if (!lines.some(function (x) { return times[x.id]; })) return [];
+    var bytes = new Uint8Array(await rec.audioBlob.arrayBuffer()), wav = parseWavPcm(bytes);
+    if (!wav || wav.bits !== 16) return [];
+    var pcm = new Int16Array(bytes.slice(wav.offset, wav.offset + wav.length - wav.length % 2).buffer);
+    var heard = [];
+    for (var i = 0; i < lines.length; i++) {
+      var at = times[lines[i].id];
+      if (!at) continue;
+      await new Promise(function (done) { setTimeout(done, 0); });
+      var found = linePitch(pcm, wav.channels, wav.rate, at.start_ms + 100, at.end_ms - 150);
+      if (found) heard.push({ id: lines[i].id, gender: lines[i].gender, pitch: found });
+    }
+    return wrongVoiceLines(heard).map(function (x) { return x.id; });
+  }
+
   function wavDurationMs(bytes) {
     try {
       if (!bytes || bytes.length < 44 || ascii(bytes, 0, 4) !== 'RIFF' || ascii(bytes, 8, 4) !== 'WAVE') return 0;
@@ -2012,7 +2086,7 @@
     alignTokens: alignTokens, alignLessonTimeline: alignLessonTimeline, segmentPlayable: segmentPlayable, wavDurationMs: wavDurationMs,
     TRANSCRIBE_LANGUAGE_HINT: TRANSCRIBE_LANGUAGE_HINT, audioActivity: audioActivity, wordsActivity: wordsActivity, parseWavPcm: parseWavPcm,
     englishRetryWindows: englishRetryWindows, buildSliceWav: buildSliceWav, mapSliceWords: mapSliceWords, ENGLISH_PASS_GAP_MS: ENGLISH_PASS_GAP_MS,
-    makeLessonAudio: makeLessonAudio, syncLessonAudio: syncLessonAudio, retimeLessonAudio: retimeLessonAudio,
+    makeLessonAudio: makeLessonAudio, syncLessonAudio: syncLessonAudio, retimeLessonAudio: retimeLessonAudio, checkLessonVoices: checkLessonVoices,
   };
   root.VipLessonCore = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

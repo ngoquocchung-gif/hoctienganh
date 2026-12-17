@@ -3040,6 +3040,7 @@
 "lv.next_part": "Bagian berikutnya",
 "lv.preparing": "⏳ Menyiapkan audio...",
 "lv.redo_audio": "🔊 Buat ulang audio",
+"lv.voice_mixed": "⚠️ Suara pria dan wanita tertukar di audio ini. Ketuk “Buat ulang audio” untuk memperbaikinya.",
 "lv.listen_seg": "Dengarkan bagian ini",
 "lv.player_title": "Audio pelajaran",
 "lv.player_hint": "Satu berkas berisi panduan dan semua dialog. Ketuk 🔊 atau satu kalimat untuk mendengar bagian itu saja.",

@@ -730,6 +730,19 @@
     if (typeof state.opts.onRetryLessonAudio === 'function') state.opts.onRetryLessonAudio();
     else if (typeof state.opts.onRetryAudio === 'function') state.opts.onRetryAudio(btn.id.indexOf('lvRetryAudio-') === 0 ? btn.id.slice(13) : 'main');
   }
+  function flagMixedVoices(read) {
+    var Core = root.VipLessonCore, L = state.lesson, url = state.audio.url;
+    if (!Core || !Core.checkLessonVoices) return;
+    Promise.resolve(read()).then(function (rec) {
+      if (!rec || state.lesson !== L) return null;
+      return Core.checkLessonVoices(L, rec).then(function (wrong) {
+        var b = $('lvRetryLessonAudio');
+        if (!b || !wrong.length || state.lesson !== L || state.audio.url !== url) return;
+        b.hidden = false; b.disabled = false;
+        if (!rec.lastTtsStatus || rec.lastTtsStatus === 'ok') baseStatus(Lx('lv.voice_mixed'), 'warn');
+      });
+    }).catch(function () {});
+  }
   function setLessonAudio(url, timeline, o) {
     o = o || {};
     var A = state.audio, el = playerEl();
@@ -756,8 +769,9 @@
     }
     baseStatus(note, /⚠️/.test(note) ? 'warn' : '');
     refreshSegButtons();
+    if (url && !o.syncing && !o.working && typeof state.opts.audioRecord === 'function') flagMixedVoices(state.opts.audioRecord);
   }
 
-  root.LessonView = { progress: function (key) { return ls(function () { return JSON.parse(localStorage.getItem('lv_prog_' + String(key).slice(0, 120)) || 'null'); }, null); }, render: render, setImage: setImage, setStatus: setStatus, setAudio: setAudio, speak: speak, correctIndex: correctIndex,
+  root.LessonView = { progress: function (key) { return ls(function () { return JSON.parse(localStorage.getItem('lv_prog_' + String(key).slice(0, 120)) || 'null'); }, null); }, render: render, setImage: setImage, setStatus: setStatus, setAudio: setAudio, audioNote: function (text) { baseStatus(text, 'warn'); }, speak: speak, correctIndex: correctIndex,
     setLessonAudio: setLessonAudio, playSegment: playSegment, stopAudio: stopAudio, playAll: playAll, audioState: function () { var A = state.audio; return { mode: A.mode, url: A.url, playing: A.seg ? A.seg.id : '', segments: Object.keys(A.map).length }; } };
 })(typeof window !== 'undefined' ? window : globalThis);

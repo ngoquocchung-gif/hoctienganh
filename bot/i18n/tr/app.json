@@ -3040,6 +3040,7 @@
 "lv.next_part": "Sonraki bölüm",
 "lv.preparing": "⏳ Ses hazırlanıyor...",
 "lv.redo_audio": "🔊 Sesi yeniden oluştur",
+"lv.voice_mixed": "⚠️ Bu seste kadın ve erkek sesleri karışmış. Düzeltmek için “Sesi yeniden oluştur”a dokunun.",
 "lv.listen_seg": "Bu kısmı dinle",
 "lv.player_title": "Ders sesi",
 "lv.player_hint": "Rehber ve tüm diyaloglar tek dosyada. Yalnızca o kısmı duymak için 🔊 veya bir repliğe dokun.",

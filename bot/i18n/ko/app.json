@@ -3040,6 +3040,7 @@
 "lv.next_part": "다음 부분",
 "lv.preparing": "⏳ 오디오 준비 중...",
 "lv.redo_audio": "🔊 오디오 다시 만들기",
+"lv.voice_mixed": "⚠️ 이 오디오는 남녀 목소리가 섞여 있어요. ‘오디오 다시 만들기’를 눌러 고치세요.",
 "lv.listen_seg": "이 부분 듣기",
 "lv.player_title": "레슨 오디오",
 "lv.player_hint": "안내와 모든 대화가 담긴 파일이에요. 🔊나 대사를 누르면 그 부분만 들을 수 있어요.",

@@ -302,9 +302,9 @@ function onLessonAudio(jobId, p) {
 async function retryLessonAudio(jobId, lesson) {
   if (audioBusy[jobId]) return; audioBusy[jobId] = true;
   try {
+    let gemini; try { gemini = await geminiForRetry(); } catch (e) { View.audioNote('⚠️ ' + Core.apiErrorVi(e, Lx('vc.what.audio'))); return; }
+    if (!gemini.keys().length) { View.audioNote('⚠️ ' + Core.KIND_VI.no_key); return; }
     View.setLessonAudio(null, null, { working: true });
-    let gemini; try { gemini = await geminiForRetry(); } catch (e) { View.setLessonAudio(null, null, { retry: true, note: '⚠️ ' + Core.apiErrorVi(e, Lx('vc.what.audio')) }); return; }
-    if (!gemini.keys().length) { View.setLessonAudio(null, null, { retry: true, note: '⚠️ ' + Core.KIND_VI.no_key }); return; }
     await Core.makeLessonAudio(quietDeps(), jobId, lesson, gemini, { manual: true });
   } finally { delete audioBusy[jobId]; }
 }
@@ -328,7 +328,7 @@ function renderLesson(jobId, lesson, row) {
   if (!lesson) return;
   shownJob = jobId; shown.lesson = lesson;
   setUrl('image', null); setUrl('audio-vi', null); setUrl('audio-en', null); setUrl('audio-main', null);
-  window.LessonView.render($('lessonContent'), lesson, { key: 'job:' + jobId, imageNote: Lx('hh.img_making'), onRetryImage: () => retryImage(jobId, lesson), onRetryLessonAudio: () => retryLessonAudio(jobId, lesson), onRetrySync: () => retrySync(jobId, lesson) });
+  window.LessonView.render($('lessonContent'), lesson, { key: 'job:' + jobId, imageNote: Lx('hh.img_making'), onRetryImage: () => retryImage(jobId, lesson), onRetryLessonAudio: () => retryLessonAudio(jobId, lesson), onRetrySync: () => retrySync(jobId, lesson), audioRecord: () => store.getAudio(jobId) });
   if (!row) View.setLessonAudio(null, null, { working: true, note: Lx('hh.audio_wait') });
   $('lessonCard').classList.add('show');
   ls(() => localStorage.setItem(LS_LAST, jobId));

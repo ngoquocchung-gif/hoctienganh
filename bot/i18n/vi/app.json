@@ -3040,6 +3040,7 @@
 "lv.next_part": "Sang phần tiếp",
 "lv.preparing": "⏳ Đang chuẩn bị audio...",
 "lv.redo_audio": "🔊 Tạo lại audio",
+"lv.voice_mixed": "⚠️ Audio bài này đang lẫn giọng nam/nữ. Bấm “Tạo lại audio” để sửa.",
 "lv.listen_seg": "Nghe đoạn này",
 "lv.player_title": "Audio bài học",
 "lv.player_hint": "Một file gồm lời hướng dẫn và toàn bộ hội thoại. Bấm 🔊 cạnh từng đoạn hoặc bấm vào câu thoại để nghe riêng đoạn đó.",

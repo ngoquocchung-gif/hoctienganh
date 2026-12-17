@@ -3046,6 +3046,7 @@
 "lv.next_part": "Next part",
 "lv.preparing": "⏳ Preparing audio...",
 "lv.redo_audio": "🔊 Redo audio",
+"lv.voice_mixed": "⚠️ Male and female voices are mixed up in this audio. Tap “Redo audio” to fix it.",
 "lv.listen_seg": "Listen to this part",
 "lv.player_title": "Lesson audio",
 "lv.player_hint": "One file with the guidance and all dialogues. Tap 🔊 or a dialogue line to hear just that part.",

@@ -3046,6 +3046,7 @@
 "lv.next_part": "Próxima parte",
 "lv.preparing": "⏳ Preparando o áudio...",
 "lv.redo_audio": "🔊 Refazer áudio",
+"lv.voice_mixed": "⚠️ As vozes masculina e feminina estão trocadas neste áudio. Toque em “Refazer áudio” para corrigir.",
 "lv.listen_seg": "Ouvir este trecho",
 "lv.player_title": "Áudio da aula",
 "lv.player_hint": "Um arquivo com a orientação e todos os diálogos. Toque em 🔊 ou numa frase para ouvir só aquele trecho.",

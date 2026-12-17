@@ -3046,6 +3046,7 @@
 "lv.next_part": "Nächster Teil",
 "lv.preparing": "⏳ Audio wird vorbereitet...",
 "lv.redo_audio": "🔊 Audio neu erstellen",
+"lv.voice_mixed": "⚠️ In diesem Audio sind Männer- und Frauenstimmen vertauscht. Tippe auf „Audio neu erstellen“, um das zu beheben.",
 "lv.listen_seg": "Diesen Abschnitt anhören",
 "lv.player_title": "Audio zur Lektion",
 "lv.player_hint": "Eine Datei mit Anleitung und allen Dialogen. Tippe auf 🔊 oder eine Dialogzeile, um nur diesen Abschnitt zu hören.",

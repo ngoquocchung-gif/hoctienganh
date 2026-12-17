@@ -3040,6 +3040,7 @@
 "lv.next_part": "下一部分",
 "lv.preparing": "⏳ 正在准备音频...",
 "lv.redo_audio": "🔊 重做音频",
+"lv.voice_mixed": "⚠️ 这段音频的男女声弄混了。点“重做音频”即可修复。",
 "lv.listen_seg": "收听这一段",
 "lv.player_title": "课程音频",
 "lv.player_hint": "一个包含指导和全部对话的文件。点 🔊 或某句台词可单独收听。",
