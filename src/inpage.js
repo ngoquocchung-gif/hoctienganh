@@ -246,7 +246,7 @@
     }).observe(document.documentElement, { childList: true, subtree: true });
   }
 
-  const TTS = host && host.isNative ? host.plugin('TextToSpeech') : null;
+  const TTS = host && host.isNative ? host.plugin('DeviceTts') : null;
   const STT = host && host.isNative ? host.plugin('SpeechRecognition') : null;
   if (TTS) {
     const voices = [
@@ -269,6 +269,7 @@
     };
     const VOICE_CODES = { female: ['sfg', 'iog', 'iob', 'tpf', 'tpc', 'gba', 'fis', 'gbc', 'gbg'], male: ['iom', 'tpd', 'iol', 'gbb', 'gbd', 'rjs'] };
     let deviceVoices = null, unnamed = 0;
+    const broken = new Set();
     const voiceCode = (name) => ((/-x-([a-z]+)/i.exec(name) || [])[1] || '').toLowerCase();
     const voiceGender = (name) => {
       const code = voiceCode(name);
@@ -279,27 +280,30 @@
     const loadVoices = async () => {
       if (deviceVoices) return deviceVoices;
       try {
-        const list = ((await TTS.getSupportedVoices()).voices || []).map((v, index) => {
-          const name = String(v.voiceURI || ''), tag = /^en[a-z]*[-_](us|gb)/i.exec(String(v.lang || ''));
-          return tag ? { index, name, region: tag[1].toLowerCase(), lang: 'en-' + tag[1].toUpperCase(), local: !!v.localService, gender: voiceGender(name) } : null;
+        const r = await TTS.getVoices(), preferred = r.preferred || {};
+        const list = (r.voices || []).map((v) => {
+          const name = String(v.name || ''), tag = /^en[a-z]*[-_](us|gb)/i.exec(String(v.lang || ''));
+          if (!tag) return null;
+          const lang = 'en-' + tag[1].toUpperCase();
+          return { name, region: tag[1].toLowerCase(), lang, preferred: preferred[lang] === name, installed: v.installed !== false, local: !v.network, quality: Number(v.quality) || 0, gender: voiceGender(name) };
         }).filter(Boolean);
         if (list.length) deviceVoices = list;
         return list;
       } catch (_) { return []; }
     };
     const pickVoice = async (lang, gender) => {
-      const list = await loadVoices();
+      const list = (await loadVoices()).filter((v) => !broken.has(v.name));
       const region = /gb/i.test(lang) ? 'gb' : 'us';
-      const order = (v) => { const i = v.gender ? VOICE_CODES[v.gender].indexOf(voiceCode(v.name)) : -1; return (v.region === region ? 0 : 200) + (v.local ? 0 : 100) + (i < 0 ? 99 : i); };
-      const ranked = list.slice().sort((a, b) => order(a) - order(b));
+      const order = (v) => { const i = v.gender ? VOICE_CODES[v.gender].indexOf(voiceCode(v.name)) : -1; return [v.region === region ? 0 : 1, v.preferred ? 0 : 1, v.installed ? 0 : 1, v.local ? 0 : 1, -v.quality, i < 0 ? 99 : i]; };
+      const ranked = list.slice().sort((a, b) => { const x = order(a), y = order(b); return x.map((n, k) => n - y[k]).find((n) => n) || 0; });
       const want = gender === 'male' || gender === 'female' ? gender : (unnamed++ % 2 ? 'male' : 'female');
       const exact = ranked.find((v) => v.gender === want);
-      if (exact) return { voice: exact, pitch: 1 };
+      if (exact) return { voice: exact, want, pitch: 1 };
       const other = ranked.find((v) => v.gender && v.gender !== want), unknown = ranked.filter((v) => !v.gender);
       const spare = other ? unknown[0] : unknown[want === 'female' ? 0 : 1];
-      return { voice: spare || other || unknown[0] || null, pitch: PITCH_OF[want] };
+      return { voice: spare || other || unknown[0] || null, want, pitch: PITCH_OF[want] };
     };
-    document.addEventListener('visibilitychange', () => { deviceVoices = null; });
+    document.addEventListener('visibilitychange', () => { deviceVoices = null; broken.clear(); });
     const next = async () => {
       if (speaking || !queue.length) return;
       const u = queue.shift(); current = u; speaking = true;
@@ -309,9 +313,14 @@
         if (current !== u) return;
         const pick = /^en/i.test(lang) ? await pickVoice(lang, u.gender) : null, chosen = pick && pick.voice;
         if (current !== u) return;
-        const opts = { text: u.text || '', lang, rate: Math.max(0.1, Math.min(2, u.rate || 1)), pitch: Math.max(0.5, Math.min(2, (u.pitch || 1) * (pick ? pick.pitch : 1))), volume: u.volume == null ? 1 : u.volume, category: 'playback', queueStrategy: 0 };
+        const pitchOf = (k) => Math.max(0.5, Math.min(2, (u.pitch || 1) * k));
+        const opts = { text: u.text || '', lang, rate: Math.max(0.1, Math.min(2, u.rate || 1)), pitch: pitchOf(pick ? pick.pitch : 1), volume: u.volume == null ? 1 : u.volume };
         if (!chosen) await TTS.speak(opts);
-        else await TTS.speak(Object.assign({}, opts, { lang: chosen.lang, voice: chosen.index })).catch(() => (current === u ? TTS.speak(opts) : null));
+        else await TTS.speak(Object.assign({}, opts, { lang: chosen.lang, voice: chosen.name })).catch(() => {
+          if (current !== u) return null;
+          broken.add(chosen.name);
+          return TTS.speak(Object.assign({}, opts, { pitch: pitchOf(PITCH_OF[pick.want]) }));
+        });
         fire(u, 'end', { charIndex: (u.text || '').length });
       } catch (e) { fire(u, 'error', { error: String(e && e.message || e) }); }
       speaking = false; current = null; next();

@@ -8,6 +8,8 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(DeviceIdentityPlugin.class);
+        registerPlugin(PersistStorePlugin.class);
+        registerPlugin(DeviceTtsPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

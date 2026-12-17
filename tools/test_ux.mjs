@@ -163,26 +163,35 @@ if (!B.err) {
 } else check(false, 'nạp inpage.js (host cũ)', String(B.err).slice(0, 200));
 
 console.log('inpage.js – giọng đọc Android');
-const voice = (voiceURI, lang, localService = true) => ({ voiceURI, lang, localService, name: lang });
-async function device(voices, fail) {
+const voice = (name, lang, local = true, extra = {}) => ({ name, lang, network: !local, installed: true, quality: 400, ...extra });
+async function device(voices, fail, preferred) {
   const sent = [];
-  const tts = { getSupportedVoices: async () => { if (!voices) throw new Error('x'); return { voices }; }, isLanguageSupported: async () => ({ supported: true }), stop: async () => {},
-    speak: async (o) => { sent.push(o); if (fail && o.voice !== undefined) throw new Error('voice failed'); } };
-  const D = loadInpage({ ...host, isNative: true, plugin: (n) => (n === 'TextToSpeech' ? tts : null) });
+  const tts = { getVoices: async () => { if (!voices) throw new Error('x'); return { engine: 'com.google.android.tts', preferred: preferred || {}, voices }; }, isLanguageSupported: async () => ({ supported: true }), stop: async () => {},
+    speak: async (o) => { sent.push(o); if (o.voice !== undefined && (fail === true || (Array.isArray(fail) && fail.includes(o.voice)))) throw new Error('voice_unavailable'); } };
+  const D = loadInpage({ ...host, isNative: true, plugin: (n) => (n === 'DeviceTts' ? tts : null) });
   const say = (lang, gender) => new Promise((res) => {
     const u = new D.sb.SpeechSynthesisUtterance('Hello');
     u.lang = lang; u.gender = gender;
     u.onend = () => res('end'); u.onerror = () => res('error');
     D.sb.speechSynthesis.speak(u);
   });
-  const used = () => sent.map((o) => (o.voice === undefined ? '-' : voices[o.voice].voiceURI));
-  return { say, used, sent };
+  const used = () => sent.map((o) => (o.voice === undefined ? '-' : o.voice));
+  const sayVocab = () => new Promise((res) => {
+    const u = new D.sb.SpeechSynthesisUtterance('word');
+    u.voice = D.sb.speechSynthesis.getVoices()[0]; u.lang = u.voice.lang;
+    u.onend = () => res('end'); u.onerror = () => res('error');
+    D.sb.speechSynthesis.cancel(); D.sb.speechSynthesis.speak(u);
+  });
+  return { say, sayVocab, used, sent };
 }
 const GOOGLE = [voice('en-US-language', 'en-US'), voice('en-gb-x-gba-local', 'en-GB'), voice('en-gb-x-rjs-local', 'en-GB'), voice('en-in-x-end-local', 'en-IN'),
   voice('en-us-x-iob-local', 'en-US'), voice('en-us-x-iom-local', 'en-US'), voice('en-us-x-sfg-local', 'en-US'), voice('en-us-x-sfg-network', 'en-US', false), voice('vi-vn-x-vic-local', 'vi-VN')];
 let d = await device(GOOGLE);
 for (let i = 0; i < 4; i++) await d.say('en-US');
 check(d.used().join() === 'en-us-x-sfg-local,en-us-x-iom-local,en-us-x-sfg-local,en-us-x-iom-local', 'không chỉ định giới: luân phiên nữ/nam, chọn giọng US chuẩn chạy trên máy', d.used().join());
+d = await device(GOOGLE);
+for (let i = 0; i < 3; i++) await d.sayVocab();
+check(d.used().join() === 'en-us-x-sfg-local,en-us-x-iom-local,en-us-x-sfg-local', '6000 từ (chọn giọng "Android English (US)" của danh sách): mỗi lần bấm phát âm đổi giọng nữ/nam', d.used().join());
 d = await device(GOOGLE);
 await d.say('en-US', 'male'); await d.say('en-US', 'male'); await d.say('en-US', 'female'); await d.say('en-US');
 check(d.used().join() === 'en-us-x-iom-local,en-us-x-iom-local,en-us-x-sfg-local,en-us-x-sfg-local', 'nhân vật có giới: đúng giọng, không làm lệch lượt luân phiên', d.used().join());
@@ -212,6 +221,18 @@ check(d.used().join() === 'engine-voice-1,engine-voice-1' && d.sent[0].pitch > 1
   'chỉ có một giọng / không đọc được danh sách giọng: vẫn đổi cao độ nữ/nam theo lượt', JSON.stringify([d.sent.map((o) => o.pitch), e.sent.map((o) => o.pitch)]));
 d = await device(GOOGLE, true);
 check((await d.say('en-US')) === 'end' && d.sent.length === 2 && d.sent[1].voice === undefined, 'giọng đã chọn đọc lỗi → đọc lại bằng giọng mặc định');
+d = await device([voice('en-US-SMTf00', 'en-US'), voice('en-US-SMTg02', 'en-US', true, { installed: false }), voice('en-US-SMTl03', 'en-US', true, { installed: false })]);
+await d.say('en-US', 'female'); await d.say('en-US', 'male');
+check(d.used().join() === 'en-US-SMTf00,en-US-SMTg02' && d.sent.every((o) => o.pitch === 1), 'giọng máy đánh dấu "chưa tải" vẫn được dùng (bộ đọc tự tải/đọc qua mạng, như bản cũ đã đọc được giọng nam)', JSON.stringify(d.sent.map((o) => [o.voice, o.pitch])));
+d = await device([voice('en-us-x-iom-local', 'en-US', true, { installed: false }), voice('en-us-x-tpd-local', 'en-US'), voice('en-us-x-sfg-local', 'en-US'), voice('en-us-x-tpf-local', 'en-US')], false, { 'en-US': 'en-us-x-tpf-local' });
+await d.say('en-US', 'female'); await d.say('en-US', 'male');
+check(d.used().join() === 'en-us-x-tpf-local,en-us-x-tpd-local', 'vai nữ dùng đúng giọng tiếng Anh máy tự chọn (giọng các app khác dùng); vai nam ưu tiên giọng đã có sẵn', d.used().join());
+d = await device([voice('en-us-x-sfg-local', 'en-US'), voice('en-us-x-iom-local', 'en-US')], ['en-us-x-iom-local']);
+await d.say('en-US', 'male'); await d.say('en-US', 'male');
+check(d.used().join() === 'en-us-x-iom-local,-,en-us-x-sfg-local' && d.sent[1].pitch < 0.9 && d.sent[2].pitch < 0.9, 'máy từ chối giọng nam: đọc lại ngay bằng giọng trầm, lần sau không chọn lại giọng lỗi', JSON.stringify(d.sent.map((o) => [o.voice || '-', o.pitch])));
+d = await device([voice('en-us-x-iol-network', 'en-US', false, { quality: 500 }), voice('en-us-x-iom-local', 'en-US', true, { quality: 300 }), voice('en-us-x-tpd-local', 'en-US', true, { quality: 400 })]);
+await d.say('en-US', 'male');
+check(d.used().join() === 'en-us-x-tpd-local', 'ưu tiên giọng đã có sẵn trên máy (chạy được khi không có mạng), rồi tới giọng chất lượng cao hơn', d.used().join());
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

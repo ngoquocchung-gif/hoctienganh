@@ -39,7 +39,7 @@ Toàn bộ mã gia sư viết bằng Python (`bot/system`, `bot/commands`) chạ
 | AI Learning Brain | `learning_hub.py` + `learning_hub_web.py`, xem `docs/AI_LEARNING_BRAIN.md` |
 | Gói PRO | Ở vỏ app (`src/premium.js`); `app_runtime` vẫn cấp VIP nội bộ cho phần Python (vá `billing.reserve_ai/refund_ai/quota_status` và `grant_vip` trong `_apply_patches()`/`boot()`). Xem `docs/PRO_VA_QUANG_CAO.md` |
 | Đa ngôn ngữ | Catalog `bot/i18n/` dùng chung cho JS (`src/i18n.js` → `window.AppI18n`) và Python (`bot/system/i18n.py`); vỏ app báo ngôn ngữ cho Python qua RPC `set_locale`; prompt AI lấy ngôn ngữ giải thích từ `language.language_context()` |
-| Âm thanh | Giữ WAV (không có ffmpeg); ghi âm webm giải mã bằng WebAudio; đọc/nhận dạng giọng bằng plugin TextToSpeech/SpeechRecognition của Android |
+| Âm thanh | Giữ WAV (không có ffmpeg); ghi âm webm giải mã bằng WebAudio; đọc/nhận dạng giọng bằng plugin DeviceTts (tự viết, `android/app/.../DeviceTtsPlugin.java`) và SpeechRecognition của Android |
 | Gemini Live một lượt cho voice | WebSocket Gemini Live trong worker (`liveOneShot`) |
 | Cloudflare FLUX (CORS chặn trong WebView) | Qua HTTP native (CapacitorHttp), chỉ tới `NATIVE_HTTP_HOSTS` |
 | Vòng nền | Chạy khi app mở; khi app đóng, thông báo Android nhắc mở app, gia sư gửi bù |
