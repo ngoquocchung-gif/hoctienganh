@@ -352,11 +352,12 @@ body.answering #vLesson{padding-bottom:180px}
 .status-dot{width:9px;height:9px;border-radius:50%;background:var(--c-border-strong);flex:none}
 .status-dot.ok{background:var(--c-success-fill)}.status-dot.no{background:var(--c-warning-fill)}
 .subcard{margin-top:14px;padding:4px 14px;border-radius:16px;background:var(--c-surface-2);border:1px solid var(--c-border)}
-.subcard[open]{padding-bottom:14px}
-.subcard>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;min-height:60px}
+.subcard[open],.subcard.cf-box{padding-bottom:14px}
+.subcard>summary{list-style:none;cursor:pointer}
+.subcard>summary,.subcard>.sc-head{display:flex;align-items:center;gap:12px;min-height:60px}
 .subcard>summary::-webkit-details-marker{display:none}
-.subcard>summary .rt{flex:1;min-width:0;display:flex;flex-direction:column}.subcard>summary b{font-size:15px}.subcard>summary small{font-size:12.5px;color:var(--c-muted)}
-.subcard>summary .ri{width:40px;height:40px;border-radius:12px}
+.subcard>summary .rt,.subcard>.sc-head .rt{flex:1;min-width:0;display:flex;flex-direction:column}.subcard>summary b,.subcard>.sc-head b{font-size:15px}.subcard>summary small,.subcard>.sc-head small{font-size:12.5px;color:var(--c-muted)}
+.subcard>summary .ri,.subcard>.sc-head .ri{width:40px;height:40px;border-radius:12px}
 .subcard>summary .chev{transform:rotate(90deg);transition:transform var(--dur)}
 .subcard[open]>summary .chev{transform:rotate(-90deg)}
 .subcard .set-row{padding-top:0;min-height:0}

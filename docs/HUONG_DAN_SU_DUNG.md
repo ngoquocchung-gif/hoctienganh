@@ -5,17 +5,18 @@ _English AI Tutor – gia sư tiếng Anh chạy ngay trên điện thoại củ
 ## Mục lục
 
 1. [🔑 Lấy API key (miễn phí)](#1-key)
-2. [🚀 Bắt đầu trong 5 phút](#2-start)
-3. [🏠 App có gì: 5 khu vực](#3-home)
-4. [📖 Cách học trên màn Bài học](#4-lesson)
-5. [📚 Bài học AI](#5-today)
-6. [🗺️ Lộ trình 6000 từ vựng](#6-v6)
-7. [🎯 Luyện kỹ năng](#7-skills)
-8. [👩‍🏫 Giáo viên AI và Hội thoại Live](#8-ai)
-9. [👑 Gói PRO](#9-pro)
-10. [💾 Sao lưu và chuyển sang máy mới](#10-backup)
-11. [🔒 Dữ liệu và quyền riêng tư](#11-privacy)
-12. [🛠️ Khắc phục sự cố](#12-faq)
+2. [🖼️ Ảnh minh họa cho bài tự tạo](#2-image)
+3. [🚀 Bắt đầu trong 5 phút](#3-start)
+4. [🏠 App có gì: 5 khu vực](#4-home)
+5. [📖 Cách học trên màn Bài học](#5-lesson)
+6. [📚 Bài học AI](#6-today)
+7. [🗺️ Lộ trình 6000 từ vựng](#7-v6)
+8. [🎯 Luyện kỹ năng](#8-skills)
+9. [👩‍🏫 Giáo viên AI và Hội thoại Live](#9-ai)
+10. [👑 Gói PRO](#10-pro)
+11. [💾 Sao lưu và chuyển sang máy mới](#11-backup)
+12. [🔒 Dữ liệu và quyền riêng tư](#12-privacy)
+13. [🛠️ Khắc phục sự cố](#13-faq)
 
 <a id="1-key"></a>
 ## 1. 🔑 Lấy API key (miễn phí)
@@ -43,12 +44,22 @@ _Bắt buộc để gia sư hoạt động · khoảng 3 phút_
 - **Báo “hết lượt” hoặc thẻ lỗi nói AI đang quá tải**  
   Đợi vài phút hoặc nạp thêm key. Lượt theo ngày được làm mới lúc nửa đêm giờ Thái Bình Dương (Mỹ).
 
-### Ảnh minh họa cho bài tự tạo (không bắt buộc)
+<a id="2-image"></a>
+## 2. 🖼️ Ảnh minh họa cho bài tự tạo
 
-Tab **Cá nhân** → **Dịch vụ AI** → **Ảnh minh họa cho bài học AI**, dán Cloudflare API token và Account ID (lấy tại `dash.cloudflare.com` → **AI → Workers AI** → **Use REST API**).
+_Không bắt buộc · miễn phí qua Cloudflare_
 
-<a id="2-start"></a>
-## 2. 🚀 Bắt đầu trong 5 phút
+**Bài học AI → Tạo bài học mới** (tab Học tập) có thể kèm ảnh minh họa. Ảnh được tạo ngay trên điện thoại của bạn bằng dịch vụ **Cloudflare Workers AI** (mô hình FLUX.2), dùng tài khoản Cloudflare miễn phí của bạn, có hạn mức miễn phí mỗi ngày. Không có Cloudflare thì bài học vẫn đầy đủ, chỉ không có ảnh.
+
+[Mở Cloudflare](https://dash.cloudflare.com/?to=/:account/ai/workers-ai)
+
+1. **Mở Cloudflare** – Đăng ký hoặc đăng nhập tại `dash.cloudflare.com`.
+2. **Lấy token và Account ID** – Vào mục **AI → Workers AI** → **Use REST API** → **Create a Workers AI API Token** → **Create API Token** → **Copy API Token**. Trên cùng trang, sao chép giá trị **Account ID**.
+3. **Dán vào app** – Tab **Cá nhân** → **Dịch vụ AI** → khung **Ảnh minh họa cho bài học** → dán vào ô Cloudflare API token và Cloudflare Account ID.
+4. **Thử tạo ảnh** – Bấm **🩺 Thử tạo ảnh**. Sau 10–40 giây thấy dòng **✅ Tạo ảnh được** kèm ảnh nhỏ là xong (token và Account ID được lưu luôn). Nếu báo lỗi, dòng đỏ cho biết sai token, sai Account ID hay hết hạn mức miễn phí trong ngày.
+
+<a id="3-start"></a>
+## 3. 🚀 Bắt đầu trong 5 phút
 
 _Những việc nên làm ngay lần đầu_
 
@@ -60,8 +71,8 @@ _Những việc nên làm ngay lần đầu_
 
 > 💡 Không thấy thông báo? Vào **Cài đặt điện thoại → Ứng dụng → English AI Tutor**: bật **Thông báo**, chọn Pin **Không hạn chế**. Một số máy (Xiaomi, OPPO, vivo, Samsung…) cần bật thêm **Tự khởi chạy**. Muốn tắt lịch: mở lại **Giờ nhận từ mới mỗi ngày** và tắt công tắc **Nhận từ mới mỗi ngày**.
 
-<a id="3-home"></a>
-## 3. 🏠 App có gì: 5 khu vực
+<a id="4-home"></a>
+## 4. 🏠 App có gì: 5 khu vực
 
 _Bản đồ nhanh của app_
 
@@ -71,8 +82,8 @@ _Bản đồ nhanh của app_
 - 📈 **Tiến độ**: chuỗi ngày, điểm từng kỹ năng, lỗi hay lặp và báo cáo tuần.
 - 👤 **Cá nhân**: hồ sơ, nhắc học, giao diện, ngôn ngữ, API key và sao lưu.
 
-<a id="4-lesson"></a>
-## 4. 📖 Cách học trên màn Bài học
+<a id="5-lesson"></a>
+## 5. 📖 Cách học trên màn Bài học
 
 _Trả lời, nghe, nói, xem lại_
 
@@ -82,8 +93,8 @@ _Trả lời, nghe, nói, xem lại_
 - **Nghe**: bấm ▶ trên trình phát. Chạm vào dải sóng âm để tua, bấm **1x** để đổi tốc độ (0.75x – 1.25x – 1.5x).
 - **Khi có lỗi**: thẻ "Chưa làm được việc này" cho biết lý do (key, mạng, AI quá tải…) và có nút **↻ Thử lại**.
 
-<a id="5-today"></a>
-## 5. 📚 Bài học AI
+<a id="6-today"></a>
+## 6. 📚 Bài học AI
 
 _Bài có sẵn, bài của bạn, tạo bài mới_
 
@@ -93,8 +104,8 @@ _Bài có sẵn, bài của bạn, tạo bài mới_
 
 Mỗi bài gồm hội thoại, từ vựng, ngữ pháp, phát âm, luyện tập, nói, viết và ôn tập. **Vuốt ngang** để chuyển phần.
 
-<a id="6-v6"></a>
-## 6. 🗺️ Lộ trình 6000 từ vựng
+<a id="7-v6"></a>
+## 7. 🗺️ Lộ trình 6000 từ vựng
 
 _300 ngày · 30 chủ đề · trình độ A1–C1_
 
@@ -105,8 +116,8 @@ _300 ngày · 30 chủ đề · trình độ A1–C1_
 - **Luyện tập** và **Tiến độ**: công cụ ghi nhớ, nghe, phát âm, kiểm tra và thống kê.
 - Chấm mức nhớ sau mỗi từ, app tự hẹn lần ôn sau (ví dụ 1 → 3 → 7 → 14 → 30 ngày).
 
-<a id="7-skills"></a>
-## 7. 🎯 Luyện kỹ năng
+<a id="8-skills"></a>
+## 8. 🎯 Luyện kỹ năng
 
 _Ngữ pháp, nghe, nói, viết, kiểm tra_
 
@@ -119,8 +130,8 @@ _Ngữ pháp, nghe, nói, viết, kiểm tra_
 
 > 💡 Bài đã tạo và bài đang làm dở được lưu lại, mở lại không tốn thêm lượt AI.
 
-<a id="8-ai"></a>
-## 8. 👩‍🏫 Giáo viên AI và Hội thoại Live
+<a id="9-ai"></a>
+## 9. 👩‍🏫 Giáo viên AI và Hội thoại Live
 
 _Nói chuyện trực tiếp bằng giọng nói_
 
@@ -132,8 +143,8 @@ _Nói chuyện trực tiếp bằng giọng nói_
 
 > 💡 Lần đầu dùng, cho phép quyền **micro**. Đeo tai nghe để tránh tiếng vọng, ngồi nơi yên tĩnh và dùng Wi-Fi hoặc 4G ổn định. Các trang này mở toàn màn hình; bấm ✕ ở góc trên để đóng.
 
-<a id="9-pro"></a>
-## 9. 👑 Gói PRO
+<a id="10-pro"></a>
+## 10. 👑 Gói PRO
 
 _Không quảng cáo, không giới hạn thời gian, mở nội dung PRO_
 
@@ -148,8 +159,8 @@ Không có quảng cáo khi bạn đang làm bài, đang gõ, đang ghi âm, đa
 
 > ℹ️ PRO không thay cho API key. Hủy gói: Google Play → **Thanh toán và gói thuê bao** → **Gói thuê bao**. Đổi máy: bấm **Khôi phục giao dịch**.
 
-<a id="10-backup"></a>
-## 10. 💾 Sao lưu và chuyển sang máy mới
+<a id="11-backup"></a>
+## 11. 💾 Sao lưu và chuyển sang máy mới
 
 _Đừng để mất tiến độ_
 
@@ -158,8 +169,8 @@ _Đừng để mất tiến độ_
 1. **Sao lưu** – Tab **Cá nhân** → **Xuất bản sao lưu** → **Sao lưu đầy đủ** (có thể tick "kèm audio bài học") → chọn nơi lưu tệp `english_ai_tutor_….eatbackup`: Google Drive, Gmail, hoặc Zalo "Cloud của tôi". Tệp không chứa API key.
 2. **Khôi phục trên máy mới** – Cài app → tab **Cá nhân** → **Khôi phục dữ liệu** → chọn tệp .eatbackup (hoặc .db kiểu cũ) đã lưu. App khởi động lại với tiến độ cũ; nhớ dán lại API key.
 
-<a id="11-privacy"></a>
-## 11. 🔒 Dữ liệu và quyền riêng tư
+<a id="12-privacy"></a>
+## 12. 🔒 Dữ liệu và quyền riêng tư
 
 _App lưu gì, gửi đi đâu_
 
@@ -170,8 +181,8 @@ _App lưu gì, gửi đi đâu_
 - Quảng cáo do Google AdMob cung cấp. Nếu có nút **Quyền riêng tư quảng cáo** trong tab Cá nhân, bạn có thể đổi lựa chọn bất cứ lúc nào.
 - Quyền app xin: **Micro** (luyện nói, giáo viên AI, phiên dịch) và **Thông báo** (nhắc học). Có thể tắt trong Cài đặt điện thoại.
 
-<a id="12-faq"></a>
-## 12. 🛠️ Khắc phục sự cố
+<a id="13-faq"></a>
+## 13. 🛠️ Khắc phục sự cố
 
 _Câu hỏi thường gặp_
 

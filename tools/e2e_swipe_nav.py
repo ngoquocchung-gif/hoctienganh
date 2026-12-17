@@ -107,7 +107,7 @@ def run(page, cdp, check, rtl):
 
     page.evaluate("window.AppHost.cloudflareHelp('settings')")
     page.wait_for_timeout(1500)
-    ok = page.evaluate("(() => { const t = document.getElementById('fCfTok').getBoundingClientRect(); return document.getElementById('fCfBox').open && t.left >= 0 && t.right <= innerWidth && t.top >= 0 && t.bottom <= innerHeight; })()")
+    ok = page.evaluate("(() => { const t = document.getElementById('fCfTok').getBoundingClientRect(); return t.left >= 0 && t.right <= innerWidth && t.top >= 0 && t.bottom <= innerHeight; })()")
     check(tag + 'Hướng dẫn Cloudflare từ WebApp mở đúng trang Dịch vụ AI và ô token', view() == 'settings' and idx() == 3 and ok)
 
     page.evaluate("window.AppNav.show('learn')")

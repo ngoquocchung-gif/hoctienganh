@@ -3,6 +3,7 @@
   const Lx = (k, v) => window.AppI18n.t(k, v);
   Lx.map = (o) => window.AppI18n.lazy(o);
   const AISTUDIO = 'https://aistudio.google.com/apikey';
+  const CF_WORKERS_AI = 'https://dash.cloudflare.com/?to=/:account/ai/workers-ai';
 
   const SECTIONS = Lx.map([
     {
@@ -30,8 +31,21 @@
             ['@@guide.sections.bao_het_luot_the_loi', '@@guide.sections.ban_da_dung_het_luot_mien'],
           ],
         },
-        { h: '@@guide.sections.anh_minh_hoa_cho_bai_tu' },
-        { p: '@@guide.sections.anh_bai_hoc_cloudflare' },
+      ],
+    },
+    {
+      id: 'image', ic: '🖼️', c: '#c2410c', t: '@@guide.sections.anh_minh_hoa_cho_bai_tu', s: '@@app.render_settings.khong_bat_buoc_mien_phi_qua',
+      blocks: [
+        { p: '@@guide.sections.bai_hoc_ai_tao_bai_moi' },
+        { acts: [['@@guide.sections.mo_cloudflare', 'url:' + CF_WORKERS_AI], ['@@guide.sections.mo_o_nhap_cloudflare', 'cf']] },
+        {
+          steps: [
+            { t: '@@guide.sections.mo_cloudflare', d: '@@guide.sections.dang_ky_hoac_dang_nhap_tai' },
+            { t: '@@guide.sections.lay_token_va_account_id', d: '@@guide.sections.vao_muc_ai_workers_ai_use' },
+            { t: '@@guide.sections.dan_vao_app', d: '@@guide.sections.tab_ca_nhan_dich_vu_ai' },
+            { t: '@@guide.sections.thu_tao_anh', d: '@@guide.sections.bam_thu_tao_anh_sau_10' },
+          ],
+        },
       ],
     },
     {

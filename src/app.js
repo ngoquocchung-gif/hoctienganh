@@ -1166,6 +1166,10 @@
     const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select();
     try { document.execCommand('copy'); toast(Lx('app.copy_text.da_chep', { t: t })); } catch (_) { toast(t); } a.remove();
   }
+  function openCfSettings() {
+    UI.show('settings'); renderSettings.go('sAi', false);
+    setTimeout(() => { const t = $('fCfTok'); if (t) { t.scrollIntoView({ behavior: 'smooth', block: 'center' }); t.focus({ preventScroll: true }); } }, 350);
+  }
   function guideAct(act) {
     const [kind, ...rest] = act.split(':'); const arg = rest.join(':');
     if (kind === 'url') openExternal(arg);
@@ -1176,6 +1180,7 @@
     else if (kind === 'webapp') WebApp.open(arg);
     else if (kind === 'settings') UI.show('settings');
     else if (kind === 'remind') RemindSheet.open();
+    else if (kind === 'cf') openCfSettings();
     else if (kind === 'pro' && window.AppPro) window.AppPro.openPaywall({ source: 'guide' });
   }
   function renderGuide() {
@@ -1595,13 +1600,7 @@
     },
     cloudflareHelp(where) {
       if (WebApp.isOpen()) WebApp.close();
-      if (where === 'settings') {
-        UI.show('settings'); renderSettings.go('sAi', false);
-        setTimeout(() => { const bx = $('fCfBox'); if (bx) bx.open = true; const t = $('fCfTok'); if (t) { t.scrollIntoView({ behavior: 'smooth', block: 'center' }); t.focus({ preventScroll: true }); } }, 350);
-        return;
-      }
-      openGuide('key');
-      setTimeout(() => { const h = [...document.querySelectorAll('#g-key .gh')].find((x) => /Cloudflare|ảnh minh họa/i.test(x.textContent)) || [...document.querySelectorAll('#g-key .gh')].pop(); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 450);
+      if (where === 'settings') openCfSettings(); else openGuide('image');
     },
     plugin,
     isNative,
@@ -1906,12 +1905,12 @@
         <div class="btn2"><button class="btn" id="fKeyCheck">${Lx('app.render_settings.kiem_tra_key_2')}</button><button class="btn" id="fKeyStudio">${Lx('app.key_sheet.mo_google_ai_studio')}</button></div>
         <div class="small muted key-tip">💡 ${Lx('app.key_sheet.goi_y_nhieu_key')}${nKeys ? ' ' + Lx('app.render_settings.ban_dang_co_n_key', { n_keys: nKeys }) : ''}</div>
         <div id="fKeyRes"></div>
-        <details class="subcard cf-box" id="fCfBox"${renderSettings.cfOpen ? ' open' : ''}><summary><span class="ri" style="--k:var(--k-write)">${ico('i-image')}</span><span class="rt">${Lx('app.render_settings.anh_minh_hoa_cho_bai_hoc')}<small>${cf.token && cf.account ? Lx('app.render_settings.da_bat') : Lx('app.render_settings.khong_bat_buoc_mien_phi_qua')}</small></span><svg class="ic chev"><use href="#i-chev"/></svg></summary>
+        <div class="subcard cf-box" id="fCfBox"><div class="sc-head"><span class="ri" style="--k:var(--k-write)">${ico('i-image')}</span><span class="rt">${Lx('app.render_settings.anh_minh_hoa_cho_bai_hoc')}<small>${cf.token && cf.account ? Lx('app.render_settings.da_bat') : Lx('app.render_settings.khong_bat_buoc_mien_phi_qua')}</small></span></div>
           <label class="field"><span>Cloudflare API token</span><input id="fCfTok" type="password" autocomplete="off" spellcheck="false" value="${esc(cf.token || '')}"></label>
           <label class="field"><span>Cloudflare Account ID</span><input id="fCfAcc" autocomplete="off" spellcheck="false" value="${esc(cf.account || '')}"></label>
           <div class="btnrow"><button class="btn" id="fCfTest">${Lx('app.render_settings.thu_tao_anh_2')}</button><button class="btn pri" id="fCfSave">${Lx('app.render_settings.luu_cloudflare')}</button><button class="btn btn-soft" id="fCfHow">${Lx('app.render_settings.cach_lay_token')}</button></div>
           <div id="fCfRes"></div>
-        </details>
+        </div>
         <details class="subcard" id="fUsageBox"><summary><span class="ri" style="--k:var(--k-ai)">${ico('i-trend')}</span><span class="rt">${Lx('app.render_settings.thong_ke_su_dung_ai')}<small>${Lx('app.render_settings.so_luot_goi_trong_7_ngay')}</small></span><svg class="ic chev"><use href="#i-chev"/></svg></summary>
           <div id="fUsage" class="note">${Lx('app.render_settings.dang_tai')}</div>
         </details>
@@ -1954,7 +1953,6 @@
     const pager = c.querySelector('#setPager'), pagerCtl = wirePager(pager, c.querySelector('#setTabs'));
     renderSettings.go = pagerCtl.goId;
     if (keep) { [...pager.children].forEach((s, n) => { s.scrollTop = keep.top[n] || 0; }); pagerCtl.go(keep.i, false); }
-    c.querySelector('#fCfBox').ontoggle = (e) => { renderSettings.cfOpen = e.target.open; };
     const on = (id, fn) => { const el = c.querySelector('#' + id); if (el) el.onclick = fn; };
     c.querySelector('#fUsageBox').ontoggle = (e) => { if (e.target.open) renderUsageBox(); };
     c.querySelector('#fStorageBox').ontoggle = (e) => { if (e.target.open) renderStorageBox(); };
@@ -1973,7 +1971,7 @@
     on('fGuide', () => openGuide(null));
     on('fStart', () => openGuide('start'));
     on('fFaq', () => openGuide('faq'));
-    c.querySelector('#fCfHow').onclick = (e) => { e.preventDefault(); e.stopPropagation(); openGuide('key'); setTimeout(() => { const h = [...document.querySelectorAll('#g-key .gh')].pop(); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 450); };
+    c.querySelector('#fCfHow').onclick = (e) => { e.preventDefault(); e.stopPropagation(); openGuide('image'); };
     on('pfLevel', () => pickProfile('level', lvRaw));
     on('pfTarget', () => pickProfile('target_level', tgRaw, { level: lvRaw }));
     on('pfGoal', () => pickProfile('goal', goalRaw));
