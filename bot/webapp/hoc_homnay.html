@@ -306,6 +306,7 @@ function movePager(v, smooth) {
   hhPager.scrollTo({ left: VIEWS.indexOf(v) * w * (getComputedStyle(hhPager).direction === 'rtl' ? -1 : 1), behavior: smooth ? 'smooth' : 'auto' });
 }
 function setView(v, smooth) {
+  readerSince = 0;
   if (viewInit && !viewBack && currentView && currentView !== v) { viewStack.push(currentView); if (viewStack.length > 20) viewStack.shift(); }
   currentView = v;
   $('lessonCard').classList.add('hide'); $('lessonCard').classList.remove('show'); $('shell').classList.remove('hide'); document.body.classList.remove('reading');
@@ -328,13 +329,15 @@ hhPager.addEventListener('scroll', () => {
   }, 120);
 }, { passive: true });
 window.addEventListener('resize', () => movePager(currentView));
+let readerSince = 0;
 function showReader(source) {
+  if (!readerSince) readerSince = Date.now();
   $('shell').classList.add('hide'); $('lessonCard').classList.remove('hide'); $('lessonCard').classList.add('show'); document.body.classList.add('reading');
   $('readerSource').textContent = source || '';
   window.scrollTo(0, 0);
   requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
 }
-$('readerBack').onclick = () => { try { speechSynthesis.cancel(); } catch (e) {} try { View.stopAudio(); } catch (e) {} document.querySelectorAll('#lessonContent audio').forEach(a => { try { a.pause(); } catch (e) {} }); setView(currentView); };
+$('readerBack').onclick = async () => { const since = readerSince; readerSince = 0; try { speechSynthesis.cancel(); } catch (e) {} try { View.stopAudio(); } catch (e) {} document.querySelectorAll('#lessonContent audio').forEach(a => { try { a.pause(); } catch (e) {} }); if (since) { try { await window.parent.AppHost.lessonBreak(Date.now() - since); } catch (e) {} } setView(currentView); };
 
 function levelChips(boxId, onChange) {
   const box = $(boxId); let cur = '';

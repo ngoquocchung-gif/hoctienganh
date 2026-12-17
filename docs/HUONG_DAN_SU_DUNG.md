@@ -32,7 +32,7 @@ _Bắt buộc để gia sư hoạt động · khoảng 3 phút_
 4. **Sao chép key** – Bấm biểu tượng ⧉ cạnh key. Key bắt đầu bằng **AQ.** hoặc **AIza**.
 5. **Dán key vào app** – Quay lại app, bấm **📋 Dán key vừa sao chép**. Thấy **🎉 Xong! Key dùng được** là hoàn tất.
 
-> 💡 Có thể nạp tối đa 3 key, mỗi key ở một dự án (project) riêng. App tự luân phiên nên ít bị hết lượt.
+> 💡 Một key là đã dùng được. Bạn có thể thêm key của nhiều Gmail khác nhau, app tự luân phiên nên ít phải chờ hơn.
 
 > ⚠️ Giữ key như mật khẩu, đừng gửi cho ai. App gửi key tới Google; nếu điện thoại bật sao lưu Google, một bản được lưu trong tài khoản của bạn. Lỡ lộ thì xóa key trong AI Studio và tạo key mới.
 

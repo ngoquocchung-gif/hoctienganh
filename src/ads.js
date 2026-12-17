@@ -355,13 +355,13 @@
       if (open) this.webappOpenedAt = now();
       else if (this.webappOpenedAt && now() - this.webappOpenedAt >= this.cfg.webappMinSec * 1000) this.markBreak('webapp');
     },
-    capsOk() {
+    capsOk(inWebApp) {
       if (!this.ready || !this.interReady || this.fsBusy() || this.adFree() || this.quiet()) return false;
       if (now() - this.sessionStart < this.cfg.firstInterstitialAfterSec * 1000) return false;
       if (now() - this.lastFsAt() < this.cfg.interstitialMinGapSec * 1000) return false;
       const d = LS.get('ads_day', { day: '', n: 0 });
       if (d.day === today() && d.n >= this.cfg.maxInterstitialsPerDay) return false;
-      if (this.bannerBlock.has('webapp') || this.bannerBlock.has('recording') || document.querySelector('.mic.rec')) return false;
+      if ((!inWebApp && this.bannerBlock.has('webapp')) || this.bannerBlock.has('recording') || document.querySelector('.mic.rec')) return false;
       const audio = Array.from(document.querySelectorAll('audio')).some((a) => !a.paused);
       return !audio;
     },
@@ -370,6 +370,14 @@
       if (!br || kind === 'answer') return false;
       if (now() - br.at > 30 * 60 * 1000) { this.pendingBreak = null; return false; }
       if (!this.capsOk()) return false;
+      return this.playInterstitial();
+    },
+    async lessonBreak(studiedMs) {
+      if (!(studiedMs >= this.cfg.webappMinSec * 1000) || !this.capsOk(true)) return false;
+      this.webappOpenedAt = now();
+      return this.playInterstitial();
+    },
+    async playInterstitial() {
       this.pendingBreak = null;
       this.interShowing = true; this.interReady = false;
       await this.pauseNative();

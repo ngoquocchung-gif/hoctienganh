@@ -116,7 +116,6 @@
     if (!Array.isArray(gemini)) gemini = [];
     const single = localStorage.getItem('english_coach_gemini_key');
     if (single && !gemini.includes(single)) gemini.push(single);
-    gemini = gemini.slice(0, 3);
     return { gemini, groq: LS.get('app_groq_keys', []), cloudflare: LS.get('app_cloudflare', []), first_name: LS.get('app_name', Lx('app.app_keys.ban')) };
   }
   const AISTUDIO_URL = 'https://aistudio.google.com/apikey';
@@ -1560,6 +1559,7 @@
     userName: () => appKeys().first_name || Lx('app.common.ban'),
     userId: 1000001,
     keyCount: () => appKeys().gemini.length,
+    lessonBreak: (ms) => (window.Ads ? window.Ads.lessonBreak(ms) : false),
     async apiFetch(req) {
       const proCtx = {};
       const blocked = window.AppPro ? await window.AppPro.beforeApi(req, proCtx) : (/career[-_]english/i.test(String(req.url || '')) ? { status: 402, headers: { 'content-type': 'application/json; charset=utf-8' }, body: new TextEncoder().encode(JSON.stringify({ ok: false, pro_required: true, feature: 'career_english' })) } : null);
@@ -1901,10 +1901,10 @@
       <h3>${ico('i-key')}${Lx('app.render_settings.dich_vu_ai')}</h3>
       <div class="group">
         <div class="ai-status ${nKeys ? 'ok' : 'no'}"><span class="ri" style="--k:${nKeys ? 'var(--c-success)' : 'var(--c-warning)'}">${ico('i-key')}</span>
-          <span class="rt"><b>${nKeys ? Lx('app.render_settings.gia_su_ai_da_san_sang') : Lx('app.render_settings.chua_co_api_key_2')}</b><small>${nKeys ? Lx('app.render_settings.dang_dung_3_api_key_key', { n_keys: nKeys, gemini: esc(maskKey(k.gemini[0])) }) : Lx('app.render_settings.can_api_key_de_giao_vien')}${Server.ready ? '' : ' ' + Lx('app.render_settings.gia_su_dang_khoi_dong')}</small></span></div>
+          <span class="rt"><b>${nKeys ? Lx('app.render_settings.gia_su_ai_da_san_sang') : Lx('app.render_settings.chua_co_api_key_2')}</b><small>${nKeys ? Lx('app.render_settings.dang_dung_n_api_key', { n_keys: nKeys, gemini: esc(maskKey(k.gemini[0])) }) : Lx('app.render_settings.can_api_key_de_giao_vien')}${Server.ready ? '' : ' ' + Lx('app.render_settings.gia_su_dang_khoi_dong')}</small></span></div>
         <button class="btn pri wide" id="fKeys">${ico('i-key', 'sm')}${nKeys ? Lx('app.render_settings.quan_ly_api_key') : Lx('app.render_settings.them_api_key')}</button>
         <div class="btn2"><button class="btn" id="fKeyCheck">${Lx('app.render_settings.kiem_tra_key_2')}</button><button class="btn" id="fKeyStudio">${Lx('app.key_sheet.mo_google_ai_studio')}</button></div>
-        <div class="small muted key-tip">${Lx('app.render_settings.nap_du_3_key_moi_key', { ban_da_nap_du_3_3: nKeys < 3 ? Lx('app.render_settings.ban_dang_co_3_key', { n_keys: nKeys }) : Lx('app.render_settings.ban_da_nap_du_3_3') })}</div>
+        <div class="small muted key-tip">💡 ${Lx('app.key_sheet.goi_y_nhieu_key')}${nKeys ? ' ' + Lx('app.render_settings.ban_dang_co_n_key', { n_keys: nKeys }) : ''}</div>
         <div id="fKeyRes"></div>
         <details class="subcard cf-box" id="fCfBox"${renderSettings.cfOpen ? ' open' : ''}><summary><span class="ri" style="--k:var(--k-write)">${ico('i-image')}</span><span class="rt">${Lx('app.render_settings.anh_minh_hoa_cho_bai_hoc')}<small>${cf.token && cf.account ? Lx('app.render_settings.da_bat') : Lx('app.render_settings.khong_bat_buoc_mien_phi_qua')}</small></span><svg class="ic chev"><use href="#i-chev"/></svg></summary>
           <label class="field"><span>Cloudflare API token</span><input id="fCfTok" type="password" autocomplete="off" spellcheck="false" value="${esc(cf.token || '')}"></label>
@@ -2032,7 +2032,6 @@
     }).catch(() => {});
     if (!Prof.data && Server.ready && !renderSettings._loading) { renderSettings._loading = true; Prof.load().then((ch) => { renderSettings._loading = false; if (ch && UI.view === 'settings') renderSettings(); }); }
   }
-  const KEY_MAX = 3;
   const KEY_RE = /(AIza[0-9A-Za-z_\-]{30,}|AQ\.[0-9A-Za-z_\-.]{20,})/g;
   const KEY_VIDEO_URL = 'https://youtube.com/shorts/ys7BEdIIHIU';
   const KEY_VIDEO_ID = (KEY_VIDEO_URL.match(/(?:shorts\/|youtu\.be\/|embed\/|[?&]v=)([\w-]{11})/) || [])[1] || '';
@@ -2113,34 +2112,30 @@
     render() {
       if (!this.isOpen()) return;
       const box = $('sheetCard').querySelector('.ks'); if (!box) return;
-      const keys = this.list(), n = keys.length, used = Math.min(n, KEY_MAX), full = n >= KEY_MAX;
+      const keys = this.list(), n = keys.length;
       const from = this.opts.from || '';
       const msg = this.msg ? `<div class="cfres ks-msg ${this.msg.cls}" role="status">${esc(this.msg.text)}</div>` : '';
       const done = this.changed && n ? (from ? Lx('app.key_sheet.quay_lai', { from: esc(from) }) : Lx('app.key_sheet.xong_bat_dau_hoc')) : Lx('app.key_sheet.xong');
       const keyRow = (k, i) => {
-        const v = this.verdicts[k] || (i >= KEY_MAX ? Lx('app.key_sheet.khong_dung_app_chi_dung_3') : '');
+        const v = this.verdicts[k] || '';
         const act = this.confirm === k
           ? `<button class="btn btn-sm danger" type="button" data-k="del-yes" data-i="${i}">${Lx('app.key_sheet.xoa')}</button><button class="btn btn-sm" type="button" data-k="del-no">${Lx('app.key_sheet.giu')}</button>`
           : `<button class="btn btn-sm" type="button" data-k="del" data-i="${i}">${Lx('app.key_sheet.xoa')}</button>`;
-        return `<div class="ks-key"><span class="ri" style="--k:${i < KEY_MAX ? 'var(--c-success)' : 'var(--c-muted)'}">${ico('i-key')}</span><span class="rt"><b>Key ${i + 1} · ${esc(maskKey(k))}</b>${v ? `<small>${esc(v)}</small>` : ''}</span><span class="ks-act">${act}</span></div>`;
+        return `<div class="ks-key"><span class="ri" style="--k:var(--c-success)">${ico('i-key')}</span><span class="rt"><b>Key ${i + 1} · ${esc(maskKey(k))}</b>${v ? `<small>${esc(v)}</small>` : ''}</span><span class="ks-act">${act}</span></div>`;
       };
       box.innerHTML = `${sheetHead('i-key', n ? 'var(--c-success)' : 'var(--c-warning)', n ? Lx('app.key_sheet.da_co_api_key', { n: n }) : Lx('app.key_sheet.chua_co_api_key'),
-          !n ? '' : full ? Lx('app.key_sheet.gia_su_ai_da_san_sang') : Lx('app.key_sheet.gia_su_ai_da_chay_duoc'))}
+          !n ? '' : Lx('app.key_sheet.gia_su_ai_da_chay_duoc'))}
         ${from ? `<div class="ks-from">${ico('i-info', 'sm')}<span>${Lx('app.key_sheet.nap_key_xong_bam_de_ve', { xong: n && this.changed ? done : Lx('app.key_sheet.xong'), from: esc(from) })}</span></div>` : ''}
-        <div class="ks-bar" aria-live="polite"><div class="ks-top">${Lx('app.key_sheet.da_nap_key', { used: used, key_max: KEY_MAX })}<span>${['', Lx('app.key_sheet.hay_phai_cho'), Lx('app.key_sheet.kha_muot'), Lx('app.key_sheet.muot_nhat')][used]}</span></div>
-          <div class="ks-track" aria-hidden="true">${[1, 2, 3].map((i) => `<i class="${i <= used ? 'on' : ''}"></i>`).join('')}</div>
-          <small>${!n ? Lx('app.key_sheet.nap_du_3_key_moi_key') : full ? Lx('app.key_sheet.hoan_tat_app_tu_luan_phien') : Lx('app.key_sheet.them_key_nua_de_ai_chay', { n: KEY_MAX - n })}</small></div>
-        ${full ? `<div class="ks-done"><span>✅</span>${Lx('app.key_sheet.hoan_tat_ai_da_san_sang')}<small>${Lx('app.key_sheet.ban_da_nap_du_3_key')}</small></div>` : `
+        <div class="ks-bar" aria-live="polite"><div class="ks-top">${Lx('app.key_sheet.da_nap_key', { n: n })}</div>
+          <small>${Lx('app.key_sheet.goi_y_nhieu_key')}</small></div>
         <div class="ks-form">
           <button class="btn pri wide" type="button" data-k="paste">${Lx('app.key_sheet.dan_key_vua_sao_chep')}</button>
           <label class="field"><span>${Lx('app.key_sheet.hoac_cham_giu_o_nay_dan')}</span><input id="ksInput" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${Lx('app.key_sheet.aiza_hoac_aq')}"></label>
           <button class="btn wide" type="button" data-k="add">${Lx('app.key_sheet.luu_key')}</button>${msg}
-        </div>`}
+        </div>
         ${n ? `<div class="vh-cap">${Lx('app.key_sheet.key_dang_luu_tren_may')}</div>
         <div class="ks-list">${keys.map(keyRow).join('')}</div>
-        ${n > KEY_MAX ? `<div class="cfres hint">${Lx('app.key_sheet.app_dung_toi_da_key_va', { key_max: KEY_MAX, key_max2: KEY_MAX, key_max3: n - KEY_MAX })}</div>` : ''}
-        ${full ? msg : ''}
-        <div class="btn2"><button class="btn" type="button" data-k="check"${this.busy ? ' disabled' : ''}>${Lx('app.key_sheet.kiem_tra_key')}</button>${full ? '' : Lx('app.key_sheet.them_key_tu_gmail_khac')}</div>
+        <div class="btn2"><button class="btn" type="button" data-k="check"${this.busy ? ' disabled' : ''}>${Lx('app.key_sheet.kiem_tra_key')}</button>${Lx('app.key_sheet.them_key_tu_gmail_khac')}</div>
         ${this.confirm === '*' ? `<div class="ks-confirm"><span>${Lx('app.key_sheet.xoa_toan_bo_api_key_khoi')}</span><div class="btnrow"><button class="btn" type="button" data-k="clear-no">${Lx('app.key_sheet.giu_lai')}</button><button class="btn danger" type="button" data-k="clear-yes">${Lx('app.key_sheet.xoa_tat_ca')}</button></div></div>`
           : Lx('app.key_sheet.xoa_tat_ca_key')}
         <div class="small muted ks-note">${Lx('app.key_sheet.key_chi_nam_tren_dien_thoai')}</div>` : ''}
@@ -2175,23 +2170,18 @@
       if (this.busy) return;
       const found = this.extract(text); const inp = $('ksInput'); if (inp) inp.value = '';
       if (!found.length) { this.say('no', Lx('app.key_sheet.chua_thay_api_key_key_la')); return; }
-      let fresh = found.filter((k) => !this.list().includes(k));
+      const fresh = found.filter((k) => !this.list().includes(k));
       if (!fresh.length) { this.say('ok', Lx('app.key_sheet.key_nay_da_co_trong_app')); return; }
-      const room = KEY_MAX - this.list().length;
-      if (room <= 0) { this.say('hint', Lx('app.key_sheet.ban_da_nap_du_key_muc', { key_max: KEY_MAX })); return; }
-      const skipped = Math.max(0, fresh.length - room); fresh = fresh.slice(0, room);
       this.busy = true; this.say('wait', Lx('app.key_sheet.dang_kiem_tra_key_voi_google'));
       const res = await Promise.all(fresh.map((k) => this.check(k)));
       this.busy = false;
       const added = [], bad = [];
       fresh.forEach((k, i) => { this.verdicts[k] = res[i].msg; if (res[i].ok === false) bad.push(maskKey(k) + ': ' + res[i].msg); else added.push(k); });
       if (added.length) { const cur = this.list(); this.store([...cur.filter((k) => !added.includes(k)), ...added]); }
-      const left = KEY_MAX - this.list().length;
-      const nextTip = left > 0 ? Lx('app.key_sheet.them_key_nua_gmail_khac_de', { left: left }) : '\n' + Lx('app.key_sheet.da_du_3_key_ai_san');
-      const skipTip = skipped ? Lx('app.key_sheet.bo_qua_key_vi_app_nhan', { skipped: skipped, key_max: KEY_MAX }) : '';
+      const nextTip = '\n' + Lx('app.key_sheet.goi_y_them_key');
       if (added.length && !bad.length) {
         const r0 = res[fresh.indexOf(added[0])];
-        this.say(r0.ok ? 'ok' : 'hint', (r0.ok ? Lx('app.key_sheet.xong_key_dung_duoc_va_da') : Lx('app.key_sheet.da_luu_key_ban_van_co', { msg: r0.msg })) + nextTip + skipTip);
+        this.say(r0.ok ? 'ok' : 'hint', (r0.ok ? Lx('app.key_sheet.xong_key_dung_duoc_va_da') : Lx('app.key_sheet.da_luu_key_ban_van_co', { msg: r0.msg })) + nextTip);
       } else if (added.length) this.say('hint', Lx('app.key_sheet.da_luu_key_co_key_khong', { added: added.length, n: bad.join('\n'), next_tip: nextTip }));
       else this.say('no', Lx('app.key_sheet.key_chua_duoc_luu_sao_chep', { n: bad.join('\n') }));
     },
@@ -2693,7 +2683,7 @@
     if (!P || !P.available() || LS.get('app_onboarded', false)) return false;
     const [keys, quota, pack] = await Promise.all([P.loadKeys(), P.loadQuota(), P.loadContent()]);
     if (keys && !appKeys().gemini.length) {
-      const g = Array.isArray(keys.gemini) ? keys.gemini.filter((x) => typeof x === 'string' && x).slice(0, 3) : [];
+      const g = Array.isArray(keys.gemini) ? keys.gemini.filter((x) => typeof x === 'string' && x) : [];
       if (g.length) { try { localStorage.setItem('english_coach_gemini_keys', JSON.stringify(g)); } catch (_) {} }
       if (Array.isArray(keys.groq) && keys.groq.length) LS.set('app_groq_keys', keys.groq);
       if (Array.isArray(keys.cloudflare) && keys.cloudflare.length) LS.set('app_cloudflare', keys.cloudflare);

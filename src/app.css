@@ -749,9 +749,7 @@ body.typing .rec{bottom:calc(120px + env(safe-area-inset-bottom))}
 .kv-alt{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;font-size:13.5px;color:var(--c-text-2)}
 .ks-bar{background:var(--c-surface-2);border:1px solid var(--c-border);border-radius:16px;padding:12px 14px}
 .ks-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13.5px}.ks-top b{font-size:15px}.ks-top span{color:var(--c-text-2)}
-.ks-track{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.ks-track i{height:8px;border-radius:99px;background:var(--c-border)}.ks-track i.on{background:var(--c-success-fill,var(--c-success))}
 .ks-bar small{display:block;margin-top:8px;font-size:12.5px;color:var(--c-text-2);line-height:1.45}
-.ks-done{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;margin-top:12px;padding:16px;border-radius:16px;background:var(--c-success-soft)}.ks-done span{font-size:30px}.ks-done b{font-size:15.5px}.ks-done small{font-size:13px;color:var(--c-text-2)}
 .ks kbd{font-family:inherit;font-weight:700;font-size:12.5px;padding:1px 6px;border-radius:7px;background:var(--c-surface-2);border:1px solid var(--c-border);white-space:nowrap}
 .ks-list{display:flex;flex-direction:column;gap:8px}
 .ks-key{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--c-border);border-radius:14px;background:var(--c-surface)}

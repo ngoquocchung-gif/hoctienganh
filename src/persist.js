@@ -94,7 +94,7 @@
   function saveKeys(k) {
     if (!ready()) return Promise.resolve(false);
     const list = (v) => (Array.isArray(v) ? v : []);
-    const body = { v: 1, gemini: list(k && k.gemini).slice(0, 3), groq: list(k && k.groq), cloudflare: list(k && k.cloudflare) };
+    const body = { v: 1, gemini: list(k && k.gemini), groq: list(k && k.groq), cloudflare: list(k && k.cloudflare) };
     const sig = JSON.stringify(body);
     if (sig === lastKeys) return Promise.resolve(false);
     lastKeys = sig;

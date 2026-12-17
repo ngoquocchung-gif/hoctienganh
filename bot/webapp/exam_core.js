@@ -72,7 +72,7 @@
     if (!Array.isArray(k)) k = [];
     const one = (localStorage.getItem('english_coach_gemini_key') || '').trim();
     if (one) k.push(one);
-    return [...new Set(k.map((x) => String(x).trim()).filter(Boolean))].slice(0, 3);
+    return [...new Set(k.map((x) => String(x).trim()).filter(Boolean))];
   };
   const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
   const TTS_MODELS = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts', 'gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts'];

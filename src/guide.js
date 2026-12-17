@@ -21,7 +21,7 @@
           ],
         },
         { acts: [['@@guide.sections.mo_trang_nhap_key', 'keys']] },
-        { tip: '@@guide.sections.nap_du_3_key_de_co' },
+        { tip: '@@guide.sections.them_duoc_nhieu_key' },
         { warn: '@@guide.sections.giu_key_nhu_mat_khau_khong' },
         { note: '@@guide.sections.voi_ban_mien_phi_google_co' },
         {
