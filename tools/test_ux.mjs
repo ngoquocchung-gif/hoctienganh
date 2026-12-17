@@ -194,14 +194,22 @@ await d.say('vi-VN');
 check(d.used().join() === '-', 'tiếng khác tiếng Anh: giữ giọng mặc định của máy');
 d = await device([voice('en-us-x-sfg-local', 'en-US')]);
 await d.say('en-US'); await d.say('en-US', 'male');
-check(d.used().join() === 'en-us-x-sfg-local,en-us-x-sfg-local', 'máy chỉ có giọng nữ: dùng giọng đó');
+check(d.used().join() === 'en-us-x-sfg-local,en-us-x-sfg-local' && d.sent[0].pitch === 1 && d.sent[1].pitch < 0.9, 'máy chỉ có giọng nữ: vai nam vẫn đọc trầm hơn, không cố định một giọng', JSON.stringify(d.sent.map((o) => o.pitch)));
 d = await device([voice('en-US-SMTf00', 'en-US'), voice('en-US-SMTm00', 'en-US')]);
 await d.say('en-US'); await d.say('en-US');
 check(d.used().join() === 'en-US-SMTf00,en-US-SMTm00', 'giọng Samsung SMTf/SMTm: nhận đúng nữ/nam', d.used().join());
+d = await device([voice('en-US-SMTg02', 'en-US'), voice('en-US-SMTl03', 'en-US')]);
+await d.say('en-US', 'female'); await d.say('en-US', 'male');
+check(d.used().join() === 'en-US-SMTl03,en-US-SMTg02', 'giọng Samsung Voice 1/Voice 2 (SMTl/SMTg): nhận đúng nữ/nam', d.used().join());
+d = await device([voice('engine-voice-1', 'en-US'), voice('engine-voice-2', 'en-US')]);
+for (let i = 0; i < 4; i++) await d.say('en-US');
+check(d.used().join() === 'engine-voice-1,engine-voice-2,engine-voice-1,engine-voice-2' && d.sent[0].pitch > 1 && d.sent[1].pitch < 1, 'không nhận ra giới: vẫn luân phiên 2 giọng khác nhau, vai nữ cao hơn, vai nam trầm hơn', d.used().join());
 d = await device([voice('engine-voice-1', 'en-US')]);
-await d.say('en-US');
+await d.say('en-US'); await d.say('en-US');
 const e = await device(null);
-check(d.used().join() === '-' && (await e.say('en-US')) === 'end' && e.sent[0].voice === undefined, 'không nhận ra giới / không đọc được danh sách giọng → giọng mặc định');
+await e.say('en-US'); await e.say('en-US');
+check(d.used().join() === 'engine-voice-1,engine-voice-1' && d.sent[0].pitch > 1 && d.sent[1].pitch < 1 && e.used().join() === '-,-' && e.sent[0].pitch > 1 && e.sent[1].pitch < 1,
+  'chỉ có một giọng / không đọc được danh sách giọng: vẫn đổi cao độ nữ/nam theo lượt', JSON.stringify([d.sent.map((o) => o.pitch), e.sent.map((o) => o.pitch)]));
 d = await device(GOOGLE, true);
 check((await d.say('en-US')) === 'end' && d.sent.length === 2 && d.sent[1].voice === undefined, 'giọng đã chọn đọc lỗi → đọc lại bằng giọng mặc định');
 

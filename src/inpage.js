@@ -272,16 +272,17 @@
     const voiceCode = (name) => ((/-x-([a-z]+)/i.exec(name) || [])[1] || '').toLowerCase();
     const voiceGender = (name) => {
       const code = voiceCode(name);
-      if (VOICE_CODES.female.includes(code) || /female|smtf/i.test(name)) return 'female';
-      return VOICE_CODES.male.includes(code) || /male|smtm/i.test(name) ? 'male' : '';
+      if (VOICE_CODES.female.includes(code) || /female|smt[fl]\d/i.test(name)) return 'female';
+      return VOICE_CODES.male.includes(code) || /male|smt[mg]\d/i.test(name) ? 'male' : '';
     };
+    const PITCH_OF = { male: 0.85, female: 1.15 };
     const loadVoices = async () => {
       if (deviceVoices) return deviceVoices;
       try {
         const list = ((await TTS.getSupportedVoices()).voices || []).map((v, index) => {
           const name = String(v.voiceURI || ''), tag = /^en[a-z]*[-_](us|gb)/i.exec(String(v.lang || ''));
           return tag ? { index, name, region: tag[1].toLowerCase(), lang: 'en-' + tag[1].toUpperCase(), local: !!v.localService, gender: voiceGender(name) } : null;
-        }).filter((v) => v && v.gender);
+        }).filter(Boolean);
         if (list.length) deviceVoices = list;
         return list;
       } catch (_) { return []; }
@@ -289,11 +290,14 @@
     const pickVoice = async (lang, gender) => {
       const list = await loadVoices();
       const region = /gb/i.test(lang) ? 'gb' : 'us';
-      const order = (v) => { const i = VOICE_CODES[v.gender].indexOf(voiceCode(v.name)); return (v.region === region ? 0 : 200) + (v.local ? 0 : 100) + (i < 0 ? 99 : i); };
-      const best = (g) => list.filter((v) => v.gender === g).sort((a, b) => order(a) - order(b))[0];
-      if (!list.length) return null;
-      const want = gender || (unnamed++ % 2 ? 'male' : 'female');
-      return best(want) || best(want === 'male' ? 'female' : 'male');
+      const order = (v) => { const i = v.gender ? VOICE_CODES[v.gender].indexOf(voiceCode(v.name)) : -1; return (v.region === region ? 0 : 200) + (v.local ? 0 : 100) + (i < 0 ? 99 : i); };
+      const ranked = list.slice().sort((a, b) => order(a) - order(b));
+      const want = gender === 'male' || gender === 'female' ? gender : (unnamed++ % 2 ? 'male' : 'female');
+      const exact = ranked.find((v) => v.gender === want);
+      if (exact) return { voice: exact, pitch: 1 };
+      const other = ranked.find((v) => v.gender && v.gender !== want), unknown = ranked.filter((v) => !v.gender);
+      const spare = other ? unknown[0] : unknown[want === 'female' ? 0 : 1];
+      return { voice: spare || other || unknown[0] || null, pitch: PITCH_OF[want] };
     };
     document.addEventListener('visibilitychange', () => { deviceVoices = null; });
     const next = async () => {
@@ -303,9 +307,9 @@
       try {
         const lang = await usable((u.voice && u.voice.lang) || u.lang || 'en-US');
         if (current !== u) return;
-        const opts = { text: u.text || '', lang, rate: Math.max(0.1, Math.min(2, u.rate || 1)), pitch: u.pitch || 1, volume: u.volume == null ? 1 : u.volume, category: 'playback', queueStrategy: 0 };
-        const chosen = /^en/i.test(lang) ? await pickVoice(lang, u.gender) : null;
+        const pick = /^en/i.test(lang) ? await pickVoice(lang, u.gender) : null, chosen = pick && pick.voice;
         if (current !== u) return;
+        const opts = { text: u.text || '', lang, rate: Math.max(0.1, Math.min(2, u.rate || 1)), pitch: Math.max(0.5, Math.min(2, (u.pitch || 1) * (pick ? pick.pitch : 1))), volume: u.volume == null ? 1 : u.volume, category: 'playback', queueStrategy: 0 };
         if (!chosen) await TTS.speak(opts);
         else await TTS.speak(Object.assign({}, opts, { lang: chosen.lang, voice: chosen.index })).catch(() => (current === u ? TTS.speak(opts) : null));
         fire(u, 'end', { charIndex: (u.text || '').length });
