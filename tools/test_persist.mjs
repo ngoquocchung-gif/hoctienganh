@@ -37,11 +37,11 @@ check(P.ready(), 'arm xong → sẵn sàng');
 check(await P.saveKeys({ gemini: ['AIzaA', 'AIzaB', 'AIzaC', 'AIzaD'], groq: ['g1'], cloudflare: [{ token: 't', account: 'a' }], first_name: 'Chung' }), 'saveKeys ghi file');
 const kf = files.get('eat_persist/keys.json');
 const kj = kf ? dec(kf) : null;
-check(kj && kj.gemini.length === 3 && kj.groq[0] === 'g1' && kj.cloudflare[0].account === 'a' && !('first_name' in kj), 'keys.json: tối đa 3 key Gemini, có groq/cloudflare, không có tên người học');
+check(kj && kj.gemini.length === 4 && kj.groq[0] === 'g1' && kj.cloudflare[0].account === 'a' && !('first_name' in kj), 'keys.json: giữ đủ mọi key Gemini, có groq/cloudflare, không có tên người học');
 check(ops.some((o) => o[0] === 'write' && o[1] === 'eat_persist/keys.json.tmp' && o[2] === 'DATA' && o[3]) && ops.some((o) => o[0] === 'rename' && o[2] === 'eat_persist/keys.json') && !files.has('eat_persist/keys.json.tmp'),
   'ghi qua file tạm trong thư mục DATA/eat_persist rồi đổi tên (không để file dở dang cho bản sao lưu)');
 const n0 = ops.length;
-check((await P.saveKeys({ gemini: ['AIzaA', 'AIzaB', 'AIzaC'], groq: ['g1'], cloudflare: [{ token: 't', account: 'a' }] })) === false && ops.length === n0, 'key không đổi → không ghi lại (pushKeys chạy mỗi 30 giây)');
+check((await P.saveKeys({ gemini: ['AIzaA', 'AIzaB', 'AIzaC', 'AIzaD'], groq: ['g1'], cloudflare: [{ token: 't', account: 'a' }] })) === false && ops.length === n0, 'key không đổi → không ghi lại (pushKeys chạy mỗi 30 giây)');
 check(await P.saveKeys({ gemini: [] }), 'người dùng xóa hết key → ghi danh sách rỗng');
 const empty = await P.loadKeys();
 check(empty && empty.gemini.length === 0, 'cài lại sẽ thấy danh sách rỗng, không "hồi sinh" key đã xóa');
