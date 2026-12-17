@@ -476,7 +476,7 @@
     }
     if (isPro()) return { cls: 'on', html: `${ic('i-crown', 'xs')}PRO` };
     const q = quotaOf(feature);
-    if (q.unlimited) return q.mins ? { cls: '', html: Lx('premium.badge_text.mien_phi_phut', { xs: ic('i-crown', 'xs'), mins: q.mins }) } : null;
+    if (q.unlimited) return q.mins ? { cls: 'free', html: Lx('premium.badge_text.mien_phi_phut', { xs: ic('i-clock', 'xs'), mins: q.mins }) } : null;
     return q.left ? { cls: '', html: Lx('premium.badge_text.con_luot_mien_phi', { xs: ic('i-crown', 'xs'), left: q.left }) } : { cls: 'out', html: Lx('premium.badge_text.het_luot_mo_pro', { xs: ic('i-lock', 'xs') }) };
   }
   function paintBadges() {

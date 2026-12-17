@@ -34,9 +34,6 @@ input::placeholder,textarea::placeholder{color:var(--c-muted)!important}
 .me{background:var(--c-primary-fill)!important;color:#fff!important}
 .ai{background:var(--c-surface-2)!important;color:var(--c-text)!important}
 .key,.ielts-section-back,.exam-back{background:var(--c-surface-2)!important;color:var(--c-text)}
-.teacher-live-subtitle{background:var(--c-surface-2)!important;border-color:color-mix(in srgb,var(--c-primary) 28%,transparent)!important}
-.teacher-live-subtitle-title{color:var(--c-primary)!important}
-.teacher-live-line+.teacher-live-line{border-top-color:var(--c-border)!important}
 .teacher-feedback{background:var(--c-surface-2)!important;border-color:color-mix(in srgb,var(--c-primary) 18%,transparent)!important}
 .t-stage{background:var(--c-surface-2)!important;border-color:var(--c-border)!important}
 .t-tools button{background:var(--c-surface-2)!important}

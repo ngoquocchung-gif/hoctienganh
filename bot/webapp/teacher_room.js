@@ -715,7 +715,6 @@
   }
   function liveActive() { try { return typeof teacherLiveActive === 'function' && teacherLiveActive(); } catch (e) { return false; } }
   function liveClient() { try { return teacherLive; } catch (e) { return null; } }
-  function translating() { try { return !!teacherTranscriber; } catch (e) { return false; } }
 
   function prepareCall(t) {
     current = t || null;
@@ -767,7 +766,7 @@
     $('trEnded').classList.toggle('hide', !ended);
     $('trCallBack').classList.toggle('hide', !ended);
     $('trMic').classList.toggle('hide', !live);
-    $('trCtlMute').disabled = !live; $('trCtlSub').disabled = !live;
+    $('trCtlMute').disabled = !live;
     var endLbl = $('trCtlEnd').querySelector('.tr-lbl');
     if (endLbl) endLbl.textContent = state === 'ending' ? Lx('rm.exit_now') : (state === 'connecting' ? Lx('rm.cancel') : Lx('rm.end'));
     if (live && !timerId) {
@@ -780,7 +779,6 @@
       partialYou = ''; partialTeacher = ''; renderTranscript();
       $('trAgain').classList.toggle('hide', !current);
       $('trBackHome').textContent = returnView === 'lesson' ? Lx('rm.back_lesson') : Lx('rm.room');
-      paintSub();
     }
   }
   function onButtons(state) {
@@ -832,7 +830,6 @@
     if (last && partialYou === last.u) partialYou = '';
     if (last && partialTeacher === last.t) partialTeacher = '';
     renderTranscript();
-    paintSub();
   }
   function onTurn(user, teacher) {
     user = clean(user); teacher = clean(teacher);
@@ -860,13 +857,6 @@
     var stick = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
     box.innerHTML = h;
     if (stick || partialYou || partialTeacher) box.scrollTop = box.scrollHeight;
-  }
-  function paintSub() {
-    var on = translating();
-    document.body.classList.toggle('tr-translating', on);
-    var b = $('trCtlSub'); if (!b) return;
-    b.classList.toggle('on', on);
-    b.querySelector('.tr-lbl').textContent = on ? Lx('rm.sub_off') : Lx('rm.sub_btn');
   }
 
   function bind() {
@@ -900,7 +890,6 @@
     });
     document.querySelectorAll('[data-tr-home]').forEach(function (b) { b.onclick = function () { show('home'); }; });
     $('trCtlEnd').onclick = function () { $('teacherChatLive').click(); };
-    $('trCtlSub').onclick = function () { $('teacherTranslate').click(); setTimeout(paintSub, 300); setTimeout(paintSub, 2500); };
     $('trCtlMute').onclick = function () { var c = liveClient(); if (!c || c.state !== 'live') return; if (c.paused) c.resumeMic(); else c.pause(); };
     $('trAgain').onclick = function () { if (current) startCall(current); };
     $('trOther').onclick = function () { callState = 'idle'; show(returnView === 'lesson' ? 'lesson' : 'home'); if (current && current.gram) openGrammar(current.lv); else openPicker(); };
