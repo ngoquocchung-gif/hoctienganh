@@ -89,7 +89,7 @@ _Bài có sẵn, bài của bạn, tạo bài mới_
 
 - **📦 Bài học của tôi**: các bài bạn đã tạo, lưu trên điện thoại.
 - **✨ Tạo bài học mới**: gõ chủ đề muốn học (ví dụ "gọi món ở quán cà phê"), hoặc để trống để gia sư tự chọn, rồi bấm **🚀 Tạo bài học mới**. Mất khoảng 30–90 giây.
-- **🌍 Cộng đồng**: bài học và bài luyện do AI tạo mà người học cùng ngôn ngữ đã chia sẻ. Tìm, lọc rồi mở để học mà không cần tạo lại.
+- **🌍 Cộng đồng**: bài người học cùng ngôn ngữ đã chia sẻ. Chọn bài rồi bấm **Tải về**, bài sẽ nằm trong **📦 Bài học của tôi**. Không tốn lượt AI.
 
 Mỗi bài gồm hội thoại, từ vựng, ngữ pháp, phát âm, luyện tập, nói, viết và ôn tập. **Vuốt ngang** để chuyển phần.
 

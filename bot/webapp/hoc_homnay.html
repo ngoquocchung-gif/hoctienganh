@@ -99,6 +99,11 @@ button.mk-go:disabled{box-shadow:none}
 .grid>.empty{grid-column:1/-1}
 .empty{padding:22px 14px;text-align:center;color:var(--c-muted,#5b6378);background:var(--c-surface-2,#f0f2f8);border-radius:16px;line-height:1.55}
 .empty .big{font-size:34px;display:block;margin-bottom:6px}
+.start h2{margin:4px 0;font-size:19px;color:var(--c-text,#111827)}.start p{margin:6px 0}
+.start .opt{margin-top:12px;padding:12px;border-radius:14px;background:var(--c-surface,#fff);border:1px solid var(--c-border,#dde1ee)}
+.start .opt button{margin:0;width:100%;white-space:normal}.start .opt p{font-size:14px;margin:8px 0 0}
+.more-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}.more-row span{flex:1 0 100%;font-weight:800;font-size:14px}
+.more-row button{flex:1 1 150px;width:auto;margin:0;white-space:normal}
 .pager{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:12px}
 .pager button{min-height:40px;padding:8px 14px}
 .resume{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border-radius:16px;padding:12px 14px;margin-bottom:12px}
@@ -155,7 +160,8 @@ button.cl-badge{border:0;cursor:pointer;font-family:inherit;min-height:0;width:a
     <div class="hpager" id="hhPager">
     <section id="view-mine" class="view hpage">
       <button type="button" class="resume hide" id="resume"></button>
-      <div class="filters"><input id="mineSearch" type="search" placeholder="🔎 Tìm trong bài học của tôi..." data-i18n-attr="placeholder:hh.search_mine"><div class="levels" id="mineLevels"></div></div>
+      <div id="mineGuide"></div>
+      <div class="filters" id="mineFilters"><input id="mineSearch" type="search" placeholder="🔎 Tìm trong bài học của tôi..." data-i18n-attr="placeholder:hh.search_mine"><div class="levels" id="mineLevels"></div></div>
       <div class="meta-line" id="mineMeta"></div>
       <div id="lessonLibrary" class="grid"></div>
       <div class="pager"><button class="secondary" id="minePrev" data-i18n="hh.prev">‹ Trước</button><span id="minePageInfo" class="muted">1 / 1</span><button class="secondary" id="mineNext" data-i18n="hh.next">Sau ›</button></div>
@@ -341,6 +347,15 @@ function match(r, q, level) { const blob = [r.title, r.level, r.category, r.them
 function progressHtml(key) { const p = View.progress(key); if (!p || !p.n || !p.d) return ''; return `<div class="pbar" title="${esc(Lx('hh.sections', p))}"><i style="width:${Math.round(p.d * 100 / p.n)}%"></i></div><div class="m">${esc(Lx(p.d >= p.n ? 'hh.done_all' : 'hh.done_part', p))}</div>`; }
 
 let mineRows = [], minePage = 1;
+function renderMineGuide(has) {
+  const online = !!window.CommunityLib && CommunityLib.state().enabled, box = $('mineGuide');
+  const get = (cls) => `<button type="button" class="${cls}" data-go="community">${esc(Lx('hh.get_community'))}</button>`;
+  const make = (cls) => `<button type="button" class="${cls}" data-go="create">${esc(Lx('hh.new_lesson'))}</button>`;
+  box.innerHTML = has ? `<div class="more-row"><span>${esc(Lx('hh.add_more'))}</span>${online ? get('secondary') : ''}${make('secondary')}</div>`
+    : `<div class="empty start"><span class="big">📦</span><h2>${esc(Lx('hh.start_title'))}</h2>${online ? `<p>${esc(Lx('hh.start_sub'))}</p><div class="opt">${get('primary')}<p>${esc(Lx('hh.get_community_hint', { btn: Lx('cl.btn_download') }))}</p></div>` : ''}<div class="opt">${make(online ? 'secondary' : 'primary')}<p>${esc(Lx('hh.create_new_hint'))}</p></div></div>`;
+  box.querySelectorAll('[data-go]').forEach(b => b.onclick = () => setView(b.dataset.go, true));
+  $('mineFilters').classList.toggle('hide', !has);
+}
 const deleteLabel = () => Lx('hh.delete').replace(/^\S+\s/, '');
 function armDelete(b, on) { b.dataset.armed = on ? '1' : ''; b.classList.toggle('danger', on); b.textContent = on ? Lx('hh.delete_confirm') : '🗑️'; b.setAttribute('aria-label', on ? Lx('hh.delete_confirm') : deleteLabel()); }
 async function renderMine() {
@@ -355,9 +370,9 @@ async function renderMine() {
   $('minePageInfo').textContent = minePage + ' / ' + pages; $('minePrev').disabled = minePage <= 1; $('mineNext').disabled = minePage >= pages;
   $('minePrev').parentElement.classList.toggle('hide', pages <= 1);
   Object.keys(urls).filter(k => k.startsWith('thumb-')).forEach(k => setUrl(k, null));
+  renderMineGuide(mineRows.length > 0);
   if (!slice.length) {
-    box.innerHTML = mineRows.length ? '<div class="empty"><span class="big">🔍</span>' + esc(Lx('hh.no_match_mine')) + '</div>'
-      : '<div class="empty"><span class="big">📦</span>' + Lx('hh.empty_mine') + '<div class="actions" style="justify-content:center;margin-top:10px"><button class="primary" style="width:auto" onclick="setView(\'create\')">' + esc(Lx('hh.new_lesson')) + '</button></div></div>';
+    box.innerHTML = mineRows.length ? '<div class="empty"><span class="big">🔍</span>' + esc(Lx('hh.no_match_mine')) + '</div>' : '';
     return;
   }
   box.innerHTML = slice.map(r => {

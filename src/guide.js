@@ -89,7 +89,7 @@
           ],
         },
         { p: '@@guide.sections.moi_bai_duoc_chia_thanh_lo' },
-        { acts: [['@@guide.sections.mo_bai_hoc_ai', 'webapp:/webapp/hoc-homnay?tab=mine'], ['@@guide.sections.tao_bai_moi', 'webapp:/webapp/hoc-homnay?tab=create']] },
+        { acts: [['@@guide.sections.mo_bai_hoc_ai', 'webapp:/webapp/hoc-homnay?tab=mine'], ['@@hh.get_community', 'webapp:/webapp/hoc-homnay?tab=community'], ['@@guide.sections.tao_bai_moi', 'webapp:/webapp/hoc-homnay?tab=create']] },
       ],
     },
     {
