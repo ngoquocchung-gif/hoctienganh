@@ -178,7 +178,7 @@
       ss.cancel();
       var U = window.SpeechSynthesisUtterance;
       var u = U ? new U(text) : { text: text };
-      u.lang = 'en-US'; u.rate = 0.9;
+      u.lang = 'en-US'; u.rate = 0.9; u.gender = PERSONA.id === 'leo' ? 'male' : 'female';
       ss.speak(u);
     } catch (e) {}
   }

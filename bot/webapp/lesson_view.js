@@ -13,12 +13,12 @@
   function $(id) { return doc.getElementById(id); }
   function Lx(k, v) { return root.AppI18n.t(k, v); }
 
-  function speak(text, lang) {
+  function speak(text, lang, gender) {
     text = s(text); if (!text) return;
     try {
       var synth = root.speechSynthesis; if (!synth) return;
       synth.cancel();
-      var u = new root.SpeechSynthesisUtterance(text); u.lang = lang || 'en-US'; u.rate = 0.92;
+      var u = new root.SpeechSynthesisUtterance(text); u.lang = lang || 'en-US'; u.rate = 0.92; u.gender = gender || '';
       var vs = (synth.getVoices && synth.getVoices()) || [];
       var v = vs.filter(function (x) { return x && String(x.lang || '').toLowerCase().indexOf((lang || 'en-US').slice(0, 2).toLowerCase()) === 0; })[0];
       if (v) u.voice = v;
@@ -243,7 +243,9 @@
           var sp = s(t.speaker); if (sp && speakers.indexOf(sp) < 0) speakers.push(sp);
           var side = speakers.indexOf(sp) % 2 ? 'r' : 'l';
           var cue = s(t.cue);
-          return '<button type="button" class="lv-bubble ' + side + '" data-audio-segment-id="' + esc(lineId(sc, t)) + '" data-text="' + esc(t.text) + '"><small>' + esc(sp || '…') + (cue ? ' <i class="lv-cue" lang="en">' + esc(cue) + '</i>' : '') + '</small><span lang="en">' + esc(t.text) + '</span></button>';
+          var Core = root.VipLessonCore, known = state.segIds[lineId(sc, t)];
+          var gender = (known && known.gender) || (Core && Core.guessGender && Core.guessGender(sp)) || (speakers.indexOf(sp) % 2 ? 'male' : 'female');
+          return '<button type="button" class="lv-bubble ' + side + '" data-gender="' + gender + '" data-audio-segment-id="' + esc(lineId(sc, t)) + '" data-text="' + esc(t.text) + '"><small>' + esc(sp || '…') + (cue ? ' <i class="lv-cue" lang="en">' + esc(cue) + '</i>' : '') + '</small><span lang="en">' + esc(t.text) + '</span></button>';
         }).join('') + '</div></div>';
     });
     return h;
@@ -617,7 +619,7 @@
     var text = el.dataset.text || el.dataset.say;
     if (A.mode === 'legacy' || A.fallbackSpeak) {
       if (!text) return;
-      speak(text, el.dataset.lang || 'en-US'); el.classList.add('playing'); setTimeout(function () { el.classList.remove('playing'); }, 900);
+      speak(text, el.dataset.lang || 'en-US', el.dataset.gender); el.classList.add('playing'); setTimeout(function () { el.classList.remove('playing'); }, 900);
       if (el.classList.contains('lv-bubble')) el.classList.add('heard');
       return;
     }

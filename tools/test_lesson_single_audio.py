@@ -108,6 +108,50 @@ def wav_b64(seconds=2.0):
     return base64.b64encode(bio.getvalue()).decode()
 
 
+AMP = {'male': 4000, 'female': 9000}
+
+
+def speech_b64(body):
+    import io
+    import wave
+    voice = body['generation_config']['speech_config'][0]['voice']
+    amp = AMP['male' if voice in voice_catalog.MULTI_SPEAKER_VOICES['male'] else 'female']
+    out = bytearray()
+    for item in body['input'][0]['content']:
+        for i in range(int(24000 * (0.2 + len(item['text'].replace(' <long pause>', '')) / 14))):
+            out += (amp if (i // 25) % 2 else -amp).to_bytes(2, 'little', signed=True)
+        out += bytes(int(24000 * 1.6) * 2)
+    bio = io.BytesIO()
+    with wave.open(bio, 'wb') as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(24000)
+        w.writeframes(bytes(out))
+    return base64.b64encode(bio.getvalue()).decode()
+
+
+def clip_levels(wav):
+    import array
+    import io
+    import wave
+    with wave.open(io.BytesIO(wav)) as w:
+        a = array.array('h', w.readframes(w.getnframes()))
+    out, quiet = [], 0
+    for i in range(0, len(a), 480):
+        peak = max(map(abs, a[i:i + 480]))
+        if peak < 500:
+            quiet += 1
+            continue
+        if not out or quiet >= 22:
+            out.append(peak)
+        quiet = 0
+    return out
+
+
+def voices_sent():
+    return [p['body']['generation_config']['speech_config'][0]['voice'] for p in posts]
+
+
 def fake_post(url, headers=None, json=None, timeout=None):
     posts.append({'url': url, 'key': (headers or {}).get('x-goog-api-key'), 'body': json})
     m = RULE['mode']
@@ -117,7 +161,9 @@ def fake_post(url, headers=None, json=None, timeout=None):
         return Resp(200, {'steps': [{'type': 'model_output', 'content': [{'type': 'text', 'text': 'no audio'}]}]})
     if isinstance(m, int):
         return Resp(m, {'error': {'code': m, 'message': 'Resource has been exhausted (e.g. check quota).' if m == 429 else 'boom'}})
-    return Resp(200, {'steps': [{'type': 'model_output', 'content': [{'type': 'audio', 'mime_type': 'audio/wav', 'data': wav_b64()}]}]})
+    single = isinstance((json.get('generation_config') or {}).get('speech_config'), list)
+    data = speech_b64(json) if single and m != 'mute' else wav_b64()
+    return Resp(200, {'steps': [{'type': 'model_output', 'content': [{'type': 'audio', 'mime_type': 'audio/wav', 'data': data}]}]})
 
 
 VOICE_PAGES = {
@@ -194,7 +240,13 @@ check(plan6['mode'] == 'multi' and plan6['voice_identities'] == 2 and [(s['speak
       'đúng 2 giọng: Tom/David/James = Charon, Anna/Lisa/Emma = Kore')
 reset_tts()
 wav, info = tts.synthesize_lesson(plan6, 'vi-VN')
-check(len(posts) == 1 and wav[:4] == b'RIFF' and info['synthesis_requests'] == 1 and info['voice'] == 'S1=Charon+S2=Kore', 'một request TTS duy nhất → một WAV')
+check(len(posts) == 2 and voices_sent() == ['Charon', 'Kore'] and wav[:4] == b'RIFF' and info['synthesis_requests'] == 2 and info['voice'] == 'S1=Charon+S2=Kore' and info['voice_split'] == 'ok',
+      'mỗi giọng một request một-người-nói → ghép thành một WAV')
+check(clip_levels(wav) == [AMP['male' if x['channel'] == 'S1' else 'female'] for x in sc6['segments']], 'mỗi đoạn trong WAV đúng giọng theo giới, đúng thứ tự hội thoại')
+reset_tts('mute')
+wav_m, info_m = tts.synthesize_lesson(plan6, 'vi-VN')
+check(len(posts) == 2 and info_m['voice_split'] == 'fallback' and info_m['synthesis_requests'] == 2 and 'speakers' in posts[1]['body']['generation_config']['speech_config'],
+      'không tách được từng câu → đọc chung một lượt 2 giọng, có đánh dấu')
 
 print('Test 2 — cùng giới trong một tình huống')
 same = lesson_of([(TOM, DAVID), (ANNA, LISA)])
@@ -275,8 +327,12 @@ check(lesson_audio.character_registry({'situations': [{'dialogue': [{'speaker': 
 check(lesson_audio.character_registry({'characters': [TOM], 'situations': [{'dialogue': [turn(TOM, 'a'), {'speaker': 'Stranger', 'gender': 'male', 'text': 'b'}]}]})['errors']
       == ['undeclared_speaker:Stranger', 'participants:1:1'], 'người nói không có trong characters → lỗi')
 check(lesson_audio.character_registry({'situations': [{'dialogue': [{'speaker': 'Anna', 'gender': 'male', 'text': 'a'}, {'speaker': 'Tom', 'gender': 'female', 'text': 'b'}]}]})['warnings']
-      == ['name_gender_mismatch:Anna', 'name_gender_mismatch:Tom'] and channels(lesson_audio.build_main_script({'situations': [{'dialogue': [{'speaker': 'Anna', 'gender': 'male', 'text': 'a'}, {'speaker': 'Tom', 'gender': 'female', 'text': 'b'}]}]})) == {'Anna': {'S1'}, 'Tom': {'S2'}},
-      'tên có vẻ khác giới: chỉ cảnh báo, giữ gender đã khai báo')
+      == ['name_gender_mismatch:Anna', 'name_gender_mismatch:Tom'] and channels(lesson_audio.build_main_script({'situations': [{'dialogue': [{'speaker': 'Anna', 'gender': 'male', 'text': 'a'}, {'speaker': 'Tom', 'gender': 'female', 'text': 'b'}]}]})) == {'Anna': {'S2'}, 'Tom': {'S1'}},
+      'tên rõ giới mà gender khai báo ngược → theo tên, có cảnh báo')
+swapped = {'characters': [ch('c1', 'Tom', 'female', 'calm', 'soft'), ch('c2', 'Minh Anh', 'female', 'calm', 'soft')], 'situations': [{'dialogue': [{'character_id': 'c1', 'speaker': 'Tom', 'gender': 'female', 'text': 'a'}, {'character_id': 'c2', 'speaker': 'Minh Anh', 'gender': 'female', 'text': 'b'}, {'character_id': 'c1', 'speaker': 'Tom', 'gender': 'female', 'text': 'c'}]}]}
+rs = lesson_audio.apply_character_registry(swapped)
+check(rs['errors'] == [] and [t['gender'] for t in swapped['situations'][0]['dialogue']] == ['male', 'female', 'male'] and [c['gender'] for c in swapped['characters']] == ['male', 'female'],
+      f'bài lưu được sửa gender theo tên rõ giới; tên chung giới giữ nguyên ({rs})')
 check(lesson_audio.character_registry({'situations': [{'dialogue': [{'speaker': 'Sam', 'text': 'a'}, {'speaker': 'Kim', 'text': 'b'}]}]})['errors'][:2] == ['missing_gender:Sam', 'missing_gender:Kim'],
       'không đoán giới theo thứ tự lượt nói')
 raw_v = {'title': 'Cafe', 'introduction_vi': 'Hôm nay học gọi đồ uống.', 'introduction_en': 'Order a drink.', 'place': 'Cafe', 'situation': 'Ordering a drink', 'situation_context': 'At the counter',
@@ -332,15 +388,23 @@ check(all('measured' not in s['text'] and 'energetic' not in s['text'] for s in 
 print('Test 12 — payload Interactions nhiều người nói')
 reset_tts()
 tts.synthesize_lesson(plan6, 'vi-VN')
-body = posts[0]['body']
-items = body['input'][0]['content']
-check(posts[0]['url'].endswith('/v1beta/interactions') and body['model'] == 'gemini-3.8-flash-tts' and body['response_format'] == {'type': 'audio'},
+check(len(posts) == 2 and all(p['url'].endswith('/v1beta/interactions') and p['body']['model'] == 'gemini-3.8-flash-tts' and p['body']['response_format'] == {'type': 'audio'} for p in posts),
       'Interactions API, model 3.8 TTS, response_format audio')
-check(len(items) == len(sc6['segments']) and all(i['type'] == 'text' and i['text'] == s['text'] for i, s in zip(items, sc6['segments'])), 'mỗi đoạn là một text part riêng, đúng thứ tự, đúng lời')
-check(all(len(i['annotations']) == 1 and i['annotations'][0]['type'] == 'speech_metadata' and i['annotations'][0]['speaker'] == s['channel'] and i['annotations'][0]['style'] == s['style']
-          for i, s in zip(items, sc6['segments'])), 'mọi part có speech_metadata {speaker, style}; không part nào thiếu speaker')
-check(body['generation_config']['speech_config'] == {'speakers': [{'speaker': 'S1', 'voice': 'Charon'}, {'speaker': 'S2', 'voice': 'Kore'}]}, 'speech_config.speakers: đúng 2 giọng S1/S2')
-check(not any(i['text'].startswith(('S1:', 'S2:', '[')) or 'TTS the following' in i['text'] for i in items), 'không có nhãn S1:/S2:, ghi chú đạo diễn hay [..] trong lời đọc')
+by_voice = [[x for x in sc6['segments'] if x['channel'] == ch_id] for ch_id in ('S1', 'S2')]
+items_of = [p['body']['input'][0]['content'] for p in posts]
+check(all([i['text'] for i in items] == [x['text'] + (' <long pause>' if n < len(lines) - 1 else '') for n, x in enumerate(lines)] for items, lines in zip(items_of, by_voice)),
+      'mỗi request chỉ chứa lời của một giới, đúng thứ tự, ngăn nhau bằng <long pause>')
+check(all(i['annotations'] == [{'type': 'speech_metadata', 'style': x['style']}] for items, lines in zip(items_of, by_voice) for i, x in zip(items, lines)),
+      'mọi part có speech_metadata {style}, không có speaker')
+check([p['body']['generation_config']['speech_config'] for p in posts] == [[{'voice': 'Charon'}], [{'voice': 'Kore'}]], 'mỗi request đúng một giọng')
+check(not any(i['text'].startswith(('S1:', 'S2:', '[')) or 'TTS the following' in i['text'] for items in items_of for i in items), 'không có nhãn S1:/S2:, ghi chú đạo diễn hay [..] trong lời đọc')
+reset_tts('mute')
+tts.synthesize_lesson(plan6, 'vi-VN')
+body = posts[1]['body']
+items = body['input'][0]['content']
+check(len(items) == len(sc6['segments']) and all(i['text'] == x['text'] and i['annotations'][0]['speaker'] == x['channel'] for i, x in zip(items, sc6['segments']))
+      and body['generation_config']['speech_config'] == {'speakers': [{'speaker': 'S1', 'voice': 'Charon'}, {'speaker': 'S2', 'voice': 'Kore'}]},
+      'lượt đọc chung dự phòng: speech_metadata {speaker, style}, speech_config.speakers đúng 2 giọng S1/S2')
 reset_tts()
 bad_plan = dict(plan6, turns=plan6['turns'] + [{'text': 'x', 'speaker': '', 'style': ''}])
 try:
@@ -375,7 +439,7 @@ except tts.TTSOnceError:
 RULE['mode'] = 'ok'
 posts.clear()
 tts.synthesize_lesson(plan6)
-check(len(posts) == 1 and posts[0]['key'] == KEYS[1], 'sau 429: lần tạo lại kế tiếp vẫn 1 request, bỏ qua key vừa hết lượt')
+check(len(posts) == 2 and all(p['key'] == KEYS[1] for p in posts), 'sau 429: lần tạo lại kế tiếp bỏ qua key vừa hết lượt')
 MODELS['order'] = ['gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts']
 reset_tts()
 try:
@@ -412,7 +476,7 @@ print('Test 18 — đếm request')
 before = tts.TTS_STATS['lesson_synthesis_requests']
 reset_tts()
 tts.synthesize_lesson(plan6)
-check(tts.TTS_STATS['lesson_synthesis_requests'] == before + 1 and len(posts) == 1, 'TTS_STATS đếm đúng 1 request tổng hợp / lần')
+check(tts.TTS_STATS['lesson_synthesis_requests'] == before + 2 and len(posts) == 2, 'TTS_STATS đếm đúng số request tổng hợp (mỗi giọng 1)')
 
 
 def lesson(title, level):
@@ -453,7 +517,7 @@ voice_catalog._STATE.update(checked_at=0.0)
 gets.clear()
 GEN.update(title='Ordering food', level='A1')
 pub = lesson_factory.generate_one('A1', teacher='leo')
-check(bool(pub) and len(posts) == 1, f'bài kho mới (A1): cả pipeline gửi đúng 1 request TTS (đếm được {len(posts)})')
+check(bool(pub) and len(posts) == 2, f'bài kho mới (A1): cả pipeline gửi đúng 1 request TTS cho mỗi giọng (đếm được {len(posts)})')
 row = learner.get_shared_lesson(int(pub['id'])) if pub else {}
 main = Path(row.get('audio_main_path') or '/nonexistent')
 check(main.name == 'lesson_main.wav' and main.is_file() and main.read_bytes()[:4] == b'RIFF' and not row.get('audio_en_path') and not row.get('audio_vi_path'),
@@ -464,20 +528,20 @@ script = lesson_audio.build_main_script(row.get('content') or {}, 'leo')
 check(row.get('audio_format') == 'wav' and tl.get('transcribe_status') == 'pending' and tl.get('audio_script_version') == 3
       and [s['id'] for s in tl.get('script_segments') or []] == [s['id'] for s in script['segments']],
       'audio_format=wav, timeline "pending" kèm script_segments trùng script của bài đã lưu')
-sent = posts[0]['body'] if posts else {}
-sent_items = sent.get('input', [{}])[0].get('content', [])
-check([i['text'] for i in sent_items] == [s['text'] for s in script['segments']] and isinstance((row.get('content') or {}).get('study_guide_vi'), dict),
+sent_items = [i for p in posts for i in p['body'].get('input', [{}])[0].get('content', [])]
+check(sorted(i['text'].replace(' <long pause>', '') for i in sent_items) == sorted(s['text'] for s in script['segments']) and isinstance((row.get('content') or {}).get('study_guide_vi'), dict),
       'lời gửi TTS = script (lời dẫn bối cảnh tiếng Việt + hội thoại tiếng Anh), cùng một bản cho TTS và căn thời gian')
 vp = tl.get('voice_profile') or {}
-spk = {s['speaker']: s['voice'] for s in sent.get('generation_config', {}).get('speech_config', {}).get('speakers', [])}
+spk = dict(zip(('S1', 'S2'), voices_sent()))
 check(spk == {'S1': vp.get('male_voice_id'), 'S2': vp.get('female_voice_id')} and vp.get('male_voice_id') in voice_catalog.MULTI_SPEAKER_VOICES['male']
       and vp.get('female_voice_id') in voice_catalog.MULTI_SPEAKER_VOICES['female'] and vp.get('catalog_version') and vp.get('selected_at') and vp.get('tts_model') == 'gemini-3.8-flash-tts',
       f'lưu voice_profile (2 giọng, giới tính, phiên bản danh mục, thời điểm, model) khớp request ({spk})')
-tag_of = {s['speaker']: i['annotations'][0]['speaker'] for i, s in zip(sent_items, script['segments'])}
+tag_of = {s['speaker']: 'S1' if voices_sent()[n] == vp.get('male_voice_id') else 'S2' for n, p in enumerate(posts) for i in p['body']['input'][0]['content']
+          for s in script['segments'] if s['text'] == i['text'].replace(' <long pause>', '')}
 check(tag_of.get('Waiter Tom') == 'S1' and tag_of.get('Guest Anna') == 'S2' and tag_of.get('Narrator') == 'S1' and 'Teacher' not in tag_of and tl.get('teacher') == {'id': 'leo', 'gender': 'male'},
       'Waiter Tom giọng nam S1, Guest Anna giọng nữ S2, thầy Leo đọc lời dẫn bối cảnh bằng S1 (không còn lời Lộ trình)')
 check(tl.get('channel_map') == {'c1': 'S1', 'c2': 'S2'} and [c['character_id'] for c in tl.get('characters') or []] == ['c2', 'c1'] and tl.get('voice_identities') == 2
-      and tl.get('tts_synthesis_requests') == 1 and tl.get('tts_status') == 'ok', 'timeline lưu registry nhân vật, bảng kênh, số giọng, số request TTS (tách khỏi transcribe đang "pending")')
+      and tl.get('tts_synthesis_requests') == 2 and tl.get('tts_status') == 'ok', 'timeline lưu registry nhân vật, bảng kênh, số giọng, số request TTS (tách khỏi transcribe đang "pending")')
 check(row.get('audio_voice') == f"S1={vp.get('male_voice_id')}+S2={vp.get('female_voice_id')}", 'audio_voice ghi cặp giọng đã dùng')
 check(tl.get('audio_duration_ms', 0) > 1000, f'độ dài audio đọc từ WAV: {tl.get("audio_duration_ms")} ms')
 check(learner.shared_lesson_assets_ready(row), 'bài mới (main + ảnh) được coi là đủ asset')
@@ -495,12 +559,11 @@ except tts.TTSOnceError as e:
 kept_profile = getattr(first_err, 'voice_profile', None)
 reset_tts()
 meta_r = lesson_factory._write_audio_assets(stage_retry, retry_data, 'A2', 'lily', kept_profile)
-spk_r = {s['speaker']: s['voice'] for s in posts[0]['body']['generation_config']['speech_config']['speakers']}
-check(kept_profile and spk_r == {'S1': kept_profile['male_voice_id'], 'S2': kept_profile['female_voice_id']}
+check(kept_profile and voices_sent() == [kept_profile['male_voice_id'], kept_profile['female_voice_id']]
       and json.loads(meta_r['audio_timeline_json'])['voice_profile']['selected_at'] == kept_profile['selected_at'], 'thử lại sau lỗi: dùng lại đúng cặp giọng đã chọn')
 reset_tts()
 lesson_factory._write_audio_assets(stage_retry, retry_data, 'A2', 'lily', {'male_voice_id': 'Kore', 'female_voice_id': 'Puck'})
-check(len(posts) == 1 and len(posts[0]['body']['generation_config']['speech_config']['speakers']) == 2, 'hồ sơ giọng không hợp lệ: chọn cặp mới từ danh mục')
+check(len(posts) == 2 and voices_sent()[0] in voice_catalog.MULTI_SPEAKER_VOICES['male'] and voices_sent()[1] in voice_catalog.MULTI_SPEAKER_VOICES['female'], 'hồ sơ giọng không hợp lệ: chọn cặp mới từ danh mục')
 
 old_bytes = main.read_bytes()
 reset_tts(400)

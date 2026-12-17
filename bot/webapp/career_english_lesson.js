@@ -201,15 +201,15 @@
     };
     A.raf = requestAnimationFrame(step);
   }
-  async function playSeg(id, text) {
+  async function playSeg(id, text, gender) {
     const s = seg(id);
-    if (!s || LS.L.audio.status !== 'ready') { CE.speak(text); return; }
+    if (!s || LS.L.audio.status !== 'ready') { CE.speak(text, gender); return; }
     try {
       const A = await ensureAudio();
       A.stopAt = s.end_ms;
       A.el.currentTime = s.start_ms / 1000;
       const p = A.el.play(); if (p && p.catch) p.catch(() => EX.toast(Lx('wp.play_fail'), 'err'));
-    } catch (e) { CE.speak(text); }
+    } catch (e) { CE.speak(text, gender); }
   }
   async function playAll(from) {
     try {
@@ -244,12 +244,12 @@
       sk.onchange = async () => { try { const A = await ensureAudio(); A.stopAt = 0; if (A.el.duration > 0) A.el.currentTime = A.el.duration * sk.value / 1000; } catch (_) {} };
     }
     body.querySelectorAll('[data-rate]').forEach((b) => { b.onclick = async () => { try { const A = await ensureAudio(); A.el.playbackRate = Number(b.dataset.rate); body.querySelectorAll('[data-rate]').forEach((x) => x.classList.toggle('on', x === b)); } catch (_) {} }; });
-    body.querySelectorAll('[data-seg]').forEach((el) => { el.onclick = () => playSeg(el.dataset.seg, el.dataset.text); });
+    body.querySelectorAll('[data-seg]').forEach((el) => { el.onclick = () => playSeg(el.dataset.seg, el.dataset.text, el.dataset.gender); });
   }
 
   function turnLine(id, t) {
     const ch = charOf(t.character_id);
-    return '<button class="ce-line ' + (ch.gender === 'female' ? 'f' : 'm') + '" data-seg="' + esc(id) + '" data-text="' + esc(t.text) + '"><span class="ce-who"><b>' + esc(ch.name) + '</b><small>' + esc(ch.role) + '</small></span><span class="ce-say-t">' + esc(t.text) + '</span></button>';
+    return '<button class="ce-line ' + (ch.gender === 'female' ? 'f' : 'm') + '" data-gender="' + esc(ch.gender) + '" data-seg="' + esc(id) + '" data-text="' + esc(t.text) + '"><span class="ce-who"><b>' + esc(ch.name) + '</b><small>' + esc(ch.role) + '</small></span><span class="ce-say-t">' + esc(t.text) + '</span></button>';
   }
 
   function dialogue(body) {

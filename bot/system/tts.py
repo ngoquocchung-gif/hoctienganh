@@ -1,4 +1,4 @@
-import base64, wave, io, random, requests
+import array, base64, math, re, sys, wave, io, random, requests
 from system import config, i18n
 from system.plan_driver import drive_sync
 
@@ -43,7 +43,6 @@ def _is_unavailable(msg):
 
 
 def _version_key(name):
-    import re
     nums = [int(x) for x in re.findall(r'(\d+)', name.split('/')[-1])[:2]] or [0]
     lite = 1 if 'lite' in name else 0
     pro = 1 if 'pro' in name else 0
@@ -61,7 +60,6 @@ def _registry():
 def _is_style_model(model):
     if model in STYLE_MODELS:
         return True
-    import re
     m = re.match(r'gemini-(\d+)(?:\.(\d+))?', str(model).lower())
     return bool(m) and (int(m.group(1)), int(m.group(2) or 0)) >= (3, 8)
 
@@ -167,7 +165,6 @@ def _to_wav(audio_bytes, mime=''):
         raise RuntimeError(i18n.tr('bot.tts.err.empty_audio'))
     if audio_bytes[:4] == b'RIFF':
         return audio_bytes
-    import re
     m = re.search(r'rate=(\d+)', mime or '')
     return _pcm16_to_wav(audio_bytes, sample_rate=int(m.group(1)) if m else 24000)
 
@@ -385,11 +382,144 @@ def lesson_request(plan, model):
                                         'response_format': {'type': 'audio'}, 'generation_config': {'speech_config': speech}}
 
 
-def synthesize_lesson(plan, language=None, _skip=()):
+def _voice_label(plan):
+    return '+'.join(f"{s['speaker']}={s['voice']}" for s in plan['speakers']) if plan['mode'] == 'multi' else plan['voice']
+
+
+def _voice_plan(plan, who, at):
+    turns = [dict(plan['turns'][i], speaker=who['speaker'], text=plan['turns'][i]['text'] + (' <long pause>' if n < len(at) - 1 else ''))
+             for n, i in enumerate(at)]
+    return {'mode': 'single', 'speakers': [who], 'voice': who['voice'], 'turns': turns}
+
+
+def _read_pcm(wav):
+    try:
+        with wave.open(io.BytesIO(wav)) as w:
+            if w.getsampwidth() != 2:
+                return None
+            return w.readframes(w.getnframes()), (w.getframerate(), w.getnchannels())
+    except (wave.Error, EOFError):
+        return None
+
+
+def _speech_weight(text):
+    return len(text) + 2 * len(re.findall(r'[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]', text)) + 6
+
+
+def _split_by_pause(frames, rate, channels, texts):
+    frame, win, count = 2 * channels, round(rate / 50), len(texts)
+    n = len(frames) // frame // win
+    if not n or not count:
+        return None
+    samples = array.array('h')
+    samples.frombytes(frames[:n * win * frame])
+    if sys.byteorder == 'big':
+        samples.byteswap()
+    peaks = []
+    for w in range(n):
+        chunk = samples[w * win * channels:(w + 1) * win * channels:3 * channels]
+        peaks.append(max(max(chunk), -min(chunk)))
+    thr = max(120, sorted(peaks)[int(n * 0.9)] * 0.06)
+    voiced, gaps, first, last, run = [0], [], -1, -1, -1
+    for w, peak in enumerate(peaks):
+        voiced.append(voiced[w] + (1 if peak >= thr else 0))
+        if peak < thr:
+            run = w if run < 0 else run
+            continue
+        if first < 0:
+            first = w
+        elif run >= 0 and w - run >= 10:
+            gaps.append((run, w))
+        run, last = -1, w + 1
+    if first < 0 or len(gaps) < count - 1:
+        return None
+    cuts = []
+    if count > 1:
+        weights = [_speech_weight(t) for t in texts]
+        expect = [(voiced[last] - voiced[first]) * x / sum(weights) for x in weights]
+
+        def cost(k, a, b):
+            return math.log((voiced[b] - voiced[a] + 5) / (expect[k] + 5)) ** 2
+
+        def bonus(g):
+            return min(g[1] - g[0], 80) / 25
+
+        best, back = [cost(0, first, g[0]) - bonus(g) for g in gaps], []
+        for c in range(1, count - 1):
+            nxt, origin = [], []
+            for j, gap in enumerate(gaps):
+                low, pick = math.inf, -1
+                for p in range(c - 1, j):
+                    total = best[p] + cost(c, gaps[p][1], gap[0])
+                    if total < low:
+                        low, pick = total, p
+                nxt.append(low - bonus(gap))
+                origin.append(pick)
+            best = nxt
+            back.append(origin)
+        totals = [(best[e] + cost(count - 1, gaps[e][1], last), e) for e in range(count - 2, len(gaps))]
+        chosen = [min(totals)[1]]
+        for origin in reversed(back):
+            chosen.insert(0, origin[chosen[0]])
+        cuts = [gaps[x] for x in chosen]
+    starts = [first] + [g[1] for g in cuts]
+    stops = [g[0] for g in cuts] + [last]
+    if cuts:
+        for a, b, expected in zip(starts, stops, expect):
+            spoken = voiced[b] - voiced[a]
+            if spoken < 5 or not 0.4 <= (spoken + 15) / (expected + 15) <= 2.5:
+                return None
+        if any(g[1] - g[0] < 35 for g in cuts):
+            return None
+    return [frames[max(0, a - 3) * win * frame:min(n, b + 3) * win * frame] for a, b in zip(starts, stops)]
+
+
+def _lesson_steps(plan):
+    sent = 0
+
+    def send(sub):
+        nonlocal sent
+        kind, value = yield (sub,)
+        if kind == 'err':
+            if isinstance(value, TTSOnceError):
+                value.http_requests += sent
+            raise value
+        sent += 1
+        return value
+
+    if plan['mode'] != 'multi':
+        return (yield from send(plan))
+    clips, fmt = {}, None
+    for who in plan['speakers']:
+        at = [i for i, t in enumerate(plan['turns']) if t['speaker'] == who['speaker']]
+        wav, info = yield from send(_voice_plan(plan, who, at))
+        read = _read_pcm(wav)
+        cut = None
+        if read and fmt in (None, read[1]):
+            cut = _split_by_pause(read[0], *read[1], [plan['turns'][i]['text'] for i in at])
+        if cut is None:
+            break
+        fmt = read[1]
+        clips.update(zip(at, cut))
+    if len(clips) < len(plan['turns']):
+        config.logger.warning('[TTS-Once] voice_split=fallback: không tách được từng câu, đọc chung một lượt 2 giọng')
+        wav, info = yield from send(plan)
+        return wav, dict(info, synthesis_requests=sent, voice_split='fallback')
+    rate, channels = fmt
+    silence = bytes(round(rate * 0.55) * channels * 2)
+    wav = _pcm16_to_wav(silence.join(clips[i] for i in sorted(clips)), rate, channels)
+    return wav, dict(info, voice=_voice_label(plan), mode=plan['mode'], synthesis_requests=sent, voice_split='ok')
+
+
+def synthesize_lesson(plan, language=None):
     _check_plan(plan)
+    return drive_sync(_lesson_steps(plan), lambda sub: _send_lesson(sub, language))
+
+
+def _send_lesson(plan, language, _skip=()):
     model, key = _lesson_target(_skip)
     url, payload = lesson_request(plan, model)
-    voice = '+'.join(f"{s['speaker']}={s['voice']}" for s in plan['speakers']) if plan['mode'] == 'multi' else plan['voice']
+    voice = _voice_label(plan)
     chars = sum(len(t['text']) for t in plan['turns'])
     TTS_STATS['lesson_synthesis_requests'] += 1
     try:
@@ -411,7 +541,7 @@ def synthesize_lesson(plan, language=None, _skip=()):
             reg.report(model, False, r.status_code, msg)
             config.logger.warning('[TTS-Once] model=%s không có gói miễn phí (bị từ chối trước khi tạo audio) → thử model kế', model)
             if len(_skip) < 4:
-                return synthesize_lesson(plan, language, tuple(_skip) + (model,))
+                return _send_lesson(plan, language, tuple(_skip) + (model,))
         if _is_quota(msg):
             _KEY_MODEL_QUOTA[(key, model)] = _now()
         elif _is_unavailable(msg):

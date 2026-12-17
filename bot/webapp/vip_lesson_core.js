@@ -351,6 +351,35 @@
     }
 
     async function synthesizeOnce(plan, opts) {
+      if (!plan || plan.mode !== 'multi' || checkPlan(plan)) return sendTts(plan, opts);
+      var sent = 0, clips = [], rate = 0, channels = 0, last = null, s;
+      var send = async function (p) {
+        try { var r = await sendTts(p, opts); sent++; return r; }
+        catch (e) { if (e.ttsInfo) e.ttsInfo.httpRequestCount += sent; throw e; }
+      };
+      for (s = 0; s < plan.speakers.length; s++) {
+        var who = plan.speakers[s], at = [];
+        plan.turns.forEach(function (t, i) { if (t.speaker === who.speaker) at.push(i); });
+        var r = await send(voiceSubPlan(plan, who, at));
+        var cut = r.pcm && (!rate || (r.rate === rate && r.channels === channels))
+          ? splitByPause(r.pcm, r.rate, r.channels, at.map(function (i) { return plan.turns[i].text; })) : null;
+        if (!cut) break;
+        rate = r.rate; channels = r.channels; last = r;
+        at.forEach(function (i, k) { clips[i] = cut[k]; });
+      }
+      if (s < plan.speakers.length) {
+        var whole = await send(plan);
+        whole.httpRequestCount = whole.info.httpRequestCount = sent;
+        whole.voiceSplit = 'fallback';
+        return whole;
+      }
+      var wav = joinClips(clips, rate, channels);
+      Object.assign(last.info, { httpRequestCount: sent, voice: voiceLabel(plan), mode: plan.mode, speakers: plan.speakers.length });
+      return { bytes: wav, mime: 'audio/wav', seconds: (wav.length - 44) / (rate * channels * 2), sourceMime: last.sourceMime, model: last.model,
+        voice: last.info.voice, info: last.info, httpRequestCount: sent, voiceSplit: 'ok' };
+    }
+
+    async function sendTts(plan, opts) {
       opts = opts || {};
       var info = { httpRequestCount: 0, model: '', voice: '', mode: '', status: 'not_sent' };
       var stop = function (kind, msg) { return LessonError(kind, msg, { ttsInfo: info, ttsStatus: 'failed' }); };
@@ -403,7 +432,8 @@
       info.status = 'ok';
       if (dec.pcm) {
         var wav = pcmToWav([dec.pcm], dec.rate, dec.channels);
-        return { bytes: wav, mime: 'audio/wav', seconds: dec.pcm.length / (dec.rate * dec.channels * 2), sourceMime: part.mime, model: model, voice: info.voice, info: info, httpRequestCount: 1 };
+        return { bytes: wav, mime: 'audio/wav', seconds: dec.pcm.length / (dec.rate * dec.channels * 2), sourceMime: part.mime, model: model, voice: info.voice, info: info, httpRequestCount: 1,
+          pcm: dec.pcm, rate: dec.rate, channels: dec.channels };
       }
       return { bytes: dec.opaque, mime: dec.mime, seconds: 0, sourceMime: part.mime, model: model, voice: info.voice, info: info, httpRequestCount: 1 };
     }
@@ -490,6 +520,77 @@
     put(36, 'data'); view.setUint32(40, total, true);
     var off = 44; chunks.forEach(function (c) { out.set(c, off); off += c.length; });
     return out;
+  }
+  function voiceSubPlan(plan, who, at) {
+    return { mode: 'single', speakers: [who], voice: who.voice, turns: at.map(function (i, k) {
+      var t = plan.turns[i];
+      return { text: k < at.length - 1 ? t.text + ' <long pause>' : t.text, speaker: who.speaker, style: t.style };
+    }) };
+  }
+  function speechWeight(text) { return String(text).length + (String(text).match(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/g) || []).length * 2 + 6; }
+  function splitByPause(pcm, rate, channels, texts) {
+    var frame = 2 * channels, win = Math.round(rate / 50), n = Math.floor(pcm.length / frame / win), count = texts.length;
+    if (!n || !count) return null;
+    var view = new DataView(pcm.buffer, pcm.byteOffset, pcm.byteLength), peaks = [], w, i;
+    for (w = 0; w < n; w++) {
+      var top = 0;
+      for (i = w * win; i < (w + 1) * win; i += 3) { var v = Math.abs(view.getInt16(i * frame, true)); if (v > top) top = v; }
+      peaks.push(top);
+    }
+    var thr = Math.max(120, peaks.slice().sort(function (a, b) { return a - b; })[Math.floor(n * 0.9)] * 0.06);
+    var voiced = [0], first = -1, last = -1, run = -1, gaps = [];
+    for (w = 0; w < n; w++) {
+      var loud = peaks[w] >= thr;
+      voiced.push(voiced[w] + (loud ? 1 : 0));
+      if (!loud) { if (run < 0) run = w; continue; }
+      if (first < 0) first = w;
+      else if (run >= 0 && w - run >= 10) gaps.push([run, w]);
+      run = -1; last = w + 1;
+    }
+    if (first < 0 || gaps.length < count - 1) return null;
+    var cuts = [];
+    if (count > 1) {
+      var weights = texts.map(speechWeight), sum = weights.reduce(function (a, b) { return a + b; }, 0);
+      var expect = weights.map(function (x) { return (voiced[last] - voiced[first]) * x / sum; });
+      var cost = function (k, a, b) { var r = Math.log((voiced[b] - voiced[a] + 5) / (expect[k] + 5)); return r * r; };
+      var bonus = function (g) { return Math.min(g[1] - g[0], 80) / 25; };
+      var best = gaps.map(function (g) { return cost(0, first, g[0]) - bonus(g); }), back = [];
+      for (var c = 1; c < count - 1; c++) {
+        var next = [], from = [];
+        for (var j = 0; j < gaps.length; j++) {
+          var low = Infinity, pick = -1;
+          for (var p = c - 1; p < j; p++) {
+            var total = best[p] + cost(c, gaps[p][1], gaps[j][0]);
+            if (total < low) { low = total; pick = p; }
+          }
+          next.push(low - bonus(gaps[j])); from.push(pick);
+        }
+        best = next; back.push(from);
+      }
+      var end = -1, min = Infinity;
+      for (var e = count - 2; e < gaps.length; e++) {
+        var sumCost = best[e] + cost(count - 1, gaps[e][1], last);
+        if (sumCost < min) { min = sumCost; end = e; }
+      }
+      var chosen = [end];
+      for (var b = back.length - 1; b >= 0; b--) chosen.unshift(back[b][chosen[0]]);
+      cuts = chosen.map(function (x) { return gaps[x]; });
+      var starts = [first].concat(cuts.map(function (g) { return g[1]; }));
+      var fits = starts.every(function (a, k) {
+        var spoken = voiced[k < cuts.length ? cuts[k][0] : last] - voiced[a], ratio = (spoken + 15) / (expect[k] + 15);
+        return spoken >= 5 && ratio >= 0.4 && ratio <= 2.5;
+      });
+      if (!fits || cuts.some(function (g) { return g[1] - g[0] < 35; })) return null;
+    }
+    return [first].concat(cuts.map(function (g) { return g[1]; })).map(function (a, k) {
+      var stop = k < cuts.length ? cuts[k][0] : last;
+      return pcm.subarray(Math.max(0, a - 3) * win * frame, Math.min(n, stop + 3) * win * frame);
+    });
+  }
+  function joinClips(clips, rate, channels) {
+    var silence = new Uint8Array(Math.round(rate * 0.55) * channels * 2), out = [];
+    clips.forEach(function (c, i) { if (i) out.push(silence); out.push(c); });
+    return pcmToWav(out, rate, channels);
   }
   function joinAudio(parts) {
     if (!parts.length) throw LessonError('bad_audio', Lx('vc.kind.bad_audio'));
@@ -897,8 +998,8 @@
   var CONDENSE_ORDER = ['dialogue_context'];
   var RECENT_PAIRS = [], RECENT_LIMIT = 6;
   function wordRx(words) { return new RegExp('(?<![\\p{L}\\p{N}_])(' + words + ')(?![\\p{L}\\p{N}_])', 'iu'); }
-  var FEMALE_NAME_WORDS = "mrs|ms|miss|madam|ma'am|lady|woman|girl|mother|mom|mum|wife|sister|daughter|aunt|grandma|grandmother|queen|princess|waitress|actress|hostess|stewardess|businesswoman|saleswoman|policewoman|anna|emma|lisa|sarah|mary|linda|lucy|kate|katie|amy|sophie|sophia|sofia|olivia|emily|jessica|jennifer|laura|julia|julie|nina|mia|lily|rose|grace|chloe|hannah|alice|helen|maria|anne|jane|susan|rachel|rebecca|claire|ella|zoe|eva|sara|nancy|karen|amanda|megan|natalie|victoria|isabella|charlotte|amelia|ava|abigail|elizabeth|jenny|tina|diana|fiona|lucia|elena|anya|olga|fatima|aisha|priya|ananya|yuki|sakura|aiko|hana|mei|lan|mai|hoa|hương|huong|thảo|thao|ngọc|ngoc|trang|thu|thúy|thuy|phương|phuong|vy|nhung|hằng|quỳnh|quynh|uyên|uyen|yến|hạnh|hanh|nga|loan|trinh|my|nhi|tuyết|tuyet|ánh|oanh";
-  var MALE_NAME_WORDS = "mr|sir|man|boy|father|dad|husband|brother|son|uncle|grandpa|grandfather|king|prince|waiter|actor|host|steward|businessman|salesman|policeman|john|tom|david|james|michael|peter|paul|mark|mike|ben|jack|daniel|robert|william|richard|kevin|brian|jason|ryan|eric|adam|leo|max|harry|oliver|noah|liam|lucas|ethan|henry|george|nick|steve|tony|frank|luke|matthew|andrew|joseph|thomas|charles|edward|jake|joe|bob|bill|dan|ian|owen|kyle|carlos|juan|pedro|luis|diego|marco|paolo|hans|ivan|sergei|omar|ali|ahmed|raj|arjun|rahul|ken|kenji|hiro|takeshi|nam|minh|hùng|hung|tuấn|tuan|dũng|quang|huy|khoa|hoàng|hoang|phong|thắng|thang|đức|duc|việt|viet|trung|tùng|tung|sơn|cường|cuong|hiếu|hieu|đạt|dat|kiên|kien|toàn|toan|vinh|lâm|lam";
+  var FEMALE_NAME_WORDS = "mrs|ms|miss|madam|ma'am|lady|woman|girl|mother|mom|mum|wife|sister|daughter|aunt|grandma|grandmother|queen|princess|waitress|actress|hostess|stewardess|businesswoman|saleswoman|policewoman|anna|emma|lisa|sarah|mary|linda|lucy|kate|katie|amy|sophie|sophia|sofia|olivia|emily|jessica|jennifer|laura|julia|julie|nina|mia|lily|rose|grace|chloe|hannah|alice|helen|maria|anne|jane|susan|rachel|rebecca|claire|ella|zoe|eva|sara|nancy|karen|amanda|megan|natalie|victoria|isabella|charlotte|amelia|ava|abigail|elizabeth|jenny|tina|diana|fiona|lucia|elena|anya|olga|fatima|aisha|priya|ananya|yuki|sakura|aiko|hana|mei|lan|mai|hoa|hương|huong|thảo|thao|ngọc|ngoc|trang|thu|thúy|thuy|phương|phuong|vy|nhung|hằng|quỳnh|quynh|uyên|uyen|yến|hạnh|hanh|nga|loan|trinh|nhi|tuyết|tuyet|ánh|oanh";
+  var MALE_NAME_WORDS = "mr|sir|man|boy|father|dad|husband|brother|son|uncle|grandpa|grandfather|king|prince|waiter|steward|businessman|salesman|policeman|john|tom|david|james|michael|peter|paul|mark|mike|ben|jack|daniel|robert|william|richard|kevin|brian|jason|ryan|eric|adam|leo|max|harry|oliver|noah|liam|lucas|ethan|henry|george|nick|steve|tony|frank|luke|matthew|andrew|joseph|thomas|charles|edward|jake|joe|bob|bill|dan|ian|owen|kyle|carlos|juan|pedro|luis|diego|marco|paolo|hans|ivan|sergei|omar|ali|ahmed|raj|arjun|rahul|ken|kenji|hiro|takeshi|nam|hùng|hung|tuấn|tuan|dũng|quang|huy|khoa|hoàng|hoang|phong|thắng|thang|đức|duc|việt|viet|trung|tùng|tung|sơn|cường|cuong|hiếu|hieu|đạt|dat|kiên|kien|toàn|toan|vinh|lâm|lam";
   var FEMALE_HINT = wordRx(FEMALE_NAME_WORDS), MALE_HINT = wordRx(MALE_NAME_WORDS);
   function clip(t, limit) {
     if (t.length <= limit) return t;
@@ -960,7 +1061,7 @@
   function turnKey(scene, turn) { return scene.source.charAt(0) + scene.situation_index + ':' + turn.line_index; }
   function characterRegistry(lesson) {
     lesson = lesson && typeof lesson === 'object' ? lesson : {};
-    var declared = declaredCharacters(lesson), byId = {}, chars = {}, order = [], errors = [], warnings = [], turns = {};
+    var declared = declaredCharacters(lesson), byId = {}, chars = {}, order = [], errors = [], warnings = [], turns = {}, stated = {};
     declared.forEach(function (c) { if (c.character_id) byId[c.character_id] = c; });
     var err = function (code) { if (errors.indexOf(code) < 0) errors.push(code); };
     var resolve = function (t, where) {
@@ -985,12 +1086,13 @@
       if (!g) { err('missing_gender:' + name); return ''; }
       var cur = chars[cid];
       if (cur) {
-        if (cur.gender !== g) { err('gender_conflict:' + cid); return ''; }
+        if (stated[cid] !== g) { err('gender_conflict:' + cid); return ''; }
         if (cur.name.toLowerCase() !== name.toLowerCase()) { err('id_name_conflict:' + cid); return ''; }
         return cid;
       }
+      stated[cid] = g;
       var hint = guessGender(name);
-      if (hint && hint !== g) warnings.push('name_gender_mismatch:' + name);
+      if (hint && hint !== g) { warnings.push('name_gender_mismatch:' + name); g = hint; }
       chars[cid] = { character_id: cid, name: name, gender: g, personality: decl ? decl.personality : '', speaking_style: decl ? decl.speaking_style : '', voice_channel: CHANNEL_OF[g] };
       order.push(cid);
       return cid;
@@ -1177,7 +1279,7 @@
     var plan = voicePlan(script, profile);
     var a = await gemini.synthesizeOnce(plan, { jobId: opts.jobId, onHttpRequest: opts.onHttpRequest });
     return { bytes: a.bytes, mime: a.mime, seconds: a.seconds, sourceMime: a.sourceMime, model: a.model, voice: a.voice, finishReason: a.info && a.info.finishReason,
-      httpRequestCount: a.httpRequestCount || 1, speakers: plan.voice_identities, mode: plan.mode, plan: plan, profile: profile };
+      voiceSplit: a.voiceSplit || '', httpRequestCount: a.httpRequestCount || 1, speakers: plan.voice_identities, mode: plan.mode, plan: plan, profile: profile };
   }
 
   function offsetMs(v) {
@@ -1791,8 +1893,8 @@
     }
     var blob = new Blob([a.bytes], { type: a.mime });
     var durationMs = Math.round((a.seconds || 0) * 1000) || wavDurationMs(a.bytes) || await measureBlobDuration(blob);
-    audioLog(deps, 'job=' + jobId + ' tts_synthesis_requests=' + res.httpRequestCount + ' tts_status=ok tts_retry=' + (retry ? 1 : 0) + ' mode=' + a.mode + ' voice_identities=' + a.speakers + ' model=' + a.model + ' voice=' + a.voice + ' mime=' + a.mime + ' bytes=' + blob.size + ' duration_ms=' + durationMs + (a.finishReason ? ' finish=' + a.finishReason : ''));
-    Object.assign(meta, { ttsStatus: 'ok', ttsError: '', lastTtsStatus: 'ok', lastTtsError: '', ttsModel: a.model, ttsVoice: a.voice, ttsSpeakers: a.speakers, ttsMode: a.mode, ttsRetry: retry,
+    audioLog(deps, 'job=' + jobId + ' tts_synthesis_requests=' + res.httpRequestCount + ' tts_status=ok tts_retry=' + (retry ? 1 : 0) + ' mode=' + a.mode + (a.voiceSplit ? ' voice_split=' + a.voiceSplit : '') + ' voice_identities=' + a.speakers + ' model=' + a.model + ' voice=' + a.voice + ' mime=' + a.mime + ' bytes=' + blob.size + ' duration_ms=' + durationMs + (a.finishReason ? ' finish=' + a.finishReason : ''));
+    Object.assign(meta, { ttsStatus: 'ok', ttsError: '', lastTtsStatus: 'ok', lastTtsError: '', ttsModel: a.model, ttsVoice: a.voice, ttsSpeakers: a.speakers, ttsMode: a.mode, ttsVoiceSplit: a.voiceSplit, ttsRetry: retry,
       ttsHttpRequestCount: res.httpRequestCount, voiceProfile: Object.assign({}, profile, { tts_model: a.model }), pendingVoiceProfile: null,
       characterRegistry: script.characters, channelMap: a.plan.channel_map, teacher: script.teacher, condensed: script.condensed,
       audioMime: a.mime, audioDurationMs: durationMs, audioBytes: blob.size, audioScript: script.segments, audioTimeline: null, audioTimelineVersion: AUDIO_TIMELINE_VERSION });

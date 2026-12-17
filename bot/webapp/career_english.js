@@ -95,9 +95,9 @@
   CE.bindSay = function (root) {
     root.querySelectorAll('[data-say]').forEach((b) => { b.onclick = () => CE.speak(b.dataset.say); });
   };
-  CE.speak = function (text) {
+  CE.speak = function (text, gender) {
     if (!EX.canSpeak()) { EX.toast(Lx('ce.no_voice'), 'err'); return; }
-    EX.speak(String(text || ''), 'en-US');
+    EX.speak(String(text || ''), 'en-US', gender);
   };
 
   async function home() {

@@ -32,6 +32,36 @@ function pcmB64(seconds) {
   for (let i = 0; i < n; i++) buf.writeInt16LE(Math.round(Math.sin(i / 8) * 8000), i * 2);
   return buf.toString('base64');
 }
+const AMP = { male: 4000, female: 9000 };
+const isPaused = body => !!body.generationConfig.speechConfig.voiceConfig && body.contents[0].parts.some(p => p.text.endsWith(' <long pause>'));
+function speechB64(body, inner) {
+  const rate = 24000, voice = body.generationConfig.speechConfig.voiceConfig.voice, amp = Core.MULTI_SPEAKER_VOICES.male.indexOf(voice) >= 0 ? AMP.male : AMP.female;
+  const chunks = [], quiet = s => Buffer.alloc(Math.round(rate * s) * 2);
+  const tone = s => { const n = Math.round(rate * s), b = Buffer.alloc(n * 2); for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(Math.sin(i / 8) * amp), i * 2); return b; };
+  body.contents[0].parts.forEach(p => {
+    const text = p.text.replace(' <long pause>', '');
+    if (inner) chunks.push(tone(text.length / 28), quiet(0.6), tone(text.length / 28)); else chunks.push(tone(0.2 + text.length / 14));
+    chunks.push(quiet(1.6));
+  });
+  return Buffer.concat(chunks).toString('base64');
+}
+function loudness(wav, a, b) {
+  const view = new DataView(wav.buffer, wav.byteOffset + 44, wav.byteLength - 44);
+  let top = 0;
+  for (let i = Math.round(a * 24000); i < Math.round(b * 24000) && i * 2 + 1 < view.byteLength; i++) top = Math.max(top, Math.abs(view.getInt16(i * 2, true)));
+  return top;
+}
+function clipsOf(wav) {
+  const out = [];
+  let start = -1, quiet = 0;
+  const total = (wav.byteLength - 44) / 48000;
+  for (let t = 0; t < total; t += 0.02) {
+    if (loudness(wav, t, t + 0.02) > 500) { if (start < 0) start = t; quiet = 0; }
+    else if (start >= 0 && ++quiet >= 22) { out.push([start, t - quiet * 0.02 + 0.02]); start = -1; quiet = 0; }
+  }
+  if (start >= 0) out.push([start, total]);
+  return out;
+}
 function resp(status, body, headers) {
   return { ok: status >= 200 && status < 300, status, json: async () => body, headers: { get: k => (headers || {})[String(k).toLowerCase()] || null } };
 }
@@ -57,7 +87,7 @@ function makeFetch(cfg) {
       if (cfg.tts === 'timeout') { const e = new Error('aborted'); e.name = 'AbortError'; throw e; }
       if (cfg.tts === 'network') throw new Error('Failed to fetch');
       if (typeof cfg.tts === 'number') return resp(cfg.tts, { error: { message: 'err ' + cfg.tts } });
-      return resp(200, { candidates: [{ finishReason: 'STOP', content: { parts: [{ inlineData: { mimeType: 'audio/L16;codec=pcm;rate=24000', data: pcmB64(cfg.seconds || 30) } }] } }] });
+      return resp(200, { candidates: [{ finishReason: 'STOP', content: { parts: [{ inlineData: { mimeType: 'audio/L16;codec=pcm;rate=24000', data: isPaused(body) && !cfg.continuous ? speechB64(body, cfg.innerPause) : pcmB64(cfg.seconds || 30) } }] } }] });
     }
     if (/upload\/v1beta\/files$/.test(url)) { calls.uploadStart++; if (cfg.uploadFail) return resp(403, { error: { message: 'denied' } }); return resp(200, {}, { 'x-goog-upload-url': 'https://upload.example/u1' }); }
     if (url === 'https://upload.example/u1') { calls.upload++; return resp(200, { file: { name: 'files/abc', uri: 'https://generativelanguage.googleapis.com/v1beta/files/abc', state: 'ACTIVE' } }); }
@@ -146,13 +176,52 @@ const LISA = person('c4', 'Lisa', 'female', 'confident, direct'), JAMES = person
 const PROFILE = { male_voice_id: 'Charon', female_voice_id: 'Kore', male_voice_gender: 'male', female_voice_gender: 'female', catalog_version: Core.VOICE_CATALOG_VERSION, catalog_source: 'registry', selected_at: 1 };
 const chanOf = sc => { const o = {}; sc.segments.filter(s => s.type === 'dialogue_line').forEach(s => { (o[s.speaker] = o[s.speaker] || new Set()).add(s.channel); }); return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, [...v].join()])); };
 
-test('TTS thành công: 1 request generateContent, mỗi lượt một part có speech_metadata, 2 giọng S1/S2', async () => {
-  const f = makeFetch({ seconds: 20 }), g = gem(f);
+test('TTS 2 giọng: mỗi giọng đọc riêng 1 request một-người-nói, ghép lại đúng thứ tự hội thoại', async () => {
+  const f = makeFetch({}), g = gem(f);
   const sc = Core.buildLessonAudioScript(lessonFull());
   const a = await Core.createSingleLessonAudio(g, sc, { jobId: 'j1', profile: PROFILE });
-  assert.strictEqual(f.calls.tts, 1); assert.strictEqual(a.httpRequestCount, 1);
-  assert.strictEqual(a.mime, 'audio/wav'); assert.ok(Math.abs(a.seconds - 20) < 0.01);
-  const body = f.calls.ttsBodies[0], parts = body.contents[0].parts, sp = body.generationConfig.speechConfig;
+  assert.strictEqual(f.calls.tts, 2); assert.strictEqual(a.httpRequestCount, 2); assert.strictEqual(a.voiceSplit, 'ok');
+  assert.strictEqual(a.mime, 'audio/wav');
+  const bySpeaker = ['S1', 'S2'].map(ch => sc.segments.filter(s => s.channel === ch));
+  f.calls.ttsBodies.forEach((body, n) => {
+    const parts = body.contents[0].parts, lines = bySpeaker[n];
+    assert.deepStrictEqual(body.generationConfig.speechConfig, { voiceConfig: { voice: n ? 'Kore' : 'Charon' } }, 'request một người nói, không multi-speaker');
+    assert.strictEqual(parts.length, lines.length);
+    parts.forEach((p, i) => {
+      assert.strictEqual(p.text, lines[i].text + (i < lines.length - 1 ? ' <long pause>' : ''), 'đúng lời của đúng giới, ngăn nhau bằng <long pause>');
+      assert.deepStrictEqual(p.speech_metadata, { style: lines[i].style });
+    });
+  });
+  assert.ok(sc.segments.filter(s => s.speaker === 'Waiter').every(s => s.channel === 'S1') && sc.segments.filter(s => s.speaker === 'You').every(s => s.channel === 'S2'));
+  assert.ok(sc.segments.filter(s => s.type !== 'dialogue_line').every(s => s.channel === 'S2'), 'cô Lily (mặc định) dẫn bài bằng kênh nữ');
+  assert.ok(!JSON.stringify(f.calls.ttsBodies).includes('TTS the following'), 'không còn ghi chú đạo diễn trong lời đọc');
+  const clips = clipsOf(a.bytes);
+  assert.strictEqual(clips.length, sc.segments.length, 'đủ từng đoạn');
+  clips.forEach(([x, y], i) => {
+    const want = sc.segments[i].gender;
+    assert.ok(Math.abs(loudness(a.bytes, x, y) - AMP[want]) < 100, 'đoạn ' + i + ' phải là giọng ' + want);
+    assert.ok(Math.abs((y - x) - (0.2 + sc.segments[i].text.length / 14)) < 0.25, 'đoạn ' + i + ' đúng câu');
+  });
+  assert.strictEqual(a.speakers, 2); assert.strictEqual(a.mode, 'multi');
+  assert.strictEqual(g.state.ttsHttpCount.j1, 2);
+});
+test('TTS 2 giọng: câu có quãng ngắt bên trong vẫn cắt đúng theo <long pause>', async () => {
+  const f = makeFetch({ innerPause: true }), sc = Core.buildLessonAudioScript(lessonOf([[TOM, ANNA], [DAVID, LISA], [JAMES, EMMA]]), 'lily');
+  const a = await Core.createSingleLessonAudio(gem(f), sc, { profile: PROFILE });
+  assert.strictEqual(a.voiceSplit, 'ok'); assert.strictEqual(f.calls.tts, 2);
+  let at = 0;
+  sc.segments.forEach((x, n) => {
+    while (loudness(a.bytes, at, at + 0.02) <= 500) at += 0.02;
+    assert.ok(Math.abs(loudness(a.bytes, at + 0.02, at + 0.1) - AMP[x.gender]) < 100, 'đoạn ' + n + ' sai giọng');
+    at += x.text.length / 14 + 0.6 + 0.3;
+  });
+});
+test('TTS 2 giọng: không tách được câu (không có quãng lặng) → đọc chung một lượt, có đánh dấu', async () => {
+  const f = makeFetch({ continuous: true, seconds: 20 }), sc = Core.buildLessonAudioScript(lessonFull());
+  const a = await Core.createSingleLessonAudio(gem(f), sc, { profile: PROFILE });
+  assert.strictEqual(a.voiceSplit, 'fallback'); assert.strictEqual(f.calls.tts, 2); assert.strictEqual(a.httpRequestCount, 2);
+  assert.ok(Math.abs(a.seconds - 20) < 0.01);
+  const body = f.calls.ttsBodies[1], parts = body.contents[0].parts, sp = body.generationConfig.speechConfig;
   assert.strictEqual(parts.length, sc.segments.length, 'toàn bộ script trong 1 payload, mỗi đoạn một part');
   parts.forEach((p, i) => {
     assert.strictEqual(p.text, sc.segments[i].text, 'lời đọc nguyên văn, không nhãn S1:/S2:');
@@ -161,11 +230,6 @@ test('TTS thành công: 1 request generateContent, mỗi lượt một part có 
   assert.ok(!('languageCode' in sp), 'không ép languageCode cho script Việt–Anh');
   assert.deepStrictEqual(sp.multiSpeakerVoiceConfig.speakerVoiceConfigs, [
     { speaker: 'S1', voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Charon' } } }, { speaker: 'S2', voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } } }]);
-  assert.ok(sc.segments.filter(s => s.speaker === 'Waiter').every(s => s.channel === 'S1') && sc.segments.filter(s => s.speaker === 'You').every(s => s.channel === 'S2'));
-  assert.ok(sc.segments.filter(s => s.type !== 'dialogue_line').every(s => s.channel === 'S2'), 'cô Lily (mặc định) dẫn bài bằng kênh nữ');
-  assert.ok(!JSON.stringify(body).includes('TTS the following'), 'không còn ghi chú đạo diễn trong lời đọc');
-  assert.strictEqual(a.speakers, 2); assert.strictEqual(a.mode, 'multi');
-  assert.strictEqual(g.state.ttsHttpCount.j1, 1);
 });
 test('Test 1: 6 nhân vật / 3 tình huống → đúng 2 giọng toàn bài', () => {
   const sc = Core.buildLessonAudioScript(lessonOf([[TOM, ANNA], [DAVID, LISA], [JAMES, EMMA]]), 'lily');
@@ -223,7 +287,7 @@ test('Test 8: lưu cặp giọng, thử lại dùng lại cặp cũ, tạo lại
   assert.ok(pend && !st.recs.vp.audioBlob && st.recs.vp.ttsStatus === 'failed', 'lỗi lần đầu: lưu cặp giọng chờ thử lại, không có audio');
   const f2 = makeFetch({ seconds: 5, transcribe: 'fail' });
   await Core.makeLessonAudio(deps(f2, st), 'vp', L, gem(f2, { ttsVoiceCatalog: cat }), {});
-  const used = f2.calls.ttsBodies[0].generationConfig.speechConfig.multiSpeakerVoiceConfig.speakerVoiceConfigs.map(c => c.voiceConfig.prebuiltVoiceConfig.voiceName);
+  const used = f2.calls.ttsBodies.slice(0, 2).map(b => b.generationConfig.speechConfig.voiceConfig.voice);
   const rec = st.recs.vp;
   assert.deepStrictEqual(used, [pend.male_voice_id, pend.female_voice_id], 'thử lại dùng lại đúng cặp');
   assert.ok(rec.ttsRetry === true && rec.pendingVoiceProfile === null && rec.voiceProfile.male_voice_id === pend.male_voice_id && rec.voiceProfile.tts_model === 'gemini-3.8-flash-tts');
@@ -251,7 +315,10 @@ test('Test 9 / 10: xung đột giới tính, thiếu danh tính → dừng trư�
   assert.ok(Core.buildLessonAudioScript(R).segments.filter(s => s.type === 'dialogue_line').every(s => s.channel === '' && s.gender === ''), 'không gán kênh tùy tiện');
   await assert.rejects(Core.createSingleLessonAudio(gem(f), Core.buildLessonAudioScript({ situations: [{ dialogue: [{ text: 'x', gender: 'male' }, { speaker: 'Ann', gender: 'female', text: 'y' }] }] }), { profile: PROFILE }), e => e.kind === 'bad_characters');
   assert.strictEqual(f.calls.tts, 0);
-  assert.deepStrictEqual(Core.characterRegistry({ situations: [{ dialogue: [{ speaker: 'Anna', gender: 'male', text: 'a' }, { speaker: 'Tom', gender: 'female', text: 'b' }] }] }).warnings, ['name_gender_mismatch:Anna', 'name_gender_mismatch:Tom'], 'tên khác giới chỉ cảnh báo');
+  assert.deepStrictEqual(Core.characterRegistry({ situations: [{ dialogue: [{ speaker: 'Anna', gender: 'male', text: 'a' }, { speaker: 'Tom', gender: 'female', text: 'b' }] }] }).warnings, ['name_gender_mismatch:Anna', 'name_gender_mismatch:Tom'], 'tên khác giới: có cảnh báo');
+  const swapped = { situations: [{ dialogue: [{ speaker: 'Tom', gender: 'female', text: 'a' }, { speaker: 'Minh Anh', gender: 'female', text: 'b' }, { speaker: 'Tom', gender: 'female', text: 'c' }] }] };
+  assert.deepStrictEqual(Core.characterRegistry(swapped).characters.map(c => c.gender + c.voice_channel), ['maleS1', 'femaleS2'], 'tên rõ giới thắng gender ghi ngược, tên chung giới giữ nguyên');
+  assert.deepStrictEqual(Core.characterRegistry(swapped).errors, []);
 });
 test('Test 11: cá tính khác nhau, cùng giọng nam; style không bị đọc', () => {
   const sc = Core.buildLessonAudioScript(lessonOf([[TOM, DAVID]]));
@@ -295,11 +362,11 @@ test('model TTS cũ (không có speech_metadata theo lượt): báo lỗi, 0 req
   assert.strictEqual(f.calls.tts, 0);
   assert.ok(Core.isSpeechMetadataModel('gemini-3.8-flash-lite-tts') && Core.isSpeechMetadataModel('gemini-4-flash-tts') && !Core.isSpeechMetadataModel('gemini-3.1-flash-tts-preview'));
 });
-test('TTS script rất dài (> ngưỡng cũ 2800 ký tự) vẫn 1 request, không chunk', async () => {
+test('TTS script rất dài (> ngưỡng cũ 2800 ký tự) mỗi giọng 1 request, không chunk', async () => {
   const L = lessonFull(); for (let i = 0; i < 60; i++) L.situations[0].dialogue.push({ character_id: 'y1', speaker: 'You', gender: 'female', text: 'This is a fairly long practice sentence number ' + i + ' for the test.' });
   const sc = Core.buildLessonAudioScript(L); assert.ok(sc.charCount > 2800);
   const f = makeFetch({}); await Core.createSingleLessonAudio(gem(f), sc, { profile: PROFILE });
-  assert.strictEqual(f.calls.tts, 1);
+  assert.strictEqual(f.calls.tts, 2);
 });
 test('Test 17: vượt giới hạn → rút gọn lời dẫn bối cảnh trước; vẫn vượt thì dừng trước khi gửi (0 request)', async () => {
   const f = makeFetch({}), g = gem(f, { limits: { single_tts_max_chars: 100 } });
@@ -396,33 +463,33 @@ test('segmentPlayable chỉ nhận matched/estimated + thời gian hợp lệ', 
   assert.ok(!Core.segmentPlayable({ timing_status: 'matched', start_ms: 1, end_ms: 50 }, 10));
 });
 
-test('makeLessonAudio: TTS ok + Transcribe ok -> TTS=1, Transcribe tính riêng, timeline lưu theo jobId', async () => {
+test('makeLessonAudio: TTS ok + Transcribe ok -> TTS=2 (mỗi giọng 1), Transcribe tính riêng, timeline lưu theo jobId', async () => {
   const L = lessonFull(), sc = Core.buildLessonAudioScript(L), fw = fakeWords(sc);
   const f = makeFetch({ seconds: fw.end / 1000 + 1, words: fw.words }), st = memStore(), logs = [];
   const r = await Core.makeLessonAudio(deps(f, st, logs), 'job1', L, gem(f), {});
-  assert.strictEqual(f.calls.tts, 1, 'tts_http_request_count === 1');
-  assert.strictEqual(r.httpRequestCount, 1); assert.strictEqual(r.tts, 'ok'); assert.strictEqual(r.transcribe, 'ok'); assert.strictEqual(r.alignment, 'ok');
+  assert.strictEqual(f.calls.tts, 2, 'tts_http_request_count === 2');
+  assert.strictEqual(r.httpRequestCount, 2); assert.strictEqual(r.tts, 'ok'); assert.strictEqual(r.transcribe, 'ok'); assert.strictEqual(r.alignment, 'ok');
   assert.strictEqual(f.calls.interactions, 1); assert.strictEqual(f.calls.uploadStart, 1);
   assert.strictEqual(f.calls.interactionBodies[0].model, 'gemini-3.5-transcribe');
   const rec = st.recs.job1; assert.ok(rec.audioBlob instanceof Blob); assert.strictEqual(rec.audioMime, 'audio/wav');
   assert.strictEqual(rec.ttsStatus, 'ok'); assert.strictEqual(rec.transcribeStatus, 'completed'); assert.strictEqual(rec.audioTimeline.segments.length, sc.segments.length);
-  assert.strictEqual(rec.ttsHttpRequestCount, 1);
-  assert.ok(logs.some(m => /tts_synthesis_requests=1 tts_status=ok tts_retry=0 mode=multi voice_identities=2/.test(m)));
+  assert.strictEqual(rec.ttsHttpRequestCount, 2); assert.strictEqual(rec.ttsVoiceSplit, 'ok');
+  assert.ok(logs.some(m => /tts_synthesis_requests=2 tts_status=ok tts_retry=0 mode=multi voice_split=ok voice_identities=2/.test(m)));
   assert.ok(logs.some(m => /upload_http=\d+ transcribe_http=1 alignment_ops=1 tts_http_request_count_in_sync=0/.test(m)), 'Transcribe/upload đếm riêng, không lẫn với TTS');
   assert.ok(!logs.some(m => /AIza/.test(m)), 'không log API key');
   assert.ok(!JSON.stringify(rec.audioTimeline).includes('AIza'));
   checkInvariants(rec.audioTimeline, rec.audioDurationMs);
 });
-test('makeLessonAudio: TTS ok + Transcribe lỗi -> audio vẫn lưu, timeline failed, TTS=1', async () => {
+test('makeLessonAudio: TTS ok + Transcribe lỗi -> audio vẫn lưu, timeline failed, TTS=2', async () => {
   const f = makeFetch({ seconds: 30, transcribe: 'fail' }), st = memStore();
   const r = await Core.makeLessonAudio(deps(f, st), 'job2', lessonFull(), gem(f), {});
-  assert.strictEqual(r.tts, 'ok'); assert.strictEqual(r.transcribe, 'fail'); assert.strictEqual(f.calls.tts, 1);
+  assert.strictEqual(r.tts, 'ok'); assert.strictEqual(r.transcribe, 'fail'); assert.strictEqual(f.calls.tts, 2);
   assert.ok(st.recs.job2.audioBlob); assert.strictEqual(st.recs.job2.transcribeStatus, 'failed'); assert.ok(st.recs.job2.audioTimeline.error);
 });
-test('makeLessonAudio: Files API bị chặn -> transcribe fail, không gọi TTS lần 2', async () => {
+test('makeLessonAudio: Files API bị chặn -> transcribe fail, không gọi thêm TTS', async () => {
   const f = makeFetch({ seconds: 30, uploadFail: true }), st = memStore();
   const r = await Core.makeLessonAudio(deps(f, st), 'job2b', lessonFull(), gem(f), {});
-  assert.strictEqual(r.transcribe, 'fail'); assert.strictEqual(f.calls.tts, 1); assert.strictEqual(f.calls.interactions, 0);
+  assert.strictEqual(r.transcribe, 'fail'); assert.strictEqual(f.calls.tts, 2); assert.strictEqual(f.calls.interactions, 0);
 });
 test('makeLessonAudio: Transcribe trả rỗng -> no_timestamps, không bịa timeline', async () => {
   const f = makeFetch({ seconds: 30, transcribe: 'empty' }), st = memStore();
@@ -448,12 +515,12 @@ test('retimeLessonAudio khi không có file audio: báo lỗi, 0 request', async
   const f = makeFetch({}), r = await Core.retimeLessonAudio(deps(f, memStore()), 'nope', lessonFull(), gem(f));
   assert.strictEqual(r.transcribe, 'fail'); assert.strictEqual(f.calls.tts + f.calls.interactions + f.calls.uploadStart, 0);
 });
-test('finishLesson: cả quy trình tạo bài chỉ 1 TTS POST', async () => {
+test('finishLesson: cả quy trình tạo bài chỉ 2 TTS POST (mỗi giọng 1)', async () => {
   const L = lessonFull(), sc = Core.buildLessonAudioScript(L), fw = fakeWords(sc);
   const f = makeFetch({ seconds: fw.end / 1000 + 1, words: fw.words }), st = memStore(); st.saveLesson = async () => {};
   const d = deps(f, st); d.api = { post: async () => { throw new Error('no image'); }, blob: async () => null };
   const res = await Core.finishLesson(d, 'job5', L, gem(f), null, null);
-  assert.strictEqual(f.calls.tts, 1); assert.strictEqual(res.audio.main, 'ok'); assert.strictEqual(res.audio.ttsHttpRequestCount, 1); assert.strictEqual(res.audio.alignment, 'ok');
+  assert.strictEqual(f.calls.tts, 2); assert.strictEqual(res.audio.main, 'ok'); assert.strictEqual(res.audio.ttsHttpRequestCount, 2); assert.strictEqual(res.audio.alignment, 'ok');
 });
 
 function lessonCheckin() {
@@ -666,7 +733,7 @@ function modelsStub(over) {
     const L = lessonFull(), sc = Core.buildLessonAudioScript(L), fw = fakeWords(sc);
     const f = makeFetch({ seconds: fw.end / 1000 + 1, words: fw.words }), st = memStore();
     await Core.makeLessonAudio(deps(f, st), 'jobR1', L, gem(f), {});
-    assert.strictEqual(f.calls.tts, 1);
+    assert.strictEqual(f.calls.tts, 2);
     assert.strictEqual(f.calls.interactionBodies[0].model, 'gemini-9.9-transcribe');
     assert.strictEqual(st.recs.jobR1.audioTimeline.transcribe_model, 'gemini-9.9-transcribe');
   }));

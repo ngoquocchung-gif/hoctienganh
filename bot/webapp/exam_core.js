@@ -257,13 +257,13 @@
     return mergeAudio(blobs);
   };
   EX.canSpeak = () => !!(window.speechSynthesis && window.SpeechSynthesisUtterance);
-  EX.speak = function (text, lang) {
+  EX.speak = function (text, lang, gender) {
     return new Promise((res) => {
       if (!EX.canSpeak()) return res(false);
       try {
         speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(String(text || ''));
-        u.lang = lang || 'en-GB'; u.rate = 0.95;
+        u.lang = lang || 'en-GB'; u.rate = 0.95; u.gender = gender || '';
         const v = speechSynthesis.getVoices().find((x) => /^en(-|_)GB/i.test(x.lang)) || speechSynthesis.getVoices().find((x) => /^en/i.test(x.lang));
         if (v) u.voice = v;
         u.onend = () => res(true); u.onerror = () => res(false);

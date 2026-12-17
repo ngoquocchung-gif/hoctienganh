@@ -737,6 +737,21 @@ def pcm_b64():
     return base64.b64encode(bio.getvalue()).decode()
 
 
+def spoken_b64(payload):
+    out = bytearray()
+    for item in payload['input'][0]['content']:
+        for i in range(int(24000 * (0.2 + len(item['text']) / 20))):
+            out += (6000 if (i // 25) % 2 else -6000).to_bytes(2, 'little', signed=True)
+        out += bytes(int(24000 * 1.6) * 2)
+    bio = io.BytesIO()
+    with wave.open(bio, 'wb') as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(24000)
+        w.writeframes(bytes(out))
+    return base64.b64encode(bio.getvalue()).decode()
+
+
 async def fake_http(url, headers, payload, timeout, label='Gemini'):
     sent.append({'url': url, 'key': headers.get('x-goog-api-key'), 'payload': payload, 'label': label})
     v = mode['v']
@@ -746,7 +761,9 @@ async def fake_http(url, headers, payload, timeout, label='Gemini'):
         return v, json.dumps({'error': {'code': v, 'message': 'Resource has been exhausted (e.g. check quota).' if v == 429 else 'boom'}})
     if v == 'empty':
         return 200, json.dumps({'steps': [{'type': 'model_output', 'content': [{'type': 'text', 'text': 'none'}]}]})
-    return 200, json.dumps({'steps': [{'type': 'model_output', 'content': [{'type': 'audio', 'mime_type': 'audio/wav', 'data': pcm_b64()}]}]})
+    single = isinstance(payload['generation_config']['speech_config'], list)
+    data = spoken_b64(payload) if single and v != 'mute' else pcm_b64()
+    return 200, json.dumps({'steps': [{'type': 'model_output', 'content': [{'type': 'audio', 'mime_type': 'audio/wav', 'data': data}]}]})
 
 
 rt._http_json = fake_http
@@ -754,10 +771,15 @@ override = rt._ASYNC_OVERRIDES[tts.synthesize_lesson]
 multi = {'mode': 'multi', 'speakers': [{'speaker': 'S1', 'voice': 'Kore'}, {'speaker': 'S2', 'voice': 'Puck'}],
          'turns': [{'speaker': 'S1', 'text': 'Good morning, how can I help?'}, {'speaker': 'S2', 'text': 'I would like to book a room.'}]}
 wav, info = run(override(multi, 'en-US'))
-check(wav[:4] == b'RIFF' and len(wav) > 1000 and info['synthesis_requests'] == 1 and info['mode'] == 'multi' and info['status'] == 'ok', 'two-speaker lesson audio is created through the async path')
-check(len(sent) == 1 and sent[0]['url'].endswith('/interactions') and sent[0]['label'] == 'TTS', 'exactly one TTS request is sent for a two-speaker group')
-speech = sent[0]['payload']['generation_config']['speech_config']['speakers']
-check([x['voice'] for x in speech] == ['Kore', 'Puck'], 'the request carries both speaker voices', speech)
+check(wav[:4] == b'RIFF' and len(wav) > 1000 and info['synthesis_requests'] == 2 and info['mode'] == 'multi' and info['status'] == 'ok' and info['voice_split'] == 'ok', 'two-speaker lesson audio is created through the async path')
+check(len(sent) == 2 and all(x['url'].endswith('/interactions') and x['label'] == 'TTS' for x in sent), 'each voice of a two-speaker group gets its own TTS request')
+speech = [x['payload']['generation_config']['speech_config'] for x in sent]
+check(speech == [[{'voice': 'Kore'}], [{'voice': 'Puck'}]], 'every request carries exactly one voice', speech)
+sent.clear()
+mode['v'] = 'mute'
+wav, info = run(override(multi, 'en-US'))
+check(info['voice_split'] == 'fallback' and [x['voice'] for x in sent[-1]['payload']['generation_config']['speech_config']['speakers']] == ['Kore', 'Puck'], 'unsplittable audio falls back to one two-speaker request')
+mode['v'] = 'ok'
 sent.clear()
 single = {'mode': 'single', 'voice': 'Charon', 'speakers': [{'speaker': 'S1', 'voice': 'Charon'}], 'turns': [{'speaker': 'S1', 'text': 'Welcome to the team.'}]}
 wav, info = run(override(single, 'en-US'))
@@ -781,7 +803,7 @@ first_key = sent[0]['key']
 mode['v'] = 'ok'
 sent.clear()
 run(override(multi, 'en-US'))
-check(sent[0]['key'] != first_key, 'a key that reported quota exhaustion is skipped on the next request')
+check(all(x['key'] != first_key for x in sent), 'a key that reported quota exhaustion is skipped on the next request')
 mode['v'] = 'ok'
 try:
     run(override({'mode': 'multi', 'speakers': [], 'turns': [{'speaker': 'S1', 'text': 'x'}]}, 'en-US'))

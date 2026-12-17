@@ -605,11 +605,14 @@ def _install_async_ai(ai, tts):
         run.__name__ = name + '_async'
         return run
 
-    async def synthesize_lesson(plan, language=None, _skip=()):
+    async def synthesize_lesson(plan, language=None):
         tts._check_plan(plan)
+        return await drive_async(tts._lesson_steps(plan), lambda sub: send_lesson(sub, language))
+
+    async def send_lesson(plan, language, _skip=()):
         model, key = tts._lesson_target(_skip)
         url, payload = tts.lesson_request(plan, model)
-        voice = '+'.join(f"{s['speaker']}={s['voice']}" for s in plan['speakers']) if plan['mode'] == 'multi' else plan['voice']
+        voice = tts._voice_label(plan)
         tts.TTS_STATS['lesson_synthesis_requests'] += 1
         try:
             status, body = await _http_json(url, {'x-goog-api-key': key}, payload, tts.TTS_TIMEOUT, label='TTS')
@@ -627,7 +630,7 @@ def _install_async_ai(ai, tts):
             if reg and status in (400, 403, 429) and reg.is_no_free_error(status, msg):
                 reg.report(model, False, status, msg)
                 if len(_skip) < 4:
-                    return await synthesize_lesson(plan, language, tuple(_skip) + (model,))
+                    return await send_lesson(plan, language, tuple(_skip) + (model,))
             if tts._is_quota(msg):
                 tts._KEY_MODEL_QUOTA[(key, model)] = tts._now()
             elif tts._is_unavailable(msg):

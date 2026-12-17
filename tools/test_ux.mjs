@@ -127,13 +127,13 @@ function loadInpage(host) {
     navigator: { onLine: true, userAgent: 'node' }, localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     alert: (m) => calls.alert.push(m), confirm: (m) => { calls.confirm.push(m); return true; }, open() {}, matchMedia: () => ({ matches: false, addEventListener() {} }),
     innerHeight: 800, addEventListener() {}, removeEventListener() {}, fetch: async () => ({}), setTimeout, clearTimeout, console, URL, TextEncoder, TextDecoder, Promise,
-    MutationObserver: class { observe() {} }, Request: class {}, Response: class {}, Headers: class {} };
+    MutationObserver: class { observe() {} }, Request: class {}, Response: class {}, Headers: class {}, Event, EventTarget };
   const srcProp = () => { const P = function () {}; Object.defineProperty(P.prototype, 'src', { configurable: true, get() { return this._s; }, set(v) { this._s = v; } }); return P; };
   sb.HTMLMediaElement = srcProp(); sb.HTMLImageElement = srcProp();
   sb.window = sb; sb.self = sb; sb.parent = host ? { AppHost: host, AppI18n } : sb;
   vm.createContext(sb);
   try { vm.runInContext(INPAGE, sb); } catch (e) { return { err: e }; }
-  return { W: sb.AppWebView, calls };
+  return { W: sb.AppWebView, calls, sb };
 }
 const hostCalls = [];
 const host = { userName: () => 'Tester', userId: 7, closeWebApp() {}, openExternal() {}, isNative: false, plugin: () => null,
@@ -161,6 +161,49 @@ if (!B.err) {
   check(B.calls.alert.length === 1 && B.calls.confirm.length === 2 && got.a === 1 && got.b === true && got.c === 'yes', 'AppHost cũ (không có dialog) → fallback alert/confirm như trước', JSON.stringify(got));
   check(/Có lỗi xảy ra/.test(B.W.friendlyError(500, '')) && !/HTTP|500/.test(B.W.friendlyError(500, '')), 'không có bảng lỗi → câu dự phòng không mã HTTP, không ném lỗi');
 } else check(false, 'nạp inpage.js (host cũ)', String(B.err).slice(0, 200));
+
+console.log('inpage.js – giọng đọc Android');
+const voice = (voiceURI, lang, localService = true) => ({ voiceURI, lang, localService, name: lang });
+async function device(voices, fail) {
+  const sent = [];
+  const tts = { getSupportedVoices: async () => { if (!voices) throw new Error('x'); return { voices }; }, isLanguageSupported: async () => ({ supported: true }), stop: async () => {},
+    speak: async (o) => { sent.push(o); if (fail && o.voice !== undefined) throw new Error('voice failed'); } };
+  const D = loadInpage({ ...host, isNative: true, plugin: (n) => (n === 'TextToSpeech' ? tts : null) });
+  const say = (lang, gender) => new Promise((res) => {
+    const u = new D.sb.SpeechSynthesisUtterance('Hello');
+    u.lang = lang; u.gender = gender;
+    u.onend = () => res('end'); u.onerror = () => res('error');
+    D.sb.speechSynthesis.speak(u);
+  });
+  const used = () => sent.map((o) => (o.voice === undefined ? '-' : voices[o.voice].voiceURI));
+  return { say, used, sent };
+}
+const GOOGLE = [voice('en-US-language', 'en-US'), voice('en-gb-x-gba-local', 'en-GB'), voice('en-gb-x-rjs-local', 'en-GB'), voice('en-in-x-end-local', 'en-IN'),
+  voice('en-us-x-iob-local', 'en-US'), voice('en-us-x-iom-local', 'en-US'), voice('en-us-x-sfg-local', 'en-US'), voice('en-us-x-sfg-network', 'en-US', false), voice('vi-vn-x-vic-local', 'vi-VN')];
+let d = await device(GOOGLE);
+for (let i = 0; i < 4; i++) await d.say('en-US');
+check(d.used().join() === 'en-us-x-sfg-local,en-us-x-iom-local,en-us-x-sfg-local,en-us-x-iom-local', 'không chỉ định giới: luân phiên nữ/nam, chọn giọng US chuẩn chạy trên máy', d.used().join());
+d = await device(GOOGLE);
+await d.say('en-US', 'male'); await d.say('en-US', 'male'); await d.say('en-US', 'female'); await d.say('en-US');
+check(d.used().join() === 'en-us-x-iom-local,en-us-x-iom-local,en-us-x-sfg-local,en-us-x-sfg-local', 'nhân vật có giới: đúng giọng, không làm lệch lượt luân phiên', d.used().join());
+d = await device(GOOGLE);
+await d.say('en-GB'); await d.say('en-GB');
+check(d.used().join() === 'en-gb-x-gba-local,en-gb-x-rjs-local' && d.sent.every((o) => o.lang === 'en-GB'), 'yêu cầu giọng Anh-Anh → cặp nữ/nam en-GB', d.used().join());
+d = await device(GOOGLE);
+await d.say('vi-VN');
+check(d.used().join() === '-', 'tiếng khác tiếng Anh: giữ giọng mặc định của máy');
+d = await device([voice('en-us-x-sfg-local', 'en-US')]);
+await d.say('en-US'); await d.say('en-US', 'male');
+check(d.used().join() === 'en-us-x-sfg-local,en-us-x-sfg-local', 'máy chỉ có giọng nữ: dùng giọng đó');
+d = await device([voice('en-US-SMTf00', 'en-US'), voice('en-US-SMTm00', 'en-US')]);
+await d.say('en-US'); await d.say('en-US');
+check(d.used().join() === 'en-US-SMTf00,en-US-SMTm00', 'giọng Samsung SMTf/SMTm: nhận đúng nữ/nam', d.used().join());
+d = await device([voice('engine-voice-1', 'en-US')]);
+await d.say('en-US');
+const e = await device(null);
+check(d.used().join() === '-' && (await e.say('en-US')) === 'end' && e.sent[0].voice === undefined, 'không nhận ra giới / không đọc được danh sách giọng → giọng mặc định');
+d = await device(GOOGLE, true);
+check((await d.say('en-US')) === 'end' && d.sent.length === 2 && d.sent[1].voice === undefined, 'giọng đã chọn đọc lỗi → đọc lại bằng giọng mặc định');
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
