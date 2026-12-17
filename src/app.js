@@ -682,7 +682,7 @@
       $('hello').textContent = h < 11 ? Lx('app.home.chao_buoi_sang', { name }) : h < 18 ? Lx('app.home.chao_buoi_chieu', { name }) : Lx('app.home.chao_buoi_toi', { name });
       $('avatarInitial').textContent = firstLetter(name);
       $('today').textContent = window.AppI18n.fmt.date(Date.now(), { weekday: 'long', day: 'numeric', month: 'long' });
-      this.renderInbox(); this.renderResume();
+      this.renderInbox();
       renderKeyBanners();
       if (!Server.ready) return;
       try {
@@ -709,20 +709,10 @@
         box.firstChild.appendChild(it);
       }
     },
-    renderResume() {
-      const cards = Chat.screen.map((id) => Chat.byId.get(id)).filter((m) => m && m.from !== 'me');
-      const head = cards.find((m) => m.kind === 'text') || cards[0];
-      const t = head ? niceTitle(head) : null;
-      for (const [btn, sub] of [['ctaResume', 'resumeSub'], ['learnResume', 'learnResumeSub']]) {
-        $(btn).hidden = !head;
-        if (t) $(sub).textContent = (t.emo ? t.emo + ' ' : '') + t.title;
-      }
-    },
   };
 
   const Hubs = {
     async refreshLearn() {
-      Home.renderResume();
       if (window.AppPro) window.AppPro.paintBadges();
     },
     vocabStat(v6) {
