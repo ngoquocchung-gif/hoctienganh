@@ -277,7 +277,7 @@ src/app.js WebApp.open(url)
 | `bot/commands/review.py` | Ôn tập đến hạn, đánh giá Again/Hard/Good/Easy, nhắc ôn | `review_coach.py`, `srs.py`, `learner.py` |
 | `bot/commands/chat.py` | Hội thoại tự do, session/chat memory, prompt/TTS | `learner.py`, `ai.py`, `teacher.py`, `teacher_memory.py`, `language.py` |
 | `bot/commands/settings.py` | Hồ sơ, level, goal, sửa lỗi, language, teacher, audio, notification preferences | `learner.py`, `language.py`, `review_coach.py`, `menu.py` |
-| `bot/commands/vocab6000.py` | Entry/menu và gửi danh sách từ 6000 từ hàng ngày/tuần, archive, scheduled push | `vocab6000.py`, `tts.py`, `config.py`, `app_runtime.py` |
+| `bot/commands/vocab6000.py` | Entry/menu và gửi danh sách từ 6000 từ hàng ngày/tuần, archive, scheduled push; TTS lỗi chỉ báo bằng `c.answer(show_alert=True)` (không gửi tin chat; shim chỉ nhận lần `answer` đầu nên không trả lời callback trước khi tạo audio) | `vocab6000.py`, `tts.py`, `config.py`, `app_runtime.py` |
 
 ### 4.2. `bot/system/` — dịch vụ nghiệp vụ
 
@@ -416,6 +416,8 @@ Không tự suy luận toàn bộ schema từ tên hàm; đọc câu lệnh SQL 
 **Khi lỗi chỉ xuất hiện trong phòng giáo viên:** không chỉ đọc Python backend. Đọc HTML + script được include + API handler tương ứng + theme `bot/webapp/app-theme-*.css` + bridge nếu gọi API.
 
 ### 5.4. Trang Luyện thi IELTS & Digital SAT
+
+`exam.css` dùng chung cho nhiều trang: quy tắc công thức toán phải viết là `span.m` (không dùng `.m` trần vì trùng `.px-mis .m` ở các màn kết quả).
 
 Thay cho chế độ `?mode=exam` của `vip.html` (mã cũ trong `vip.html` còn nhưng không chạy tới – trang tự `location.replace('/webapp/exam.html')` khi không phải giáo viên).
 

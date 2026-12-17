@@ -267,7 +267,7 @@ mark.ev{background:color-mix(in srgb,var(--ok) 22%,transparent);color:inherit;bo
 .bb-inter{flex:1;display:flex;align-items:center;justify-content:center;padding:20px}
 .bb-break{max-width:480px;text-align:center;background:var(--sf);border:1px solid var(--bd);border-radius:22px;padding:24px 20px;box-shadow:var(--sh)}.bb-break .big{font-size:46px}
 .sat-tbl{overflow-x:auto;margin:8px 0 12px}.sat-tbl table{border-collapse:collapse;margin:0 auto;font-size:14.5px}.sat-tbl caption{font-weight:700;padding-bottom:4px}.sat-tbl th,.sat-tbl td{border:1px solid var(--bd2);padding:6px 10px;text-align:center}.sat-tbl th{background:var(--sf2)}
-.m{font-family:"Cambria Math","STIX Two Math",Georgia,serif;white-space:nowrap}
+span.m{font-family:"Cambria Math","STIX Two Math",Georgia,serif;white-space:nowrap}
 .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.05;margin:0 2px;font-size:.92em}.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 3px}.frac>span:last-child{padding:0 3px}
 .rad{border-top:1px solid currentColor;padding-inline-start:2px}
 .calc-in{width:100%;font:inherit;font-size:20px;padding:12px;border-radius:12px;border:1.5px solid var(--bd2);background:var(--sf2);color:var(--tx)}

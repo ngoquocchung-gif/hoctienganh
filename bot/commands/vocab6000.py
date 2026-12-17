@@ -593,13 +593,12 @@ async def cb(c: CallbackQuery):
                 return
             accent = (await asyncio.to_thread(v6.get_settings, uid))['accent']
             lang = 'en-GB' if accent == 'uk' else 'en-US'
-            await c.answer(tr('bot.cmd_vocab6000.dang_tao_phat_am'))
             text = w['word'] + (f". {w['example_en']}" if w.get('example_en') else '')
             try:
                 wav, voice = await asyncio.to_thread(tts.synthesize, text, lang)
             except Exception as exc:
                 config.logger.warning('[Vocab6000] TTS failed: %s', exc)
-                await c.message.answer(tr('bot.cmd_vocab6000.chua_tao_duoc_am_thanh_luc'))
+                await c.answer(tr('bot.cmd_vocab6000.chua_tao_duoc_am_thanh_luc'), show_alert=True)
                 return
             await c.message.answer_audio(BufferedInputFile(wav, filename=f"{w['id']}.wav"),
                                          caption=tr('bot.cmd_vocab6000.tts_giong_tu6000_ngay', word=w['word'], meaning_vi=l10n.meaning(w) or '—', lang=lang, voice=voice, id=f"{v6.word_day(w['id']) or 0:03d}"))
@@ -630,13 +629,12 @@ async def cb(c: CallbackQuery):
                 return
             accent = (await asyncio.to_thread(v6.get_settings, uid))['accent']
             lang = 'en-GB' if accent == 'uk' else 'en-US'
-            await c.answer(tr('bot.cmd_vocab6000.dang_tao_file_nghe'))
             text = '. '.join(w['word'] for w in words) + '.'
             try:
                 wav, voice = await asyncio.to_thread(tts.synthesize, text, lang)
             except Exception as exc:
                 config.logger.warning('[Vocab6000] list TTS failed: %s', exc)
-                await c.message.answer(tr('bot.cmd_vocab6000.chua_tao_duoc_am_thanh_luc_2'))
+                await c.answer(tr('bot.cmd_vocab6000.chua_tao_duoc_am_thanh_luc_2'), show_alert=True)
                 return
             await c.message.answer_audio(BufferedInputFile(wav, filename=f'tu-hom-nay-{v6.today()}.wav'),
                                          caption=tr('bot.cmd_vocab6000.tu_tts_giong', words=len(words), v=_date_vn(), lang=lang, voice=voice) + ', '.join(w['word'] for w in words)[:700] + '\n' + _tags(v6.word_day(words[0]['id']), words, ['#nghe']))
