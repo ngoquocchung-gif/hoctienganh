@@ -3,6 +3,8 @@ import { Vocab } from './vocabulary.js';
 import { Lx } from './util.js';
 
 const CLIP_TTL_MS = 30000;
+const LOAD_LIMIT_MS = 8000;
+const START_LIMIT_MS = 2500;
 const MISS_KEY = 'v6_clip_miss';
 const MISS_MS = 6 * 3600 * 1000;
 
@@ -55,14 +57,22 @@ export const Clips = {
     let done = false;
     const finish = (ok, retry = true) => { if (done) return; done = true; if (this.cur === finish) this.cur = null; clearTimeout(this.timer); onend && onend(ok, retry); };
     this.cur = finish;
+    const giveUp = (ms) => { clearTimeout(this.timer); this.timer = setTimeout(() => { try { if (this.audio) this.audio.pause(); } catch {} finish(false); }, ms); };
+    giveUp(LOAD_LIMIT_MS);
     this.url(clip.key).then((u) => {
+      if (done) return;
       if (Pron.stopped) { finish(false); return; }
+      giveUp(START_LIMIT_MS);
       const a = this.audio || (this.audio = new Audio());
       if (a.src !== u) a.src = u;
       a.playbackRate = Number(rate) || 1;
       const go = () => {
         a.currentTime = clip.s / 1000;
-        a.play().then(() => { this.timer = setTimeout(() => { try { a.pause(); } catch {} finish(true); }, (clip.e - clip.s) / a.playbackRate + 40); }, () => finish(false));
+        a.play().then(() => {
+          if (done) { try { a.pause(); } catch {} return; }
+          clearTimeout(this.timer);
+          this.timer = setTimeout(() => { try { a.pause(); } catch {} finish(true); }, (clip.e - clip.s) / a.playbackRate + 40);
+        }, () => finish(false));
       };
       if (a.readyState >= 1) go(); else a.addEventListener('loadedmetadata', go, { once: true });
       a.onerror = () => finish(false);
@@ -114,9 +124,9 @@ export const Pron = {
     const v = this.pick(accent);
     return v ? Lx('v6.pronunciation.giong_trinh_duyet', { name: v.name, lang: v.lang }) : Lx('v6.pronunciation.khong_tim_thay_giong_tren_thiet', { x: accent === 'uk' ? 'en-GB' : 'en-US' });
   },
-  speak(text, { accent, rate, onend, onboundary } = {}) {
-    Clips.load();
-    const clip = text && !onboundary ? Clips.find(text, accent) : null;
+  speak(text, { accent, rate, onend, onboundary, clip: useClip } = {}) {
+    if (useClip) Clips.load();
+    const clip = useClip && text && !onboundary ? Clips.find(text, accent) : null;
     if (clip) {
       this.stopped = false;
       try { speechSynthesis.cancel(); } catch {}

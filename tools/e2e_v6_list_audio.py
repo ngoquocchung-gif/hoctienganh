@@ -124,16 +124,28 @@ def main():
             const real = speechSynthesis.speak.bind(speechSynthesis);
             speechSynthesis.speak = (u) => { said.push(u.text); try { real(u); } catch (_) {} setTimeout(() => u.onend && u.onend(), 30); };
             const play = (w, o) => new Promise((res) => { const t = performance.now(); Pron.speak(w, { ...(o || {}), onend: (ok) => res({ ok, ms: Math.round(performance.now() - t) }) }); setTimeout(() => res({ timeout: true }), 5000); });
-            const a = await play('people');
+            const a = await play('people', { clip: true });
             const ttsAfterA = said.length;
             const clipSrc = Clips.audio ? String(Clips.audio.src).slice(0, 5) : '';
-            const b = await play('people', { accent: 'uk' });
-            const c = await play('reservation');
-            return { a, b, c, said, ttsAfterA, clipSrc, has: !!Clips.find('nationality') };
+            const b = await play('people', { accent: 'uk', clip: true });
+            const c = await play('reservation', { clip: true });
+            const first = said.slice();
+            said.length = 0;
+            const d = await play('people');
+            const other = said.slice();
+            const e = Clips.find('woman');
+            Clips.byWord.set('woman', { us: { key: 'd999us000000000000', s: 0, e: 500 } });
+            said.length = 0;
+            const f = await play('woman', { clip: true });
+            const broken = said.slice();
+            if (e) Clips.byWord.set('woman', { us: e });
+            return { a, b, c, d, f, said: first, other, broken, ttsAfterA, clipSrc, has: !!Clips.find('nationality') };
         })()""")
         check('Thẻ học từng từ: từ đã có audio → phát đoạn của từ đó, không dùng giọng máy', res['a'].get('ok') and res['ttsAfterA'] == 0 and res['clipSrc'] == 'blob:' and 300 <= res['a']['ms'] <= 1600, res)
         check('Chọn Anh-Anh khi audio là Anh-Mỹ → dùng giọng máy Anh-Anh', res['said'][:1] == ['people'], res['said'])
         check('Từ chưa có audio (ngoài 20 từ) → vẫn dùng giọng máy', 'reservation' in res['said'], res['said'])
+        check('Các màn khác (không phải học từng từ) vẫn dùng giọng máy luân phiên, kể cả từ đã có audio', res['other'] == ['people'], res['other'])
+        check('Audio hỏng/không tải được → tự quay về giọng máy, không im lặng', res['broken'] == ['woman'] and res['f'] is not None and not res['f'].get('timeout'), res)
         check('Cả 20 từ đều có đoạn audio cho thẻ học', res['has'])
         check('Không có lỗi JS', not errs, ' | '.join(errs[:3]))
         b.close()
