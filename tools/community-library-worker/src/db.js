@@ -2,6 +2,7 @@ import { readConfig, localeBudget } from './config.js';
 import { dayKey } from './util.js';
 
 export const ACTIVE = ['reserved', 'uploading', 'uploaded'];
+export const WORD_AUDIO_KEY = 'shared:word_audio';
 
 export const WRITE_COST = { master: 14, revise: 8, asset: 10, audio: 10, vocab: 6, report: 4, download: 3, reserve: 6 };
 
@@ -24,6 +25,7 @@ export async function configFor(env) {
 export function limitFor(cfg, key) {
   if (key === 'total') return { bytes: cfg.EFFECTIVE_BUDGET_BYTES, count: 0 };
   if (key.startsWith('locale:')) return { bytes: localeBudget(cfg, key.slice(7)), count: 0 };
+  if (key === WORD_AUDIO_KEY) return { bytes: cfg.WORD_AUDIO_BUDGET_BYTES, count: 0 };
   if (key.startsWith('count:')) {
     const [, , type, cefr] = key.split(':');
     return { bytes: 0, count: (cfg.QUOTAS[type] && cfg.QUOTAS[type][cefr]) || 0 };
@@ -50,6 +52,7 @@ export async function readRows(db, keys) {
 
 export function errorForKey(key, cfg) {
   if (key === 'total' || key === 'd1') return 'quota_full';
+  if (key === WORD_AUDIO_KEY) return 'audio_quota_full';
   if (key.startsWith('locale:') || key.startsWith('vocab:')) return 'locale_quota_full';
   if (key.startsWith('count:')) return limitFor(cfg, key).count > 0 ? 'level_quota_full' : 'category_quota_full';
   return 'quota_full';

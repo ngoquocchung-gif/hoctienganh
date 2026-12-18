@@ -493,6 +493,52 @@ section('I. Chuyển dữ liệu cũ sang thư viện theo ngôn ngữ (migratio
   check(pn.ok && pn.master_lesson_id.endsWith('000003') && q('locale:vi').used_bytes > 9100, 'xuất bản mới tiếp tục số thứ tự và cộng vào ngăn vi', pn);
 
 }
+section('K. Audio 20 từ của lộ trình 6000 từ – kho chung, không thuộc ngôn ngữ nào');
+{
+  const env = makeEnv();
+  const ids = Array.from({ length: 20 }, (_, i) => `T01-B01-W${String(i + 1).padStart(3, '0')}`);
+  const hash = crypto.createHash('sha256').update(ids.join(',')).digest('hex').slice(0, 12);
+  const key = `d001us${hash}`;
+  const segs = ids.map((_, i) => [200 + i * 1000, 200 + i * 1000 + 600]);
+  const bytes = wav(60000);
+  const sha = crypto.createHash('sha256').update(bytes).digest('hex');
+  const meta = { word_ids: ids, segs, duration_ms: 20500, mime_type: 'audio/wav', size_bytes: bytes.length, sha256: sha, voice: 'Achernar', tts_model: 'gemini-tts' };
+  const miss = await call(env, 'GET', `/v1/library/wordaudio/${key}`);
+  check(miss.http === 404 && miss.error === 'not_found', 'chưa có audio → 404 (app tự tạo bằng TTS)');
+  const badKey = await call(env, 'POST', `/v1/library/wordaudio/d001us000000000000/reserve`, { body: meta });
+  check(!badKey.ok && badKey.reason === 'key_mismatch', 'khóa không khớp băm danh sách từ → từ chối', badKey);
+  const badSeg = await call(env, 'POST', `/v1/library/wordaudio/${key}/reserve`, { body: { ...meta, segs: segs.slice(1) } });
+  const overlap = await call(env, 'POST', `/v1/library/wordaudio/${key}/reserve`, { body: { ...meta, segs: segs.map(() => [0, 700]) } });
+  const mp3 = await call(env, 'POST', `/v1/library/wordaudio/${key}/reserve`, { body: { ...meta, mime_type: 'audio/mpeg' } });
+  check(badSeg.reason === 'segs' && overlap.reason === 'segs' && mp3.reason === 'mime_type', 'thiếu đoạn / đoạn chồng nhau / không phải WAV → từ chối', [badSeg, overlap, mp3]);
+  const big = await call(env, 'POST', `/v1/library/wordaudio/${key}/reserve`, { body: { ...meta, size_bytes: 3000001 } });
+  check(big.http === 413, 'file quá 3 MB → 413', big);
+  const r = await call(env, 'POST', `/v1/library/wordaudio/${key}/reserve`, { body: meta, idem: 'wa-reserve-1' });
+  check(r.ok && r.upload_url, 'đặt chỗ audio 20 từ', r);
+  const up = await call(env, 'PUT', r.upload_url, { raw: bytes, ctype: 'audio/wav' });
+  check(up.ok, 'tải file WAV lên', up);
+  const pb = await call(env, 'POST', `/v1/library/wordaudio/${key}/publish`, { body: { reservation_id: r.reservation_id }, idem: 'wa-pub-1' });
+  check(pb.ok && pb.audio.key === key && pb.audio.day === 1 && pb.audio.accent === 'us' && pb.audio.segs.length === 20, 'xuất bản: kèm mốc thời gian 20 từ', pb);
+  const get = await call(env, 'GET', `/v1/library/wordaudio/${key}`, { install: INST.b });
+  check(get.ok && get.audio.word_ids.join() === ids.join() && get.audio.url === `/v1/library/blob/wordaudio/${key}` && !('support_lang' in get.audio), 'người dùng khác (mọi ngôn ngữ) lấy được cùng audio, không có trường ngôn ngữ giải thích', get);
+  const blobRes = await handle(new Request('https://lib.example.workers.dev' + get.audio.url), env, T);
+  const got = Buffer.from(await blobRes.arrayBuffer());
+  check(blobRes.status === 200 && got.equals(bytes) && blobRes.headers.get('content-type') === 'audio/wav', 'tải file audio về đúng nội dung');
+  const dup = await call(env, 'POST', `/v1/library/wordaudio/${key}/reserve`, { body: meta, install: INST.c });
+  check(!dup.ok && dup.error === 'duplicate' && dup.audio.key === key, 'người thứ hai tạo cùng 20 từ → báo đã có, không lưu trùng', dup);
+  const qv = await call(env, 'GET', '/v1/library/quota');
+  check(qv.word_audio.used_bytes === bytes.length && qv.word_audio.limit_bytes === 250000000 && qv.total.used_bytes === bytes.length && Object.values(qv.locales).every((l) => !l.used_bytes), 'tính vào ngăn chung (250 MB), không trừ ngăn ngôn ngữ nào', qv.word_audio);
+  const env2 = makeEnv({ WORD_AUDIO_BUDGET_BYTES: String(bytes.length + 10) });
+  const ids2 = ids.map((x) => x.replace('B01', 'B02'));
+  const key2 = `d002uk${crypto.createHash('sha256').update(ids2.join(',')).digest('hex').slice(0, 12)}`;
+  await call(env2, 'POST', `/v1/library/wordaudio/${key}/reserve`, { body: meta }).then(async (x) => { await call(env2, 'PUT', x.upload_url, { raw: bytes, ctype: 'audio/wav' }); await call(env2, 'POST', `/v1/library/wordaudio/${key}/publish`, { body: { reservation_id: x.reservation_id } }); });
+  const full = await call(env2, 'POST', `/v1/library/wordaudio/${key2}/reserve`, { body: { ...meta, word_ids: ids2 } });
+  check(!full.ok && full.error === 'audio_quota_full', 'ngăn audio chung đầy → audio_quota_full (app ngừng gửi, vẫn dùng audio trên máy)', full);
+  const mod = await call(env, 'POST', '/v1/admin/moderate', { admin: ADMIN, body: { action: 'remove', target_type: 'word_audio', target_id: key } });
+  const after = await call(env, 'GET', `/v1/library/wordaudio/${key}`);
+  const qv2 = await call(env, 'GET', '/v1/library/quota');
+  check(mod.ok && mod.bytes_freed === bytes.length && after.http === 404 && qv2.word_audio.used_bytes === 0, 'quản trị gỡ được audio, trả lại dung lượng', [mod, qv2.word_audio]);
+}
 section('Hàm dùng chung');
 check(util.slug('Nhà hàng Đà Nẵng') === 'nha_hang_da_nang', 'slug bỏ dấu tiếng Việt');
 check(util.privateHits('call me at sk-abcdefghijklmnopqrstuvwxyz123').includes('api_key') && !util.privateHits('The menu costs 12 dollars.').length, 'quét dữ liệu bí mật');

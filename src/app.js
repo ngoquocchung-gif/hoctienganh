@@ -357,13 +357,33 @@
     const pb = wrap.querySelector('.pb'), wave = wrap.querySelector('.wave'), ticks = [...wave.children], t = wrap.querySelector('.t'), spd = wrap.querySelector('.spd');
     const fmt = (x) => isFinite(x) ? `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}` : '0:00';
     const upd = () => { const p = a.duration ? a.currentTime / a.duration : 0; const k = Math.round(p * N); ticks.forEach((x, i) => x.classList.toggle('on', i < k)); t.textContent = a.currentTime ? fmt(a.currentTime) : fmt(a.duration); };
+    let stopTimer = 0;
+    const clearStop = () => { clearTimeout(stopTimer); stopTimer = 0; };
     a.onloadedmetadata = upd; a.ontimeupdate = upd;
     a.onplay = () => { pb.textContent = '❚❚'; wrap.classList.add('playing'); }; a.onpause = () => { pb.textContent = '▶'; wrap.classList.remove('playing'); };
-    a.onended = () => { pb.textContent = '▶'; wrap.classList.remove('playing'); a.currentTime = 0; upd(); };
-    pb.onclick = () => { if (a.paused) { if (currentAudio && currentAudio !== a) currentAudio.pause(); currentAudio = a; a.play().catch((e) => toast(Lx('app.player.khong_phat_duoc_audio', { message: e.message }))); } else a.pause(); };
+    a.onended = () => { clearStop(); pb.textContent = '▶'; wrap.classList.remove('playing'); a.currentTime = 0; upd(); };
+    const start = () => { if (currentAudio && currentAudio !== a) currentAudio.pause(); currentAudio = a; return a.play().catch((e) => toast(Lx('app.player.khong_phat_duoc_audio', { message: e.message }))); };
+    pb.onclick = () => { clearStop(); if (a.paused) start(); else a.pause(); };
+    wrap.audio = a;
+    wrap.playRange = (s, e) => {
+      clearStop();
+      const go = () => { a.currentTime = s / 1000; start().then(() => { if (!a.paused) stopTimer = setTimeout(() => { stopTimer = 0; a.pause(); }, Math.max(80, (e - s) / (a.playbackRate || 1) + 30)); }); };
+      if (a.readyState >= 1) go(); else a.addEventListener('loadedmetadata', go, { once: true });
+    };
     if (spd) spd.onclick = () => { ri = (ri + 1) % rates.length; a.playbackRate = rates[ri]; spd.textContent = rates[ri] + 'x'; };
     wave.onclick = (e) => { const r = wave.getBoundingClientRect(); if (a.duration) a.currentTime = ((e.clientX - r.left) / r.width) * a.duration; };
     return wrap;
+  }
+
+  async function pullSharedListAudio() {
+    const C = window.AppCommunity;
+    if (!C || !C.enabled()) return;
+    const work = (async () => {
+      const need = await LearnHub.api('GET', '/api/v6/list_audio/need');
+      const keys = ((need && need.keys) || []).map((k) => k.key);
+      if (keys.length) await C.api.pullWordAudio(keys);
+    })().catch(() => {});
+    await Promise.race([work, new Promise((r) => setTimeout(r, 25000))]);
   }
 
   const LESSON_URL = '/webapp/hoc-homnay?tab=mine';
@@ -508,6 +528,7 @@
       const nav = !IN_ACTIVITY.test(b.callback_data);
       this.edited.delete(m.id);
       btn.classList.add('busy'); this.cbWait.set(cb, btn);
+      if (b.callback_data === 'v6:listaudio') await pullSharedListAudio();
       await this.run({ kind: 'callback', data: b.callback_data, message_id: m.id, cb_id: cb });
       btn.classList.remove('busy'); this.cbWait.delete(cb);
       if (nav && !this.edited.has(m.id) && this.screen.length > 1 && this.screen[this.screen.length - 1] !== m.id) {

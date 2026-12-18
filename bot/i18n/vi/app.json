@@ -1106,6 +1106,7 @@
 "ads.ads.khong_mo_duoc_tuy_chon_quyen": "Không mở được tùy chọn quyền riêng tư.",
 "ads.mock_plugin.quang_cao_thu_nghiem": "Quảng cáo thử nghiệm · {t}{cham_de_dong}",
 "pretty.full.nghe_bai": "Nghe bài",
+"pretty.full.bam_tu_de_nghe": "Bấm vào từ để nghe riêng từ đó",
 "pretty.full.tep_dinh_kem": "Tệp đính kèm",
 "pretty.summary.phan_truoc": "Phần trước",
 "pretty.summary.xem_lai": "Xem lại ▾",

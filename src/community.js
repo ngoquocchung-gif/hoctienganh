@@ -158,6 +158,40 @@
     return request('POST', `/v1/library/${encodeURIComponent(locale)}/lessons/${encodeURIComponent(masterId)}/audio/publish`, { body: { reservation_id: res.reservation_id, timeline }, idem: idem('ap') });
   }
 
+  function toB64(bytes) {
+    let out = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) out += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(out);
+  }
+
+  async function publishWordAudio(it) {
+    const bytes = compactWav(fromB64(it.data)).bytes;
+    const key = encodeURIComponent(it.key);
+    const res = await request('POST', `/v1/library/wordaudio/${key}/reserve`, {
+      body: { word_ids: it.word_ids, segs: it.segs, duration_ms: it.duration_ms || 0, mime_type: 'audio/wav', size_bytes: bytes.length, sha256: await sha256(bytes), voice: it.voice || '', tts_model: 'gemini-tts' },
+      idem: idem('wr'),
+    });
+    if (!res.ok) return res;
+    const up = await uploadReserved(res, bytes, 'audio/wav');
+    if (!up.ok) return up;
+    return request('POST', `/v1/library/wordaudio/${key}/publish`, { body: { reservation_id: res.reservation_id }, idem: idem('wp') });
+  }
+
+  async function pullWordAudio(keys) {
+    const out = { imported: [], missing: [], failed: [] };
+    for (const key of (Array.isArray(keys) ? keys : []).filter((k) => /^d\d{3}(us|uk)[0-9a-f]{12}$/.test(String(k))).slice(0, 3)) {
+      const meta = await request('GET', `/v1/library/wordaudio/${encodeURIComponent(key)}`, { timeoutMs: 15000 });
+      if (!meta.ok) { (meta.error === 'not_found' ? out.missing : out.failed).push(key); continue; }
+      try {
+        const a = meta.audio;
+        const bytes = new Uint8Array(await (await blob(a.url)).arrayBuffer());
+        await pyHttp('POST', '/api/v6/list_audio/import', { meta: { key, word_ids: a.word_ids, segs: a.segs, voice: a.voice }, wav_b64: toB64(bytes) });
+        out.imported.push(key);
+      } catch (_) { out.failed.push(key); }
+    }
+    return out;
+  }
+
   function counted() { try { return new Set(JSON.parse(ls.get(DOWNLOADED_KEY) || '[]')); } catch (_) { return new Set(); } }
   async function countDownload(masterId) {
     const seen = counted();
@@ -182,7 +216,8 @@
     vocabPublish(locale, items) { return request('POST', `/v1/library/${encodeURIComponent(locale)}/vocab`, { body: { learning_lang: 'en', items: items.slice(0, 20) }, idem: idem('vo') }); },
     report(target) { return request('POST', '/v1/library/report', { body: target }); },
     quota(locale) { return request('GET', locale ? `/v1/library/${encodeURIComponent(locale)}/quota` : '/v1/library/quota'); },
-    contributeImage, publishAudio, countDownload, blob,
+    wordAudio(key) { return request('GET', `/v1/library/wordaudio/${encodeURIComponent(key)}`); },
+    contributeImage, publishAudio, publishWordAudio, pullWordAudio, countDownload, blob,
   };
 
   async function pyHttp(method, url, body) {
@@ -216,10 +251,6 @@
           done++;
         }
       }
-    } catch (e) {
-      console.warn('[community] sync', e && e.message);
-    }
-    try {
       const au = await pyHttp('GET', '/api/community/audio_outbox?limit=2');
       for (const it of (au && au.items) || []) {
         const r = await publishAudio(it.locale, it.master_id, { bytes: fromB64(it.data), mime: it.mime, timeline: null, voice_profile: it.voice_profile || {}, tts_model: it.tts_model, script_hash: it.script_hash, duration_ms: it.duration_ms || 0 });
@@ -227,8 +258,14 @@
         done++;
         if (r.error === 'network_error' || r.error === 'daily_limit' || r.error === 'paused' || r.error === 'rate_limited') break;
       }
+      const wa = await pyHttp('GET', '/api/v6/list_audio/outbox?limit=1');
+      for (const it of (wa && wa.items) || []) {
+        const r = await publishWordAudio(it);
+        await pyHttp('POST', '/api/v6/list_audio/outbox/result', { key: it.key, result: r });
+        done++;
+      }
     } catch (e) {
-      console.warn('[community] sync audio', e && e.message);
+      console.warn('[community] sync', e && e.message);
     } finally {
       syncing = false;
       lastSync = Date.now();

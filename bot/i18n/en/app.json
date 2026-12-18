@@ -1112,6 +1112,7 @@
 "ads.ads.khong_mo_duoc_tuy_chon_quyen": "Couldn't open the privacy options.",
 "ads.mock_plugin.quang_cao_thu_nghiem": "Test ad · {t}{cham_de_dong}",
 "pretty.full.nghe_bai": "Listen",
+"pretty.full.bam_tu_de_nghe": "Tap a word to hear just that word",
 "pretty.full.tep_dinh_kem": "Attachment",
 "pretty.summary.phan_truoc": "Earlier",
 "pretty.summary.xem_lai": "Review ▾",

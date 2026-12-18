@@ -4,7 +4,7 @@ import { Store } from './storage.js';
 import { todaySession } from './statistics.js';
 import { poolFor } from './flashcards.js';
 import { getExtra } from './enrich.js';
-import { Pron } from './pronunciation.js';
+import { Pron, Clips } from './pronunciation.js';
 import { h, clear, cefrChip, norm, toast, pct, Lx } from './util.js';
 
 const GRADES_NEW = Lx.map([['again', '@@v6.learn.chua_nho', '@@v6.learn.hoc_lai'], ['hard', '@@v6.learn.hoi_kho', '@@v6.learn.on_som'], ['good', '@@v6.learn.nho_roi', ''], ['easy', '@@v6.learn.qua_de', '@@v6.learn.on_muon']]);
@@ -41,6 +41,7 @@ async function idsFor(params) {
 export async function renderLearn(view, params = {}, go) {
   const all = await idsFor(params);
   const ids = all.slice(0, Math.min(100, Number(params.n || 50)));
+  Clips.prefetch(ids);
   const words = await Vocab.words(ids);
   document.body.classList.add('learning');
   const exit = () => { document.body.classList.remove('learning'); go('#/dashboard'); };

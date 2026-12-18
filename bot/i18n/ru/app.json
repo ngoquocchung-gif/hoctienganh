@@ -1116,6 +1116,7 @@
 "ads.ads.khong_mo_duoc_tuy_chon_quyen": "Не удалось открыть настройки конфиденциальности.",
 "ads.mock_plugin.quang_cao_thu_nghiem": "Тестовая реклама · {t}{cham_de_dong}",
 "pretty.full.nghe_bai": "Слушать",
+"pretty.full.bam_tu_de_nghe": "Нажми на слово, чтобы услышать только его",
 "pretty.full.tep_dinh_kem": "Вложение",
 "pretty.summary.phan_truoc": "Ранее",
 "pretty.summary.xem_lai": "Посмотреть ▾",

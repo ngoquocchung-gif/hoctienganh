@@ -1106,6 +1106,7 @@
 "ads.ads.khong_mo_duoc_tuy_chon_quyen": "プライバシーの設定を開けませんでした。",
 "ads.mock_plugin.quang_cao_thu_nghiem": "テスト広告 · {t}{cham_de_dong}",
 "pretty.full.nghe_bai": "聞く",
+"pretty.full.bam_tu_de_nghe": "単語をタップすると、その単語だけを聞けます",
 "pretty.full.tep_dinh_kem": "添付",
 "pretty.summary.phan_truoc": "以前",
 "pretty.summary.xem_lai": "見直す ▾",

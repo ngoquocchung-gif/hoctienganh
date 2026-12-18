@@ -1106,6 +1106,7 @@
 "ads.ads.khong_mo_duoc_tuy_chon_quyen": "เปิดตัวเลือกความเป็นส่วนตัวไม่ได้",
 "ads.mock_plugin.quang_cao_thu_nghiem": "โฆษณาทดสอบ · {t}{cham_de_dong}",
 "pretty.full.nghe_bai": "ฟัง",
+"pretty.full.bam_tu_de_nghe": "แตะคำเพื่อฟังเฉพาะคำนั้น",
 "pretty.full.tep_dinh_kem": "ไฟล์แนบ",
 "pretty.summary.phan_truoc": "ก่อนหน้า",
 "pretty.summary.xem_lai": "ทบทวน ▾",

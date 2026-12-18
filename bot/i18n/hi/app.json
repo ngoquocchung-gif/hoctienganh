@@ -1106,6 +1106,7 @@
 "ads.ads.khong_mo_duoc_tuy_chon_quyen": "गोपनीयता विकल्प नहीं खुल सके।",
 "ads.mock_plugin.quang_cao_thu_nghiem": "टेस्ट विज्ञापन · {t}{cham_de_dong}",
 "pretty.full.nghe_bai": "सुनें",
+"pretty.full.bam_tu_de_nghe": "सिर्फ़ वही शब्द सुनने के लिए उस पर टैप करें",
 "pretty.full.tep_dinh_kem": "अटैचमेंट",
 "pretty.summary.phan_truoc": "पिछला",
 "pretty.summary.xem_lai": "फिर से देखें ▾",

@@ -1112,6 +1112,7 @@
 "ads.ads.khong_mo_duoc_tuy_chon_quyen": "Impossible d'ouvrir les options de confidentialité.",
 "ads.mock_plugin.quang_cao_thu_nghiem": "Pub test · {t}{cham_de_dong}",
 "pretty.full.nghe_bai": "Écouter",
+"pretty.full.bam_tu_de_nghe": "Touche un mot pour n’écouter que ce mot",
 "pretty.full.tep_dinh_kem": "Pièce jointe",
 "pretty.summary.phan_truoc": "Plus tôt",
 "pretty.summary.xem_lai": "Revoir ▾",

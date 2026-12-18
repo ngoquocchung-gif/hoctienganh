@@ -392,7 +392,7 @@ def _voice_plan(plan, who, at):
     return {'mode': 'single', 'speakers': [who], 'voice': who['voice'], 'turns': turns}
 
 
-def _read_pcm(wav):
+def read_pcm(wav):
     try:
         with wave.open(io.BytesIO(wav)) as w:
             if w.getsampwidth() != 2:
@@ -406,7 +406,7 @@ def _speech_weight(text):
     return len(text) + 2 * len(re.findall(r'[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]', text)) + 6
 
 
-def _split_by_pause(frames, rate, channels, texts):
+def pause_bounds(frames, rate, channels, texts, min_gap=10, min_cut=35):
     frame, win, count = 2 * channels, round(rate / 50), len(texts)
     n = len(frames) // frame // win
     if not n or not count:
@@ -428,7 +428,7 @@ def _split_by_pause(frames, rate, channels, texts):
             continue
         if first < 0:
             first = w
-        elif run >= 0 and w - run >= 10:
+        elif run >= 0 and w - run >= min_gap:
             gaps.append((run, w))
         run, last = -1, w + 1
     if first < 0 or len(gaps) < count - 1:
@@ -469,9 +469,18 @@ def _split_by_pause(frames, rate, channels, texts):
             spoken = voiced[b] - voiced[a]
             if spoken < 5 or not 0.4 <= (spoken + 15) / (expected + 15) <= 2.5:
                 return None
-        if any(g[1] - g[0] < 35 for g in cuts):
+        if any(g[1] - g[0] < min_cut for g in cuts):
             return None
-    return [frames[max(0, a - 3) * win * frame:min(n, b + 3) * win * frame] for a, b in zip(starts, stops)]
+    return list(zip(starts, stops)), win, n
+
+
+def _split_by_pause(frames, rate, channels, texts):
+    found = pause_bounds(frames, rate, channels, texts)
+    if not found:
+        return None
+    bounds, win, n = found
+    frame = 2 * channels
+    return [frames[max(0, a - 3) * win * frame:min(n, b + 3) * win * frame] for a, b in bounds]
 
 
 def _lesson_steps(plan):
@@ -493,7 +502,7 @@ def _lesson_steps(plan):
     for who in plan['speakers']:
         at = [i for i, t in enumerate(plan['turns']) if t['speaker'] == who['speaker']]
         wav, info = yield from send(_voice_plan(plan, who, at))
-        read = _read_pcm(wav)
+        read = read_pcm(wav)
         cut = None
         if read and fmt in (None, read[1]):
             cut = _split_by_pause(read[0], *read[1], [plan['turns'][i]['text'] for i in at])

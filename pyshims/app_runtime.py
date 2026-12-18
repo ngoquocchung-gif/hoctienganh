@@ -215,7 +215,7 @@ class Transport:
         finally:
             c.close()
         view = self.view(self._row(mid))
-        extra = {k: payload.get(k) for k in ('title', 'performer') if payload.get(k)}
+        extra = {k: payload.get(k) for k in ('title', 'performer', 'meta') if payload.get(k)}
         if data:
             extra['mime'] = _sniff_audio_mime(data, '') or _image_mime(data)
         appbridge.post('chat', _json({'op': 'send', 'msg': {**view, **extra}}), data if data else None)

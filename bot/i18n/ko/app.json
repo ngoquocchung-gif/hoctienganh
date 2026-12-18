@@ -1106,6 +1106,7 @@
 "ads.ads.khong_mo_duoc_tuy_chon_quyen": "개인정보 옵션을 열 수 없어요.",
 "ads.mock_plugin.quang_cao_thu_nghiem": "테스트 광고 · {t}{cham_de_dong}",
 "pretty.full.nghe_bai": "듣기",
+"pretty.full.bam_tu_de_nghe": "단어를 누르면 그 단어만 들을 수 있어요",
 "pretty.full.tep_dinh_kem": "첨부",
 "pretty.summary.phan_truoc": "이전",
 "pretty.summary.xem_lai": "다시 보기 ▾",

@@ -143,8 +143,9 @@ async def api_backup(request):
 
 
 def add_routes(app):
-    from system import vocab6000_smart_web
+    from system import vocab6000_audio_web, vocab6000_smart_web
     vocab6000_smart_web.add_routes(app)
+    vocab6000_audio_web.add_routes(app)
     app.router.add_get('/api/v6/state', api_state)
     app.router.add_post('/api/v6/review', api_review)
     app.router.add_post('/api/v6/favorite', api_favorite)

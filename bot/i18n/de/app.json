@@ -1112,6 +1112,7 @@
 "ads.ads.khong_mo_duoc_tuy_chon_quyen": "Datenschutzoptionen konnten nicht geöffnet werden.",
 "ads.mock_plugin.quang_cao_thu_nghiem": "Testwerbung · {t}{cham_de_dong}",
 "pretty.full.nghe_bai": "Anhören",
+"pretty.full.bam_tu_de_nghe": "Tippe auf ein Wort, um nur dieses Wort zu hören",
 "pretty.full.tep_dinh_kem": "Anhang",
 "pretty.summary.phan_truoc": "Früher",
 "pretty.summary.xem_lai": "Ansehen ▾",

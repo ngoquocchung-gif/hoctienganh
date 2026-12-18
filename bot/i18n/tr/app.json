@@ -1106,6 +1106,7 @@
 "ads.ads.khong_mo_duoc_tuy_chon_quyen": "Gizlilik seçenekleri açılamadı.",
 "ads.mock_plugin.quang_cao_thu_nghiem": "Test reklamı · {t}{cham_de_dong}",
 "pretty.full.nghe_bai": "Dinle",
+"pretty.full.bam_tu_de_nghe": "Yalnızca o kelimeyi duymak için kelimeye dokun",
 "pretty.full.tep_dinh_kem": "Ek",
 "pretty.summary.phan_truoc": "Önceki",
 "pretty.summary.xem_lai": "Gözden geçir ▾",

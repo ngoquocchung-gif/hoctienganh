@@ -1112,6 +1112,7 @@
 "ads.ads.khong_mo_duoc_tuy_chon_quyen": "Não foi possível abrir as opções de privacidade.",
 "ads.mock_plugin.quang_cao_thu_nghiem": "Anúncio de teste · {t}{cham_de_dong}",
 "pretty.full.nghe_bai": "Ouvir",
+"pretty.full.bam_tu_de_nghe": "Toque em uma palavra para ouvir só ela",
 "pretty.full.tep_dinh_kem": "Anexo",
 "pretty.summary.phan_truoc": "Anteriores",
 "pretty.summary.xem_lai": "Revisar ▾",

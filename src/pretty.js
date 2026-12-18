@@ -167,6 +167,34 @@
   const isChoice = (b) => /^[A-F]$/.test(b.text.trim()) || /^[A-F][.)]\s+\S/.test(b.text.trim());
   function splitBtn(t) { const m = String(t).match(LEAD); return m ? { ic: m[0].trim(), label: t.slice(m[0].length).trim() || t } : { ic: '', label: t.trim() }; }
 
+  function wordList(words, pl) {
+    const box = el('div', 'v6words');
+    const timed = !!(pl && pl.playRange) && words.every((w) => Number.isFinite(w.s) && Number.isFinite(w.e) && w.e > w.s);
+    if (timed) box.appendChild(el('div', 'v6tip', esc(Lx('pretty.full.bam_tu_de_nghe'))));
+    const grid = el('div', 'v6grid');
+    const chips = words.map((w, i) => {
+      const c = el(timed ? 'button' : 'span', 'v6w', `<i>${i + 1}</i>${esc(w.w)}`);
+      if (timed) { c.type = 'button'; c.onclick = () => pl.playRange(w.s, w.e); }
+      grid.appendChild(c);
+      return c;
+    });
+    box.appendChild(grid);
+    if (timed) {
+      let on = -1;
+      const mark = () => {
+        const t = pl.audio.currentTime * 1000;
+        const k = pl.audio.paused ? -1 : words.findIndex((w) => t >= w.s - 40 && t <= w.e + 80);
+        if (k === on) return;
+        if (on >= 0) chips[on].classList.remove('on');
+        if (k >= 0) chips[k].classList.add('on');
+        on = k;
+      };
+      pl.audio.addEventListener('timeupdate', mark);
+      pl.audio.addEventListener('pause', mark);
+    }
+    return box;
+  }
+
   function full(m, ctx) {
     const raw = m.kind === 'text' ? m.text : m.caption;
     const html = raw ? ctx.format(raw, m.parse_mode) : '';
@@ -205,11 +233,14 @@
       wrap.appendChild(hero);
     }
     if (m.blob && m.kind === 'photo') { const img = el('img', 'pphoto'); img.src = URL.createObjectURL(m.blob); img.onclick = () => ctx.zoom(img.src); wrap.appendChild(img); }
-    if (m.blob && (m.kind === 'audio' || m.kind === 'voice')) wrap.appendChild(ctx.player(m.blob, audioTitle(m) || Lx('pretty.full.nghe_bai')));
+    let pl = null;
+    if (m.blob && (m.kind === 'audio' || m.kind === 'voice')) { pl = ctx.player(m.blob, audioTitle(m) || Lx('pretty.full.nghe_bai')); wrap.appendChild(pl); }
     if (m.blob && m.kind === 'document') { const a = el('a', 'pdoc', `📎 ${esc(m.filename || Lx('pretty.full.tep_dinh_kem'))}`); a.href = URL.createObjectURL(m.blob); a.download = m.filename || 'file'; wrap.appendChild(a); }
 
     const body = el('div', 'pbody');
-    if (hasPre) body.appendChild(el('div', 'prose pre', html));
+    const list = m.meta && m.meta.v6list;
+    if (list && Array.isArray(list.words) && list.words.length) body.appendChild(wordList(list.words, pl));
+    else if (hasPre) body.appendChild(el('div', 'prose pre', html));
     else renderGroups(P.groups, body);
     body.querySelectorAll('.spoiler').forEach((s) => { s.onclick = () => s.classList.toggle('open'); });
     wrap.appendChild(body);

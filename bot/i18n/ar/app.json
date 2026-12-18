@@ -1120,6 +1120,7 @@
 "ads.ads.khong_mo_duoc_tuy_chon_quyen": "تعذّر فتح خيارات الخصوصية.",
 "ads.mock_plugin.quang_cao_thu_nghiem": "إعلان تجريبي · {t}{cham_de_dong}",
 "pretty.full.nghe_bai": "استمع",
+"pretty.full.bam_tu_de_nghe": "اضغط على كلمة لتسمعها وحدها",
 "pretty.full.tep_dinh_kem": "مرفق",
 "pretty.summary.phan_truoc": "السابق",
 "pretty.summary.xem_lai": "مراجعة ▾",

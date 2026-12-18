@@ -256,9 +256,9 @@ class Bot:
     async def send_voice(self, chat_id, voice, caption=None, reply_markup=None, parse_mode=_DEFAULT, **kw):
         return await self._send_media('voice', chat_id, voice, caption, reply_markup, parse_mode, 'voice.ogg')
 
-    async def send_audio(self, chat_id, audio, caption=None, reply_markup=None, parse_mode=_DEFAULT, title=None, performer=None, **kw):
+    async def send_audio(self, chat_id, audio, caption=None, reply_markup=None, parse_mode=_DEFAULT, title=None, performer=None, meta=None, **kw):
         return await self._send_media('audio', chat_id, audio, caption, reply_markup, parse_mode, 'audio.mp3',
-                                      {'title': title, 'performer': performer})
+                                      {'title': title, 'performer': performer, 'meta': meta if isinstance(meta, dict) else None})
 
     async def send_photo(self, chat_id, photo, caption=None, reply_markup=None, parse_mode=_DEFAULT, **kw):
         return await self._send_media('photo', chat_id, photo, caption, reply_markup, parse_mode, 'photo.jpg')

@@ -1106,6 +1106,7 @@
 "ads.ads.khong_mo_duoc_tuy_chon_quyen": "无法打开隐私选项。",
 "ads.mock_plugin.quang_cao_thu_nghiem": "测试广告 · {t}{cham_de_dong}",
 "pretty.full.nghe_bai": "收听",
+"pretty.full.bam_tu_de_nghe": "点按单词，只听这个单词",
 "pretty.full.tep_dinh_kem": "附件",
 "pretty.summary.phan_truoc": "更早",
 "pretty.summary.xem_lai": "回顾 ▾",

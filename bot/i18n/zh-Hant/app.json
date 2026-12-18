@@ -1106,6 +1106,7 @@
 "ads.ads.khong_mo_duoc_tuy_chon_quyen": "無法開啟隱私權選項。",
 "ads.mock_plugin.quang_cao_thu_nghiem": "測試廣告 · {t}{cham_de_dong}",
 "pretty.full.nghe_bai": "收聽",
+"pretty.full.bam_tu_de_nghe": "點按單字，只聽這個單字",
 "pretty.full.tep_dinh_kem": "附件",
 "pretty.summary.phan_truoc": "較早",
 "pretty.summary.xem_lai": "回顧 ▾",
