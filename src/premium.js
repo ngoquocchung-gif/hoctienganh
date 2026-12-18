@@ -55,9 +55,14 @@
     if (st.trial) return (st.willRenew ? Lx('premium.status_line.dung_thu_mien_phi_den_sau', { w: w }) : Lx('premium.status_line.dung_thu_mien_phi_den_da', { w: w }));
     return (st.willRenew ? Lx('premium.status_line.tu_gia_han_luc') + ' ' : Lx('premium.status_line.het_han_luc') + ' ') + w;
   }
-  const benefits = () => [
+  const nativeVi = () => { try { return !!(window.AppI18n && window.AppI18n.native && window.AppI18n.native() === 'vi'); } catch (_) { return false; } };
+  const THPT_TITLE = 'Luyện thi tốt nghiệp THPT môn Tiếng Anh';
+  const THPT_BENEFIT = ['i-cap', THPT_TITLE, 'Thi thử 40 câu/50 phút theo cấu trúc đề mới, luyện 8 dạng câu hỏi, chấm thang 10, chữa bài chi tiết bằng tiếng Việt', 'vi'];
+  const benefits = (thpt) => [
+    ...(thpt ? [THPT_BENEFIT] : []),
     ['i-shield', Lx('premium.benefits.khong_quang_cao'), Lx('premium.benefits.khong_banner_khong_quang_cao_xen')],
     ...(CFG.lockExam ? [['i-cap', Lx('premium.benefits.luyen_thi_ielts_sat'), Lx('premium.benefits.chi_danh_cho_pro_thi_thu')]] : []),
+    ...(!thpt && nativeVi() ? [THPT_BENEFIT] : []),
     ['i-mic', Lx('premium.benefits.goi_giong_noi_voi_co_lily'), Lx('premium.benefits.116_chu_de_64_chu_diem')],
     ['i-wave', Lx('premium.benefits.hoi_thoai_live_khong_gioi_han'), Lx('premium.benefits.noi_truc_tiep_ai_tra_loi')],
     ['i-globe', Lx('premium.benefits.phien_dich_live_khong_gioi_han'), Lx('premium.benefits.dich_giong_noi_hai_chieu_phu')],
@@ -531,8 +536,10 @@
       el.addEventListener('click', (e) => this.onClick(e));
       return el;
     },
+    isThpt() { return this.ctx.feature === 'exam' && this.ctx.source === 'thpt' && nativeVi(); },
     show(ctx) {
       this.ctx = ctx || {}; this.ensure(); this.open = true; this.el.hidden = false;
+      this.sel = this.isThpt() ? 'm3' : 'm12';
       try { if (window.Ads) window.Ads.block('paywall', true); } catch (_) {}
       this.render(); this.el.querySelector('.pw-scroll').scrollTop = 0;
       Billing.init().then(() => { if (Billing.ready && !Billing.offeringsLoaded) Billing.loadOfferings(); });
@@ -556,7 +563,7 @@
       const pro = isPro();
       const f = this.ctx.feature && FEATURES[this.ctx.feature] ? this.ctx.feature : '';
       const exam = this.ctx.feature === 'exam';
-      const thpt = exam && this.ctx.source === 'thpt' && (() => { try { return window.AppI18n.native() === 'vi'; } catch (_) { return false; } })();
+      const thpt = this.isThpt();
       const career = this.ctx.feature === CAREER;
       const head = this.ctx.reason === 'limit' && f
         ? `<div class="pw-alert">${Lx(LIMIT_MSG[f], { sm: ic('i-lock', 'sm'), limit: limitOf(f) })}</div>`
@@ -570,9 +577,9 @@
           <h1 id="pwTitle"${thpt && !pro ? ' lang="vi"' : ''}>${pro ? Lx('premium.wall.ban_dang_dung_pro') : thpt ? 'Luyện thi tốt nghiệp THPT dành riêng cho PRO' : exam ? Lx('premium.wall.luyen_thi_ielts_sat_danh_rieng') : career ? Lx('premium.wall.career_english_title') : Lx('premium.wall.noi_tieng_anh_moi_ngay_voi')}</h1>
           <p${thpt && !pro ? ' lang="vi"' : ''}>${pro ? Lx('premium.wall.cam_on_ban_da_dong_hanh') : thpt ? 'Thi thử 40 câu/50 phút theo cấu trúc đề mới, luyện tập theo từng dạng câu hỏi, chấm điểm thang 10 và chữa bài chi tiết bằng tiếng Việt.' : exam ? Lx('premium.wall.thi_thu_ielts_4_ky_nang') : career ? Lx('premium.wall.career_english_sub') : Lx('premium.wall.mo_khoa_tron_ven_goi_giong', { va_luyen_thi_ielts_sat: CFG.lockExam ? ' ' + Lx('premium.wall.va_luyen_thi_ielts_sat') : '.' })}</p>
           ${head}
-          ${pro ? '' : allUnlimited() ? `<div class="pw-meters"><small>${Lx('premium.wall.ban_mien_phi_khong_gioi_han', { mins: freeMin('teacher'), luyen_thi_ielts_sat_chi_danh: CFG.lockExam ? Lx('premium.wall.luyen_thi_ielts_sat_chi_danh') : '' })}</small></div>` : `<div class="pw-meters">${this.meter('teacher')}${this.meter('voice')}${this.meter('interp')}<small>${Lx('premium.wall.ban_mien_phi_moi_thang_luot', { teacher: limitOf('teacher'), voice: limitOf('voice'), interp: limitOf('interp'), teacher2: freeMin('teacher') ? Lx('premium.wall.moi_buoi_giao_vien_toi_da', { teacher: freeMin('teacher') }) : '', voice2: freeMin('voice') ? Lx('premium.wall.moi_buoi_hoi_thoai_live_toi', { voice: freeMin('voice') }) : '', luyen_thi_ielts_sat_chi_danh: CFG.lockExam ? Lx('premium.wall.luyen_thi_ielts_sat_chi_danh') : '', teacher3: esc(resetText(quotaOf('teacher'))) })}</small></div>`}
+          ${pro ? '' : allUnlimited() ? `<div class="pw-meters"><small>${Lx('premium.wall.ban_mien_phi_khong_gioi_han', { mins: freeMin('teacher'), luyen_thi_ielts_sat_chi_danh: CFG.lockExam ? Lx('premium.wall.luyen_thi_ielts_sat_chi_danh') : '' })}${CFG.lockExam && nativeVi() ? ' <span lang="vi">Luyện thi tốt nghiệp THPT cũng chỉ dành cho PRO.</span>' : ''}</small></div>` : `<div class="pw-meters">${this.meter('teacher')}${this.meter('voice')}${this.meter('interp')}<small>${Lx('premium.wall.ban_mien_phi_moi_thang_luot', { teacher: limitOf('teacher'), voice: limitOf('voice'), interp: limitOf('interp'), teacher2: freeMin('teacher') ? Lx('premium.wall.moi_buoi_giao_vien_toi_da', { teacher: freeMin('teacher') }) : '', voice2: freeMin('voice') ? Lx('premium.wall.moi_buoi_hoi_thoai_live_toi', { voice: freeMin('voice') }) : '', luyen_thi_ielts_sat_chi_danh: CFG.lockExam ? Lx('premium.wall.luyen_thi_ielts_sat_chi_danh') : '', teacher3: esc(resetText(quotaOf('teacher'))) })}</small></div>`}
         </section>
-        <ul class="pw-benefits">${benefits().map(([i, t, s]) => `<li><span class="pb-ico">${ic(i)}</span><span><b>${esc(t)}</b><small>${esc(s)}</small></span></li>`).join('')}</ul>`;
+        <ul class="pw-benefits">${benefits(thpt).map(([i, t, s, lang]) => `<li${lang ? ` lang="${lang}"` : ''}><span class="pb-ico">${ic(i)}</span><span><b>${esc(t)}</b><small>${esc(s)}</small></span></li>`).join('')}</ul>`;
       if (pro) {
         this.el.innerHTML = `<div class="pw-scroll">${top}
           <section class="pw-card pw-status">${Lx('premium.wall.pro_dang_hoat_dong', { sm: ic('i-check', 'sm') })}
@@ -587,7 +594,7 @@
         return `<button type="button" class="pw-plan${on ? ' on' : ''}" role="radio" aria-checked="${on}" data-plan="${p.id}">
           ${p.badge ? `<span class="pp-badge">${esc(p.badge)}${sv ? ' · −' + sv + '%' : ''}</span>` : ''}
           <span class="pp-radio" aria-hidden="true"></span>
-          <span class="pp-main"><b>${esc(p.name)} <em>· ${esc(p.tag)}</em></b><small>${esc(p.goal)}</small>${notes}${tr ? `<small class="pp-trial">${Lx('premium.wall.ngay_dung_thu_mien_phi', { tr: tr })}</small>` : ''}</span>
+          <span class="pp-main"><b>${esc(p.name)} <em>· ${esc(p.tag)}</em></b><small>${esc(p.goal)}</small>${thpt && p.months === 3 ? '<small class="pp-trial" lang="vi">Gợi ý cho một đợt ôn thi tốt nghiệp THPT</small>' : ''}${notes}${tr ? `<small class="pp-trial">${Lx('premium.wall.ngay_dung_thu_mien_phi', { tr: tr })}</small>` : ''}</span>
           <span class="pp-price"><b>${esc(pr.text)}</b><small>${esc(this.perMonth(p))}</small></span></button>`;
       }).join('');
       const cur = PLANS.find((p) => p.id === this.sel) || PLANS[0];
@@ -604,13 +611,14 @@
         [Lx('premium.wall.tro_chuyen_voi_giao_vien_co'), free('teacher'), unl], [Lx('premium.wall.hoi_thoai_live'), free('voice'), unl], [Lx('premium.wall.phien_dich_live'), free('interp'), unl],
         [Lx('premium.wall.trinh_do_a1_c2'), full, full],
         [Lx('premium.wall.luyen_thi_ielts_sat'), CFG.lockExam ? Lx('premium.wall.khoa') : Lx('premium.wall.mo'), Lx('premium.wall.mo')],
+        ...(nativeVi() ? [['Luyện thi tốt nghiệp THPT', CFG.lockExam ? Lx('premium.wall.khoa') : Lx('premium.wall.mo'), Lx('premium.wall.mo'), 'vi']] : []),
         [Lx('premium.wall.career_english'), Lx('premium.wall.khoa'), Lx('premium.wall.mo')],
         [Lx('premium.wall.quang_cao'), Lx('premium.wall.co'), Lx('premium.wall.khong')],
         [Lx('premium.wall.tinh_nang_moi_sap_co'), Lx('premium.wall.khong'), yes]];
       this.el.innerHTML = `<div class="pw-scroll">${top}
         <h2 class="pw-h">${Lx('premium.wall.chon_lo_trinh_cua_ban')}</h2>
         <div class="pw-plans" role="radiogroup" aria-label="${Lx('premium.wall.chon_goi_pro')}">${plans}</div>
-        <table class="pw-table"><thead><tr><th></th><th>${Lx('premium.wall.mien_phi')}</th><th>PRO</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td><b>${esc(r[2])}</b></td></tr>`).join('')}</tbody></table>
+        <table class="pw-table"><thead><tr><th></th><th>${Lx('premium.wall.mien_phi')}</th><th>PRO</th></tr></thead><tbody>${rows.map((r) => `<tr><td${r[3] ? ` lang="${r[3]}"` : ''}>${esc(r[0])}</td><td>${esc(r[1])}</td><td><b>${esc(r[2])}</b></td></tr>`).join('')}</tbody></table>
         <p class="pw-note">${esc(Lx('premium.wall.can_api_key_rieng'))}</p>
         <details class="pw-faq"><summary>${Lx('premium.wall.pro_co_thay_cho_api_key')}</summary><p>${Lx('premium.wall.khong_tri_tue_nhan_tao_van')}</p></details>
         <details class="pw-faq"><summary>${Lx('premium.wall.huy_goi_the_nao')}</summary><p>${Lx('premium.wall.mo_google_play_anh_dai_dien')}</p></details>

@@ -467,7 +467,7 @@ console.log('11. PRO × ngôn ngữ mẹ đẻ (lớp vỏ app)');
   check(!wallHtml(), 'native ≠ vi + FREE: không mở Paywall THPT (chỉ báo mục không khả dụng)');
   NATIVE = 'vi';
   P.openPaywall({ feature: 'exam', source: 'exam' }); await sleep(10);
-  check(wallHtml().length > 200 && !/THPT/.test(wallHtml()), 'Paywall IELTS/SAT không bị đổi sang lời mời THPT');
+  check(wallHtml().length > 200 && !/Luyện thi tốt nghiệp THPT dành riêng|Gợi ý cho một đợt ôn thi/.test(wallHtml()) && /aria-checked="true" data-plan="m12"/.test(wallHtml()), 'Paywall IELTS/SAT không bị đổi sang lời mời THPT, vẫn chọn sẵn gói 12 tháng (THPT chỉ có trong danh sách quyền lợi PRO)');
   P.closePaywall();
   NATIVE = 'vi'; card = null;
   Thpt.sync();
@@ -492,6 +492,22 @@ console.log('12. Kiểm tra tĩnh');
   check(/function blockThpt\(/.test(exam) && /#\/thpt/.test(exam) && /EX\.thpt\.home\(/.test(exam), 'exam.js có cổng chặn THPT trong router (#/thpt, #/history/thpt, ?exam=thpt)');
   const lh = read('bot/system/learning_hub.py');
   check(/'exam_thpt'/.test(lh.split('SOURCE_MODULES = ')[1].split(')')[0]), 'learning_hub.SOURCE_MODULES có exam_thpt');
+}
+
+console.log('\nHướng dẫn sử dụng có mục THPT (chỉ tiếng mẹ đẻ Tiếng Việt)');
+{
+  const { createRequire } = await import('node:module');
+  const prevWin = globalThis.window;
+  globalThis.window = { AppI18n: makeI18n('vi').AppI18n };
+  const Guide = createRequire(import.meta.url)(path.join(ROOT, 'src/guide.js'));
+  const vi = Guide.visible({ nativeVi: true }), en = Guide.visible({ nativeVi: false });
+  const ids = (l) => l.map((x) => x.s.id);
+  check(ids(vi).includes('thpt') && !ids(en).includes('thpt') && vi.length === en.length + 1, 'mục "Luyện thi tốt nghiệp THPT" chỉ hiện khi tiếng mẹ đẻ là Tiếng Việt', ids(vi).join(','));
+  const txt = (l, id) => JSON.stringify(l.find((x) => x.s.id === id).blocks.map((b) => ({ ...b })));
+  check(txt(vi, 'thpt').includes('gói 3 tháng') && txt(vi, 'thpt').includes('webapp:/webapp/exam?exam=thpt'), 'mục THPT: cách vào, các bước, gói 3 tháng chọn sẵn, nút mở');
+  check(txt(vi, 'pro').includes('Luyện thi tốt nghiệp THPT') && !txt(en, 'pro').includes('THPT') && txt(vi, 'ai').includes('THPT') && !txt(en, 'ai').includes('THPT'), 'mục Gói PRO và Gia sư AI nhắc THPT chỉ với người Việt');
+  check(Guide.toMarkdown().includes('## 10. 🎓 Luyện thi tốt nghiệp THPT môn Tiếng Anh'), 'docs/HUONG_DAN_SU_DUNG.md (gen_guide) có mục THPT');
+  globalThis.window = prevWin;
 }
 
 console.log(`\n${fail ? '❌' : '✅'} test_thpt: ${pass} đạt, ${fail} lỗi`);

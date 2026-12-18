@@ -1865,7 +1865,8 @@
     }
     const t = st.teacher, v = st.voice, i = st.interp;
     const sub = t.unlimited && v.unlimited && i.unlimited ? Lx('app.pro_card_html.mien_phi_khong_gioi_han', { mins: t.mins }) : Lx('app.pro_card_html.thang_nay_con_giao_vien_live', { left: t.left, limit: t.limit, left2: v.left, limit2: v.limit, left3: i.left, limit3: i.limit });
-    return `<button class="pro-card" id="fPro" data-pro="settings"><span class="pc-ico">${ico('i-crown')}</span><span class="rt">${Lx('app.pro_card_html.nang_cap_pro')}<small>${sub}</small></span><span class="pc-go">${Lx('app.pro_card_html.xem_goi')}</span></button>`;
+    const thpt = Thpt.ok() && st.examLocked ? ' · <span lang="vi">PRO mở Luyện thi tốt nghiệp THPT</span>' : '';
+    return `<button class="pro-card" id="fPro" data-pro="settings"><span class="pc-ico">${ico('i-crown')}</span><span class="rt">${Lx('app.pro_card_html.nang_cap_pro')}<small>${sub}${thpt}</small></span><span class="pc-go">${Lx('app.pro_card_html.xem_goi')}</span></button>`;
   }
   function renderSettings() {
     const k = appKeys();

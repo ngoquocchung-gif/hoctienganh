@@ -13,10 +13,11 @@ _English AI Tutor – gia sư tiếng Anh chạy ngay trên điện thoại củ
 7. [🗺️ Lộ trình 6000 từ vựng](#7-v6)
 8. [🎯 Luyện kỹ năng](#8-skills)
 9. [👩‍🏫 Giáo viên AI và Hội thoại Live](#9-ai)
-10. [👑 Gói PRO](#10-pro)
-11. [💾 Sao lưu và chuyển sang máy mới](#11-backup)
-12. [🔒 Dữ liệu và quyền riêng tư](#12-privacy)
-13. [🛠️ Khắc phục sự cố](#13-faq)
+10. [🎓 Luyện thi tốt nghiệp THPT môn Tiếng Anh](#10-thpt)
+11. [👑 Gói PRO](#11-pro)
+12. [💾 Sao lưu và chuyển sang máy mới](#12-backup)
+13. [🔒 Dữ liệu và quyền riêng tư](#13-privacy)
+14. [🛠️ Khắc phục sự cố](#14-faq)
 
 <a id="1-key"></a>
 ## 1. 🔑 Lấy API key (miễn phí)
@@ -76,7 +77,7 @@ _Những việc nên làm ngay lần đầu_
 
 _Bản đồ nhanh của app_
 
-- 🏠 **Trang chủ**: bài đang học dở, mục cần ôn và 4 ô luyện nhanh.
+- 🏠 **Trang chủ**: mục cần ôn và 4 ô luyện nhanh.
 - 📘 **Học tập**: luyện kỹ năng và **Bài học AI** (vuốt ngang để chuyển).
 - 💬 **Gia sư AI**: giáo viên, Hội thoại Live, Phiên dịch và Luyện thi.
 - 📈 **Tiến độ**: chuỗi ngày, điểm từng kỹ năng, lỗi hay lặp và báo cáo tuần.
@@ -115,6 +116,7 @@ _300 ngày · 30 chủ đề · trình độ A1–C1_
 - **Mindmap**: bản đồ tư duy của toàn bộ từ. Kéo để di chuyển, chụm hai ngón để phóng to, chạm vào ô để mở nhánh hoặc xem từ.
 - **Luyện tập** và **Tiến độ**: công cụ ghi nhớ, nghe, phát âm, kiểm tra và thống kê.
 - Chấm mức nhớ sau mỗi từ, app tự hẹn lần ôn sau (ví dụ 1 → 3 → 7 → 14 → 30 ngày).
+- **Nghe cả danh sách** (tin Từ vựng hôm nay): một audio cho 20 từ của ngày, bấm từ nào nghe riêng từ đó. Khi học từng từ, app đọc bằng chính audio này (chưa có thì dùng giọng máy).
 
 <a id="8-skills"></a>
 ## 8. 🎯 Luyện kỹ năng
@@ -141,10 +143,30 @@ _Nói chuyện trực tiếp bằng giọng nói_
 - 🌐 **Phiên dịch**: chọn hai ngôn ngữ, mỗi người nói tiếng của mình. Nên dùng tai nghe.
 - 🎓 **Luyện thi IELTS & SAT** (chỉ PRO): luyện từng kỹ năng hoặc thi thử.
 
+- 🎓 **Luyện thi tốt nghiệp THPT** (chỉ PRO): thi thử 40 câu/50 phút theo cấu trúc đề mới, luyện theo dạng câu hỏi, chữa bài bằng tiếng Việt.
+
 > 💡 Lần đầu dùng, cho phép quyền **micro**. Đeo tai nghe để tránh tiếng vọng, ngồi nơi yên tĩnh và dùng Wi-Fi hoặc 4G ổn định. Các trang này mở toàn màn hình; bấm ✕ ở góc trên để đóng.
 
-<a id="10-pro"></a>
-## 10. 👑 Gói PRO
+<a id="10-thpt"></a>
+## 10. 🎓 Luyện thi tốt nghiệp THPT môn Tiếng Anh
+
+_Chỉ PRO · thi thử 40 câu/50 phút · luyện theo dạng · chữa bài tiếng Việt_
+
+Đường vào: tab **Gia sư AI** → thẻ **Luyện thi tốt nghiệp THPT**. Thẻ chỉ hiện khi **Ngôn ngữ mẹ đẻ** là Tiếng Việt (**Cá nhân** → **Ngôn ngữ** → **Ngôn ngữ mẹ đẻ**). Giao diện mục này luôn là tiếng Việt; câu hỏi và bài đọc bằng tiếng Anh như đề thật.
+
+1. **Thi thử** – Bấm **BẮT ĐẦU THI**: AI soạn một đề mới 40 câu gồm 6 phần (Sắp xếp, Đọc điền từ, 2 bài Đọc hiểu, Thông báo, Leaflet). Phần nào lỗi chỉ cần **Tạo lại phần lỗi**.
+2. **Làm bài 50 phút** – Bấm **Bắt đầu tính giờ 50 phút**. Chọn đáp án là lưu ngay; có 🔖 đánh dấu, xóa đáp án, bảng 40 câu. Còn 10 và 5 phút có nhắc, hết giờ bài tự nộp.
+3. **Xem điểm và chữa bài** – Chấm thang 10 (0,25 điểm/câu), từng câu có giải thích tiếng Việt, vì sao phương án khác sai và câu bằng chứng trong bài đọc. Làm lại các câu sai không tốn lượt AI.
+4. **Luyện theo dạng** – Chọn 1 trong 8 dạng (Sắp xếp, Đọc điền từ, Đọc hiểu, Thông báo, Flyer/Leaflet, Từ vựng, Ngữ pháp, Tổng hợp) với 5/10/15/20 câu, xem đáp án ngay hoặc cuối bài.
+
+> 💡 Đồng hồ chạy theo giờ thật: thoát app hay tắt máy rồi mở lại vẫn tiếp tục đúng thời gian còn lại.
+
+> ℹ️ Đề do AI soạn theo cấu trúc đề tốt nghiệp mới để luyện tập, **không phải đề thi chính thức**. Cần API key Gemini như các phần AI khác.
+
+**Gói PRO:** chưa có PRO thì bấm thẻ sẽ mở trang gói với **gói 3 tháng** chọn sẵn, vừa một đợt ôn thi.
+
+<a id="11-pro"></a>
+## 11. 👑 Gói PRO
 
 _Không quảng cáo, không giới hạn thời gian, mở nội dung PRO_
 
@@ -153,14 +175,16 @@ _Không quảng cáo, không giới hạn thời gian, mở nội dung PRO_
 
 Hai gói: **12 tháng** và **3 tháng**, đều là thuê bao tự gia hạn và hủy được trong Google Play. Giá theo tiền tệ nước bạn hiện ngay trên trang gói.
 
+Người học có ngôn ngữ mẹ đẻ Tiếng Việt: PRO mở thêm **Luyện thi tốt nghiệp THPT môn Tiếng Anh**; bấm thẻ THPT khi chưa có PRO thì trang gói chọn sẵn **gói 3 tháng**.
+
 **Mua PRO:** tab **Cá nhân** → **Hồ sơ** → thẻ PRO → **Xem gói**, chọn gói rồi thanh toán qua Google Play.
 
 Không có quảng cáo khi bạn đang làm bài, đang gõ, đang ghi âm, đang dùng Giáo viên AI, Hội thoại Live hay Phiên dịch.
 
 > ℹ️ PRO không thay cho API key. Hủy gói: Google Play → **Thanh toán và gói thuê bao** → **Gói thuê bao**. Đổi máy: bấm **Khôi phục giao dịch**.
 
-<a id="11-backup"></a>
-## 11. 💾 Sao lưu và chuyển sang máy mới
+<a id="12-backup"></a>
+## 12. 💾 Sao lưu và chuyển sang máy mới
 
 _Đừng để mất tiến độ_
 
@@ -169,8 +193,8 @@ _Đừng để mất tiến độ_
 1. **Sao lưu** – Tab **Cá nhân** → **Xuất bản sao lưu** → **Sao lưu đầy đủ** (có thể tick "kèm audio bài học") → chọn nơi lưu tệp `english_ai_tutor_….eatbackup`: Google Drive, Gmail, hoặc Zalo "Cloud của tôi". Tệp không chứa API key.
 2. **Khôi phục trên máy mới** – Cài app → tab **Cá nhân** → **Khôi phục dữ liệu** → chọn tệp .eatbackup (hoặc .db kiểu cũ) đã lưu. App khởi động lại với tiến độ cũ; nhớ dán lại API key.
 
-<a id="12-privacy"></a>
-## 12. 🔒 Dữ liệu và quyền riêng tư
+<a id="13-privacy"></a>
+## 13. 🔒 Dữ liệu và quyền riêng tư
 
 _App lưu gì, gửi đi đâu_
 
@@ -181,8 +205,8 @@ _App lưu gì, gửi đi đâu_
 - Quảng cáo do Google AdMob cung cấp. Nếu có nút **Quyền riêng tư quảng cáo** trong tab Cá nhân, bạn có thể đổi lựa chọn bất cứ lúc nào.
 - Quyền app xin: **Micro** (luyện nói, giáo viên AI, phiên dịch) và **Thông báo** (nhắc học). Có thể tắt trong Cài đặt điện thoại.
 
-<a id="13-faq"></a>
-## 13. 🛠️ Khắc phục sự cố
+<a id="14-faq"></a>
+## 14. 🛠️ Khắc phục sự cố
 
 _Câu hỏi thường gặp_
 

@@ -116,6 +116,7 @@
             '@@guide.sections.mindmap_ban_do_tu_duy_cua',
             '@@guide.sections.luyen_tap_cong_cu_chia_theo',
             '@@guide.sections.ban_cham_cang_de_lan_on',
+            '@@guide.sections.nghe_ca_danh_sach_bam_tu',
           ],
         },
         { acts: [['@@guide.sections.mo_hoc_6000_tu', 'webapp:/webapp/tu6000/']] },
@@ -150,7 +151,26 @@
             '@@guide.sections.luyen_thi_ielts_sat_tab_gia',
           ],
         },
+        { vi: true, list: ['🎓 **Luyện thi tốt nghiệp THPT** (chỉ PRO): thi thử 40 câu/50 phút theo cấu trúc đề mới, luyện theo dạng câu hỏi, chữa bài bằng tiếng Việt.'] },
         { tip: '@@guide.sections.lan_dau_dung_cho_phep_quyen' },
+      ],
+    },
+    {
+      id: 'thpt', vi: true, ic: '🎓', c: '#be123c', t: 'Luyện thi tốt nghiệp THPT môn Tiếng Anh', s: 'Chỉ PRO · thi thử 40 câu/50 phút · luyện theo dạng · chữa bài tiếng Việt',
+      blocks: [
+        { p: 'Đường vào: tab [[Gia sư AI]] → thẻ **Luyện thi tốt nghiệp THPT**. Thẻ chỉ hiện khi **Ngôn ngữ mẹ đẻ** là Tiếng Việt ([[Cá nhân]] → **Ngôn ngữ** → **Ngôn ngữ mẹ đẻ**). Giao diện mục này luôn là tiếng Việt; câu hỏi và bài đọc bằng tiếng Anh như đề thật.' },
+        {
+          steps: [
+            { t: 'Thi thử', d: 'Bấm **BẮT ĐẦU THI**: AI soạn một đề mới 40 câu gồm 6 phần (Sắp xếp, Đọc điền từ, 2 bài Đọc hiểu, Thông báo, Leaflet). Phần nào lỗi chỉ cần **Tạo lại phần lỗi**.' },
+            { t: 'Làm bài 50 phút', d: 'Bấm **Bắt đầu tính giờ 50 phút**. Chọn đáp án là lưu ngay; có 🔖 đánh dấu, xóa đáp án, bảng 40 câu. Còn 10 và 5 phút có nhắc, hết giờ bài tự nộp.' },
+            { t: 'Xem điểm và chữa bài', d: 'Chấm thang 10 (0,25 điểm/câu), từng câu có giải thích tiếng Việt, vì sao phương án khác sai và câu bằng chứng trong bài đọc. Làm lại các câu sai không tốn lượt AI.' },
+            { t: 'Luyện theo dạng', d: 'Chọn 1 trong 8 dạng (Sắp xếp, Đọc điền từ, Đọc hiểu, Thông báo, Flyer/Leaflet, Từ vựng, Ngữ pháp, Tổng hợp) với 5/10/15/20 câu, xem đáp án ngay hoặc cuối bài.' },
+          ],
+        },
+        { tip: 'Đồng hồ chạy theo giờ thật: thoát app hay tắt máy rồi mở lại vẫn tiếp tục đúng thời gian còn lại.' },
+        { note: 'Đề do AI soạn theo cấu trúc đề tốt nghiệp mới để luyện tập, **không phải đề thi chính thức**. Cần API key Gemini như các phần AI khác.' },
+        { p: '**Gói PRO:** chưa có PRO thì bấm thẻ sẽ mở trang gói với **gói 3 tháng** chọn sẵn, vừa một đợt ôn thi.' },
+        { acts: [['Mở Luyện thi THPT', 'webapp:/webapp/exam?exam=thpt']] },
       ],
     },
     {
@@ -163,6 +183,7 @@
           ],
         },
         { p: '@@guide.sections.pro_hai_goi' },
+        { vi: true, p: 'Người học có ngôn ngữ mẹ đẻ Tiếng Việt: PRO mở thêm [[Luyện thi tốt nghiệp THPT môn Tiếng Anh]]; bấm thẻ THPT khi chưa có PRO thì trang gói chọn sẵn **gói 3 tháng**.' },
         { p: '@@guide.sections.pro_mo_trang_mo_ta' },
         { p: '@@guide.sections.khong_co_quang_cao_khi_ban' },
         { note: '@@guide.sections.pro_khong_thay_cho_api_key' },
@@ -244,13 +265,24 @@
     return '';
   }
 
+  function nativeVi(ctx) {
+    if (ctx && typeof ctx.nativeVi === 'boolean') return ctx.nativeVi;
+    try { return !!(window.AppI18n && window.AppI18n.native && window.AppI18n.native() === 'vi'); } catch (_) { return false; }
+  }
+
+  function visible(ctx) {
+    const vi = nativeVi(ctx);
+    return SECTIONS.filter((s) => !s.vi || vi).map((s) => ({ s, blocks: s.blocks.filter((b) => !b.vi || vi) }));
+  }
+
   function render(el, ctx = {}) {
     const open = ctx.open || ((ctx.keyCount && ctx.keyCount() === 0) ? 'key' : null);
+    const list = visible(ctx);
     el.innerHTML = `<div class="ghero"><div class="ghi">📘</div><div><h2>${Lx('guide.render.huong_dan_su_dung')}</h2><p>${Lx('guide.render.english_ai_tutor_gia_su_tieng')}</p></div></div>
-      <div class="gchips">${SECTIONS.map((s) => `<button data-go="${s.id}">${s.ic} ${esc(s.t.split(' (')[0])}</button>`).join('')}</div>
-      ${SECTIONS.map((s) => `<details class="gsec" id="g-${s.id}" style="--gc:${s.c}"${s.id === open ? ' open' : ''}>
+      <div class="gchips">${list.map(({ s }) => `<button data-go="${s.id}"${s.vi ? ' lang="vi"' : ''}>${s.ic} ${esc(s.t.split(' (')[0])}</button>`).join('')}</div>
+      ${list.map(({ s, blocks }) => `<details class="gsec" id="g-${s.id}" style="--gc:${s.c}"${s.vi ? ' lang="vi"' : ''}${s.id === open ? ' open' : ''}>
         <summary><span class="gi">${s.ic}</span><span class="gt"><b>${esc(s.t)}</b><small>${esc(s.s)}</small></span><span class="gx">⌄</span></summary>
-        <div class="gbody">${s.blocks.map((b) => block(b, ctx)).join('')}</div></details>`).join('')}
+        <div class="gbody">${blocks.map((b) => (b.vi && !s.vi ? `<div lang="vi">${block(b, ctx)}</div>` : block(b, ctx))).join('')}</div></details>`).join('')}
       <p class="gfoot">${Lx('guide.render.can_ho_tro_them_chup_man')}</p>`;
     el.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => go(el, b.dataset.go); });
     el.querySelectorAll('[data-act]').forEach((b) => { b.onclick = () => ctx.act && ctx.act(b.dataset.act, b); });
@@ -285,7 +317,7 @@
     return out.join('\n');
   }
 
-  const Guide = { SECTIONS, AISTUDIO, render, go, toMarkdown };
+  const Guide = { SECTIONS, AISTUDIO, render, go, toMarkdown, visible };
   if (typeof module !== 'undefined' && module.exports) module.exports = Guide;
   else root.Guide = Guide;
 })(typeof window !== 'undefined' ? window : globalThis);

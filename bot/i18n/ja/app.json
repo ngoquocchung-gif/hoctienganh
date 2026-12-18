@@ -910,6 +910,7 @@
 "guide.sections.300_ngay_30_chu_de_trinh": "300日 · 30トピック · レベル A1–C1",
 "guide.sections.o_trang_chu_bam_o_tu_2": "[[ホーム]]で**語彙**をタップします。まず復習期限の単語を、次に新しい単語を学びます。",
 "guide.sections.ban_cham_cang_de_lan_on": "単語ごとに覚え具合を選ぶと、次の復習日が自動で決まります（例：1 → 3 → 7 → 14 → 30日）。",
+"guide.sections.nghe_ca_danh_sach_bam_tu": "**リスト全体を聞く**（今日の単語メッセージ）：その日の20語を1つの音声に。単語をタップするとその単語だけを再生します。1語ずつ学ぶときもこの音声を使います（まだ無い場合は端末の音声）。",
 "guide.sections.chu_de_30_chu_de_moi": "**トピック**：30トピック、それぞれ200語を枝に分けています。[[▶ このトピックの新しい単語を学ぶ]]をタップすると、1つのトピックだけを学べます。",
 "guide.sections.mindmap_ban_do_tu_duy_cua": "**Mindmap**：全単語のマインドマップ。ドラッグで移動、ピンチでズーム、ノードをタップすると枝が開くか単語が表示されます。",
 "guide.sections.luyen_tap_cong_cu_chia_theo": "**練習**と**進捗**：暗記、リスニング、発音、テスト、統計のツール。",

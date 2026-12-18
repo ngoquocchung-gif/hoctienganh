@@ -7,7 +7,7 @@ Tài liệu mô tả đúng những gì đã triển khai. Phần chưa xác min
 Cần đủ **cả hai** điều kiện:
 
 1. **Ngôn ngữ mẹ đẻ là Tiếng Việt** (`AppI18n.native() === 'vi'`). Đặt ở câu hỏi "Tiếng mẹ đẻ của bạn là gì?" khi cài app, hoặc **Cá nhân → Ngôn ngữ → Ngôn ngữ mẹ đẻ**. Ngôn ngữ giao diện, ngôn ngữ máy hay vị trí KHÔNG được dùng để quyết định. Người dùng cũ đã tự chọn Tiếng Việt được chuyển sang native = vi một lần; người để "theo máy" phải tự chọn.
-2. **Gói PRO còn hiệu lực** (dùng khóa Luyện thi `exam` có sẵn, không có cơ chế trả phí mới). Người native = vi mà chưa PRO thấy thẻ có huy hiệu PRO; bấm vào mở trang gói PRO với lời mời riêng.
+2. **Gói PRO còn hiệu lực** (dùng khóa Luyện thi `exam` có sẵn, không có cơ chế trả phí mới). Người native = vi mà chưa PRO thấy thẻ có huy hiệu PRO; bấm vào mở trang gói PRO với lời mời riêng, **gói 3 tháng được chọn sẵn** (vừa một đợt ôn thi; các chỗ khác vẫn chọn sẵn 12 tháng). Trang gói, thẻ PRO ở Cá nhân và Hướng dẫn sử dụng (mục "Luyện thi tốt nghiệp THPT") đều nhắc THPT, chỉ với người có tiếng mẹ đẻ Tiếng Việt.
 
 Người có tiếng mẹ đẻ khác: không thấy thẻ, không có chữ THPT trong mục Luyện thi, mở link trực tiếp (`/webapp/exam?exam=thpt`, `#/thpt`, `#/history/thpt`, bài chữa THPT cũ) chỉ nhận thông báo "Mục này không dành cho ngôn ngữ mẹ đẻ bạn đã chọn." (theo ngôn ngữ giao diện) và quay về trang chính; app không gọi AI, không tạo dữ liệu. Dữ liệu và bài đang làm dở vẫn được giữ; đổi lại Tiếng Việt là dùng tiếp (đồng hồ thi thử không bị đặt lại).
 
@@ -88,7 +88,8 @@ Sao lưu `.eatbackup` mang theo các khóa `exam_*` và IndexedDB như các ph�
 | `bot/webapp/exam.js`, `exam_core.js`, `exam.html`, `exam.css` | Định tuyến + chặn theo tiếng mẹ đẻ, `EX.ai`/lưu trữ/Learning Hub, thứ tự nạp script, giao diện `thpt-*` |
 | `src/app.js`, `src/app.css` | Thẻ THPT ở Gia sư AI (`Thpt.sync`), chặn URL (`examBlocked`), dòng "Ngôn ngữ mẹ đẻ" |
 | `src/i18n.js` | `native()`, `setNative()`, `normLang()`, chuyển đổi người dùng cũ |
-| `src/premium.js` | Lời mời PRO riêng cho THPT |
+| `src/premium.js` | Lời mời PRO riêng cho THPT, chọn sẵn gói 3 tháng (`Wall.isThpt`), quyền lợi + dòng bảng so sánh THPT (`nativeVi`) |
+| `src/guide.js` | Mục Hướng dẫn "Luyện thi tốt nghiệp THPT" + dòng ở Gia sư AI/Gói PRO (`vi: true`, lọc bằng `Guide.visible`) |
 | `bot/system/learning_hub.py` | Nguồn `exam_thpt` |
 | `tools/test_thpt.mjs`, `tools/e2e_thpt.py`, `tools/thpt_fixtures.py` | Test (không cần key thật; dữ liệu giả không phải đề thật) |
 

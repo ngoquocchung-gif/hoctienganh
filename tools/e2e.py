@@ -328,7 +328,8 @@ def main():
         page.locator('#g-key [data-act=keys]').first.click()
         page.wait_for_selector('#sheet:not([hidden]) #sheetCard[data-kind="keys"]', timeout=10000); page.wait_for_timeout(500)
         kf = True
-        check('Hướng dẫn sử dụng: 16 mục (thêm Gói PRO 06/12/2026), 7 bước lấy key, mở được bảng nhập key', n_sec == 16 and n_steps == 7 and kf, f'{n_sec} mục, {n_steps} bước')
+        native_vi = page.evaluate("AppI18n.native() === 'vi'")
+        check('Hướng dẫn sử dụng: 13 mục (+ mục Luyện thi THPT khi tiếng mẹ đẻ là Tiếng Việt), 5 bước lấy key, mở được bảng nhập key', n_sec == (14 if native_vi else 13) and n_steps == 5 and kf, f'{n_sec} mục, {n_steps} bước, native_vi={native_vi}')
         page.keyboard.press('Escape'); page.wait_for_timeout(300)
         if page.is_visible('#sheet:not([hidden])'):
             page.evaluate("window.__appHardwareBack && window.__appHardwareBack()"); page.wait_for_timeout(400)
