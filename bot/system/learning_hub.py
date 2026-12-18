@@ -98,7 +98,7 @@ CREATE TABLE IF NOT EXISTS learning_plan_settings (
 );
 '''
 
-SOURCE_MODULES = ('grammar', 'exam_ielts', 'exam_sat', 'vocab6000', 'vocabulary', 'listening', 'speaking', 'writing',
+SOURCE_MODULES = ('grammar', 'exam_ielts', 'exam_sat', 'exam_thpt', 'vocab6000', 'vocabulary', 'listening', 'speaking', 'writing',
                   'quiz', 'teacher_live', 'ai_lesson', 'lesson', 'review', 'career_english')
 ACTIVITY_TYPES = ('lesson_complete', 'topic_practice_complete', 'grammar_review_complete', 'placement_complete',
                   'quiz_submit', 'review', 'review_session_complete', 'exam_section_complete', 'exam_complete',
@@ -1402,7 +1402,7 @@ def get_overview(chat_id, days=7, now=None) -> dict:
     skills = _safe(errors, 'skills', lambda: skill_estimates(chat_id), {})
     plan = _safe(errors, 'plan', lambda: get_daily_plan(chat_id), {'plan': None})
     g = _safe(errors, 'grammar_state', lambda: get_module_state(chat_id, 'grammar'), None)
-    exam_n = _safe(errors, 'exam', lambda: len(recent_events(chat_id, 90, 5, 'exam_ielts')) + len(recent_events(chat_id, 90, 5, 'exam_sat')), 0)
+    exam_n = _safe(errors, 'exam', lambda: sum(len(recent_events(chat_id, 90, 5, m)) for m in ('exam_ielts', 'exam_sat', 'exam_thpt')), 0)
     srcs = review.get('sources', {})
     coverage = {
         'grammar': 'connected' if g else 'not_synced',

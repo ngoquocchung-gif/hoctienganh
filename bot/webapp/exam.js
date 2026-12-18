@@ -4,6 +4,12 @@
   const { $, esc } = EX;
   const view = $('exView');
   const T = EX.t;
+  const thptOn = () => { try { return !!(EX.thpt && EX.thpt.allowed()); } catch (_) { return false; } };
+  const visible = (list) => list.filter((x) => x.exam !== 'thpt' || thptOn());
+  function blockThpt() {
+    EX.toast(T('ex.thpt_unavailable'));
+    if (location.hash.replace(/^#\/?/, '')) location.replace('#/'); else hub();
+  }
 
   function setHead(title, sub, back) {
     document.body.classList.remove('in-test');
@@ -43,8 +49,8 @@
     return { last, lastTotal: full[0] ? full[0].total : null, totals: full.slice(0, 10).reverse().map((x) => x.total), dom, count: h.length };
   }
   function resumeCard() {
-    const a = EX.active.get(); if (!a) return '';
-    const kind = a.exam === 'sat' ? 'Digital SAT' : 'IELTS';
+    const a = EX.active.get(); if (!a || (a.exam === 'thpt' && !thptOn())) return '';
+    const kind = a.exam === 'sat' ? 'Digital SAT' : a.exam === 'thpt' ? 'THPT' : 'IELTS';
     return '<div class="ex-resume"><span class="ex-resume-i">⏸️</span><div><b>' + T('ex.resume_t') + '</b><small>' + T('ex.resume_d', { kind: kind, title: esc(a.title || ''), at: EX.fmtDate(a.savedAt) }) + '</small></div><button class="ex-btn pri sm" data-resume>' + T('ex.resume_btn') + '</button><button class="ex-btn ghost sm" data-drop aria-label="' + T('ex.drop_aria') + '">✕</button></div>';
   }
   function bindResume(root) {
@@ -54,6 +60,7 @@
   function recentList(items) {
     if (!items.length) return '<p class="muted center">' + T('ex.no_tests') + '</p>';
     return '<div class="hist">' + items.map((x) => {
+      if (x.exam === 'thpt') return '<button class="hist-i" data-rev="' + esc(x.id) + '" lang="vi"><span class="hist-ico thpt">' + (x.kind === 'mock' ? '📝' : '🎯') + '</span><span class="hist-t"><b>' + esc(x.title) + '</b><small>' + EX.fmtDate(x.at) + (x.detail ? ' · ' + esc(x.detail) : '') + '</small></span><span class="hist-s">' + (x.kind === 'mock' ? esc(EX.thpt.fmtScore(x.score)) + '<small>/10</small>' : Math.round((x.accuracy || 0) * 100) + '%<small>✓</small>') + '</span></button>';
       const score = x.exam === 'sat' ? (x.total ? x.total : x.drill ? Math.round(x.drill.correct / x.drill.total * 100) + '%' : '—') : (typeof x.band === 'number' ? x.band.toFixed(1) : '—');
       return '<button class="hist-i" data-rev="' + esc(x.id) + '"' + (x.legacy ? ' data-legacy="1"' : '') + '><span class="hist-ico ' + x.exam + '">' + (x.exam === 'sat' ? '🇺🇸' : (I.SKILLS[x.kind] || { ico: '🏆' }).ico) + '</span><span class="hist-t"><b>' + esc(x.title) + '</b><small>' + EX.fmtDate(x.at) + (x.detail ? ' · ' + esc(x.detail) : '') + '</small></span><span class="hist-s">' + esc(score) + '<small>' + (x.exam === 'sat' ? (x.total ? '/1600' : '') : 'band') + '</small></span></button>';
     }).join('') + '</div>';
@@ -63,14 +70,15 @@
   }
 
   function hub() {
-    setHead(T('ex.title'), 'IELTS · Digital SAT');
+    const th = thptOn();
+    setHead(T('ex.title'), th ? 'THPT · IELTS · Digital SAT' : 'IELTS · Digital SAT');
     const is = ieltsStats(), ss = satStats(), cI = I.cfg(), cS = S.cfg();
-    view.innerHTML = keyWarn() + resumeCard() +
+    view.innerHTML = keyWarn() + resumeCard() + (th ? EX.thpt.hubCard() : '') +
       '<button class="exam-hero ielts" data-go="#/ielts"><div class="eh-top"><span class="eh-ico">🎓</span><span class="eh-tag">' + esc(cI.module) + '</span></div><b>IELTS</b><small>' + T('ex.ielts_sub') + '</small>' +
       '<div class="eh-stats"><span><em>' + (is.overall != null ? is.overall.toFixed(1) : '—') + '</em>' + T('ex.overall_est') + '</span><span><em>' + Number(cI.target).toFixed(1) + '</em>' + T('ex.target') + '</span><span><em>' + is.count + '</em>' + T('ex.done_n') + '</span></div><span class="eh-go">' + T('ex.go') + '</span></button>' +
       '<button class="exam-hero sat" data-go="#/sat"><div class="eh-top"><span class="eh-ico">🇺🇸</span><span class="eh-tag">Bluebook</span></div><b>Digital SAT</b><small>' + T('ex.sat_sub') + '</small>' +
       '<div class="eh-stats"><span><em>' + (ss.lastTotal || '—') + '</em>' + T('ex.last_score') + '</span><span><em>' + cS.target + '</em>' + T('ex.target') + '</span><span><em>' + ss.count + '</em>' + T('ex.done_n') + '</span></div><span class="eh-go">' + T('ex.go') + '</span></button>' +
-      '<div class="ex-sec"><h3>' + T('ex.recent') + '</h3><button class="lnk" data-go="#/history/all">' + T('ex.see_all') + '</button></div>' + recentList(EX.history.all().slice(0, 5)) +
+      '<div class="ex-sec"><h3>' + T('ex.recent') + '</h3><button class="lnk" data-go="#/history/all">' + T('ex.see_all') + '</button></div>' + recentList(visible(EX.history.all()).slice(0, 5)) +
       '<p class="ex-foot">' + T('ex.foot') + '</p>';
     EX.qsa('[data-go]', view).forEach((b) => (b.onclick = () => { location.hash = b.dataset.go; }));
     bindResume(view); bindRecent(view);
@@ -158,23 +166,28 @@
 
   async function confirmStart(exam, opt, title, msg) { if (await EX.confirm(title, msg, T('ex.start'))) start(exam, opt); }
   async function start(exam, opt) {
-    if (!EX.keys().length) { EX.toast(T('ex.need_key')); return; }
-    const cur = EX.active.get();
-    if (cur && !(await EX.confirm(T('ex.replace_t'), T('ex.replace_d', { title: cur.title || '' }), T('ex.replace_ok'), true))) return;
-    EX.active.clear();
-    setHead(T('ex.preparing'), '', exam === 'sat' ? '#/sat' : '#/ielts');
+    const th = exam === 'thpt';
+    if (th && !thptOn()) { blockThpt(); return; }
+    if (!EX.keys().length) { EX.toast(th ? EX.thpt.TXT.needKey : T('ex.need_key')); return; }
+    let cur = EX.active.get();
+    if (cur && cur.exam === 'thpt' && !th && !thptOn()) { EX.active.hold(cur); EX.active.clear(); cur = null; }
+    if (cur && !(await (th ? EX.thpt.confirm(EX.thpt.TXT.replaceT, EX.thpt.TXT.replaceD(cur.title || ''), EX.thpt.TXT.replaceOk, true) : EX.confirm(T('ex.replace_t'), T('ex.replace_d', { title: cur.title || '' }), T('ex.replace_ok'), true)))) return;
+    if (!th) EX.active.clear();
+    const back = exam === 'sat' ? '#/sat' : th ? '#/thpt' : '#/ielts';
+    setHead(T('ex.preparing'), '', back);
     document.body.classList.add('in-test');
-    view.innerHTML = '<div class="tst"><header class="tst-bar"><button class="tst-x" data-cancel aria-label="' + T('ex.cancel') + '">✕</button><div class="tst-t"><b>' + (exam === 'sat' ? 'Digital SAT' : 'IELTS') + '</b><small>' + T('ex.preparing_t') + '</small></div></header><div class="tst-load" id="tLoad"></div></div>';
+    view.innerHTML = '<div class="tst"' + (th ? ' lang="vi"' : '') + '><header class="tst-bar"><button class="tst-x" data-cancel aria-label="' + (th ? EX.thpt.TXT.cancel : T('ex.cancel')) + '">✕</button><div class="tst-t"><b>' + (exam === 'sat' ? 'Digital SAT' : th ? 'THPT' : 'IELTS') + '</b><small>' + (th ? EX.thpt.TXT.preparing : T('ex.preparing_t')) + '</small></div></header><div class="tst-load" id="tLoad"></div></div>';
     let cancelled = false; const startHash = location.hash;
-    view.querySelector('[data-cancel]').onclick = () => { cancelled = true; location.hash = exam === 'sat' ? '#/sat' : '#/ielts'; };
+    view.querySelector('[data-cancel]').onclick = () => { cancelled = true; location.hash = back; };
     try {
-      const A = exam === 'sat' ? await S.create(opt, $('tLoad')) : await I.create(opt, $('tLoad'));
-      if (cancelled) { EX.active.clear(); return; }
+      const A = exam === 'sat' ? await S.create(opt, $('tLoad')) : th ? await EX.thpt.create(opt, $('tLoad'), { retry: () => start(exam, opt) }) : await I.create(opt, $('tLoad'));
+      if (cancelled) { if (!th) EX.active.clear(); return; }
+      if (th && !thptOn()) return;
       A.opt = opt; EX.active.save(A);
-      if (location.hash !== startHash) { EX.toast(T('ex.ready_toast')); route(); return; }
+      if (location.hash !== startHash) { EX.toast(th ? EX.thpt.TXT.ready : T('ex.ready_toast')); route(); return; }
       if (location.hash === '#/test') runTest(); else location.hash = '#/test';
     } catch (e) {
-      if (cancelled || location.hash !== startHash) return;
+      if (cancelled || location.hash !== startHash || (e && e.shown)) return;
       EX.errorBox($('tLoad'), e, () => start(exam, opt));
     }
   }
@@ -182,7 +195,7 @@
   let busyEl = null;
   function ctxFor(A) {
     return {
-      exit() { EX.active.save(A); EX.cleanup(); EX.toast(T('ex.saved_toast')); location.hash = A.exam === 'sat' ? '#/sat' : '#/ielts'; },
+      exit() { EX.active.save(A); EX.cleanup(); EX.toast(A.exam === 'thpt' && EX.thpt ? EX.thpt.TXT.saved : T('ex.saved_toast')); location.hash = A.exam === 'sat' ? '#/sat' : A.exam === 'thpt' ? '#/thpt' : '#/ielts'; },
       busy(title, steps) { busyEl = document.createElement('div'); busyEl.className = 'ex-busy'; document.body.appendChild(busyEl); busyEl._ld = EX.loading(busyEl, title, steps); },
       unbusy() { if (busyEl) { busyEl._ld && busyEl._ld.stop(); busyEl.remove(); busyEl = null; } },
       finishSection(res) {
@@ -207,6 +220,9 @@
           A.result = satRes;
           Object.assign(rec, { total: satRes.total || null, rw: satRes.sections.rw ? satRes.sections.rw.score : null, math: satRes.sections.math ? satRes.sections.math.score : null, drill: satRes.drill || null, byDomain: satRes.byDomain,
             detail: satRes.total ? 'R&W ' + satRes.sections.rw.score + ' · Math ' + satRes.sections.math.score : satRes.drill ? T('ex.correct_n', { n: satRes.drill.correct, total: satRes.drill.total }) : '' });
+        } else if (A.exam === 'thpt') {
+          const g = EX.thpt.grade(A); A.result = g; A.locked = true;
+          Object.assign(rec, EX.thpt.record(A, g));
         } else {
           const sm = I.summary(A); Object.assign(rec, sm);
           A.sections.forEach((s) => { delete s.clips; });
@@ -227,6 +243,7 @@
     view.innerHTML = '';
     const ctx = ctxFor(A);
     try {
+      if (A.exam === 'thpt') { if (!thptOn()) return blockThpt(); return EX.thpt.render(A, view, ctx); }
       if (A.exam === 'sat') return S.render(A, view, ctx);
       const sec = A.sections[A.cur];
       if (!sec) return ctx.finishExam(null);
@@ -246,6 +263,7 @@
     const R = await EX.reviews.get(id);
     if (!R) { view.innerHTML = '<div class="ex-err"><b>' + T('ex.nf_t') + '</b><p>' + T('ex.nf_d') + '</p><button class="ex-btn pri" data-home>' + T('ex.back_exam') + '</button></div>'; view.querySelector('[data-home]').onclick = () => { location.hash = '#/'; }; return; }
     const A = R.attempt, back = A.exam === 'sat' ? '#/sat' : '#/ielts';
+    if (A.exam === 'thpt') { if (!thptOn()) return blockThpt(); return EX.thpt.reviewPage(A, R, view, { setHead, start }); }
     setHead(A.title, T('ex.result_at', { at: EX.fmtDate(R.at) }), back);
     const actions = '<div class="rv-act"><button class="ex-btn pri" data-again>' + T('ex.again') + '</button><button class="ex-btn ghost" data-back>' + (A.exam === 'sat' ? T('ex.back_sat') : T('ex.back_ielts')) + '</button></div>';
     const ctx = { start: (e, o) => start(e, o) };
@@ -272,8 +290,9 @@
   }
 
   function history(exam) {
+    if (exam === 'thpt') { if (!thptOn()) return blockThpt(); return EX.thpt.historyPage(view, { setHead }); }
     setHead(T('ex.hist_t'), exam === 'all' ? T('ex.all') : exam === 'sat' ? 'Digital SAT' : 'IELTS', exam === 'all' ? '#/' : '#/' + exam);
-    const list = exam === 'all' ? EX.history.all() : EX.history.of(exam);
+    const list = exam === 'all' ? visible(EX.history.all()) : EX.history.of(exam);
     let chart = '';
     if (exam === 'ielts') {
       const st = ieltsStats();
@@ -308,22 +327,25 @@
   }
 
   function proLocked() { try { return !!(window.AppWebView && AppWebView.pro && AppWebView.pro.locked('exam')); } catch (_) { return false; } }
-  function lockScreen() {
-    setHead(T('ex.title'), T('ex.lock_head'));
-    view.innerHTML = '<section class="ex-lock" role="alert"><span class="exl-ico" aria-hidden="true">🔒</span><h2>' + T('ex.lock_t') + '</h2>' +
+  function lockScreen(th) {
+    setHead(th ? EX.thpt.TXT.title : T('ex.title'), th ? 'PRO' : T('ex.lock_head'));
+    view.innerHTML = th ? EX.thpt.lockHtml() : '<section class="ex-lock" role="alert"><span class="exl-ico" aria-hidden="true">🔒</span><h2>' + T('ex.lock_t') + '</h2>' +
       '<p>' + T('ex.lock_d') + '</p>' +
       '<button class="ex-btn pri wide" data-pro-open>' + T('ex.lock_open') + '</button><button class="ex-btn ghost wide" data-pro-close>' + T('ex.close') + '</button></section>';
-    const o = view.querySelector('[data-pro-open]'); if (o) o.onclick = () => { if (!AppWebView.pro.openPaywall({ feature: 'exam', reason: 'locked', source: 'exam-page' })) EX.toast(T('ex.pro_toast')); };
+    const o = view.querySelector('[data-pro-open]'); if (o) o.onclick = () => { if (!AppWebView.pro.openPaywall({ feature: 'exam', reason: 'locked', source: th ? 'thpt' : 'exam-page' })) EX.toast(T('ex.pro_toast')); };
     const c = view.querySelector('[data-pro-close]'); if (c) c.onclick = () => { try { if (window.AppWebView && AppWebView.close) { AppWebView.close(); return; } } catch (_) {} try { history.back(); } catch (_) {} };
   }
   if (window.AppWebView && AppWebView.pro && AppWebView.pro.onChange) AppWebView.pro.onChange(() => { if (!proLocked() && view.querySelector('.ex-lock')) route(); });
 
   function route() {
     EX.closeSheet(); EX.cleanup();
-    if (proLocked()) return lockScreen();
     const h = location.hash.replace(/^#\/?/, '');
     const [p, arg] = h.split('/');
+    const thRoute = p === 'thpt' || (p === 'history' && arg === 'thpt');
+    if (thRoute && !thptOn()) return blockThpt();
+    if (proLocked()) return lockScreen(thRoute);
     try { window.scrollTo(0, 0); } catch (_) {}
+    if (p === 'thpt') return EX.thpt.home(view, { setHead });
     if (p === 'test') return runTest();
     if (p === 'ielts') return ieltsHome();
     if (p === 'sat') return satHome();
@@ -340,6 +362,14 @@
   });
   EX.loadProfile();
   const qs = new URLSearchParams(location.search);
-  if (!location.hash && /^(ielts|sat)$/.test(qs.get('exam') || '')) location.replace('#/' + qs.get('exam'));
+  if (!location.hash && /^(ielts|sat|thpt)$/.test(qs.get('exam') || '')) location.replace('#/' + qs.get('exam'));
+  let thptWas = thptOn();
+  window.addEventListener('app-lang', () => {
+    const now = (() => { try { return !!(window.AppI18n && AppI18n.native && AppI18n.native() === 'vi'); } catch (_) { return false; } })();
+    if (now === thptWas) return;
+    thptWas = now;
+    if (now && !EX.thpt) { location.reload(); return; }
+    route();
+  });
   route();
 })();

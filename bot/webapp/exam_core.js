@@ -41,10 +41,11 @@
         const db = await idb();
         await new Promise((res, rej) => { const tx = db.transaction(IDB_STORE, 'readwrite'); tx.objectStore(IDB_STORE).put(rec); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
         const all = await EX.reviews.keys();
-        if (all.length > 30) {
-          const old = all.sort((a, b) => (a.at || 0) - (b.at || 0)).slice(0, all.length - 30);
-          await new Promise((res) => { const tx = db.transaction(IDB_STORE, 'readwrite'); old.forEach((o) => tx.objectStore(IDB_STORE).delete(o.id)); tx.oncomplete = res; tx.onerror = res; });
-        }
+        const old = [];
+        [[all.filter((x) => x.exam !== 'thpt'), 30], [all.filter((x) => x.exam === 'thpt'), 40]].forEach(([g, max]) => {
+          if (g.length > max) old.push(...g.sort((a, b) => (a.at || 0) - (b.at || 0)).slice(0, g.length - max));
+        });
+        if (old.length) await new Promise((res) => { const tx = db.transaction(IDB_STORE, 'readwrite'); old.forEach((o) => tx.objectStore(IDB_STORE).delete(o.id)); tx.oncomplete = res; tx.onerror = res; });
         db.close();
       } catch (_) {}
     },
@@ -52,7 +53,7 @@
       try { const db = await idb(); const v = await new Promise((res) => { const q = db.transaction(IDB_STORE).objectStore(IDB_STORE).get(id); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); db.close(); return v; } catch (_) { return null; }
     },
     async keys() {
-      try { const db = await idb(); const v = await new Promise((res) => { const out = []; const c = db.transaction(IDB_STORE).objectStore(IDB_STORE).openCursor(); c.onsuccess = () => { const cur = c.result; if (cur) { out.push({ id: cur.value.id, at: cur.value.at }); cur.continue(); } else res(out); }; c.onerror = () => res(out); }); db.close(); return v; } catch (_) { return []; }
+      try { const db = await idb(); const v = await new Promise((res) => { const out = []; const c = db.transaction(IDB_STORE).objectStore(IDB_STORE).openCursor(); c.onsuccess = () => { const cur = c.result; if (cur) { out.push({ id: cur.value.id, at: cur.value.at, exam: (cur.value.attempt && cur.value.attempt.exam) || '' }); cur.continue(); } else res(out); }; c.onerror = () => res(out); }); db.close(); return v; } catch (_) { return []; }
     },
   };
 
@@ -446,7 +447,11 @@
   const HIST = 'exam_history_v1';
   EX.history = {
     all() { return EX.LS.get(HIST, []); },
-    add(rec) { const h = EX.history.all(); h.unshift(rec); EX.LS.set(HIST, h.slice(0, 120)); },
+    add(rec) {
+      const h = EX.history.all(); h.unshift(rec);
+      let a = 0, b = 0;
+      EX.LS.set(HIST, h.filter((x) => (x && x.exam === 'thpt' ? ++b <= 120 : ++a <= 120)));
+    },
     of(exam) { return EX.history.all().filter((x) => x.exam === exam); },
   };
   (function migrateOld() {
@@ -470,12 +475,21 @@
       const LE = window.LearningEvents;
       if (!LE || !A || !A.id || !rec) return 0;
       const at = rec.at || Date.now();
-      const module = A.exam === 'sat' ? 'exam_sat' : 'exam_ielts';
+      const module = A.exam === 'sat' ? 'exam_sat' : A.exam === 'thpt' ? 'exam_thpt' : 'exam_ielts';
       const evs = [];
       const add = (part, o) => evs.push(Object.assign({ event_id: 'exam:' + A.id + ':' + part, source_module: module, source_ref: A.id + ':' + part,
         target_type: 'exam_section', target_key: String(A.kind || A.exam) + ':' + part, outcome: 'completed', occurred_at: at }, o));
       const num = (v) => (typeof v === 'number' && isFinite(v) ? v : null);
-      if (A.exam === 'sat') {
+      if (A.exam === 'thpt') {
+        const by = rec.bySkill || {}, mock = A.kind === 'mock';
+        const MAP = { reading: 'reading', inference: 'reading', vocabulary: 'vocabulary', grammar: 'grammar', ordering: 'writing' };
+        const sum = {};
+        Object.keys(MAP).forEach((k) => { if (by[k] && num(by[k].n)) { const t = sum[MAP[k]] = sum[MAP[k]] || { ok: 0, n: 0 }; t.ok += by[k].ok || 0; t.n += by[k].n; } });
+        Object.keys(sum).forEach((sk) => add(sk, { activity_type: mock ? 'exam_section_complete' : 'drill_complete', target_type: mock ? 'exam_section' : 'drill', skill: sk, score: sum[sk].ok, max_score: sum[sk].n,
+          metadata: { exam: 'thpt', kind: A.kind, section: sk, correct_count: sum[sk].ok, question_count: sum[sk].n } }));
+        if (mock && num(rec.score) != null) add('overall', { activity_type: 'exam_complete', target_type: 'exam', skill: 'general', score: rec.score, max_score: 10,
+          duration_seconds: num(rec.duration) != null ? Math.min(rec.duration, 6 * 3600) : undefined, metadata: { exam: 'thpt', kind: 'mock', mode: A.layout || '', correct_count: rec.correct || 0, question_count: rec.total || 0 } });
+      } else if (A.exam === 'sat') {
         const r = A.result || {};
         const sec = r.sections || {};
         if (sec.rw && num(sec.rw.score) != null) add('rw', { activity_type: 'exam_section_complete', skill: 'reading', score: sec.rw.score, max_score: 800, metadata: { exam: 'sat', section: 'rw', kind: A.kind } });
@@ -498,10 +512,13 @@
     } catch (_) { return 0; }
   };
 
-  const ACTIVE = 'exam_active_v1';
+  const ACTIVE = 'exam_active_v1', HOLD = 'exam_active_hold_v1';
   EX.active = {
     get() { return EX.LS.get(ACTIVE, null); },
     save(a) { if (!a || a.finished) return; a.savedAt = Date.now(); if (!EX.LS.set(ACTIVE, a)) {  } },
     clear() { EX.LS.del(ACTIVE); },
+    held() { return EX.LS.get(HOLD, null); },
+    hold(a) { if (a && !a.finished) EX.LS.set(HOLD, a); },
+    release() { const h = EX.LS.get(HOLD, null); EX.LS.del(HOLD); return h; },
   };
 })();

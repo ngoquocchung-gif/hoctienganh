@@ -817,7 +817,7 @@
   };
 
   const LH_MODULE = Lx.map({ review: '@@app.lh_module.on_voi_gia_su', vocab6000: '@@app.lh_module.6000_tu', grammar: '@@app.lh_module.ngu_phap', grammar_chat: '@@app.lh_module.ngu_phap_chat', teacher_live: '@@app.lh_module.giao_vien_live',
-    lesson: '@@app.lh_module.bai_hoc', exam_ielts: 'IELTS', exam_sat: 'SAT', vocabulary: '@@app.lh_module.tu_vung_chat', listening: '@@app.lh_module.luyen_nghe', speaking: '@@app.lh_module.luyen_noi', writing: '@@app.lh_module.luyen_viet', career_english: '@@app.lh_module.career_english' });
+    lesson: '@@app.lh_module.bai_hoc', exam_ielts: 'IELTS', exam_sat: 'SAT', exam_thpt: 'THPT', vocabulary: '@@app.lh_module.tu_vung_chat', listening: '@@app.lh_module.luyen_nghe', speaking: '@@app.lh_module.luyen_noi', writing: '@@app.lh_module.luyen_viet', career_english: '@@app.lh_module.career_english' });
   const LH_REASON = Lx.map({ due: '@@app.lh_reason.den_han', weak_area: '@@app.lh_reason.can_cai_thien', recent_error: '@@app.lh_reason.sai_gan_day', recommended: '@@app.lh_reason.de_xuat' });
   const LH_STATUS = Lx.map({ pending: '@@app.lh_status.chua_lam', in_progress: '@@app.lh_status.dang_hoc', completed: '@@app.lh_status.da_xong', skipped: '@@app.lh_status.bo_qua' });
   const LH_CONF = Lx.map({ insufficient: '@@app.lh_conf.chua_du_du_lieu', low: '@@app.lh_conf.tin_cay_thap', medium: '@@app.lh_conf.tin_cay_vua', high: '@@app.lh_conf.tin_cay_cao' });
@@ -963,14 +963,14 @@
       sheet(`<div class="vh-head"><span class="ri lg" style="--k:var(--k-ai)">${ico('i-trend')}</span><span class="rt"><h2>${Lx('app.learn_hub.bao_cao', { v_ngay: days === 30 ? Lx('app.learn_hub.30_ngay') : Lx('app.learn_hub.7_ngay') })}</h2><small>${Lx('app.learn_hub.dang_tong_hop')}</small></span></div>`);
       let r; try { r = await this.api('GET', `/api/learning/report?days=${days}`); } catch (e) { return this.errorSheet(Lx('app.learn_hub.chua_tao_duoc_bao_cao'), e, () => this.reportSheet(days)); }
       const a = r.activity || {}; const prev = r.previous_by_module || {};
-      const mods = Object.entries(a.by_module || {}).sort((x, y) => y[1] - x[1]);
+      const mods = Object.entries(a.by_module || {}).filter(([m]) => m !== 'exam_thpt' || Thpt.ok()).sort((x, y) => y[1] - x[1]);
       const trendTx = { up: Lx('app.learn_hub.tang'), down: Lx('app.learn_hub.giam'), flat: Lx('app.learn_hub.on_dinh') };
       sheet(`<div class="vh-head"><span class="ri lg" style="--k:var(--k-ai)">${ico('i-trend')}</span><span class="rt"><h2>${Lx('app.learn_hub.bao_cao_hoc_tap')}</h2><small>${Lx('app.learn_hub.so_lieu_that_tren_may_khong')}</small></span></div>
         <div class="chips">${[7, 30].map((d) => `<button data-lrd="${d}" class="${d === days ? 'on' : ''}" aria-pressed="${d === days}">${Lx('app.learn_hub.ngay', { d: d })}</button>`).join('')}</div>
         <div class="vh-stats"><div><b>${nf(a.active_days)}</b><span>${Lx('app.learn_hub.ngay_co_hoc', { days: days })}</span></div><div><b>${nf(r.reviews && r.reviews.done_in_period)}</b><span>${Lx('app.learn_hub.luot_on_da_lam')}</span></div><div><b>${nf(r.reviews && r.reviews.due_now)}</b><span>${Lx('app.learn_hub.muc_dang_den_han')}</span></div></div>
         <div class="vh-cap">${Lx('app.learn_hub.hoat_dong_theo_phan_hoc_so')}</div>
         ${mods.length ? mods.map(([m, n]) => { const d = n - (prev[m] || 0); return `<div class="wk-row"><span class="nm">${esc(LH_MODULE[m] || m)}</span><b>${nf(n)}</b><span class="delta ${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '+' : ''}${d || '='}</span></div>`; }).join('') : `<div class="pg-empty">${ico('i-info')}<span>${Lx('app.learn_hub.chua_co_hoat_dong_nao_trong')}</span></div>`}
-        ${a.tracked_minutes ? `<p class="pg-note">${Lx('app.learn_hub.thoi_luong_ghi_nhan_duoc_phut', { tracked_minutes: nf(a.tracked_minutes), m: esc((a.tracked_minutes_sources || []).map((m) => LH_MODULE[m] || m).join(', ')) })}</p>` : `<p class="pg-note">${esc(r.tracked_minutes_note || '')}</p>`}
+        ${a.tracked_minutes ? `<p class="pg-note">${Lx('app.learn_hub.thoi_luong_ghi_nhan_duoc_phut', { tracked_minutes: nf(a.tracked_minutes), m: esc((a.tracked_minutes_sources || []).filter((m) => m !== 'exam_thpt' || Thpt.ok()).map((m) => LH_MODULE[m] || m).join(', ')) })}</p>` : `<p class="pg-note">${esc(r.tracked_minutes_note || '')}</p>`}
         <div class="vh-cap">${Lx('app.learn_hub.tien_bo_can_2_moc_cung')}</div>
         ${(r.progress || []).length ? r.progress.map((p) => `<div class="wk-row"><span class="nm">${esc(p.label)}<small class="muted"> · ${esc(p.scale)}</small></span><b>${esc(String(p.previous))} → ${esc(String(p.current))}</b><span class="delta ${p.trend === 'up' ? 'up' : p.trend === 'down' ? 'down' : ''}">${trendTx[p.trend] || ''}</span></div>`).join('') : `<div class="pg-empty">${ico('i-info')}<span>${Lx('app.learn_hub.chua_du_du_lieu_de_so')}</span></div>`}
         ${(r.recurring_mistakes || []).length ? `<div class="vh-cap">${Lx('app.learn_hub.loi_hay_lap_lai')}</div>` + r.recurring_mistakes.map((m) => `<div class="weak-item"><b>${esc(m.label || m.pattern || '')}</b><span class="tagx">${Lx('app.learn_hub.lan', { occurrences: nf(m.occurrences) })}</span></div>`).join('') : ''}
@@ -1114,6 +1114,21 @@
   const VIEW_IDS = { home: 'vHome', learn: 'vLearn', tutor: 'vTutor', progress: 'vProgress', settings: 'vSettings', lesson: 'vLesson', library: 'vLibrary', guide: 'vGuide' };
   const ROOTS = ['home', 'learn', 'tutor', 'progress', 'settings'];
   const SUB_OF = { lesson: 'learn', library: 'learn', guide: 'settings' };
+  const Thpt = {
+    ok() { try { const I = window.AppI18n; return !!(I && I.native && I.native() === 'vi'); } catch (_) { return false; } },
+    isUrl(url) { return /[?&]exam=thpt(?:[&#]|$)|#\/(?:history\/)?thpt(?:[/?]|$)/.test(String(url || '')); },
+    sync() {
+      const cur = document.querySelector('[data-thpt-card]');
+      if (!this.ok()) { if (cur) cur.remove(); return; }
+      const anchor = document.querySelector('#vTutor .exam-card[data-webapp="/webapp/exam"]');
+      if (cur || !anchor) return;
+      const b = document.createElement('button');
+      b.className = 'exam-card thpt-card'; b.type = 'button'; b.lang = 'vi';
+      b.dataset.webapp = '/webapp/exam?exam=thpt'; b.setAttribute('data-thpt-card', '');
+      b.innerHTML = `<span class="ri lg" style="--k:var(--k-speak)">${ico('i-quiz')}</span><span class="rt"><b>Luyện thi tốt nghiệp THPT</b><small>Tiếng Anh · thi thử 40 câu/50 phút theo cấu trúc mới · luyện theo dạng · chữa bài bằng tiếng Việt</small><span data-pro-badge="exam" hidden></span></span>${ico('i-chev', 'chev')}`;
+      anchor.parentNode.insertBefore(b, anchor);
+    },
+  };
   const UI = {
     view: 'home', backTo: 'home',
     isRoot(v) { return ROOTS.includes(v); },
@@ -1133,6 +1148,7 @@
       $('viewTitle').textContent = TITLES[view];
       if (changed) { const el = $(VIEW_IDS[view]); if (view !== 'lesson') el.scrollTop = 0; if (view === 'settings') renderSettings.reset = true; }
       renderKeyBanners();
+      Thpt.sync();
       if (window.AppPro) window.AppPro.paintBadges();
       if (view === 'home') Home.refresh();
       if (view === 'learn') Hubs.refreshLearn();
@@ -1374,7 +1390,7 @@
     [/^\/webapp\/translator\/?$/, '/webapp/translator.html', '@@app.routes.phien_dich_giong_noi_live'],
     [/^\/webapp\/taobai\/?$/, '/webapp/taobai.html', '@@app.routes.xuong_tao_bai_tung_buoc'],
     [/^\/webapp\/hoc-homnay\/?$/, '/webapp/hoc_homnay.html', '@@app.routes.bai_hoc_ai'],
-    [/^\/webapp\/exam(\.html)?\/?$/, '/webapp/exam.html', '@@app.routes.luyen_thi_ielts_sat'],
+    [/^\/webapp\/exam(\.html)?\/?$/, '/webapp/exam.html', () => (Thpt.ok() ? Lx('app.html.tutor.luyen_thi') : Lx('app.routes.luyen_thi_ielts_sat'))],
     [/^\/webapp\/career[-_]english(\.html)?\/?$/i, '/webapp/career_english.html', '@@app.routes.career_english'],
     [/^\/webapp\/grammar(\.html)?\/?$/, '/webapp/grammar.html', '@@app.routes.ngu_phap_a1_c2'],
     [/^\/webapp\/speaking(\.html)?\/?$/, '/webapp/speaking.html', '@@app.routes.luyen_noi'],
@@ -1393,10 +1409,11 @@
     return !P || !P.requirePro || !P.requirePro('career_english', { source: 'career_english' });
   }
   function examBlocked(url) {
+    if (Thpt.isUrl(url) && !Thpt.ok()) { toast(Lx('ex.thpt_unavailable')); return true; }
     let src = ''; try { src = mapWebAppUrl(url).src; } catch (_) { return CAREER_PAGE.test(String(url || '')) && careerBlocked(String(url)); }
     if (careerBlocked(src)) return true;
     const P = window.AppPro; if (!P || !P.isLocked) return false;
-    return /^\/webapp\/exam\.html/.test(src) && !P.requirePro('exam', { source: 'exam' });
+    return /^\/webapp\/exam\.html/.test(src) && !P.requirePro('exam', { source: Thpt.isUrl(url) ? 'thpt' : 'exam' });
   }
   function mapWebAppUrl(url) {
     let u; try { u = new URL(url, location.href); } catch (_) { return { src: url, title: 'WebApp' }; }
@@ -2201,15 +2218,17 @@
       return esc(this.nm(window.AppI18n.ui())) + (p.ui === 'auto' ? ' · ' + Lx('app.lang.follow_device') : '');
     },
     open() {
-      const I = window.AppI18n, p = I.pref(), ui = I.ui(), sp = I.support();
+      const I = window.AppI18n, p = I.pref(), ui = I.ui(), sp = I.support(), nat = I.native ? I.native() : null;
       sheet(`${sheetHead('i-globe', 'var(--c-info)', Lx('app.lang.title'), Lx('app.lang.sub'))}
         <div class="group lg-group">
+          ${setRow('lgNative', 'i-user', 'var(--c-success)', Lx('app.lang.native'), nat ? esc(this.nm(nat)) : Lx('app.lang.not_set'))}
           ${setRow('lgUi', 'i-globe', 'var(--c-info)', Lx('app.lang.app_language'), esc(this.nm(ui)) + (p.ui === 'auto' ? ' · ' + Lx('app.lang.follow_device') : ''))}
           ${setRow('lgSupport', 'i-tutor', 'var(--k-ai)', Lx('app.lang.support_language'), esc(this.nm(sp)) + (p.support === 'auto' ? ' · ' + Lx('app.lang.same_as_app') : ''))}
         </div>
         <div class="small muted lg-hint">${Lx('app.lang.support_hint')}</div>
         ${p.ui !== 'auto' || p.support !== 'auto' ? `<button class="btn wide" type="button" id="lgReset">${ico('i-reload', 'sm')}${Lx('app.lang.reset_device', { lang: esc(this.nm(I.device())) })}</button>` : ''}
         <button class="btn pri wide" type="button" data-sheet-close>${Lx('app.lang.done')}</button>`, (c) => {
+        c.querySelector('#lgNative').onclick = () => this.pickNative();
         c.querySelector('#lgUi').onclick = () => this.pick('ui');
         c.querySelector('#lgSupport').onclick = () => this.pick('support');
         const r = c.querySelector('#lgReset');
@@ -2249,6 +2268,7 @@
         c.querySelectorAll('[data-lg]').forEach((b) => {
           b.onclick = async () => {
             const keep = { q: q.value, top: box.scrollTop };
+            if (I.setNative) await I.setNative(b.dataset.lg);
             await I.setUi(b.dataset.lg);
             this.first(done, b.dataset.lg, keep);
           };
@@ -2268,6 +2288,20 @@
             await (field === 'ui' ? I.setUi(code) : I.setSupport(code));
             toast(field === 'ui' ? Lx('app.lang.ui_set', { lang: this.nm(I.ui()) }) : Lx('app.lang.support_set', { lang: this.nm(I.support()) }));
             if (after) after(); else this.open();
+          };
+        });
+      }, { kind: 'lang-pick' });
+    },
+    pickNative() {
+      const I = window.AppI18n, cur = I.native ? I.native() : null;
+      sheet(`${sheetHead('i-user', 'var(--c-success)', Lx('app.lang.native'), Lx('app.lang.pick_native_sub'))}
+        ${this.list(I.locales().map((l) => this.langRow(l, cur === l.code)).join(''))}`, (c) => {
+        this.search(c);
+        c.querySelectorAll('[data-lg]').forEach((b) => {
+          b.onclick = async () => {
+            await I.setNative(b.dataset.lg);
+            toast(Lx('app.lang.native_set', { lang: this.nm(I.native()) }));
+            this.open();
           };
         });
       }, { kind: 'lang-pick' });

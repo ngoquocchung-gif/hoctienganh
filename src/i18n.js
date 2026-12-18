@@ -8,13 +8,22 @@
   const CAT = new Map();
   const NS = new Set(['app']);
   const subs = new Set();
-  let cur = { ui: 'en', support: 'en' };
+  let cur = { ui: 'en', support: 'en', native: null };
 
   const readPref = () => {
-    try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v && typeof v === 'object') return { ui: v.ui || 'auto', support: v.support || 'auto', v: 1, seen: v.seen || 0 }; } catch (_) {}
+    try {
+      const v = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (v && typeof v === 'object') { const p = { ui: v.ui || 'auto', support: v.support || 'auto', v: 1, seen: v.seen || 0 }; if (typeof v.native === 'string') p.native = v.native; return p; }
+    } catch (_) {}
     return null;
   };
-  const writePref = (p) => { try { localStorage.setItem(KEY, JSON.stringify({ ui: p.ui || 'auto', support: p.support || 'auto', v: 1, seen: p.seen || 0 })); } catch (_) {} };
+  const writePref = (p) => {
+    try {
+      const o = { ui: p.ui || 'auto', support: p.support || 'auto', v: 1, seen: p.seen || 0 };
+      if (typeof p.native === 'string') o.native = p.native;
+      localStorage.setItem(KEY, JSON.stringify(o));
+    } catch (_) {}
+  };
   const info = (code) => BY.get(code) || null;
   const norm = (tag) => String(tag || '').replace(/_/g, '-').trim();
 
@@ -50,11 +59,26 @@
     return REG.default || 'en';
   }
 
+  function normLang(v) {
+    const s = norm(v); if (!s) return null;
+    const m = match(s); if (m) return m;
+    const low = s.toLowerCase();
+    for (const l of REG.locales) if ([l.english, l.native].some((x) => String(x || '').toLowerCase() === low)) return l.code;
+    return null;
+  }
+  function nativeOf(p) {
+    if (!p) return null;
+    if (typeof p.native === 'string') return p.native ? normLang(p.native) : null;
+    if (p.support && p.support !== 'auto') { const c = normLang(p.support); if (c) return c; }
+    if (p.ui && p.ui !== 'auto') { const c = normLang(p.ui); if (c) return c; }
+    return null;
+  }
+
   function resolve(p) {
     p = p || readPref() || { ui: 'auto', support: 'auto' };
     const ui = p.ui && p.ui !== 'auto' && BY.has(p.ui) ? p.ui : device();
     const support = p.support && p.support !== 'auto' && BY.has(p.support) ? p.support : ui;
-    return { ui, support };
+    return { ui, support, native: nativeOf(p) };
   }
 
   function chain(code) {
@@ -183,13 +207,13 @@
   }
 
   function emit() {
-    const detail = { ui: cur.ui, support: cur.support, dir: dir() };
+    const detail = { ui: cur.ui, support: cur.support, native: cur.native, dir: dir() };
     subs.forEach((f) => { try { f(detail); } catch (e) { console.warn('[i18n]', e); } });
     try { window.dispatchEvent(new CustomEvent('app-lang', { detail })); } catch (_) {}
   }
   async function refresh(p) {
     const next = resolve(p);
-    const changed = next.ui !== cur.ui || next.support !== cur.support;
+    const changed = next.ui !== cur.ui || next.support !== cur.support || next.native !== cur.native;
     cur = next;
     await loadAll();
     apply(document);
@@ -202,6 +226,18 @@
     writePref(p);
     return refresh(p);
   }
+  function setNative(code) {
+    const p = readPref() || { ui: 'auto', support: 'auto' };
+    p.native = normLang(code) || '';
+    writePref(p);
+    return refresh(p);
+  }
+  function migrateNative() {
+    const p = readPref();
+    if (!p || typeof p.native === 'string') return;
+    p.native = nativeOf(p) || '';
+    writePref(p);
+  }
   const dir = (code) => { const l = info(code || cur.ui); return (l && l.dir) || 'ltr'; };
   function nameOf(code, inCode) {
     const l = info(code);
@@ -213,6 +249,7 @@
     const r = await fetchJson(BASE + 'registry.json');
     if (r && Array.isArray(r.locales)) REG = r;
     BY.clear(); REG.locales.forEach((l) => BY.set(l.code, l));
+    migrateNative();
     cur = resolve();
     await loadAll();
     live = true;
@@ -227,13 +264,16 @@
     locales: () => REG.locales.slice(),
     ui: () => cur.ui,
     support: () => cur.support,
+    native: () => cur.native || null,
+    normLang,
     device,
     pref: () => readPref() || { ui: 'auto', support: 'auto', v: 1, seen: 0 },
     isFresh: () => readPref() === null,
     markSeen: () => { const p = readPref() || { ui: 'auto', support: 'auto' }; p.seen = 1; writePref(p); },
     setUi: (code) => set('ui', code),
     setSupport: (code) => set('support', code),
-    reset: () => { const p = readPref() || {}; writePref({ ui: 'auto', support: 'auto', seen: p.seen || 1 }); return refresh(); },
+    setNative,
+    reset: () => { const p = readPref() || {}; const n = { ui: 'auto', support: 'auto', seen: p.seen || 1 }; if (typeof p.native === 'string') n.native = p.native; writePref(n); return refresh(); },
     onChange: (fn) => { subs.add(fn); return () => subs.delete(fn); },
     plural: pluralCat,
   };

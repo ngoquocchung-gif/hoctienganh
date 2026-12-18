@@ -64,6 +64,7 @@ step "test_teacher_persona (Cô Lily / Thầy Leo + giọng đọc Live)"; run p
 step "test_practice_web (đợt 24: API trang Luyện nói / nghe / viết / Kiểm tra)"; run python3 tools/test_practice_web.py
 step "test_career_english (Career English: CSDL, nội dung AI, an toàn lĩnh vực, âm thanh, trang web, 17 ngôn ngữ, sao lưu)"; run python3 tools/test_career_english.py
 step "test_career_pro (Career English chỉ cho PRO: chặn mọi URL/phương thức, hết hạn, hoàn tiền)"; run node --no-warnings tools/test_career_pro.mjs
+step "test_thpt (Luyện thi tốt nghiệp THPT: ngôn ngữ mẹ đẻ, cấu trúc 40 câu, kiểm tra đề AI, chấm điểm, Learning Hub, PRO)"; run node --no-warnings tools/test_thpt.mjs
 step "test_i18n (catalog 40 ngôn ngữ, tr()/fallback/enum, giao diện tách ngôn ngữ giải thích)"; run python3 tools/test_i18n.py
 step "test_i18n.mjs (nhận ngôn ngữ máy, chọn tay được giữ, fallback, RTL)"; run node tools/test_i18n.mjs
 step "test_language_context (GĐ4: gia sư AI giải thích đúng ngôn ngữ – test 3, 4, 5)"; run python3 tools/test_language_context.py
@@ -75,6 +76,7 @@ if [ "${RUN_E2E:-0}" = "1" ]; then
   step "e2e_contrast (tương phản, tràn ngang, RTL, font de/ru/ar/th/hi/ja/ko/zh)"; run python3 tools/e2e_contrast.py
   step "e2e_lang_scan (fr/es/ja/ar: mọi màn, bảng, chính sách và 14 WebApp không lẫn tiếng Việt, có dữ liệu học mẫu)"; run python3 tools/e2e_lang_scan.py
   step "e2e_exam_audio (audio chữa bài IELTS/SAT, Listening, Giáo viên: không đọc lời chỉ dẫn)"; run python3 tools/e2e_exam_audio.py
+  step "e2e_thpt (THPT: tạo đề, phòng thi, nộp bài, chữa bài, luyện tập, ẩn theo ngôn ngữ mẹ đẻ)"; run python3 tools/e2e_thpt.py
 fi
 if [ "${RUN_PYODIDE_TESTS:-1}" != "0" ]; then
   step "test_pyodide (runtime thật trong Pyodide/Node)"; run node tools/test_pyodide.mjs

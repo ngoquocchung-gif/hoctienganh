@@ -2,12 +2,13 @@
 
 Tài liệu tổng quan cho người bảo trì. Hợp đồng chi tiết từng khóa, từng file nằm ở `context/AI_CONTEXT_CORE.md` mục 4.20 và `context/APP_CODE_MAP.md`; khi hai nơi khác nhau, source code là chuẩn.
 
-## 1. Ba loại ngôn ngữ
+## 1. Các loại ngôn ngữ
 
 | Khái niệm | Ý nghĩa | Lưu ở đâu |
 |---|---|---|
 | Ngôn ngữ giao diện (`ui`) | Chữ trên màn hình, nút, thông báo, hướng dẫn | localStorage `app_lang.ui` (`auto` = theo điện thoại); SQLite `user_settings.language` |
 | Ngôn ngữ giải thích (`support`) | Ngôn ngữ giáo viên AI dùng để giải thích, sửa lỗi, đọc lời dẫn | localStorage `app_lang.support` (`auto` = giống giao diện); SQLite `user_profiles.native_language` |
+| Ngôn ngữ mẹ đẻ (`native`) | Chỉ dùng để bật nội dung dành riêng cho người nói một ngôn ngữ (hiện tại: Luyện thi tốt nghiệp THPT khi = `vi`); không đổi chữ giao diện hay ngôn ngữ giải thích | localStorage `app_lang.native` (`''` = chưa rõ; `AppI18n.native()/setNative()`). Không phải cột SQLite `user_profiles.native_language` (cột đó lưu ngôn ngữ giải thích) |
 | Ngôn ngữ đích | Luôn là English | `bot/i18n/registry.json → target` |
 
 Đổi giao diện không đổi nội dung tiếng Anh của bài học. Chế độ hỗ trợ (Support / Balanced / Immersion) là trường riêng `students.language_support`, không phải ngôn ngữ. `students.explanation_language` chỉ còn giữ `vi`/`en` cho tương thích.

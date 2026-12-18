@@ -241,6 +241,7 @@ body.answering #vLesson{padding-bottom:180px}
 .bento-tile .wave-deco i{width:5px;border-radius:3px;background:color-mix(in srgb,var(--k) 55%,transparent)}
 .exam-card{display:flex;align-items:center;gap:14px;width:100%;border:1px solid var(--c-border);background:var(--c-surface);border-radius:var(--card-r);padding:14px;text-align:start;color:var(--c-text);box-shadow:var(--sh-soft)}
 .exam-card .rt{gap:2px}.exam-card b{font-size:16px}.exam-card small{font-size:12.5px;color:var(--c-muted);line-height:1.45}
+.exam-card.thpt-card{margin-bottom:10px;border-color:color-mix(in srgb,var(--k-speak) 35%,var(--c-border))}
 .pg-card{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--card-r);padding:14px 16px;margin-bottom:12px;box-shadow:var(--sh-soft)}
 .pg-card h3{margin:0 0 10px;font-size:var(--fs-md);font-weight:var(--fw-heavy);display:flex;align-items:center;gap:8px}
 .pg-card h3 .ic{color:var(--c-primary);width:20px;height:20px}
