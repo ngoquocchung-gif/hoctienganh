@@ -5960,7 +5960,7 @@
 "rw.title_voice": "🎬 1 Canlı sohbet oturumunun kilidini aç",
 "rw.title_interp": "🎬 1 Canlı tercüman oturumunun kilidini aç",
 "rw.body_teacher": "Seçtiğin ders için yapay zekâ öğretmenini aramak üzere kısa bir video izle. Görüşme hemen ardından başlar.",
-"rw.body_voice": "Canlı sohbet başlatmak için kısa bir video izle. Ardından Canlı sohbet ekranı açılır.",
+"rw.body_voice": "Canlı sohbet başlatmak için kısa bir video izle. Ardından sohbet hemen başlar.",
 "rw.body_interp": "Canlı tercümanı başlatmak için kısa bir video izle. Ardından çeviri hemen başlar.",
 "rw.left": "Bu oturum bu ayki ücretsiz haklarından 1 tanesini kullanır (kalan {left}/{limit}).",
 "rw.note": "Uygulamanın geri kalanı reklamsız, her zamanki gibi çalışır.",

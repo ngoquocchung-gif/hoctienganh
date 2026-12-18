@@ -5966,7 +5966,7 @@
 "rw.title_voice": "🎬 Libere 1 sessão de Conversa ao vivo",
 "rw.title_interp": "🎬 Libere 1 sessão de Intérprete ao vivo",
 "rw.body_teacher": "Assista a um vídeo curto para ligar para seu professor de IA sobre a aula escolhida. A chamada começa logo depois.",
-"rw.body_voice": "Assista a um vídeo curto para começar uma Conversa ao vivo. A tela abre logo depois.",
+"rw.body_voice": "Assista a um vídeo curto para começar uma Conversa ao vivo. A chamada começa logo depois.",
 "rw.body_interp": "Assista a um vídeo curto para começar o Intérprete ao vivo. A interpretação começa logo depois.",
 "rw.left": "Esta sessão usa 1 das sessões grátis do mês (restam {left}/{limit}).",
 "rw.note": "O resto do app funciona normalmente, sem anúncios.",

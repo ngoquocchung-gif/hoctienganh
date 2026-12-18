@@ -5966,7 +5966,7 @@
 "rw.title_voice": "🎬 Débloque 1 séance de Conversation en direct",
 "rw.title_interp": "🎬 Débloque 1 séance d'Interprète en direct",
 "rw.body_teacher": "Regarde une courte vidéo pour appeler ton prof IA sur la leçon choisie. L'appel commence juste après.",
-"rw.body_voice": "Regarde une courte vidéo pour lancer une Conversation en direct. L'écran s'ouvre juste après.",
+"rw.body_voice": "Regarde une courte vidéo pour lancer une Conversation en direct. L'appel démarre juste après.",
 "rw.body_interp": "Regarde une courte vidéo pour lancer l'Interprète en direct. L'interprétation démarre juste après.",
 "rw.left": "Cette séance utilise 1 séance gratuite du mois (il en reste {left}/{limit}).",
 "rw.note": "Le reste de l'app fonctionne normalement, sans pub.",

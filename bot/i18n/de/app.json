@@ -5966,7 +5966,7 @@
 "rw.title_voice": "🎬 1 Live-Gespräch freischalten",
 "rw.title_interp": "🎬 1 Sitzung Live-Dolmetscher freischalten",
 "rw.body_teacher": "Sieh dir ein kurzes Video an, um deinen KI-Lehrer zur gewählten Lektion anzurufen. Danach startet der Anruf sofort.",
-"rw.body_voice": "Sieh dir ein kurzes Video an, um ein Live-Gespräch zu starten. Danach öffnet sich der Live-Bildschirm.",
+"rw.body_voice": "Sieh dir ein kurzes Video an, um ein Live-Gespräch zu starten. Danach beginnt das Gespräch sofort.",
 "rw.body_interp": "Sieh dir ein kurzes Video an, um den Live-Dolmetscher zu starten. Danach beginnt das Dolmetschen sofort.",
 "rw.left": "Diese Sitzung verbraucht 1 Gratis-Sitzung des Monats (noch {left}/{limit}).",
 "rw.note": "Alles andere funktioniert wie gewohnt, ohne Werbung.",

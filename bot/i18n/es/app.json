@@ -5966,7 +5966,7 @@
 "rw.title_voice": "🎬 Desbloquea 1 sesión de Conversación en vivo",
 "rw.title_interp": "🎬 Desbloquea 1 sesión de Intérprete en vivo",
 "rw.body_teacher": "Mira un vídeo corto para llamar a tu profe de IA sobre la lección que elegiste. La llamada empieza justo después.",
-"rw.body_voice": "Mira un vídeo corto para empezar una Conversación en vivo. La pantalla se abre justo después.",
+"rw.body_voice": "Mira un vídeo corto para empezar una Conversación en vivo. La llamada empieza justo después.",
 "rw.body_interp": "Mira un vídeo corto para empezar el Intérprete en vivo. La interpretación empieza justo después.",
 "rw.left": "Esta sesión usa 1 de tus sesiones gratis del mes (quedan {left}/{limit}).",
 "rw.note": "Todo lo demás funciona igual, sin ver anuncios.",

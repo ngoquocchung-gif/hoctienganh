@@ -5966,7 +5966,7 @@
 "rw.title_voice": "🎬 Sblocca 1 sessione di Conversazione dal vivo",
 "rw.title_interp": "🎬 Sblocca 1 sessione di Interprete dal vivo",
 "rw.body_teacher": "Guarda un breve video per chiamare l'insegnante IA sulla lezione scelta. La chiamata inizia subito dopo.",
-"rw.body_voice": "Guarda un breve video per iniziare una Conversazione dal vivo. La schermata si apre subito dopo.",
+"rw.body_voice": "Guarda un breve video per iniziare una Conversazione dal vivo. La chiamata parte subito dopo.",
 "rw.body_interp": "Guarda un breve video per avviare l'Interprete dal vivo. L'interpretazione parte subito dopo.",
 "rw.left": "Questa sessione usa 1 delle sessioni gratuite del mese (ne restano {left}/{limit}).",
 "rw.note": "Il resto dell'app funziona normalmente, senza annunci.",

@@ -5966,7 +5966,7 @@
 "rw.title_voice": "🎬 Unlock 1 Live conversation",
 "rw.title_interp": "🎬 Unlock 1 Live interpreter session",
 "rw.body_teacher": "Watch a short video to call your AI teacher about the lesson you just picked. The call starts right after.",
-"rw.body_voice": "Watch a short video to start a Live conversation. The Live screen opens right after.",
+"rw.body_voice": "Watch a short video to start a Live conversation. The call starts right after.",
 "rw.body_interp": "Watch a short video to start the Live interpreter. Interpreting starts right after.",
 "rw.left": "This session uses 1 of this month's free sessions ({left}/{limit} left).",
 "rw.note": "Everything else in the app works as usual, no ads required.",

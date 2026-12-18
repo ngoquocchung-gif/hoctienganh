@@ -1469,7 +1469,7 @@
     },
   };
   const WebApp = {
-    hist: [], goingBack: false, pendingTitle: '', canReport: true, voicePass: false,
+    hist: [], goingBack: false, pendingTitle: '', canReport: true,
     setTitle(waT) {
       if (/^👩‍🏫\s*/u.test(waT)) {
         const img = document.createElement('img');
@@ -1480,10 +1480,6 @@
     open(url, label) {
       if (examBlocked(url)) return;
       const { src, title } = mapWebAppUrl(url);
-      if (isVoiceSrc(src) && !this.voicePass) {
-        SessionGate.ensure('voice', { source: 'live' }).then((ok) => { if (!ok) return; this.voicePass = true; this.open(url, label); });
-        return;
-      }
       if (!this.isOpen()) { this.hist = []; this.goingBack = false; }
       const waT = title !== 'WebApp' ? title : (label || title);
       this.setTitle(waT); this.pendingTitle = waT;
@@ -1498,7 +1494,6 @@
       let w, href; try { w = $('waFrame').contentWindow; href = w.location.href; } catch (_) { return; }
       if (!href || href === 'about:blank') return;
       let path = ''; try { path = new URL(href).pathname; } catch (_) {}
-      if (isVoiceSrc(path) && !this.voicePass) { this.close(); this.open('/webapp/voice', Lx('app.lesson.hoi_thoai_live')); return; }
       if (careerBlocked(path)) { this.close(); return; }
       const H = this.hist, top = H[H.length - 1], k = frameKey(href);
       const title = this.pendingTitle || frameTitle(href) || (top && top.title) || $('waTitle').textContent || 'WebApp';
@@ -1522,7 +1517,7 @@
       return 'close';
     },
     close() {
-      $('webapp').hidden = true; $('waFrame').src = 'about:blank'; this.hist = []; this.goingBack = false; this.pendingTitle = ''; this.voicePass = false;
+      $('webapp').hidden = true; $('waFrame').src = 'about:blank'; this.hist = []; this.goingBack = false; this.pendingTitle = '';
       pushKeys();
       if (ads()) ads().onWebApp(false);
       if (UI.view === 'home') Home.refresh();
