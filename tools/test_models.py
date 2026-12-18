@@ -103,7 +103,7 @@ calls.clear()
 tts.synthesize('Again')
 check(all('3.8' not in c[0] for c in calls), f'Cặp key/model vừa 429 được bỏ qua 10 phút, không gọi lại → {[c[0] for c in calls]}')
 
-reset(); mode['missing'] = {'gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts'}
+reset(); config.GEMINI_TTS_MODELS[:] = list(tts_list); mode['missing'] = {'gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts'}
 for m in ('gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts'):
     for k in config.GEMINI_KEYS:
         tts._KEY_MODEL_QUOTA[(k, m)] = tts._now()
