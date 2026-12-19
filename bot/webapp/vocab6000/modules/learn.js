@@ -44,12 +44,12 @@ export async function renderLearn(view, params = {}, go) {
   Clips.prefetch(ids);
   const words = await Vocab.words(ids);
   document.body.classList.add('learning');
-  const exit = () => { document.body.classList.remove('learning'); go('#/dashboard'); };
+  const exit = () => { document.body.classList.remove('learning'); if (go.back) go.back(); else go('#/dashboard'); };
 
   if (!words.length) {
     clear(view).append(h('div', { class: 'card empty' }, h('div', { class: 'em' }, '🎉'), h('h2', {}, Lx('v6.learn.khong_con_tu_nao_o_day')),
       h('p', { class: 'muted' }, params.set === 'due' ? Lx('v6.learn.ban_da_on_het_cac_tu') : Lx('v6.learn.ban_da_hoc_du_tu_moi')),
-      h('div', { class: 'col' }, h('a', { class: 'btn pri big', href: '#/recall?src=mixed' }, Lx('v6.learn.luyen_tu_nho_lai')), h('a', { class: 'btn block', href: '#/dashboard', onclick: () => document.body.classList.remove('learning') }, Lx('v6.learn.ve_trang_hom_nay')))));
+      h('div', { class: 'col' }, h('a', { class: 'btn pri big', href: '#/recall?src=mixed' }, Lx('v6.learn.luyen_tu_nho_lai')), h('button', { type: 'button', class: 'btn block', onclick: exit }, Lx('v6.app.quay_lai')))));
     return;
   }
 
@@ -125,8 +125,8 @@ export async function renderLearn(view, params = {}, go) {
       h('div', { class: 'sumrow' }, h('span', { class: 'chip' }, Lx('v6.learn.quen_2', { again: tally.again })), h('span', { class: 'chip' }, Lx('v6.learn.kho_2', { hard: tally.hard })), h('span', { class: 'chip' }, Lx('v6.learn.nho_2', { good: tally.good })), h('span', { class: 'chip' }, Lx('v6.learn.de_2', { easy: tally.easy }))),
       h('div', { class: 'col' },
         words.length >= 4 ? h('a', { class: 'btn pri big', href: `#/quiz?ids=${ids.join(',')}&n=${Math.min(10, ids.length)}&start=1` }, Lx('v6.learn.kiem_tra_nhanh_cac_tu_vua')) : null,
-        more ? h('a', { class: 'btn block', href: `#/learn?${new URLSearchParams({ ...params, r: Date.now() })}` }, Lx('v6.learn.hoc_tiep')) : null,
-        h('a', { class: 'btn block', href: '#/dashboard' }, Lx('v6.learn.ve_trang_hom_nay')))));
+        more ? h('button', { type: 'button', class: 'btn block', onclick: () => (go.replace ? go.replace : go)(`#/learn?${new URLSearchParams({ ...params, r: Date.now() })}`) }, Lx('v6.learn.hoc_tiep')) : null,
+        h('button', { type: 'button', class: 'btn block', onclick: exit }, Lx('v6.app.quay_lai')))));
     head.querySelector('.bar i').style.width = '100%';
   }
 

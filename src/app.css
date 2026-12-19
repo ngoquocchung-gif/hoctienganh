@@ -553,7 +553,7 @@ body.typing .rec{bottom:calc(120px + env(safe-area-inset-bottom))}
 .sheet-card{background:var(--c-surface);width:min(100%,640px);max-height:90vh;overflow:auto;border-radius:28px 28px 0 0;box-shadow:var(--sh-pop);padding:20px 18px calc(20px + env(safe-area-inset-bottom));animation:rise .25s var(--ease)}
 .sheet-card::before{content:'';display:block;width:40px;height:4px;border-radius:2px;background:var(--c-border-strong);margin:-8px auto 12px}
 .sheet-card h2{margin:4px 0 10px;font-size:20px}
-.webapp{position:fixed;inset:0;z-index:15;background:var(--c-bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.webapp{position:fixed;inset:0;z-index:15;background:var(--c-bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 .wa-bar{display:flex;align-items:center;gap:6px;padding:6px 8px;background:var(--c-bg);border-bottom:1px solid var(--c-border);min-height:58px}.wa-bar b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:19px;font-weight:var(--fw-heavy);letter-spacing:-.3px;padding-inline-start:2px}
 .wa-bar .icon{color:var(--c-text)}
 .webapp:not([hidden]){animation:waIn .26s var(--ease)}

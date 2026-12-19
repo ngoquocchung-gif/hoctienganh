@@ -260,7 +260,10 @@ def main():
         page.wait_for_timeout(2500)
         n = fr.evaluate("import('./modules/storage.js').then(m=>m.Store.api('/api/v6/state')).then(d=>(d.dashboard.daily||[]).reduce((a,x)=>a+(x.new_count||0),0)).catch(e=>'ERR '+e)")
         check('6000 từ: màn Học từ ghi nhận từ mới vào DB trên máy', isinstance(n, int) and n >= 1, f'từ đã ôn trong DB={n}')
-        page.click('#waClose')
+        for _ in range(6):
+            if page.evaluate("document.getElementById('webapp').hidden"):
+                break
+            page.click('#waClose'); page.wait_for_timeout(500)
 
         page.evaluate("AppPro.devGrant(1)")
         page.click('#tabbar [data-view=tutor]')

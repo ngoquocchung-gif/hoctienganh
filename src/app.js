@@ -740,8 +740,8 @@
       const quota = v6.quota || v6.goal || 20, learned = Math.min(v6.learned_today || 0, quota), due = v6.due || 0, day = v6.plan_day || 1;
       return { quota, learned, due, day, done: learned >= quota };
     },
-    async vocabSheet() {
-      if (Server.ready && !Data.dash) { try { await Data.load(); } catch (_) {} }
+    async vocabSheet(fresh) {
+      if (Server.ready && (fresh || !Data.dash)) { try { await Data.load(); } catch (_) {} }
       const s = this.vocabStat((Data.dash && Data.dash.v6) || {});
       const step = (n, act, icon, k, title, sub, badge) => `<button class="vh-step" ${act}><span class="vh-no">${n}</span><span class="ri" style="--k:${k}">${ico(icon)}</span><span class="rt"><b>${title}</b><small>${sub}</small></span>${badge ? `<span class="vh-badge">${badge}</span>` : `<svg class="ic chev"><use href="#i-chev"/></svg>`}</button>`;
       const tool = (act, icon, label) => `<button class="chip-btn" ${act}>${ico(icon, 'sm')}${label}</button>`;
@@ -765,7 +765,7 @@
           const k = b.dataset.vh; closeSheet();
           if (k === 'tutor') Chat.tile('menu:vocab');
           else if (k === 'list') Chat.command('/tumoi');
-          else { if (ads()) await ads().beforeAction('nav'); WebApp.open('/webapp/tu6000/' + URL6[k]); }
+          else { if (ads()) await ads().beforeAction('nav'); WebApp.open('/webapp/tu6000/' + URL6[k], '', { onExit: () => Hubs.vocabSheet(true) }); }
         }; });
       });
     },
@@ -1490,7 +1490,7 @@
     },
   };
   const WebApp = {
-    hist: [], goingBack: false, pendingTitle: '', canReport: true,
+    hist: [], goingBack: false, pendingTitle: '', canReport: true, onExit: null, stepBack: false,
     setTitle(waT) {
       if (/^👩‍🏫\s*/u.test(waT)) {
         const img = document.createElement('img');
@@ -1498,10 +1498,10 @@
         $('waTitle').replaceChildren(img, document.createTextNode(waT.replace(/^👩‍🏫\s*/u, '')));
       } else $('waTitle').textContent = String(waT || '').replace(/^[\p{Extended_Pictographic}\u{FE0F}\u{200D}\s]+/u, '') || waT;
     },
-    open(url, label) {
+    open(url, label, opts) {
       if (examBlocked(url)) return;
       const { src, title } = mapWebAppUrl(url);
-      if (!this.isOpen()) { this.hist = []; this.goingBack = false; }
+      if (!this.isOpen()) { this.hist = []; this.goingBack = false; this.stepBack = false; this.onExit = (opts && opts.onExit) || null; }
       const waT = title !== 'WebApp' ? title : (label || title);
       this.setTitle(waT); this.pendingTitle = waT;
       $('webapp').hidden = false;
@@ -1534,11 +1534,21 @@
         try { $('waFrame').contentWindow.location.replace(prev.href); } catch (_) { $('waFrame').src = prev.href; }
         return 'prev';
       }
-      this.close();
+      this.exit();
       return 'close';
     },
+    exit() {
+      const fn = this.onExit;
+      this.close();
+      if (fn) fn();
+    },
+    title(t) {
+      t = String(t || '').trim(); if (!t || !this.isOpen()) return;
+      this.setTitle(t);
+      const top = this.hist[this.hist.length - 1]; if (top) top.title = t;
+    },
     close() {
-      $('webapp').hidden = true; $('waFrame').src = 'about:blank'; this.hist = []; this.goingBack = false; this.pendingTitle = '';
+      $('webapp').hidden = true; $('waFrame').src = 'about:blank'; this.hist = []; this.goingBack = false; this.pendingTitle = ''; this.onExit = null; this.stepBack = false;
       pushKeys();
       if (ads()) ads().onWebApp(false);
       if (UI.view === 'home') Home.refresh();
@@ -1551,7 +1561,7 @@
     },
     isOpen() { return !$('webapp').hidden; },
   };
-  $('waClose').onclick = () => WebApp.close();
+  $('waClose').onclick = () => { if (WebApp.stepBack) WebApp.back(); else WebApp.exit(); };
   $('waReport').onclick = () => Report.open('webapp');
   $('waMore').onclick = () => {
     const row = (act, icon, k, title, sub, cls) => `<button class="set-row${cls || ''}" data-wa="${act}"><span class="ri" style="--k:${k}">${ico(icon)}</span><span class="rt"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span></button>`;
@@ -1615,6 +1625,7 @@
       return out;
     },
     openWebApp: (u, label) => WebApp.open(u, label), closeWebApp: () => WebApp.close(), openExternal, toast,
+    webAppTitle: (t) => WebApp.title(t), webAppBack: () => WebApp.back(), webAppStepBack: (on) => { WebApp.stepBack = !!on; },
     sessionStatus: (feature) => SessionGate.status(String(feature || '')),
     ensureSession: (feature) => SessionGate.ensure(String(feature || ''), { source: 'page' }),
     openKeyVideo: () => KeyVideo.open(),
@@ -2539,7 +2550,7 @@
       try { this.st = await this.load(); } catch (e) {
         const b = $('v6sBody'); if (!b) return;
         b.innerHTML = `<div class="cfres no">${Lx('app.v6_sheet.chua_doc_duoc_cai_dat', { e: esc(String((e && e.message) || e).slice(0, 120)) })}</div><button class="btn wide" type="button" id="v6sFull">${Lx('app.v6_sheet.mo_cai_dat_trong_trang_6000')}</button>`;
-        b.querySelector('#v6sFull').onclick = () => { closeSheet(); WebApp.open('/webapp/tu6000/#/settings'); };
+        b.querySelector('#v6sFull').onclick = () => { closeSheet(); WebApp.open('/webapp/tu6000/#/settings', '', { onExit: () => V6Sheet.open() }); };
         return;
       }
       if ($('sheetCard').dataset.kind === 'v6set') this.render();
@@ -2574,7 +2585,7 @@
       b.querySelector('[data-sheet-close]').onclick = () => closeSheet();
       b.querySelectorAll('[data-v6go]').forEach((x) => { x.onclick = () => {
         if (x.dataset.v6go === 'remind') RemindSheet.open({ back: 'v6' });
-        else { closeSheet(); WebApp.open('/webapp/tu6000/#/settings'); }
+        else { closeSheet(); WebApp.open('/webapp/tu6000/#/settings', '', { onExit: () => V6Sheet.open() }); }
       }; });
       b.querySelectorAll('[data-v6]').forEach((x) => { x.onclick = async () => {
         if (x.classList.contains('on')) return;

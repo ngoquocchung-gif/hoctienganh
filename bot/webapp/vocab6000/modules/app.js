@@ -27,7 +27,7 @@ import { renderPlacement } from './placement.js';
 import { renderSession, renderWeekly } from './session.js';
 import { renderInsights, renderChallenge } from './smartdash.js';
 import { smartWordCard } from './wordsmart.js';
-import { renderHome, wordRow, topicRow } from './home.js';
+import { renderHome, wordRow } from './home.js';
 import { L10n } from './l10n.js';
 import { renderLearn, leaveLearn } from './learn.js';
 import { h, clear, toast, modal, cefrChip, bar, pct, fmtWhen, askConfirm, askChoice, Lx } from './util.js';
@@ -48,6 +48,8 @@ const TABS = Lx.map([['dashboard', 'home', '@@v6.app.hom_nay'], ['topics', 'book
 const TAB_OF = { dashboard: 'dashboard', learn: 'dashboard', session: 'dashboard', review: 'dashboard', topics: 'topics', topic: 'topics', word: 'topics',
   mindmap: 'mindmap', reverse: 'mindmap', semantic: 'mindmap', palace: 'mindmap', mymap: 'mindmap', analytics: 'analytics', weekly: 'analytics', insights: 'analytics', favorites: 'analytics' };
 const ROOTS = new Set(TABS.map(([k]) => k));
+const SEARCH_ON = new Set(['dashboard', 'topics', 'more']);
+const TOPIC_ACC = { A: 'var(--k-vocab)', B: 'var(--k-speak)', C: 'var(--k-listen)', D: 'var(--k-grammar)', E: 'var(--k-quiz)' };
 const TITLES = Lx.map({
   dashboard: '@@v6.app.hoc_6000_tu', learn: '@@v6.app.hoc_tu', topics: '@@v6.app.30_chu_de', topic: '@@v6.app.chu_de', word: '@@v6.app.chi_tiet_tu', mindmap: 'Mindmap', more: '@@v6.app.luyen_tap', analytics: '@@v6.app.tien_do',
   session: '@@v6.app.lo_trinh_hom_nay', review: '@@v6.app.tu_cua_hom_nay', flashcards: '@@v6.app.the_tu', quiz: '@@v6.app.kiem_tra', listening: '@@v6.app.luyen_nghe', speaking: '@@v6.app.luyen_noi', communication: '@@v6.app.giao_tiep',
@@ -89,23 +91,45 @@ const MORE = Lx.map([
 ]);
 
 const wv = window.AppWebView;
-let view, titleEl, backBtn;
+const embedded = !!(wv && wv.inApp);
+let view, titleEl, backBtn, searchInput, searchResults;
 
 function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
+go.back = goBack;
+go.replace = (hash) => { if (location.hash === hash) { route(); return; } navReplace = true; location.replace(absHash(hash)); };
 
-const navStack = []; let navBack = false;
+const navStack = []; let navBack = false, navReplace = false;
+const absHash = (hash) => location.href.split('#')[0] + hash;
 function trackNav() {
   const cur = location.hash || '#/dashboard';
   if (navBack) { navBack = false; return; }
-  if (navStack[navStack.length - 1] === cur) return;
+  const top = navStack[navStack.length - 1];
+  const sameScreen = top && top.split('?')[0] === cur.split('?')[0];
+  if (navReplace || sameScreen) { navReplace = false; if (navStack.length) navStack[navStack.length - 1] = cur; else navStack.push(cur); return; }
   if (navStack.length >= 2 && navStack[navStack.length - 2] === cur) navStack.pop();
   else { navStack.push(cur); if (navStack.length > 40) navStack.shift(); }
 }
 function navBackStep() {
   if (navStack.length < 2) return false;
   navStack.pop(); navBack = true;
-  location.replace(navStack[navStack.length - 1]);
+  location.replace(absHash(navStack[navStack.length - 1]));
   return true;
+}
+function goBack() {
+  document.body.classList.remove('learning');
+  if (navBackStep()) return;
+  if (embedded && wv.back && wv.back()) return;
+  go('#/dashboard');
+}
+function setTitle(t) {
+  titleEl.textContent = t;
+  if (embedded && wv.setTitle) wv.setTitle(t);
+}
+function toggleSearch(on) {
+  const now = document.body.classList.toggle('searching', on);
+  if (now) setTimeout(() => searchInput.focus(), 30);
+  else { searchInput.value = ''; searchResults.hidden = true; searchInput.blur(); }
+  return now;
 }
 
 const appTheme = () => (wv && wv.theme && typeof wv.theme.resolved === 'function' ? wv.theme : null);
@@ -120,18 +144,21 @@ function applyTheme() {
 }
 
 function shell() {
-  const input = h('input', { type: 'search', placeholder: Lx('v6.app.tim_tu_tieng_anh_hoac_nghia'), 'aria-label': Lx('v6.app.tim_kiem'), enterkeyhint: 'search' });
-  const results = h('div', { class: 'results', hidden: true });
+  const input = searchInput = h('input', { type: 'search', placeholder: Lx('v6.app.tim_tu_tieng_anh_hoac_nghia'), 'aria-label': Lx('v6.app.tim_kiem'), enterkeyhint: 'search' });
+  const results = searchResults = h('div', { class: 'results', hidden: true });
   titleEl = h('h1', {}, '');
-  backBtn = h('button', { class: 'icon-btn', 'aria-label': Lx('v6.app.quay_lai'), hidden: true, onclick: () => { if (!navBackStep()) go('#/dashboard'); } }, ico('back'));
-  const searchBtn = h('button', { class: 'icon-btn', 'data-search': '', 'aria-label': Lx('v6.app.tim_tu'), onclick: () => { const on = document.body.classList.toggle('searching'); if (on) setTimeout(() => input.focus(), 30); else { input.value = ''; results.hidden = true; } } }, ico('search'));
+  backBtn = h('button', { class: 'icon-btn', 'aria-label': Lx('v6.app.quay_lai'), hidden: true, onclick: goBack }, ico('back'));
+  const searchBtn = h('button', { class: 'icon-btn', 'data-search': '', 'aria-label': Lx('v6.app.tim_tu'), onclick: () => toggleSearch() }, ico('search'));
   const themeBtn = h('button', { class: 'icon-btn', 'aria-label': Lx('v6.app.doi_sang_toi'), onclick: () => { const cur = document.documentElement.dataset.theme; setThemeMode(cur === 'dark' ? 'light' : 'dark'); } }, ico('theme'));
-  const top = h('header', { class: 'top' }, backBtn, titleEl, searchBtn, themeBtn);
-  const sbar = h('div', { class: 'searchbar' }, h('div', { class: 'search' }, input, results));
+  const top = embedded
+    ? h('header', { class: 'top top-app' }, h('button', { type: 'button', class: 'top-search', 'data-search': '', 'aria-label': Lx('v6.app.tim_tu'), onclick: () => toggleSearch(true) }, ico('search'), h('span', { class: 'ts-t' }, Lx('v6.app.tim_tu_tieng_anh_hoac_nghia'))))
+    : h('header', { class: 'top' }, backBtn, titleEl, searchBtn, themeBtn);
+  const sbar = h('div', { class: 'searchbar' }, h('div', { class: 'search' }, input, results), embedded ? h('button', { type: 'button', class: 'search-x', onclick: () => toggleSearch(false) }, Lx('app.common.huy')) : null);
   view = h('main', { class: 'view', id: 'view' });
   const bottom = h('nav', { class: 'bottom', 'aria-label': Lx('v6.app.dieu_huong') }, ...TABS.map(([k, ic, t]) => h('a', { href: `#/${k}`, 'data-k': k }, h('b', {}, ico(ic)), t)));
   document.body.replaceChildren(h('div', { class: 'app' }, h('div', { class: 'main' }, top, sbar, view)), bottom);
-  mountSearch(input, results, (href) => { document.body.classList.remove('searching'); go(href); });
+  document.documentElement.classList.toggle('in-app', embedded);
+  mountSearch(input, results, (href) => { toggleSearch(false); go(href); });
 }
 
 function parse() {
@@ -149,13 +176,15 @@ async function route() {
   document.body.classList.remove('searching');
   const tab = TAB_OF[name] || 'more';
   document.querySelectorAll('.bottom [data-k]').forEach((a) => a.classList.toggle('on', a.dataset.k === tab));
-  titleEl.textContent = TITLES[name] || Lx('v6.app.6000_tu');
+  setTitle(TITLES[name] || Lx('v6.app.6000_tu'));
   backBtn.hidden = ROOTS.has(name);
+  document.body.classList.toggle('sub', !ROOTS.has(name));
+  document.body.classList.toggle('with-search', SEARCH_ON.has(name));
   clear(view).append(h('p', { class: 'muted' }, Lx('v6.app.dang_tai')));
   window.scrollTo(0, 0);
   try {
     document.body.classList.toggle('focus', params.focus === '1');
-    if (params.focus === '1') document.body.append(h('a', { class: 'btn focus-exit', href: '#/dashboard', onclick: () => document.querySelectorAll('.focus-exit').forEach((x) => x.remove()) }, Lx('v6.app.thoat')));
+    if (params.focus === '1') document.body.append(h('button', { type: 'button', class: 'btn focus-exit', onclick: () => { document.querySelectorAll('.focus-exit').forEach((x) => x.remove()); goBack(); } }, Lx('v6.app.thoat')));
     else document.querySelectorAll('.focus-exit').forEach((x) => x.remove());
     if (name === 'dashboard') await renderHome(view);
     else if (name === 'learn') await renderLearn(view, params, go);
@@ -190,7 +219,7 @@ async function route() {
     else if (name === 'settings') await renderSettings();
     else if (name === 'more') renderMore();
     else go('#/dashboard');
-    if (TITLES[name] === undefined && view.querySelector('h2')) titleEl.textContent = view.querySelector('h2').textContent;
+    if (TITLES[name] === undefined && view.querySelector('h2')) setTitle(view.querySelector('h2').textContent);
     tidyIntro();
   } catch (e) {
     console.error(e);
@@ -228,18 +257,31 @@ function renderMore() {
   }
 }
 
+function topicTile(t, tp) {
+  const p = (tp && tp[t.id]) || { learned: 0 };
+  const total = t.count || 200;
+  const pc = pct(p.learned, total);
+  return h('a', { class: `ttile${p.learned ? ' started' : ''}`, href: `#/topic/${t.id}`, style: `--acc:${TOPIC_ACC[t.group] || 'var(--c-primary)'}` },
+    h('div', { class: 'tt-top' }, h('span', { class: 'tt-ic', 'aria-hidden': 'true' }, t.icon), h('span', { class: 'tt-no' }, String(t.num))),
+    h('b', { class: 'tt-nm' }, L10n.nameNode(t.name_vi, t.name_en)),
+    h('span', { class: 'tt-en', lang: 'en' }, t.name_en),
+    h('div', { class: 'tt-foot' }, bar(p.learned, total), h('span', { class: 'tt-pc' }, `${p.learned}/${total} · ${pc}%`)));
+}
+
 function renderTopics() {
   const tp = byTopic();
-  clear(view).append(h('p', { class: 'muted small', style: { margin: '2px 4px 6px' } }, Lx('v6.app.chon_mot_chu_de_de_hoc')));
+  clear(view).append(h('p', { class: 'page-lead' }, Lx('v6.app.chon_mot_chu_de_de_hoc')));
   for (const [g, name] of Object.entries(Vocab.topics.groups)) {
-    view.append(h('div', { class: 'group-title' }, name), h('div', { class: 'list' }, ...Vocab.topics.topics.filter((t) => t.group === g).map((t) => topicRow(t, tp))));
+    view.append(h('section', { class: 'tgroup', style: `--acc:${TOPIC_ACC[g] || 'var(--c-primary)'}` },
+      h('div', { class: 'pgroup-head' }, h('h3', {}, name)),
+      h('div', { class: 'tgrid' }, ...Vocab.topics.topics.filter((t) => t.group === g).map((t) => topicTile(t, tp)))));
   }
 }
 
 async function renderTopic(tid, params) {
   const t = Vocab.topic(tid);
   if (!t) { go('#/topics'); return; }
-  titleEl.textContent = `${t.icon} ${L10n.name(t.name_vi, t.name_en)}`;
+  setTitle(`${t.icon} ${L10n.name(t.name_vi, t.name_en)}`);
   const words = await Vocab.topicWords(tid);
   const branch = params.branch || '';
   const list = h('div', { class: 'list' });
@@ -463,10 +505,11 @@ async function boot() {
   shell();
   window.addEventListener('app-lang', async () => { await L10n.init(Store); document.title = Lx('v6.index.title'); shell(); await route(); });
   window.addEventListener('hashchange', route);
+  if (embedded && wv.stepBack) wv.stepBack(true);
   if (wv && wv.onBack) wv.onBack(() => {
     const bgs = document.querySelectorAll('.modal-bg');
     if (bgs.length) { const bg = bgs[bgs.length - 1]; if (bg.dataset.closable !== '0') bg.remove(); return true; }
-    if (document.body.classList.contains('searching')) { const sb = document.querySelector('.top [data-search]'); if (sb) sb.click(); else document.body.classList.remove('searching'); return true; }
+    if (document.body.classList.contains('searching')) { toggleSearch(false); return true; }
     const fx = document.querySelector('.focus-exit'); if (fx) { fx.click(); return true; }
     return navBackStep();
   });
