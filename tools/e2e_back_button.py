@@ -58,6 +58,17 @@ def main():
             page.wait_for_selector('#webapp:not([hidden])', timeout=10000)
             return wait_frame(ready)
 
+        cdp = ctx.new_cdp_session(page)
+        cdp.send('Emulation.setTouchEmulationEnabled', {'enabled': True, 'maxTouchPoints': 1})
+
+        def swipe(x0, x1, y=430, steps=8):
+            cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x0, 'y': y}]})
+            for i in range(1, steps + 1):
+                cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x0 + (x1 - x0) * i / steps, 'y': y}]})
+                page.wait_for_timeout(16)
+            cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+            page.wait_for_timeout(900)
+
         def back(wait=450):
             r = page.evaluate('window.__appHardwareBack()')
             page.wait_for_timeout(wait)
@@ -172,6 +183,32 @@ def main():
             back(900)
             check(f'6000 từ mở từ bảng Từ vựng ({key}): Back → đóng trang, về lại bảng Từ vựng', not is_open() and vocab_sheet_open())
             page.evaluate("document.getElementById('vhClose') && document.getElementById('vhClose').click()"); page.wait_for_timeout(300)
+        page.click('[data-vhub]'); page.wait_for_selector('#sheetCard [data-vh]', timeout=10000)
+        page.click('#sheetCard [data-vh="learn"]'); page.wait_for_selector('#webapp:not([hidden])', timeout=10000)
+        wait_frame("!!document.querySelector('.lcard, .empty')"); page.wait_for_timeout(400)
+        frame().evaluate("location.hash = '#/dashboard'"); wait_frame("!!document.querySelector('.hero')"); page.wait_for_timeout(500)
+        seen = []
+        for _ in range(4):
+            swipe(330, 90, y=200); seen.append(frame().evaluate('location.hash'))
+        check('6000 từ: vuốt sang trái đi lần lượt Hôm nay → Chủ đề → Mindmap → Luyện tập → Tiến độ', seen == ['#/topics', '#/mindmap', '#/more', '#/analytics'], ' → '.join(seen))
+        swipe(330, 90, y=200)
+        check('Vuốt ở mục cuối (Tiến độ) không đi đâu, vẫn mở trang', frame().evaluate('location.hash') == '#/analytics' and is_open())
+        swipe(90, 330, y=200); swipe(90, 330, y=200)
+        check('Vuốt sang phải quay lại Luyện tập → Mindmap; tiêu đề khung đổi theo', frame().evaluate('location.hash') == '#/mindmap' and title() == 'Mindmap', title())
+        swipe(330, 90, y=560)
+        check('Vuốt trên sơ đồ Mindmap không chuyển mục (để kéo sơ đồ)', frame().evaluate('location.hash') == '#/mindmap')
+        swipe(90, 330, y=200)
+        check('Vuốt phía trên sơ đồ Mindmap sang phải → Chủ đề', frame().evaluate('location.hash') == '#/topics', frame().evaluate('location.hash'))
+        swipe(300, 250, y=300)
+        check('Kéo ngang ngắn (dưới ngưỡng) không chuyển mục', frame().evaluate('location.hash') == '#/topics')
+        frame().evaluate("location.hash = '#/topic/T01'"); page.wait_for_timeout(900)
+        swipe(330, 90)
+        check('Màn con (một chủ đề) không vuốt sang mục khác', frame().evaluate('location.hash') == '#/topic/T01')
+        page.click('#waClose'); page.wait_for_timeout(500)
+        while is_open():
+            back(500)
+        check('Sau khi vuốt qua các mục, Back lùi hết → về bảng Từ vựng', vocab_sheet_open())
+        page.evaluate("document.getElementById('vhClose') && document.getElementById('vhClose').click()"); page.wait_for_timeout(300)
         page.click('[data-vhub]'); page.wait_for_selector('#sheetCard [data-vh]', timeout=10000)
         page.click('#sheetCard [data-vh="topics"]'); page.wait_for_selector('#webapp:not([hidden])', timeout=10000)
         fr = wait_frame("!!document.querySelector('.ttile')"); page.wait_for_timeout(300)

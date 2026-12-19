@@ -168,6 +168,78 @@ function parse() {
   return { name: parts[0] || 'dashboard', arg: parts[1], params: Object.fromEntries(new URLSearchParams(qs || '')) };
 }
 
+let swipeDir = 0;
+function setupSwipe() {
+  const EDGE = 20, SLOP = 10, MIN_DX = 64, FLICK_DX = 36, FLICK_V = 0.5, PULL = 0.35, PULL_MAX = 90;
+  const keys = TABS.map(([k]) => k);
+  let g = null;
+  const sign = () => (getComputedStyle(document.documentElement).direction === 'rtl' ? -1 : 1);
+  const cls = document.body.classList;
+  const blocked = () => !ROOTS.has(parse().name) || ['searching', 'kb', 'learning', 'focus'].some((c) => cls.contains(c)) || !!document.querySelector('.modal-bg, .gradebar');
+  const scrollers = (el) => {
+    const out = [];
+    for (let n = el; n && n !== document.body; n = n.parentElement) {
+      if (n.scrollWidth - n.clientWidth > 1) {
+        const ox = getComputedStyle(n).overflowX;
+        if (ox === 'auto' || ox === 'scroll') out.push({ x: Math.abs(n.scrollLeft), max: n.scrollWidth - n.clientWidth });
+      }
+    }
+    return out;
+  };
+  const aim = (st, dx) => {
+    const fwd = dx * sign() < 0;
+    if (st.sc.some((q) => (fwd ? q.x < q.max - 2 : q.x > 2))) return null;
+    const to = keys[keys.indexOf(parse().name) + (fwd ? 1 : -1)];
+    return to ? { key: to, dir: fwd ? 1 : -1 } : null;
+  };
+  const pull = (st, dx) => {
+    const px = Math.max(-PULL_MAX, Math.min(PULL_MAX, dx * PULL));
+    st.el.style.transition = ''; st.el.style.transform = px ? `translateX(${px}px)` : ''; st.el.style.opacity = px ? String(1 - Math.abs(px) / 400) : '';
+  };
+  const release = (st, back) => {
+    const el = st.el;
+    if (back && (el.style.transform || el.style.opacity)) { el.style.transition = 'transform .18s var(--ease), opacity .18s var(--ease)'; setTimeout(() => { el.style.transition = ''; }, 220); } else el.style.transition = '';
+    el.style.transform = ''; el.style.opacity = '';
+  };
+  document.addEventListener('touchstart', (e) => {
+    g = null;
+    if (e.touches.length !== 1 || !view || blocked()) return;
+    const t = e.touches[0];
+    if (!view.contains(e.target) || t.clientX < EDGE || t.clientX > window.innerWidth - EDGE) return;
+    if (e.target.closest('input,textarea,select,[contenteditable],.mm-wrap,[data-noswipe]')) return;
+    g = { x: t.clientX, y: t.clientY, t: Date.now(), sc: scrollers(e.target), mode: 0, el: view };
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (!g) return;
+    if (e.touches.length !== 1) { release(g, true); g = null; return; }
+    const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
+    if (!g.mode) {
+      if (Math.abs(dx) < SLOP && Math.abs(dy) < SLOP) return;
+      g.mode = Math.abs(dx) > Math.abs(dy) * 1.5 ? 1 : -1;
+    }
+    if (g.mode === 1) pull(g, aim(g, dx) ? dx : 0);
+  }, { passive: true });
+  const end = (e) => {
+    const st = g; g = null;
+    if (!st) return;
+    const t = e.changedTouches[0], dx = t.clientX - st.x, dy = t.clientY - st.y, ax = Math.abs(dx), dt = Math.max(1, Date.now() - st.t);
+    const to = e.type === 'touchend' && st.mode === 1 && ax > Math.abs(dy) * 1.5 && (ax >= MIN_DX || (ax >= FLICK_DX && ax / dt >= FLICK_V)) ? aim(st, dx) : null;
+    release(st, !to);
+    if (to) { swipeDir = to.dir; go(`#/${to.key}`); }
+  };
+  document.addEventListener('touchend', end, { passive: true });
+  document.addEventListener('touchcancel', end, { passive: true });
+}
+
+function swipeIn() {
+  const dir = swipeDir; swipeDir = 0;
+  if (!dir || !view) return;
+  view.classList.remove('sw-fwd', 'sw-back');
+  void view.offsetWidth;
+  view.classList.add(dir > 0 ? 'sw-fwd' : 'sw-back');
+  view.addEventListener('animationend', () => view.classList.remove('sw-fwd', 'sw-back'), { once: true });
+}
+
 async function route() {
   trackNav();
   const { name, arg, params } = parse();
@@ -221,6 +293,7 @@ async function route() {
     else go('#/dashboard');
     if (TITLES[name] === undefined && view.querySelector('h2')) setTitle(view.querySelector('h2').textContent);
     tidyIntro();
+    swipeIn();
   } catch (e) {
     console.error(e);
     clear(view).append(h('div', { class: 'card' }, h('h3', {}, Lx('v6.app.co_loi_khi_tai_man_hinh')), h('p', { class: 'small muted' }, String(e.message || e)), h('a', { class: 'btn', href: '#/dashboard' }, Lx('v6.app.ve_trang_hom_nay'))));
@@ -505,6 +578,7 @@ async function boot() {
   shell();
   window.addEventListener('app-lang', async () => { await L10n.init(Store); document.title = Lx('v6.index.title'); shell(); await route(); });
   window.addEventListener('hashchange', route);
+  setupSwipe();
   if (embedded && wv.stepBack) wv.stepBack(true);
   if (wv && wv.onBack) wv.onBack(() => {
     const bgs = document.querySelectorAll('.modal-bg');

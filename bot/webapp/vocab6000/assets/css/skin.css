@@ -32,6 +32,13 @@ body.searching .searchbar{display:block}
 .bottom a.on{color:var(--c-primary);font-weight:var(--fw-heavy,800)}.bottom a.on b{background:var(--c-primary-soft);transform:translateY(-1px)}
 .bottom a.on b .ico svg{stroke-width:2.1}
 @media (max-width:380px){.bottom a b{padding:5px 13px}.bottom a{font-size:10.5px}}
+.view.sw-fwd{animation:v6SwFwd .26s var(--ease)}
+.view.sw-back{animation:v6SwBack .26s var(--ease)}
+@keyframes v6SwFwd{from{opacity:.4;transform:translateX(36px)}to{opacity:1;transform:none}}
+@keyframes v6SwBack{from{opacity:.4;transform:translateX(-36px)}to{opacity:1;transform:none}}
+[dir=rtl] .view.sw-fwd{animation-name:v6SwBack}
+[dir=rtl] .view.sw-back{animation-name:v6SwFwd}
+@media (prefers-reduced-motion: reduce){.view.sw-fwd,.view.sw-back{animation:none}}
 .in-app .top{display:none}
 .in-app body.with-search:not(.learning):not(.focus) .top{display:flex}
 .top.top-app{min-height:0;padding-block:10px 6px;padding-inline:16px;background:var(--bg);border-bottom:0;position:sticky;top:0}
