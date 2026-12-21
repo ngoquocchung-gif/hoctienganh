@@ -737,19 +737,27 @@ async function getVocab(env, url, locale) {
   return ok({ items, missing: ids.filter((i) => !items[i]) });
 }
 
-const WORD_KEY = /^d(\d{3})(us|uk)([0-9a-f]{12})$/;
-const MAX_WORDS_PER_AUDIO = 30;
+const WORD_KEY = /^(d\d{3}|t\d{2})(us|uk)([0-9a-f]{12})$/;
+const DAY_AUDIO = { maxWords: 30, maxMs: 180000, maxNumber: 999, bytes: 'MAX_WORD_AUDIO_BYTES', mime: ['audio/wav'] };
+const TOPIC_AUDIO = { maxWords: 200, maxMs: 900000, maxNumber: 30, bytes: 'MAX_TOPIC_AUDIO_BYTES', mime: ['audio/ogg', 'audio/wav'] };
+const WORD_AUDIO_EXT = { 'audio/ogg': 'ogg', 'audio/wav': 'wav' };
+const isTopicKey = (key) => key[0] === 't';
 
 function wordAudioPublic(row) {
   return {
-    key: row.audio_key, day: row.plan_day, accent: row.accent, learning_lang: row.learning_lang, word_ids: safeParse(row.word_ids, []), segs: safeParse(row.segs, []),
-    voice: row.voice, tts_model: row.tts_model, mime_type: row.mime_type, size_bytes: row.size_bytes, duration_ms: row.duration_ms,
+    key: row.audio_key, day: isTopicKey(row.audio_key) ? 0 : row.plan_day, topic: isTopicKey(row.audio_key) ? row.plan_day : 0, accent: row.accent, learning_lang: row.learning_lang, word_ids: safeParse(row.word_ids, []), segs: safeParse(row.segs, []),
+    voice: row.voice, tts_model: row.tts_model, mime_type: row.mime_type, size_bytes: row.size_bytes, duration_ms: row.duration_ms, content_hash: row.content_hash,
     url: `/v1/library/blob/wordaudio/${row.audio_key}`,
   };
 }
 
 async function getWordAudio(env, key) {
   return env.DB.prepare("SELECT * FROM word_audio WHERE audio_key = ? AND status = 'published'").bind(key).first();
+}
+
+async function topicAudioIndex(env) {
+  const r = await env.DB.prepare("SELECT audio_key, plan_day, accent, mime_type, size_bytes, content_hash FROM word_audio WHERE status = 'published' AND audio_key >= 't' AND audio_key < 'u' ORDER BY audio_key LIMIT 500").all();
+  return ok({ items: (r.results || []).map((x) => ({ key: x.audio_key, topic: x.plan_day, accent: x.accent, mime_type: x.mime_type, size_bytes: x.size_bytes, content_hash: x.content_hash })) });
 }
 
 async function wordAudioDetail(env, key) {
@@ -761,13 +769,14 @@ async function wordAudioDetail(env, key) {
 async function validWordAudio(cfg, key, b) {
   const mk = WORD_KEY.exec(key);
   if (!mk) return { error: 'invalid_request', reason: 'key' };
-  const day = Number(mk[1]);
-  if (day < 1) return { error: 'invalid_request', reason: 'key' };
+  const rule = isTopicKey(key) ? TOPIC_AUDIO : DAY_AUDIO;
+  const number = Number(mk[1].slice(1));
+  if (number < 1 || number > rule.maxNumber) return { error: 'invalid_request', reason: 'key' };
   const ids = Array.isArray(b.word_ids) ? b.word_ids.map(String) : [];
-  if (!ids.length || ids.length > MAX_WORDS_PER_AUDIO || !ids.every((x) => WORD_ID.test(x)) || new Set(ids).size !== ids.length) return { error: 'invalid_content', reason: 'word_ids' };
+  if (!ids.length || ids.length > rule.maxWords || !ids.every((x) => WORD_ID.test(x)) || new Set(ids).size !== ids.length) return { error: 'invalid_content', reason: 'word_ids' };
   if ((await sha256Hex(ids.join(','))).slice(0, 12) !== mk[3]) return { error: 'invalid_content', reason: 'key_mismatch' };
   const dur = Math.floor(Number(b.duration_ms) || 0);
-  if (dur < 1000 || dur > 180000) return { error: 'invalid_content', reason: 'duration_ms' };
+  if (dur < 1000 || dur > rule.maxMs) return { error: 'invalid_content', reason: 'duration_ms' };
   const segs = Array.isArray(b.segs) ? b.segs : [];
   if (segs.length !== ids.length) return { error: 'invalid_content', reason: 'segs' };
   let last = -1;
@@ -778,18 +787,18 @@ async function validWordAudio(cfg, key, b) {
     last = e;
   }
   const mime = String(b.mime_type || '');
-  if (mime !== 'audio/wav') return { error: 'invalid_content', reason: 'mime_type' };
+  if (!rule.mime.includes(mime)) return { error: 'invalid_content', reason: 'mime_type' };
   const size = Math.floor(Number(b.size_bytes) || 0);
   if (size < 1024) return { error: 'invalid_content', reason: 'size' };
-  if (size > cfg.MAX_WORD_AUDIO_BYTES) return { error: 'too_large' };
+  if (size > cfg[rule.bytes]) return { error: 'too_large' };
   if (!validSha(b.sha256)) return { error: 'invalid_request', reason: 'sha256' };
-  return { day, accent: mk[2], ids, segs, dur, mime, size, voice: cleanText(b.voice, 40), model: cleanText(b.tts_model, 80) || 'unknown' };
+  return { number, accent: mk[2], ids, segs, dur, mime, size, voice: cleanText(b.voice, 40), model: cleanText(b.tts_model, 80) || 'unknown' };
 }
 
 async function reserveWordAudio(env, request, cfg, who, now, key) {
   const blocked = await gate(env, cfg, who, 'reserve', now);
   if (blocked) return blocked;
-  const { body, error } = await readJson(request, 8192);
+  const { body, error } = await readJson(request, 16384);
   if (error) return fail(error);
   const v = await validWordAudio(cfg, key, body);
   if (v.error) return fail(v.error, v.reason ? { reason: v.reason } : {});
@@ -799,8 +808,8 @@ async function reserveWordAudio(env, request, cfg, who, now, key) {
   const r = await reserve(env, cfg, {
     sets: [['total'], [WORD_AUDIO_KEY]], bytes: v.size,
     reservation: { reservation_id: rid, kind: 'wordaudio', master_lesson_id: '', slot_key: 'wordaudio:' + key, install_hash: who.install,
-      object_key: `shared/word-audio/${key}.wav`, mime_type: v.mime, sha256: body.sha256,
-      meta: { key, day: v.day, accent: v.accent, ids: v.ids, segs: v.segs, duration_ms: v.dur, voice: v.voice, model: v.model, size: v.size, contributor: who.install } },
+      object_key: `shared/word-audio/${key}.${WORD_AUDIO_EXT[v.mime]}`, mime_type: v.mime, sha256: body.sha256,
+      meta: { key, number: v.number, accent: v.accent, ids: v.ids, segs: v.segs, duration_ms: v.dur, voice: v.voice, model: v.model, size: v.size, contributor: who.install } },
   }, now);
   if (!r.ok) {
     if (r.error === 'slot_busy') return fail('slot_busy', { reason: 'another_upload' });
@@ -823,7 +832,7 @@ async function publishWordAudio(env, request, cfg, who, now, key) {
     await db.batch([
       db.prepare(`INSERT INTO word_audio (audio_key, plan_day, accent, learning_lang, word_ids, segs, voice, tts_model, object_key, mime_type, size_bytes, duration_ms, content_hash, quota_keys, status, contributor_hash, created_at)
         VALUES (?, ?, ?, 'en', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', ?, ?)`).bind(
-        key, m.day, m.accent, JSON.stringify(m.ids), JSON.stringify(m.segs), m.voice || '', m.model || '', res.object_key, res.mime_type, m.size, m.duration_ms, res.sha256, res.quota_keys, m.contributor, now),
+        key, m.number, m.accent, JSON.stringify(m.ids), JSON.stringify(m.segs), m.voice || '', m.model || '', res.object_key, res.mime_type, m.size, m.duration_ms, res.sha256, res.quota_keys, m.contributor, now),
       db.prepare('INSERT INTO library_contributions (kind, master_lesson_id, support_lang, ref_id, contributor_hash, bytes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').bind('word_audio', '', '', key, m.contributor, m.size, now),
       ...commitStmts(db, res, Number(m.size) || 0, now),
       dailyStmt(db, now, 'audio', Number(m.size) || 0),
@@ -1085,6 +1094,7 @@ export async function handle(request, env, now = Date.now(), ctx = null) {
     if (m === 'POST' && s[2] === 'cancel') return cancelUpload(env, cfg, who, now, s[1]);
   }
   if (m === 'GET' && s[0] === 'blob' && s.length === 3) return blob(env, request, s[1], s[2]);
+  if (s[0] === 'wordaudio' && s.length === 1 && m === 'GET') return topicAudioIndex(env);
   if (s[0] === 'wordaudio' && s[1]) {
     if (m === 'GET' && s.length === 2) return wordAudioDetail(env, s[1]);
     if (m === 'POST' && s[2] === 'reserve' && s.length === 3) return idempotent(env, request, who, 'word_audio_reserve', now, () => reserveWordAudio(env, request, cfg, who, now, s[1]));

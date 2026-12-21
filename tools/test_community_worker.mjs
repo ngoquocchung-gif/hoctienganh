@@ -539,6 +539,42 @@ section('K. Audio 20 từ của lộ trình 6000 từ – kho chung, không thu�
   const qv2 = await call(env, 'GET', '/v1/library/quota');
   check(mod.ok && mod.bytes_freed === bytes.length && after.http === 404 && qv2.word_audio.used_bytes === 0, 'quản trị gỡ được audio, trả lại dung lượng', [mod, qv2.word_audio]);
 }
+section('L. Audio 200 từ của một chủ đề – một file, kho chung cho mọi ngôn ngữ');
+{
+  const env = makeEnv();
+  const ids = Array.from({ length: 200 }, (_, i) => `V07${String(i + 1).padStart(3, '0')}`);
+  const hash = crypto.createHash('sha256').update(ids.join(',')).digest('hex').slice(0, 12);
+  const key = `t07uk${hash}`;
+  const segs = ids.map((_, i) => [200 + i * 1100, 200 + i * 1100 + 800]);
+  const bytes = Buffer.concat([Buffer.from('OggS'), crypto.randomBytes(700000)]);
+  const meta = { word_ids: ids, segs, duration_ms: 220500, mime_type: 'audio/ogg', size_bytes: bytes.length, sha256: crypto.createHash('sha256').update(bytes).digest('hex'), voice: 'Kore', tts_model: 'gemini-tts' };
+  const empty = await call(env, 'GET', '/v1/library/wordaudio');
+  check(empty.ok && empty.items.length === 0, 'chưa có file nào → danh sách rỗng (app dùng giọng máy)', empty);
+  const badTopic = await call(env, 'POST', `/v1/library/wordaudio/t31uk${hash}/reserve`, { body: meta });
+  const tooMany = await call(env, 'POST', `/v1/library/wordaudio/${key}/reserve`, { body: { ...meta, word_ids: [...ids, 'V08001'] } });
+  const mp3 = await call(env, 'POST', `/v1/library/wordaudio/${key}/reserve`, { body: { ...meta, mime_type: 'audio/mpeg' } });
+  const big = await call(env, 'POST', `/v1/library/wordaudio/${key}/reserve`, { body: { ...meta, size_bytes: 8000001 } });
+  check(badTopic.reason === 'key' && tooMany.reason === 'word_ids' && mp3.reason === 'mime_type' && big.http === 413, 'chủ đề lạ / quá 200 từ / sai định dạng / quá 8 MB → từ chối', [badTopic, tooMany, mp3, big.http]);
+  const r = await call(env, 'POST', `/v1/library/wordaudio/${key}/reserve`, { body: meta });
+  const fake = await call(env, 'PUT', r.upload_url, { raw: Buffer.from(bytes).fill(1, 0, 4), ctype: 'audio/ogg' });
+  check(r.ok && !fake.ok, 'nội dung không phải Ogg thật → không nhận', fake);
+  const r2 = await call(env, 'POST', `/v1/library/wordaudio/${key}/reserve`, { body: meta });
+  const rid = r2.ok ? r2 : r;
+  const up = await call(env, 'PUT', rid.upload_url, { raw: bytes, ctype: 'audio/ogg' });
+  const pb = await call(env, 'POST', `/v1/library/wordaudio/${key}/publish`, { body: { reservation_id: rid.reservation_id } });
+  check(up.ok && pb.ok && pb.audio.topic === 7 && pb.audio.day === 0 && pb.audio.segs.length === 200 && pb.audio.content_hash === meta.sha256, 'một file Ogg Opus 200 từ + 200 mốc thời gian được xuất bản', [up, pb.error]);
+  const list = await call(env, 'GET', '/v1/library/wordaudio', { install: INST.b });
+  check(list.items.length === 1 && list.items[0].key === key && list.items[0].topic === 7 && list.items[0].accent === 'uk' && !('segs' in list.items[0]), 'một lượt hỏi trả danh sách mọi file đã có', list);
+  const got = await handle(new Request('https://lib.example.workers.dev' + pb.audio.url), env, T);
+  check(got.status === 200 && Buffer.from(await got.arrayBuffer()).equals(bytes) && got.headers.get('content-type') === 'audio/ogg', 'tải về đúng nguyên file');
+  const dup = await call(env, 'POST', `/v1/library/wordaudio/${key}/reserve`, { body: meta, install: INST.c });
+  check(dup.error === 'duplicate', 'người thứ hai tạo cùng chủ đề + giọng → đã có, không lưu trùng', dup);
+  const rc = await reconcile(env, T + 3 * 86400000, {});
+  const alive = await handle(new Request('https://lib.example.workers.dev' + pb.audio.url), env, T);
+  check(rc.orphans_deleted === 0 && alive.status === 200, 'tác vụ dọn file mồ côi sau 24 giờ KHÔNG xóa audio từ vựng đang dùng', [rc, alive.status]);
+  await call(env, 'POST', '/v1/admin/moderate', { admin: ADMIN, body: { action: 'remove', target_type: 'word_audio', target_id: key } });
+  check((await call(env, 'GET', '/v1/library/wordaudio')).items.length === 0, 'file bị quản trị gỡ không còn trong danh sách');
+}
 section('Hàm dùng chung');
 check(util.slug('Nhà hàng Đà Nẵng') === 'nha_hang_da_nang', 'slug bỏ dấu tiếng Việt');
 check(util.privateHits('call me at sk-abcdefghijklmnopqrstuvwxyz123').includes('api_key') && !util.privateHits('The menu costs 12 dollars.').length, 'quét dữ liệu bí mật');

@@ -97,18 +97,12 @@ const outbox = [];
 const results = new Map();
 const audioBox = [];
 const audioResults = new Map();
-const wordBox = [];
-const wordResults = new Map();
-const imports = [];
 const host = async (method, url, body) => {
   hostCalls.push([method, url, body]);
   if (url.startsWith('/api/community/outbox?')) return { ok: true, items: outbox.filter((x) => !results.has(x.id)) };
   if (url === '/api/community/outbox/result') { results.set(body.id, body.result); return { ok: true }; }
   if (url.startsWith('/api/community/audio_outbox?')) return { ok: true, items: audioBox.filter((x) => !audioResults.has(x.id)) };
   if (url === '/api/community/audio_outbox/result') { audioResults.set(body.id, body.result); return { ok: true }; }
-  if (url.startsWith('/api/v6/list_audio/outbox?')) return { ok: true, items: wordBox.filter((x) => !wordResults.has(x.key)) };
-  if (url === '/api/v6/list_audio/outbox/result') { wordResults.set(body.key, body.result); return { ok: true }; }
-  if (url === '/api/v6/list_audio/import') { imports.push(body); return { ok: true }; }
   return { ok: true };
 };
 let changes = 0;
@@ -189,31 +183,29 @@ check(nja.ok && nja.item === null, 'thư viện ja không có bài nghe tiếng 
 const blobA = await C.api.blob(pick.item.manifest.audio[0].url);
 check(blobA && blobA.size === 3000, 'tải audio bài nghe về máy');
 
-console.log('\nAudio 20 từ của lộ trình 6000 từ: gửi lên kho chung, máy khác tải về');
+console.log('\nAudio 200 từ theo chủ đề: gửi lên kho chung, máy khác tải về');
 {
-  const ids = Array.from({ length: 20 }, (_, i) => 'V01' + String(i + 1).padStart(3, '0'));
+  const ids = Array.from({ length: 200 }, (_, i) => 'V01' + String(i + 1).padStart(3, '0'));
   const digest = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ids.join(',')))).toString('hex').slice(0, 12);
-  const key = `d001us${digest}`;
-  const big = wav(24000, 1, 20.5);
+  const key = `t01us${digest}`;
+  const bytes = new Uint8Array(500000).fill(7);
+  bytes.set([0x4f, 0x67, 0x67, 0x53]);
   const segs = ids.map((_, i) => [200 + i * 1000, 800 + i * 1000]);
-  wordBox.push({ key, day: 1, accent: 'us', word_ids: ids, segs, voice: 'Achernar', duration_ms: 20500, mime: 'audio/wav', data: Buffer.from(big).toString('base64') });
-  const s5 = await C.syncOnce();
-  const wr = wordResults.get(key);
-  check(s5.ran && wr && wr.ok && wr.audio.key === key && wr.audio.segs.length === 20, 'syncOnce gửi audio 20 từ (kèm mốc thời gian) lên kho chung và báo kết quả về Python', wr);
-  check(wr.audio.size_bytes < big.length * 0.7, 'audio được nén 24 kHz → 16 kHz trước khi gửi (mốc thời gian giữ nguyên)', [wr.audio.size_bytes, big.length]);
+  const item = { key, word_ids: ids, segs, duration_ms: 200500, voice: 'Kore', mime: 'audio/ogg', bytes };
+  const none = await C.api.wordAudioIndex();
+  check(none.ok && none.items.length === 0, 'kho chung chưa có file nào');
+  const up = await C.api.publishWordAudio(item);
+  check(up.ok && up.audio.key === key && up.audio.segs.length === 200 && up.audio.size_bytes === bytes.length, 'gửi một file 200 từ kèm mốc thời gian', up);
   const other = load(BASE, env);
   await other.C.ready;
-  other.C.attach(host);
-  const missingKey = `d002uk${'0'.repeat(12)}`;
-  const pr = await other.C.api.pullWordAudio([key, missingKey, '../bad']);
-  const im = imports[imports.length - 1];
-  check(pr.imported.join() === key && pr.missing.join() === missingKey && !pr.failed.length, 'máy khác (ngôn ngữ khác) lấy về audio đã có; khóa chưa có báo thiếu; khóa lạ bị bỏ qua', pr);
-  check(im && im.meta.key === key && im.meta.word_ids.join() === ids.join() && im.meta.segs.length === 20 && Buffer.from(im.wav_b64, 'base64').subarray(0, 4).toString() === 'RIFF', 'gửi audio + mốc thời gian vào Python để dùng ngay (bấm từ, thẻ học)', im && im.meta);
-  wordBox.push({ key, day: 1, accent: 'us', word_ids: ids, segs, voice: 'Kore', duration_ms: 20500, mime: 'audio/wav', data: Buffer.from(big).toString('base64') });
-  wordResults.delete(key);
-  await other.C.syncOnce();
-  const dup = wordResults.get(key);
-  check(dup && dup.error === 'duplicate', 'người thứ hai tạo cùng 20 từ → báo đã có (không lưu trùng)', dup);
+  const list = await other.C.api.wordAudioIndex();
+  check(list.ok && list.items.map((x) => x.key).join() === key, 'máy khác (ngôn ngữ khác) thấy file trong danh sách', list);
+  const got = await other.C.api.pullWordAudio(key);
+  check(got.ok && Buffer.from(got.bytes).equals(Buffer.from(bytes)) && got.audio.word_ids.join() === ids.join(), 'tải về đúng nguyên file + mốc thời gian', got.error);
+  const miss = await other.C.api.pullWordAudio(`t02uk${'0'.repeat(12)}`);
+  check(miss.ok === false && miss.error === 'not_found', 'chủ đề chưa có → not_found', miss);
+  const dup = await other.C.api.publishWordAudio(item);
+  check(dup.error === 'duplicate', 'người thứ hai gửi cùng chủ đề + giọng → báo đã có', dup);
 }
 
 console.log(`\n${pass} passed, ${failN} failed`);

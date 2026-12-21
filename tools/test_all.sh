@@ -55,7 +55,7 @@ step "test_pro_worker (máy chủ đếm lượt PRO, chống lách)"; run node 
 step "test_community_worker (thư viện cộng đồng theo ngôn ngữ: R2 + D1, ngăn dung lượng, đặt chỗ, ảnh, audio, random, migration, kiểm duyệt)"; run node --no-warnings tools/test_community_worker.mjs
 step "test_community_client (app ↔ Worker thư viện cộng đồng: luôn chia sẻ, đồng bộ, audio, luyện nghe)"; run node --no-warnings tools/test_community_client.mjs
 step "test_community_library (Python: lọc riêng tư, hàng chờ local-first, luyện nghe + audio)"; run python3 tools/test_community_library.py
-step "test_v6_list_audio (audio 20 từ theo ngày lộ trình: căn từng từ, dùng chung mọi ngôn ngữ, thẻ học dùng lại)"; run python3 tools/test_v6_list_audio.py
+step "test_v6_list_audio (một file audio 200 từ cho mỗi chủ đề: căn từng từ, giọng Anh-Mỹ/Anh-Anh, 20 từ hằng ngày dùng lại)"; run python3 tools/test_v6_list_audio.py
 step "test_pro_billing (RevenueCat: 3/12 tháng, hết hạn, hoàn tiền, khôi phục, Paywall)"; run node tools/test_pro_billing.mjs
 step "test_commercial_config (hạn mức Free, quảng cáo, CI, Worker, trình độ A1–C2 đồng bộ)"; run python3 tools/test_commercial_config.py
 step "test_rewarded_sessions (video thưởng → 1 buổi Gặp giáo viên / Hội thoại Live, ticket, chống cấp trùng, bỏ thưởng 2 giờ)"; run node tools/test_rewarded_sessions.mjs
@@ -78,7 +78,7 @@ if [ "${RUN_E2E:-0}" = "1" ]; then
   step "e2e_lang_scan (fr/es/ja/ar: mọi màn, bảng, chính sách và 14 WebApp không lẫn tiếng Việt, có dữ liệu học mẫu)"; run python3 tools/e2e_lang_scan.py
   step "e2e_exam_audio (audio chữa bài IELTS/SAT, Listening, Giáo viên: không đọc lời chỉ dẫn)"; run python3 tools/e2e_exam_audio.py
   step "e2e_thpt (THPT: tạo đề, phòng thi, nộp bài, chữa bài, luyện tập, ẩn theo ngôn ngữ mẹ đẻ)"; run python3 tools/e2e_thpt.py
-  step "e2e_v6_list_audio (Nghe cả danh sách: bấm từ phát đúng từ, thẻ học 6000 từ dùng audio thay giọng máy)"; run python3 tools/e2e_v6_list_audio.py
+  step "e2e_v6_list_audio (audio 200 từ/chủ đề: máy A tạo + gửi lên kho chung, máy B vào mục từ vựng là tải về dùng ngay)"; run python3 tools/e2e_v6_list_audio.py
 fi
 if [ "${RUN_PYODIDE_TESTS:-1}" != "0" ]; then
   step "test_pyodide (runtime thật trong Pyodide/Node)"; run node tools/test_pyodide.mjs

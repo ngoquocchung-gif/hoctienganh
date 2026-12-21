@@ -116,7 +116,7 @@ _300 ngày · 30 chủ đề · trình độ A1–C1_
 - **Mindmap**: bản đồ tư duy của toàn bộ từ. Kéo để di chuyển, chụm hai ngón để phóng to, chạm vào ô để mở nhánh hoặc xem từ.
 - **Luyện tập** và **Tiến độ**: công cụ ghi nhớ, nghe, phát âm, kiểm tra và thống kê.
 - Chấm mức nhớ sau mỗi từ, app tự hẹn lần ôn sau (ví dụ 1 → 3 → 7 → 14 → 30 ngày).
-- **Nghe cả danh sách** (tin Từ vựng hôm nay): một audio cho 20 từ của ngày, bấm từ nào nghe riêng từ đó. Khi học từng từ, app đọc bằng chính audio này (chưa có thì dùng giọng máy).
+- **Nghe cả danh sách** (tin Từ vựng hôm nay): đọc lần lượt 20 từ của ngày, bấm từ nào nghe riêng từ đó. Âm thanh lấy từ audio 200 từ của từng chủ đề (tạo khi bấm “▶ Học từ mới chủ đề này”, dùng chung cho cộng đồng); chưa có thì dùng giọng máy.
 
 <a id="8-skills"></a>
 ## 8. 🎯 Luyện kỹ năng

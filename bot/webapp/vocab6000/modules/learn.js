@@ -19,8 +19,8 @@ function ipa(w) {
 
 function sayBtns(text) {
   return h('div', { class: 'say2' },
-    h('button', { class: 'btn sm', onclick: () => Pron.speak(text, { accent: 'uk', clip: true }) }, Lx('v6.learn.anh_anh')),
-    h('button', { class: 'btn sm', onclick: () => Pron.speak(text, { accent: 'us', clip: true }) }, Lx('v6.learn.anh_my')));
+    h('button', { class: 'btn sm', onclick: () => Pron.speak(text, { accent: 'uk' }) }, Lx('v6.learn.anh_anh')),
+    h('button', { class: 'btn sm', onclick: () => Pron.speak(text, { accent: 'us' }) }, Lx('v6.learn.anh_my')));
 }
 
 async function idsFor(params) {
@@ -41,7 +41,9 @@ async function idsFor(params) {
 export async function renderLearn(view, params = {}, go) {
   const all = await idsFor(params);
   const ids = all.slice(0, Math.min(100, Number(params.n || 50)));
-  Clips.prefetch(ids);
+  const topicAudio = params.set === 'new' && params.topic ? params.topic : '';
+  if (topicAudio) Clips.learn(topicAudio, ids);
+  Clips.warm(ids);
   const words = await Vocab.words(ids);
   document.body.classList.add('learning');
   const exit = () => { document.body.classList.remove('learning'); if (go.back) go.back(); else go('#/dashboard'); };
@@ -59,7 +61,7 @@ export async function renderLearn(view, params = {}, go) {
   const stage = h('div', {});
   let gradebar = null;
   const dropBar = () => { if (gradebar) { gradebar.remove(); gradebar = null; } };
-  clear(view).append(head, stage);
+  clear(view).append(head, topicAudio ? Clips.status(topicAudio) || '' : '', stage);
   L10n.ensure({ words });
 
   const show = () => {
@@ -72,7 +74,7 @@ export async function renderLearn(view, params = {}, go) {
     const card = h('div', { class: 'lcard' });
     stage.replaceChildren(card);
     window.scrollTo(0, 0);
-    if (isNew) { reveal(card, w, true, null); Pron.speak(w.word, { clip: true }); return; }
+    if (isNew) { reveal(card, w, true, null); Pron.speak(w.word); return; }
     const input = h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'done', placeholder: Lx('v6.learn.go_nghia_bang'), onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); input.blur(); go2(); } } });
     const go2 = () => reveal(card, w, false, input.value.trim());
     card.append(h('span', { class: 'tag due kind' }, Lx('v6.learn.on_tap')), h('div', { class: 'word' }, w.word), ipa(w), sayBtns(w.word),

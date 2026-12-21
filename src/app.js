@@ -375,16 +375,72 @@
     return wrap;
   }
 
-  async function pullSharedListAudio() {
-    const C = window.AppCommunity;
-    if (!C || !C.enabled()) return;
-    const work = (async () => {
-      const need = await LearnHub.api('GET', '/api/v6/list_audio/need');
-      const keys = ((need && need.keys) || []).map((k) => k.key);
-      if (keys.length) await C.api.pullWordAudio(keys);
-    })().catch(() => {});
-    await Promise.race([work, new Promise((r) => setTimeout(r, 25000))]);
+  const WordVoice = {
+    audio: new Audio(), turn: 0, done: null, ended: null,
+    rate() { return Number((LS.get('v6_prefs', {}) || {}).rate) || 1; },
+    async device(text, accent) {
+      const lang = accent === 'uk' ? 'en-GB' : 'en-US', TTS = isNative ? plugin('DeviceTts') : null;
+      if (TTS) { await TTS.speak({ text, lang, rate: this.rate(), pitch: 1, volume: 1 }).catch(() => {}); return; }
+      if (!window.speechSynthesis) return;
+      await new Promise((res) => {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = lang; u.rate = this.rate(); u.onend = u.onerror = res;
+        speechSynthesis.speak(u);
+        setTimeout(res, 1500 + text.length * 120);
+      });
+    },
+    async say(word, accent) {
+      const W = window.AppWordAudio;
+      const url = W && W.has(word.id, accent) ? await W.clip(word.id, accent).catch(() => null) : null;
+      if (url) {
+        const ok = await new Promise((res) => {
+          const a = this.audio;
+          this.done = res; a.onended = () => res(true); a.onerror = () => res(false);
+          a.src = url; a.playbackRate = this.rate();
+          a.play().catch(() => res(false));
+        });
+        this.done = null;
+        if (ok) return;
+      }
+      await this.device(word.w, accent);
+    },
+    async play(words, accent, onWord) {
+      this.stop();
+      if (currentAudio) currentAudio.pause();
+      const turn = this.turn;
+      this.ended = onWord ? () => onWord(-1) : null;
+      for (let i = 0; i < words.length && turn === this.turn; i++) {
+        if (onWord && onWord(i) === false) break;
+        await this.say(words[i], accent);
+        if (i < words.length - 1) await new Promise((r) => setTimeout(r, 350));
+      }
+      if (turn === this.turn) this.finish();
+    },
+    finish() { const f = this.ended; this.ended = null; if (f) f(); },
+    stop() {
+      this.turn++;
+      this.finish();
+      this.audio.pause();
+      if (this.done) this.done(true);
+      const TTS = isNative ? plugin('DeviceTts') : null;
+      if (TTS) TTS.stop().catch(() => {}); else if (window.speechSynthesis) speechSynthesis.cancel();
+    },
+    async card(id) {
+      const w = await LearnHub.api('GET', '/api/v6/topic_audio/word/' + id);
+      this.stop();
+      const turn = this.turn;
+      await this.say({ id, w: w.word }, w.accent);
+      if (w.example && turn === this.turn) await this.device(w.example, w.accent);
+    },
+  };
+  async function makeWordAudioPart(ask) {
+    await waitReady();
+    const res = await Server.http({ method: 'POST', url: '/api/v6/topic_audio/part', headers: { 'content-type': 'application/json' } }, new TextEncoder().encode(JSON.stringify(ask)), 600000);
+    if (!res.meta || res.meta.status !== 200) throw new Error('topic_audio');
+    const info = res.meta.headers['X-Word-Audio'];
+    return info ? { ...JSON.parse(info), wav: res.body } : JSON.parse(new TextDecoder().decode(res.body));
   }
+  const openWordAudio = () => { if (window.AppWordAudio) waitReady().then(() => window.AppWordAudio.open()); };
 
   const LESSON_URL = '/webapp/hoc-homnay?tab=mine';
   const SKILL_PAGES = Lx.map({ 'menu:speaking': ['/webapp/speaking', '@@app.skill_pages.luyen_noi'], 'menu:listening': ['/webapp/listening', '@@app.skill_pages.luyen_nghe'],
@@ -430,6 +486,7 @@
     async add(m) { this.msgs.push(m); this.byId.set(m.id, m); await Store.put(m); },
     place(msg) {
       if (this.awaiting && (msg.kind === 'audio' || msg.kind === 'voice') && Pretty.isCaptionOnly(msg)) Lesson.autoplay = msg.id;
+      if (!msg.blob && msg.meta && msg.meta.v6list) Lesson.autoplay = msg.id;
       if (this.awaiting) {
         if (!this.screen.includes(msg.id)) this.screen.push(msg.id);
         this.save(); Lesson.render(msg.id);
@@ -524,11 +581,17 @@
         this.screen = at >= 0 ? this.screen.slice(at) : [m.id];
         this.save(); if (UI.view !== 'lesson') UI.show('lesson');
       }
+      const card = /^v6:audio:(V\d{5})$/.exec(b.callback_data);
+      if (card) {
+        btn.classList.add('busy');
+        try { await WordVoice.card(card[1]); } catch (e) { toast(e.message || String(e)); }
+        btn.classList.remove('busy');
+        return;
+      }
       const cb = 'cb' + Date.now() + Math.random().toString(36).slice(2, 6);
       const nav = !IN_ACTIVITY.test(b.callback_data);
       this.edited.delete(m.id);
       btn.classList.add('busy'); this.cbWait.set(cb, btn);
-      if (b.callback_data === 'v6:listaudio') await pullSharedListAudio();
       await this.run({ kind: 'callback', data: b.callback_data, message_id: m.id, cb_id: cb });
       btn.classList.remove('busy'); this.cbWait.delete(cb);
       if (nav && !this.edited.has(m.id) && this.screen.length > 1 && this.screen[this.screen.length - 1] !== m.id) {
@@ -562,7 +625,7 @@
   const Lesson = {
     ctx: null, wants: false, quiet: false, autoplay: null,
     context() {
-      return this.ctx || (this.ctx = { format: formatMsg, press: (m, b, el) => Chat.press(m, b, el), player: (blob, title) => player(blob, { title }), zoom });
+      return this.ctx || (this.ctx = { format: formatMsg, press: (m, b, el) => Chat.press(m, b, el), player: (blob, title) => player(blob, { title }), words: WordVoice, zoom });
     },
     meChip(m) {
       const d = document.createElement('div'); d.className = 'mine'; d.dataset.id = m.id;
@@ -619,6 +682,8 @@
         sk.innerHTML = `<div class="orb"><i></i><i></i><i></i></div><b>${esc($('status').textContent || Lx('app.lesson.gia_su_dang_chuan_bi'))}</b><span class="muted">${esc(TIPS[Math.floor(Date.now() / 7000) % TIPS.length])}</span>`;
         box.appendChild(sk);
       }
+      const list = this.autoplay && !Chat.awaiting ? box.querySelector(`[data-id="${this.autoplay}"] .v6play`) : null;
+      if (list) { this.autoplay = null; setTimeout(() => list.click(), 120); }
       $('empty').hidden = !!(items.length || Chat.awaiting || this.error);
       if (UI.view === 'lesson') {
         $('viewTitle').textContent = title || (this.error ? (this.error.info ? Lx('app.lesson.bai_hoc') : Lx('app.lesson.chua_lam_duoc')) : Lx('app.lesson.bai_hoc'));
@@ -741,6 +806,7 @@
       return { quota, learned, due, day, done: learned >= quota };
     },
     async vocabSheet(fresh) {
+      openWordAudio();
       if (Server.ready && (fresh || !Data.dash)) { try { await Data.load(); } catch (_) {} }
       const s = this.vocabStat((Data.dash && Data.dash.v6) || {});
       const step = (n, act, icon, k, title, sub, badge) => `<button class="vh-step" ${act}><span class="vh-no">${n}</span><span class="ri" style="--k:${k}">${ico(icon)}</span><span class="rt"><b>${title}</b><small>${sub}</small></span>${badge ? `<span class="vh-badge">${badge}</span>` : `<svg class="ic chev"><use href="#i-chev"/></svg>`}</button>`;
@@ -1502,6 +1568,7 @@
       if (examBlocked(url)) return;
       const { src, title } = mapWebAppUrl(url);
       if (!this.isOpen()) { this.hist = []; this.goingBack = false; this.stepBack = false; this.onExit = (opts && opts.onExit) || null; }
+      if (/\/vocab6000\//.test(src)) { WordVoice.stop(); openWordAudio(); }
       const waT = title !== 'WebApp' ? title : (label || title);
       this.setTitle(waT); this.pendingTitle = waT;
       $('webapp').hidden = false;
@@ -1660,6 +1727,7 @@
       },
       sync: () => (window.AppCommunity ? window.AppCommunity.syncOnce() : Promise.resolve({ ran: false })),
     },
+    wordAudio: window.AppWordAudio,
     friendlyGeminiError,
   };
   let readyResolvers = [];
@@ -2628,10 +2696,10 @@
   async function renderStorageBox() {
     const box = $('fStorage'); if (!box) return;
     box.textContent = Lx('app.render_storage_box.dang_do');
-    const [est, py, vip, chat, v6] = await Promise.all([
+    const [est, py, vip, chat, v6, words] = await Promise.all([
       navigator.storage && navigator.storage.estimate ? navigator.storage.estimate().catch(() => null) : null,
       Server.ready ? Server.call('storage_info', null, {}).then((r) => r.result).catch(() => null) : null,
-      EatBackup.idbUsage(VIP_IDB).catch(() => null), EatBackup.idbUsage('english_ai_tutor_chat').catch(() => null), EatBackup.idbUsage('vocab6000').catch(() => null)]);
+      EatBackup.idbUsage(VIP_IDB).catch(() => null), EatBackup.idbUsage('english_ai_tutor_chat').catch(() => null), EatBackup.idbUsage('vocab6000').catch(() => null), EatBackup.idbUsage('app_word_audio').catch(() => null)]);
     const st = (u, sn) => (u && u.stores && u.stores[sn]) || { count: 0, bytes: 0 };
     const row = (label, val, sub) => `<div class="weak-item"><b>${esc(label)}</b><span class="tagx">${esc(val)}</span>${sub ? `<small class="muted" style="display:block">${esc(sub)}</small>` : ''}</div>`;
     const rows = [];
@@ -2646,7 +2714,7 @@
     rows.push(row(Lx('app.render_storage_box.audio_bai_hoc_ai'), fmtBytes(au.bytes), Lx('app.render_storage_box.bai_co_audio', { count: au.count })));
     rows.push(row(Lx('app.render_storage_box.noi_dung_bai_hoc_ai'), fmtBytes(le.bytes), Lx('app.render_storage_box.bai_kem_anh', { count: le.count })));
     rows.push(row(Lx('app.render_storage_box.kho_bai_tro_chuyen'), fmtBytes(chat ? chat.bytes : 0), (st(chat, 'msgs').count) + ' tin'));
-    rows.push(row(Lx('app.render_storage_box.du_lieu_6000_tu_tren_may'), fmtBytes(v6 ? v6.bytes : 0)));
+    rows.push(row(Lx('app.render_storage_box.du_lieu_6000_tu_tren_may'), fmtBytes((v6 ? v6.bytes : 0) + (words ? words.bytes : 0))));
     box.innerHTML = rows.join('') + `<div class="btnrow" style="margin-top:10px;align-items:center"><label class="small">${Lx('app.render_storage_box.don_audio_bai_cu_hon')} <select id="fPruneDays">${[30, 60, 90, 180].map((d) => `<option value="${d}"${d === pruneDays ? ' selected' : ''}>${d}</option>`).join('')}</select> ${Lx('app.render_storage_box.ngay')}</label></div>
       <div class="btnrow"><button class="btn" id="fPrune">${Lx('app.render_storage_box.don_audio_bai_cu')}</button><button class="btn pri" id="fFullBackup">${Lx('app.render_storage_box.xuat_sao_luu_day_du')}</button></div>
       <div class="small muted">${Lx('app.render_storage_box.chi_xoa_file_audio_cua_bai')}</div>`;
@@ -2827,7 +2895,9 @@
     if (LS.get('app_onboarded', false)) Notify.refresh();
     if (readyOnce) { console.log('[worker] restarted'); return; }
     readyOnce = true;
-    if (window.AppCommunity) window.AppCommunity.attach((method, url, body) => LearnHub.api(method, url, body));
+    const api = (method, url, body) => LearnHub.api(method, url, body);
+    if (window.AppWordAudio) window.AppWordAudio.attach({ http: api, makePart: makeWordAudioPart, hasKey: () => appKeys().gemini.length > 0 });
+    if (window.AppCommunity) window.AppCommunity.attach(api);
     setTimeout(() => Report.retry().catch(() => {}), 8000);
     if (await restorePersisted().catch(() => false)) { toast(Lx('app.import_full.da_khoi_phuc_ung_dung_se')); setTimeout(() => location.reload(), 1200); return; }
     if (window.AppPersist) { window.AppPersist.arm(); pushKeys(true); window.AppPersist.saveQuota(); }

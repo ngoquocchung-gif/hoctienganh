@@ -11,6 +11,7 @@ function classify(key) {
   if (/^locales\/[^/]+\/audio\/.+\/timeline\.json$/.test(key)) return { t: 'timeline' };
   if (/^locales\/[^/]+\/audio\//.test(key)) return { t: 'audio' };
   if (/^locales\/[^/]+\/vocab\//.test(key)) return { t: 'vocab' };
+  if (/^shared\/word-audio\//.test(key)) return { t: 'wordaudio' };
   return { t: 'unknown' };
 }
 
@@ -20,6 +21,7 @@ const TABLE = {
   audio: ["SELECT object_key AS k FROM localized_audio WHERE status = 'published' AND object_key IN ", 'k'],
   timeline: ["SELECT timeline_key AS k FROM localized_audio WHERE status = 'published' AND timeline_key IN ", 'k'],
   vocab: ["SELECT object_key AS k FROM localized_vocab WHERE status = 'published' AND object_key IN ", 'k'],
+  wordaudio: ["SELECT object_key AS k FROM word_audio WHERE status = 'published' AND object_key IN ", 'k'],
 };
 
 async function referenced(env, keys) {

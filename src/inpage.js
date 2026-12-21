@@ -115,6 +115,14 @@
     sync() { try { if (host && host.community) return Promise.resolve(host.community.sync()); } catch (_) {} return Promise.resolve({ ran: false }); },
   };
 
+  window.AppWebView.wordAudio = (function () {
+    const W = host && host.wordAudio;
+    if (!W) return null;
+    const offs = [];
+    window.addEventListener('pagehide', () => offs.splice(0).forEach((f) => f()));
+    return Object.assign({}, W, { onChange(fn) { const off = W.onChange(fn); offs.push(off); return off; } });
+  })();
+
   const TEACHER_KEY = 'english_coach_teacher';
   const TEACHERS = {
     lily: { id: 'lily', name: 'Lily', title: Lx('inpage.teachers.co_lily'), lower: Lx('inpage.teachers.co_lily_2'), self: Lx('inpage.teachers.co'), gender: 'female', defVoice: 'Aoede',

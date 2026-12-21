@@ -158,38 +158,26 @@
     return request('POST', `/v1/library/${encodeURIComponent(locale)}/lessons/${encodeURIComponent(masterId)}/audio/publish`, { body: { reservation_id: res.reservation_id, timeline }, idem: idem('ap') });
   }
 
-  function toB64(bytes) {
-    let out = '';
-    for (let i = 0; i < bytes.length; i += 0x8000) out += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-    return btoa(out);
-  }
-
   async function publishWordAudio(it) {
-    const bytes = compactWav(fromB64(it.data)).bytes;
     const key = encodeURIComponent(it.key);
     const res = await request('POST', `/v1/library/wordaudio/${key}/reserve`, {
-      body: { word_ids: it.word_ids, segs: it.segs, duration_ms: it.duration_ms || 0, mime_type: 'audio/wav', size_bytes: bytes.length, sha256: await sha256(bytes), voice: it.voice || '', tts_model: 'gemini-tts' },
+      body: { word_ids: it.word_ids, segs: it.segs, duration_ms: it.duration_ms || 0, mime_type: it.mime, size_bytes: it.bytes.length, sha256: await sha256(it.bytes), voice: it.voice || '', tts_model: 'gemini-tts' },
       idem: idem('wr'),
     });
     if (!res.ok) return res;
-    const up = await uploadReserved(res, bytes, 'audio/wav');
+    const up = await uploadReserved(res, it.bytes, it.mime);
     if (!up.ok) return up;
     return request('POST', `/v1/library/wordaudio/${key}/publish`, { body: { reservation_id: res.reservation_id }, idem: idem('wp') });
   }
 
-  async function pullWordAudio(keys) {
-    const out = { imported: [], missing: [], failed: [] };
-    for (const key of (Array.isArray(keys) ? keys : []).filter((k) => /^d\d{3}(us|uk)[0-9a-f]{12}$/.test(String(k))).slice(0, 3)) {
-      const meta = await request('GET', `/v1/library/wordaudio/${encodeURIComponent(key)}`, { timeoutMs: 15000 });
-      if (!meta.ok) { (meta.error === 'not_found' ? out.missing : out.failed).push(key); continue; }
-      try {
-        const a = meta.audio;
-        const bytes = new Uint8Array(await (await blob(a.url)).arrayBuffer());
-        await pyHttp('POST', '/api/v6/list_audio/import', { meta: { key, word_ids: a.word_ids, segs: a.segs, voice: a.voice }, wav_b64: toB64(bytes) });
-        out.imported.push(key);
-      } catch (_) { out.failed.push(key); }
-    }
-    return out;
+  async function pullWordAudio(key) {
+    const meta = await request('GET', `/v1/library/wordaudio/${encodeURIComponent(key)}`, { timeoutMs: 20000 });
+    if (!meta.ok) return meta;
+    try {
+      const bytes = new Uint8Array(await (await blob(meta.audio.url)).arrayBuffer());
+      if ((await sha256(bytes)) !== meta.audio.content_hash) return { ok: false, error: 'bad_hash' };
+      return { ok: true, audio: meta.audio, bytes };
+    } catch (_) { return { ok: false, error: 'download_failed' }; }
   }
 
   function counted() { try { return new Set(JSON.parse(ls.get(DOWNLOADED_KEY) || '[]')); } catch (_) { return new Set(); } }
@@ -216,7 +204,7 @@
     vocabPublish(locale, items) { return request('POST', `/v1/library/${encodeURIComponent(locale)}/vocab`, { body: { learning_lang: 'en', items: items.slice(0, 20) }, idem: idem('vo') }); },
     report(target) { return request('POST', '/v1/library/report', { body: target }); },
     quota(locale) { return request('GET', locale ? `/v1/library/${encodeURIComponent(locale)}/quota` : '/v1/library/quota'); },
-    wordAudio(key) { return request('GET', `/v1/library/wordaudio/${encodeURIComponent(key)}`); },
+    wordAudioIndex() { return request('GET', '/v1/library/wordaudio', { timeoutMs: 20000 }); },
     contributeImage, publishAudio, publishWordAudio, pullWordAudio, countDownload, blob,
   };
 
@@ -258,12 +246,7 @@
         done++;
         if (r.error === 'network_error' || r.error === 'daily_limit' || r.error === 'paused' || r.error === 'rate_limited') break;
       }
-      const wa = await pyHttp('GET', '/api/v6/list_audio/outbox?limit=1');
-      for (const it of (wa && wa.items) || []) {
-        const r = await publishWordAudio(it);
-        await pyHttp('POST', '/api/v6/list_audio/outbox/result', { key: it.key, result: r });
-        done++;
-      }
+      if (window.AppWordAudio) done += await window.AppWordAudio.upload();
     } catch (e) {
       console.warn('[community] sync', e && e.message);
     } finally {
@@ -289,6 +272,6 @@
     ready, state, enabled, consent, installId, attach, syncOnce,
     onChange(fn) { subs.add(fn); return () => subs.delete(fn); },
     api,
-    util: { compactWav, readWav, sha256, sanitizeImage },
+    util: { compactWav, readWav, writeWav, sha256, sanitizeImage },
   };
 })();

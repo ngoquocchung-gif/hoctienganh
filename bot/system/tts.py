@@ -191,7 +191,10 @@ def _interactions_request(text, model, voice, style=None):
 
 
 def _generate_request(text, model, voice, style=None):
-    payload = {'contents': [{'role': 'user', 'parts': [{'text': text}]}],
+    part = {'text': text}
+    if style and _is_style_model(model):
+        part['speech_metadata'] = {'style': style}
+    payload = {'contents': [{'role': 'user', 'parts': [part]}],
                'generationConfig': {'responseModalities': ['AUDIO'],
                                     'speechConfig': {'voiceConfig': {'prebuiltVoiceConfig': {'voiceName': voice}}}}}
     return f'{API_BASE}/models/{model}:generateContent', payload
@@ -199,6 +202,19 @@ def _generate_request(text, model, voice, style=None):
 
 TTS_REQUESTS = {'interactions': _interactions_request, 'generate': _generate_request}
 TTS_TIMEOUT = 180
+WORD_LIST_PAUSES = 50
+
+
+def _is_word_list(text):
+    return text.count('<long pause>') >= WORD_LIST_PAUSES
+
+
+def tts_timeout(text):
+    return 500 if _is_word_list(text) else TTS_TIMEOUT
+
+
+def _word_list_lost(text, msg):
+    return _is_word_list(text) and bool(re.search(r'timed? ?out|network error|connection', str(msg).lower()))
 
 
 def _tts_response(status, text, data=None):
@@ -209,7 +225,7 @@ def _tts_response(status, text, data=None):
 
 def _post_tts(way, text, key, model, voice, style=None):
     url, payload = TTS_REQUESTS[way](text, model, voice, style)
-    r = requests.post(url, headers={'x-goog-api-key': key, 'Content-Type': 'application/json'}, json=payload, timeout=TTS_TIMEOUT)
+    r = requests.post(url, headers={'x-goog-api-key': key, 'Content-Type': 'application/json'}, json=payload, timeout=tts_timeout(text))
     if r.status_code >= 400:
         return _tts_response(r.status_code, r.text)
     return _tts_response(r.status_code, '', r.json())
@@ -219,7 +235,7 @@ def _post_tts(way, text, key, model, voice, style=None):
 
 
 
-def _wav_plan(model, voice):
+def _wav_plan(model, voice, text=''):
     ways = ('interactions', 'generate') if _is_style_model(model) else ('generate', 'interactions')
     last = None
     for way in ways:
@@ -229,7 +245,7 @@ def _wav_plan(model, voice):
                 return value
             last = value
             msg = str(value)
-            if _is_quota(msg):
+            if _is_quota(msg) or _word_list_lost(text, msg):
                 raise value
             if 'voice' in msg.lower() and v != 'Kore':
                 continue
@@ -238,10 +254,10 @@ def _wav_plan(model, voice):
 
 
 def _wav_from_api(text, key, model, voice, style=None):
-    return drive_sync(_wav_plan(model, voice), lambda way, v: _post_tts(way, text, key, model, v, style))
+    return drive_sync(_wav_plan(model, voice, text), lambda way, v: _post_tts(way, text, key, model, v, style))
 
 
-def _rotate_plan(text, language, style, tag, prefer_fast=False, max_keys=None):
+def _rotate_plan(text, language, style, tag, prefer_fast=False, max_keys=None, voice=None):
     if not config.GEMINI_KEYS:
         raise TTSExhaustedError('No Gemini TTS keys configured')
     models = tts_model_order(style, prefer_fast)
@@ -251,7 +267,7 @@ def _rotate_plan(text, language, style, tag, prefer_fast=False, max_keys=None):
     keys = list(dict.fromkeys(config.GEMINI_KEYS)); rng.shuffle(keys)
     if max_keys:
         keys = keys[:max_keys]
-    voice = rng.choice(list(config.GEMINI_TTS_VOICES) or ['Kore'])
+    voice = voice or rng.choice(list(config.GEMINI_TTS_VOICES) or ['Kore'])
     total = len(keys) * len(models); attempted = 0; last = None; reasons = []
     now = _now()
     for model in models:
@@ -291,6 +307,8 @@ def _rotate_plan(text, language, style, tag, prefer_fast=False, max_keys=None):
                 break
             config.logger.warning('[%s] fail model=%s key=...%s: %s | pair %d/%d', tag, model, key[-4:], msg[:300], attempted, total)
             reasons.append(f'{model}: {msg[:80]}')
+            if _word_list_lost(text, msg):
+                raise TTSExhaustedError(f'word list request lost, not resent: {msg[:200]}')
     if not attempted and _KEY_MODEL_QUOTA:
         _KEY_MODEL_QUOTA.clear()
         raise TTSExhaustedError(i18n.tr('bot.tts.err.all_models'))
@@ -307,8 +325,8 @@ def _usage(tag, model, ok):
         pass
 
 
-def _rotate(text, language, style, tag, prefer_fast=False, max_keys=None):
-    return drive_sync(_rotate_plan(text, language, style, tag, prefer_fast, max_keys),
+def _rotate(text, language, style, tag, prefer_fast=False, max_keys=None, voice=None):
+    return drive_sync(_rotate_plan(text, language, style, tag, prefer_fast, max_keys, voice),
                       lambda model, key, voice: _wav_from_api(text, key, model, voice, style=style))
 
 
@@ -317,7 +335,7 @@ def support_voice():
 
 
 SYNTH_ARGS = {
-    'synthesize': lambda text, language='en-US', style=None: (text, language, style, 'TTS', False, None),
+    'synthesize': lambda text, language='en-US', style=None, voice=None: (text, language, style, 'TTS', False, None, voice),
     'synthesize_fast': lambda text, language='en-US': (text, language, None, 'TTS-Fast', True, 4),
     'synthesize_support': lambda text, language=None: (text, language or support_voice(), None, 'TTS', False, None),
 }
@@ -402,14 +420,14 @@ def read_pcm(wav):
         return None
 
 
-def _speech_weight(text):
+def speech_weight(text):
     return len(text) + 2 * len(re.findall(r'[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]', text)) + 6
 
 
-def pause_bounds(frames, rate, channels, texts, min_gap=10, min_cut=35):
-    frame, win, count = 2 * channels, round(rate / 50), len(texts)
+def voice_map(frames, rate, channels, min_gap):
+    frame, win = 2 * channels, round(rate / 50)
     n = len(frames) // frame // win
-    if not n or not count:
+    if not n:
         return None
     samples = array.array('h')
     samples.frombytes(frames[:n * win * frame])
@@ -431,11 +449,20 @@ def pause_bounds(frames, rate, channels, texts, min_gap=10, min_cut=35):
         elif run >= 0 and w - run >= min_gap:
             gaps.append((run, w))
         run, last = -1, w + 1
-    if first < 0 or len(gaps) < count - 1:
+    return None if first < 0 else (voiced, gaps, first, last, win, n)
+
+
+def pause_bounds(frames, rate, channels, texts, min_gap=10, min_cut=35):
+    count = len(texts)
+    found = voice_map(frames, rate, channels, min_gap) if count else None
+    if not found:
+        return None
+    voiced, gaps, first, last, win, n = found
+    if len(gaps) < count - 1:
         return None
     cuts = []
     if count > 1:
-        weights = [_speech_weight(t) for t in texts]
+        weights = [speech_weight(t) for t in texts]
         expect = [(voiced[last] - voiced[first]) * x / sum(weights) for x in weights]
 
         def cost(k, a, b):
@@ -569,8 +596,8 @@ def _send_lesson(plan, language, _skip=()):
     return wav, {'model': model, 'voice': voice, 'mode': plan['mode'], 'synthesis_requests': 1, 'status': 'ok'}
 
 
-def synthesize(text, language='en-US', style=None):
-    return _rotate(*SYNTH_ARGS['synthesize'](text, language, style))
+def synthesize(text, language='en-US', style=None, voice=None):
+    return _rotate(*SYNTH_ARGS['synthesize'](text, language, style, voice))
 
 
 def synthesize_fast(text, language='en-US'):

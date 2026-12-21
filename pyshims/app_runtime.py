@@ -584,7 +584,7 @@ def _install_async_ai(ai, tts):
 
     async def post_tts(way, text, key, model, voice, style=None):
         url, payload = tts.TTS_REQUESTS[way](text, model, voice, style)
-        status, body = await _http_json(url, {'x-goog-api-key': key}, payload, tts.TTS_TIMEOUT, label='TTS')
+        status, body = await _http_json(url, {'x-goog-api-key': key}, payload, tts.tts_timeout(text), label='TTS')
         if status >= 400:
             return tts._tts_response(status, body)
         return tts._tts_response(status, '', json.loads(body))
@@ -592,7 +592,7 @@ def _install_async_ai(ai, tts):
     async def wav_from_api(text, key, model, voice, style=None):
         async def one(way, v):
             return await post_tts(way, text, key, model, v, style)
-        return await drive_async(tts._wav_plan(model, voice), one)
+        return await drive_async(tts._wav_plan(model, voice, text), one)
 
     def synth(name):
         async def run(*a, **k):

@@ -2,7 +2,7 @@ import { Vocab } from './vocabulary.js';
 import { Store } from './storage.js';
 import { statusOf, masteryLevel, STATUS_LABEL } from './spaced-repetition.js';
 import { byTopic, byBranch } from './statistics.js';
-import { Pron } from './pronunciation.js';
+import { Pron, Clips } from './pronunciation.js';
 import { mountSearch } from './search.js';
 import { createMindmap } from './mindmap.js';
 import { renderFlashcards, renderDailyReview } from './flashcards.js';
@@ -379,7 +379,7 @@ async function renderTopic(tid, params) {
       h('div', { class: 'row', style: { gap: '14px', flexWrap: 'nowrap' } }, h('div', { style: { fontSize: '44px' } }, t.icon), h('div', {}, h('h2', { style: { margin: 0 } }, `${t.num}. `, L10n.nameNode(t.name_vi, t.name_en)), h('div', { class: 'muted small' }, Lx('v6.app.tu', { name_en: t.name_en, count_v: t.count })))),
       h('div', { class: 'row between small', style: { marginTop: '12px' } }, h('span', {}, Lx('v6.app.da_hoc_nho_chac', { learned: tp.learned, mastered: tp.mastered })), h('b', {}, `${pct(tp.learned, t.count)}%`)), bar(tp.learned, t.count),
       h('div', { class: 'col', style: { marginTop: '14px' } },
-        h('a', { class: 'btn pri big', href: `#/learn?set=new&topic=${tid}` }, Lx('v6.app.hoc_tu_moi_chu_de_nay')),
+        h('a', { class: 'btn pri big', href: `#/learn?set=new&topic=${tid}` }, Lx('v6.app.hoc_tu_moi_chu_de_nay')), Clips.status(tid),
         dueN ? h('a', { class: 'btn block', href: `#/learn?set=due&topic=${tid}` }, Lx('v6.app.on_tu_den_han', { dueN })) : null),
       h('div', { class: 'tiles', style: { marginTop: '12px' } }, ...[['💬', Lx('v6.app.giao_tiep'), `#/communication?topic=${tid}`], ['🎧', Lx('v6.app.nghe'), `#/listening?topic=${tid}`], ['📝', Lx('v6.app.kiem_tra'), `#/quiz?topic=${tid}&start=1`],
         ['🗺️', 'Mindmap', `#/mindmap?focus=${tid}`], ['🧩', Lx('v6.app.tai_tao'), `#/reverse?t=${tid}`], ['🃏', Lx('v6.app.the_tu'), `#/flashcards?topic=${tid}`]].map(([ic, l, href]) => h('a', { class: 'tile', href, style: { minHeight: '70px', alignItems: 'center', textAlign: 'center' } }, h('div', { class: 'ti' }, ic), h('b', {}, l))))),

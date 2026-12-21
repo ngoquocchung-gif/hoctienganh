@@ -229,7 +229,7 @@ class Bot:
         return self._t.make_message(view, self)
 
 
-    async def send_message(self, chat_id, text, reply_markup=None, parse_mode=_DEFAULT, **kw):
+    async def send_message(self, chat_id, text, reply_markup=None, parse_mode=_DEFAULT, meta=None, **kw):
         pm = _resolve_pm(parse_mode)
         text = '' if text is None else str(text)
         if not text.strip():
@@ -237,7 +237,7 @@ class Bot:
         if _visible_len(text, pm) > 4096:
             raise ChatBadRequest('Bad Request: message is too long')
         view = await self._t.send(chat_id, {'kind': 'text', 'text': text, 'parse_mode': pm,
-                                            'reply_markup': markup_to_dict(reply_markup)})
+                                            'reply_markup': markup_to_dict(reply_markup), 'meta': meta if isinstance(meta, dict) else None})
         return self._msg(view)
 
     async def _send_media(self, kind, chat_id, file, caption, reply_markup, parse_mode, default_name, extra=None):
@@ -256,9 +256,9 @@ class Bot:
     async def send_voice(self, chat_id, voice, caption=None, reply_markup=None, parse_mode=_DEFAULT, **kw):
         return await self._send_media('voice', chat_id, voice, caption, reply_markup, parse_mode, 'voice.ogg')
 
-    async def send_audio(self, chat_id, audio, caption=None, reply_markup=None, parse_mode=_DEFAULT, title=None, performer=None, meta=None, **kw):
+    async def send_audio(self, chat_id, audio, caption=None, reply_markup=None, parse_mode=_DEFAULT, title=None, performer=None, **kw):
         return await self._send_media('audio', chat_id, audio, caption, reply_markup, parse_mode, 'audio.mp3',
-                                      {'title': title, 'performer': performer, 'meta': meta if isinstance(meta, dict) else None})
+                                      {'title': title, 'performer': performer})
 
     async def send_photo(self, chat_id, photo, caption=None, reply_markup=None, parse_mode=_DEFAULT, **kw):
         return await self._send_media('photo', chat_id, photo, caption, reply_markup, parse_mode, 'photo.jpg')

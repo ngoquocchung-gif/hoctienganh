@@ -16,12 +16,14 @@ Mỗi bài thuộc đúng một thư viện: ngôn ngữ giải thích (`support
 
 `POST /v1/library/{locale}/random` `{type, cefr, exclude:[id…]}` trả ngẫu nhiên một bài đã xuất bản của thư viện đó chưa có trong `exclude` (tối đa 5.000 id, lọc trong Worker để không vượt giới hạn 100 tham số của D1), ưu tiên bài đã có audio, kèm `content` + `manifest`; hết bài trả `item: null`. Màn Luyện nghe dùng endpoint này.
 
-## Audio 20 từ của lộ trình 6000 từ – kho chung (từ 18/12/2026)
+## Audio phát âm 6000 từ – kho chung (từ 18/12/2026; một file/chủ đề từ 21/12/2026)
 
-Khác với bài học (mỗi ngôn ngữ một thư viện), audio "Nghe cả danh sách" của 6000 từ là tiếng Anh thuần nên **dùng chung cho mọi ngôn ngữ giải thích**: không có trường ngôn ngữ, không tính vào ngăn `locale:*`. Mỗi audio = 20 từ của một ngày lộ trình (`plan.json`, 300 ngày) và một giọng (`us`/`uk`); khóa `d{ngày 3 số}{us|uk}{12 ký tự đầu SHA-256 của "id1,id2,…"}`, Worker tự tính lại băm từ `word_ids` nên không gửi nhầm được. Kèm mốc thời gian từng từ (`segs` = `[[bắt đầu_ms, kết thúc_ms], …]`, đúng thứ tự, không chồng nhau) để app phát riêng một từ. Chỉ nhận `audio/wav` ≤ 3 MB (`MAX_WORD_AUDIO_BYTES`; app nén 16 kHz mono, ~0,6 MB). Ngăn riêng `shared:word_audio` = 250 MB (`WORD_AUDIO_BUDGET_BYTES`, đổi bằng `POST /v1/admin/settings`); đầy thì báo `audio_quota_full`, app ngừng gửi nhưng vẫn dùng audio trên máy. Khóa đã có → `duplicate` (không ghi đè). Bảng D1 `word_audio` (migration `0003_word_audio.sql`), object R2 `shared/word-audio/{khóa}.wav`.
+Khác với bài học (mỗi ngôn ngữ một thư viện), audio phát âm từ vựng là tiếng Anh thuần nên **dùng chung cho mọi ngôn ngữ giải thích**: không có trường ngôn ngữ, không tính vào ngăn `locale:*`. Mỗi file = **đủ 200 từ của một chủ đề** + một giọng (`us`/`uk`), tối đa 60 file; khóa `t{chủ đề 2 số}{us|uk}{12 ký tự đầu SHA-256 của "id1,id2,…"}`, Worker tự tính lại băm từ `word_ids` nên không gửi nhầm được. Kèm mốc thời gian từng từ (`segs` = `[[bắt đầu_ms, kết thúc_ms], …]`, đúng thứ tự, không chồng nhau) để app phát riêng một từ. Nhận `audio/ogg` (Opus, ~0,9 MB) hoặc `audio/wav`, ≤ 8 MB (`MAX_TOPIC_AUDIO_BYTES`), ≤ 15 phút. `GET /v1/library/wordaudio` trả danh sách mọi file đã có (không kèm `segs`) để app tải hết trong một lượt hỏi. Ngăn riêng `shared:word_audio` = 250 MB (`WORD_AUDIO_BUDGET_BYTES`, đổi bằng `POST /v1/admin/settings`); 60 file Opus dùng khoảng 55 MB. Khóa đã có → `duplicate` (không ghi đè).
+
+Bảng D1 `word_audio` (migration `0003_word_audio.sql`; cột `plan_day` giữ số chủ đề với khóa `t…`), object R2 `shared/word-audio/{khóa}.{ogg|wav}`. Khóa `d…` (20 từ/ngày, WAV ≤ 3 MB) của bản app cũ vẫn được phục vụ. Tác vụ đối soát phải nhận diện tiền tố `shared/word-audio/` (`reconcile.js`), nếu không file sẽ bị coi là mồ côi và xóa sau 24 giờ.
 
 ```bash
-npx wrangler d1 migrations apply eat-community-library --remote   # chạy 0003_word_audio.sql (chỉ tạo bảng mới, không đụng dữ liệu cũ)
+npx wrangler d1 migrations apply eat-community-library --remote   # chỉ cần nếu chưa chạy 0003_word_audio.sql
 npx wrangler deploy
 ```
 
@@ -81,7 +83,7 @@ Mọi lệnh cần header `Authorization: Bearer <ADMIN_TOKEN>`; app không có 
 |---|---|
 | `GET /v1/admin/usage` | Dung lượng và giới hạn từng ngôn ngữ, số bài mỗi thư viện, số đặt chỗ đang mở, báo cáo mở, cảnh báo ≥ 85 % |
 | `GET /v1/admin/reports?status=open` | Danh sách báo cáo |
-| `POST /v1/admin/moderate` `{target_type, target_id, action}` | `hide` / `restore` / `remove` (master, asset, audio, vocab, `word_audio` với `target_id` = khóa audio 20 từ); `remove` xóa object R2 và trả lại quota |
+| `POST /v1/admin/moderate` `{target_type, target_id, action}` | `hide` / `restore` / `remove` (master, asset, audio, vocab, `word_audio` với `target_id` = khóa audio từ vựng); `remove` xóa object R2 và trả lại quota |
 | `POST /v1/admin/settings` `{KEY: value}` | Đổi `OTHER_R2_USAGE_BYTES`, ngân sách, `LOCALE_BUDGET_MAIN_BYTES` / `LOCALE_BUDGET_FULL_BYTES` / `LOCALE_BUDGET_PARTIAL_BYTES`, `LOCALE_CAPS` (`{"locale": bytes}`), `CEFR_QUOTAS_JSON`, `PAUSED` (1 = tạm dừng nhận đóng góp) mà không cần deploy |
 | `POST /v1/admin/reconcile` | Chạy đối soát ngay |
 
@@ -94,7 +96,7 @@ Cron 30 phút/lần: dọn đặt chỗ hết hạn (hoàn tất nếu object đ
 ## Chạy thử cục bộ
 
 ```bash
-node --no-warnings tools/test_community_worker.mjs     # Worker: thư viện theo ngôn ngữ, ngăn dung lượng, ảnh, audio, từ vựng, random, migration 0002, audio 20 từ dùng chung, đối soát, kiểm duyệt
+node --no-warnings tools/test_community_worker.mjs     # Worker: thư viện theo ngôn ngữ, ngăn dung lượng, ảnh, audio, từ vựng, random, migration 0002, audio từ vựng dùng chung, đối soát, kiểm duyệt
 node --no-warnings tools/test_community_client.mjs     # src/community.js ↔ Worker
 python3 tools/test_community_library.py               # phía Python trong app
 INSTALL_SALT=x ADMIN_TOKEN=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx node --no-warnings tools/community-library-worker/dev_server.mjs 8788

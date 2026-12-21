@@ -7,9 +7,9 @@ import unicodedata
 from appchat import F, Router
 from appchat.exceptions import ChatBadRequest, ChatForbiddenError
 from appchat.filters import Command
-from appchat.types import BufferedInputFile, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message, WebAppInfo
+from appchat.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message, WebAppInfo
 
-from system import config, i18n, tts, vocab6000 as v6, vocab6000_audio as la, vocab6000_l10n as l10n
+from system import config, i18n, vocab6000 as v6, vocab6000_audio as la, vocab6000_l10n as l10n
 from system.i18n import tr
 
 router = Router()
@@ -586,22 +586,6 @@ async def cb(c: CallbackQuery):
             result = tr('bot.cmd_vocab6000.on_lai_sau', GRADE_LABEL=GRADE_LABEL[grade], v=_date_vn(), when=when)
             await _edit(c.message, _back(w, accent, extra, result), _done_kb(wid))
             await _show_next(c.message, uid)
-        elif action == 'audio' and len(parts) == 3:
-            w = v6.word(parts[2])
-            if not w:
-                await c.answer()
-                return
-            accent = (await asyncio.to_thread(v6.get_settings, uid))['accent']
-            lang = 'en-GB' if accent == 'uk' else 'en-US'
-            text = w['word'] + (f". {w['example_en']}" if w.get('example_en') else '')
-            try:
-                wav, voice = await asyncio.to_thread(tts.synthesize, text, lang)
-            except Exception as exc:
-                config.logger.warning('[Vocab6000] TTS failed: %s', exc)
-                await c.answer(tr('bot.cmd_vocab6000.chua_tao_duoc_am_thanh_luc'), show_alert=True)
-                return
-            await c.message.answer_audio(BufferedInputFile(wav, filename=f"{w['id']}.wav"),
-                                         caption=tr('bot.cmd_vocab6000.tts_giong_tu6000_ngay', word=w['word'], meaning_vi=l10n.meaning(w) or '—', lang=lang, voice=voice, id=f"{v6.word_day(w['id']) or 0:03d}"))
         elif action == 'push':
             await c.answer()
             await _edit(c.message, await asyncio.to_thread(_push_text, uid), await asyncio.to_thread(_push_kb, uid))
@@ -623,24 +607,14 @@ async def cb(c: CallbackQuery):
         elif action == 'listaudio':
             sess = await asyncio.to_thread(v6.daily_words, uid)
             ids = [w['id'] for w in sess['words']] or await asyncio.to_thread(v6.last_pushed_ids, uid)
-            days = la.days_for(ids)[:la.MAX_DAYS]
-            if not days:
+            meta = la.list_meta(ids, await asyncio.to_thread(la.accent_of, uid))
+            words, accent = meta['v6list']['words'], meta['v6list']['accent']
+            if not words:
                 await c.answer(tr('bot.cmd_vocab6000.khong_co_tu_nao_de_doc'), show_alert=True)
                 return
-            accent = await asyncio.to_thread(la.accent_of, uid)
-            lang = la.LANG[accent]
-            for day in days:
-                try:
-                    rec = await asyncio.to_thread(la.ensure, day, accent)
-                except Exception as exc:
-                    config.logger.warning('[Vocab6000] list TTS failed: %s', exc)
-                    await c.answer(tr('bot.cmd_vocab6000.chua_tao_duoc_am_thanh_luc_2'), show_alert=True)
-                    return
-                words = [v6.word(x) for x in rec['word_ids']]
-                data = await asyncio.to_thread(la.read_audio, rec['key'])
-                await c.message.answer_audio(BufferedInputFile(data, filename=f"v6list-{rec['key']}.wav"),
-                                             caption=tr('bot.cmd_vocab6000.tu_tts_giong', words=len(words), v=_date_vn(), lang=lang, voice=rec['voice'] or '—') + ', '.join(w['word'] for w in words)[:700] + '\n' + _tags(day, words, ['#nghe']),
-                                             meta=la.message_meta(rec))
+            await c.answer()
+            voice = tr('bot.cmd_vocab6000.anh_anh') if accent == 'uk' else tr('bot.cmd_vocab6000.anh_my')
+            await c.message.answer(tr('bot.cmd_vocab6000.tu_tts_giong', words=len(words), v=_date_vn(), voice=voice) + ', '.join(_e(w['w']) for w in words), meta=meta)
         elif action == 'stats':
             await c.answer()
             await _edit(c.message, await asyncio.to_thread(_stats_text, uid), _home_markup())
