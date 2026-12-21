@@ -105,18 +105,8 @@ async def cb_set_support(c: CallbackQuery):
     if value not in language.MODES:
         value = 'support'
     learner.update_student(c.message.chat.id, language_support=value, explanation_language='vi' if value != 'immersion' else 'en')
-    learner.update_user_settings(c.message.chat.id, language='vi' if value != 'immersion' else 'en')
     await c.answer(tr('bot.settings.cb_set_support.da_cap_nhat_cach_ho_tro'))
     await _safe_edit_message(c.message, tr('bot.settings.cb_set_support.cach_ho_tro_ngon_ngu', labels=labels[value], description=language.MODES[value]["description"]), menu.settings_menu())
-
-
-@router.callback_query(F.data.startswith('setlang:'))
-async def cb_setlang(c: CallbackQuery):
-    lang = c.data.split(':', 1)[1]
-    learner.update_student(c.message.chat.id, explanation_language='vi' if lang == 'vi' else 'en', language_support='support' if lang == 'vi' else 'immersion')
-    learner.update_user_settings(c.message.chat.id, language='vi' if lang == 'vi' else 'en')
-    await c.answer(tr('bot.settings.cb_setlang.da_cap_nhat'))
-    await _safe_edit_message(c.message, tr('bot.settings.cb_setlang.ngon_ngu_giai_thich_tieng_viet') if lang == 'vi' else '✅ Explanation language: **English**', menu.settings_menu())
 
 
 @router.callback_query(F.data.startswith('setteacher:'))

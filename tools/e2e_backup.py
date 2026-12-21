@@ -212,7 +212,7 @@ def main():
 
         ctxJ, J, errsJ = fresh(browser, 'Tester', FAKE_KEY, 'ja-JP')
         check('Test 9: máy ja-JP tự nhận tiếng Nhật', J.evaluate('AppI18n.ui()') == 'ja' and J.evaluate('document.documentElement.lang') == 'ja')
-        J.evaluate("async () => { await AppI18n.setUi('fr'); await AppI18n.setSupport('en'); }")
+        J.evaluate("async () => { await AppI18n.setLang('fr'); }")
         J.wait_for_timeout(1500)
         for w in WORDS:
             api_fav(J, w)
@@ -227,8 +227,8 @@ def main():
         check('Bản sao lưu đa ngôn ngữ không chứa API key', FAKE_KEY.encode() not in fr_data and b'english_coach_gemini_keys' not in fr_data)
         langs, ls = db_lang(fr_file)
         pref = json.loads(ls.get('app_lang') or '{}') if isinstance(ls, dict) else {}
-        check('Bản sao lưu giữ lựa chọn ngôn ngữ: localStorage app_lang = fr/en, SQLite language = fr, native_language = en, chế độ immersion',
-              pref.get('ui') == 'fr' and pref.get('support') == 'en' and langs == ['fr', 'en', 'immersion'], f'{pref} {langs}')
+        check('Bản sao lưu giữ ngôn ngữ sử dụng: localStorage app_lang = fr, SQLite language = native_language = fr, chế độ immersion',
+              pref.get('lang') == 'fr' and langs == ['fr', 'fr', 'immersion'], f'{pref} {langs}')
         ctxJ.close()
 
         ctxK, K, errsK = fresh(browser, 'Other', '', 'ko-KR')
@@ -241,15 +241,15 @@ def main():
         K.wait_for_selector('#boot', state='hidden', timeout=120000)
         K.wait_for_timeout(2500)
         st = K.evaluate("() => ({ ui: AppI18n.ui(), support: AppI18n.support(), pref: AppI18n.pref(), lang: document.documentElement.lang })")
-        check('Khôi phục trên máy ko-KR: giao diện vẫn French, giải thích English, không quay về Korean',
-              st['ui'] == 'fr' and st['support'] == 'en' and st['pref']['ui'] == 'fr' and st['lang'] == 'fr', json.dumps(st))
+        check('Khôi phục trên máy ko-KR: giao diện và giải thích vẫn French, không quay về Korean',
+              st['ui'] == 'fr' and st['support'] == 'fr' and st['pref']['lang'] == 'fr' and st['lang'] == 'fr', json.dumps(st))
         k_after = K.evaluate(COUNT_IDB)
         check('Khôi phục: tiến độ, IndexedDB và audio còn nguyên, API key không bị chép sang',
               k_after['favorites'] == 5 and k_after['vocab6000/kv'] >= 3 and k_after['english_coach_vip_audio/audio'] == 2 and not k_after['has_key'], json.dumps(k_after, ensure_ascii=False))
         again = SHOTS / 'backup_fr_again.eatbackup'
         export_full(K, again)
         langs2, ls2 = db_lang(again)
-        check('Xuất lại sau khi khôi phục: SQLite vẫn fr / en / immersion', langs2 == ['fr', 'en', 'immersion'], str(langs2))
+        check('Xuất lại sau khi khôi phục: SQLite vẫn fr / fr / immersion', langs2 == ['fr', 'fr', 'immersion'], str(langs2))
         bad_fr = SHOTS / 'backup_bad_fr.eatbackup'
         bb = bytearray(fr_data); bb[len(bb) // 2] ^= 0xFF; bb[len(bb) // 3] ^= 0xFF
         bad_fr.write_bytes(bytes(bb))

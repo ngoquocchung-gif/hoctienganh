@@ -64,7 +64,7 @@ _Không bắt buộc · miễn phí qua Cloudflare_
 
 _Những việc nên làm ngay lần đầu_
 
-1. **Mở app lần đầu** – Chọn **tiếng mẹ đẻ**, nhập tên (không bắt buộc) rồi bấm **Bắt đầu thôi**. Lần đầu app cần **10–40 giây** để khởi động.
+1. **Mở app lần đầu** – Chọn **ngôn ngữ sử dụng**, nhập tên (không bắt buộc) rồi bấm **Bắt đầu thôi**. Lần đầu app cần **10–40 giây** để khởi động.
 2. **Đặt trình độ và mục tiêu** – Tab **Cá nhân** → **Hồ sơ** → chạm **Trình độ hiện tại**, **Trình độ mục tiêu** và **Mục tiêu học**. Gia sư dựa vào đó để chọn độ khó của bài.
 3. **Học bài đầu tiên** – Tab **Học tập** → **Bài học AI** → **Tạo bài học mới**: gõ chủ đề hoặc để trống, gia sư soạn bài theo trình độ của bạn, kèm ảnh và audio.
 4. **Bắt đầu lộ trình 6000 từ** – Ở **Trang chủ** bấm ô **Từ vựng** → **Học từ mới**. Khi có từ đến hạn, hãy bấm **Ôn từ đến hạn** trước: ôn xong rồi mới học từ mới để nhớ lâu hơn.
@@ -152,7 +152,7 @@ _Nói chuyện trực tiếp bằng giọng nói_
 
 _Chỉ PRO · thi thử 40 câu/50 phút · luyện theo dạng · chữa bài tiếng Việt_
 
-Đường vào: tab **Gia sư AI** → thẻ **Luyện thi tốt nghiệp THPT**. Thẻ chỉ hiện khi **Ngôn ngữ mẹ đẻ** là Tiếng Việt (**Cá nhân** → **Ngôn ngữ** → **Ngôn ngữ mẹ đẻ**). Giao diện mục này luôn là tiếng Việt; câu hỏi và bài đọc bằng tiếng Anh như đề thật.
+Đường vào: tab **Gia sư AI** → thẻ **Luyện thi tốt nghiệp THPT**. Thẻ chỉ hiện khi **Ngôn ngữ sử dụng** là Tiếng Việt (**Cá nhân** → **Giao diện** → **Ngôn ngữ sử dụng**). Giao diện mục này luôn là tiếng Việt; câu hỏi và bài đọc bằng tiếng Anh như đề thật.
 
 1. **Thi thử** – Bấm **BẮT ĐẦU THI**: AI soạn một đề mới 40 câu gồm 6 phần (Sắp xếp, Đọc điền từ, 2 bài Đọc hiểu, Thông báo, Leaflet). Phần nào lỗi chỉ cần **Tạo lại phần lỗi**.
 2. **Làm bài 50 phút** – Bấm **Bắt đầu tính giờ 50 phút**. Chọn đáp án là lưu ngay; có 🔖 đánh dấu, xóa đáp án, bảng 40 câu. Còn 10 và 5 phút có nhắc, hết giờ bài tự nộp.
@@ -175,7 +175,7 @@ _Không quảng cáo, không giới hạn thời gian, mở nội dung PRO_
 
 Hai gói: **12 tháng** và **3 tháng**, đều là thuê bao tự gia hạn và hủy được trong Google Play. Giá theo tiền tệ nước bạn hiện ngay trên trang gói.
 
-Người học có ngôn ngữ mẹ đẻ Tiếng Việt: PRO mở thêm **Luyện thi tốt nghiệp THPT môn Tiếng Anh**; bấm thẻ THPT khi chưa có PRO thì trang gói chọn sẵn **gói 3 tháng**.
+Người học dùng app bằng tiếng Việt: PRO mở thêm **Luyện thi tốt nghiệp THPT môn Tiếng Anh**; bấm thẻ THPT khi chưa có PRO thì trang gói chọn sẵn **gói 3 tháng**.
 
 **Mua PRO:** tab **Cá nhân** → **Hồ sơ** → thẻ PRO → **Xem gói**, chọn gói rồi thanh toán qua Google Play.
 

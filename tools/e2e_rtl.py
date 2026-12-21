@@ -36,7 +36,7 @@ def main():
         page.wait_for_selector('#vHome:not([hidden])', timeout=60000)
         page.wait_for_function('typeof window.__appHardwareBack === "function"', timeout=60000)
         for lang in ('ar', 'he', 'fr', 'de', 'ru'):
-            page.evaluate('c => window.AppI18n.setUi(c)', lang)
+            page.evaluate('c => window.AppI18n.setLang(c)', lang)
             page.wait_for_timeout(1500)
             for skill, key in (('menu:quiz', 'qz.title'), ('menu:listening', 'ls.title'), ('menu:speaking', 'sp.title'), ('menu:writing', 'wr.title')):
                 page.click('#tabbar [data-view="learn"]'); page.wait_for_timeout(300)
@@ -86,7 +86,7 @@ def main():
             page.screenshot(path=str(e2e.SHOTS / f'rtl_{lang}_reader.png'))
             fr.evaluate("document.getElementById('readerBack').click()")
             page.evaluate('window.__appHardwareBack()'); page.wait_for_timeout(600)
-        page.evaluate("window.AppI18n.setUi('fr')")
+        page.evaluate("window.AppI18n.setLang('fr')")
         page.wait_for_timeout(1500)
         page.click('#tabbar [data-view="learn"]'); page.wait_for_timeout(300)
         page.click('#vLearn [data-tile="menu:speaking"]'); page.wait_for_timeout(2500)
@@ -110,7 +110,7 @@ def main():
         cards = fr.inner_text('.px-resume') + ' | ' + fr.locator('.px-lr .ht b').first.inner_text() + ' | ' + fr.locator('.px-lr .ht small').first.inner_text()
         check('fr Kho bài kiểm tra: tên chủ đề và số câu theo ngôn ngữ', 'Vocabulaire' in cards and 'questions' in cards, cards.replace('\n', ' | '))
         page.evaluate('window.__appHardwareBack()'); page.wait_for_timeout(600)
-        page.evaluate("window.AppI18n.setUi('ja')")
+        page.evaluate("window.AppI18n.setLang('ja')")
         page.wait_for_timeout(1500)
         page.click('#tabbar [data-view="learn"]'); page.wait_for_timeout(300)
         page.click('#vLearn [data-tile="menu:speaking"]'); page.wait_for_timeout(2500)

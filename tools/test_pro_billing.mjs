@@ -114,7 +114,7 @@ check(onPlan(html()) === 'm12' && html().includes('Luyện thi tốt nghiệp TH
 P.closePaywall();
 AppI18n.native = () => 'en';
 P.openPaywall({ feature: 'exam', reason: 'locked', source: 'thpt' }); await sleep(30);
-check(onPlan(html()) === 'm12' && !html().includes('THPT'), 'Tiếng mẹ đẻ khác Tiếng Việt → không có THPT, gói 12 tháng như cũ');
+check(onPlan(html()) === 'm12' && !html().includes('THPT'), 'Ngôn ngữ sử dụng khác Tiếng Việt → không có THPT, gói 12 tháng như cũ');
 P.closePaywall();
 delete AppI18n.native;
 P.openPaywall({}); await sleep(30);

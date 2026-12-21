@@ -45,40 +45,31 @@ async function bootI18n({ languages = ['en-US'], store = makeStore() } = {}) {
 }
 const pref = (store) => JSON.parse(store.raw('app_lang') || '{}');
 
-console.log('1. Ngôn ngữ mẹ đẻ (native) – 12 trường hợp hiển thị THPT');
+console.log('1. Ngôn ngữ sử dụng quyết định hiển thị THPT');
 {
-  const r1 = await bootI18n({ store: makeStore({ app_lang: JSON.stringify({ ui: 'en', support: 'en', native: 'vi', v: 2, seen: true }) }) });
-  check(r1.I.native() === 'vi', 'TH1: native = vi → được thấy THPT (dù giao diện English)', r1.I.native());
+  const old = (o) => makeStore({ app_lang: JSON.stringify({ v: 1, seen: 1, ...o }) });
+  const r1 = await bootI18n({ store: makeStore({ app_lang: JSON.stringify({ lang: 'vi', v: 2, seen: 1 }) }) });
+  check(r1.I.native() === 'vi' && r1.I.ui() === 'vi', 'TH1: ngôn ngữ sử dụng = Tiếng Việt (máy English) → thấy THPT', r1.I.native());
   for (const [raw, n] of [['vi-VN', 2], ['Vietnamese', 3], ['Tiếng Việt', 4], ['VI', 5]]) {
-    const r = await bootI18n({ store: makeStore({ app_lang: JSON.stringify({ ui: 'en', support: 'en', native: raw, v: 2, seen: true }) }) });
-    check(r.I.native() === 'vi', `TH${n}: native lưu dạng "${raw}" được chuẩn hóa thành vi`, r.I.native());
+    const r = await bootI18n({ store: old({ ui: 'auto', support: 'auto', native: raw }) });
+    check(r.I.native() === 'vi' && r.I.ui() === 'vi', `TH${n}: bản cũ lưu native dạng "${raw}" → ngôn ngữ sử dụng vi`, r.I.native());
   }
-  const r6 = await bootI18n({ store: makeStore({ app_lang: JSON.stringify({ ui: 'vi', support: 'vi', native: 'en', v: 2, seen: true }) }) });
-  check(r6.I.native() === 'en' && r6.I.ui() === 'vi', 'TH6: giao diện tiếng Việt nhưng native = en → KHÔNG thấy THPT (không dùng ngôn ngữ giao diện)');
+  const r6 = await bootI18n({ languages: ['vi-VN'], store: makeStore({ app_lang: JSON.stringify({ lang: 'en', v: 2, seen: 1 }) }) });
+  check(r6.I.native() === 'en' && r6.I.ui() === 'en', 'TH6: ngôn ngữ sử dụng = English (máy tiếng Việt) → không thấy THPT', r6.I.native());
   const r7 = await bootI18n({ languages: ['vi-VN'] });
-  check(r7.I.native() === null && r7.I.ui() === 'vi', 'TH7: máy tiếng Việt, chưa chọn native → native chưa rõ, không tự hiện THPT', r7.I.native());
-  const s8 = makeStore({ app_lang: JSON.stringify({ ui: 'vi', support: 'vi', v: 2, seen: true }) });
+  check(r7.I.native() === 'vi' && r7.I.ui() === 'vi', 'TH7: chưa chọn, máy tiếng Việt → app dùng tiếng Việt nên thấy THPT', r7.I.native());
+  const s8 = old({ ui: 'vi', support: 'vi' });
   const r8 = await bootI18n({ languages: ['en-US'], store: s8 });
-  check(r8.I.native() === 'vi' && pref(s8).native === 'vi', 'TH8: người dùng cũ đã tự chọn tiếng Việt → chuyển đổi một lần sang native = vi', JSON.stringify(pref(s8)));
-  await r8.I.setUi('en');
-  check(r8.I.native() === 'vi', 'TH8b: sau đó đổi giao diện sang English → native vẫn vi (không tự đổi theo giao diện)');
-  const s9 = makeStore({ app_lang: JSON.stringify({ ui: 'auto', support: 'auto', v: 2, seen: true }) });
+  check(r8.I.native() === 'vi' && pref(s8).lang === 'vi', 'TH8: người dùng cũ đã chọn tiếng Việt → gộp một lần thành ngôn ngữ sử dụng vi', JSON.stringify(pref(s8)));
+  const s9 = old({ ui: 'en', support: 'en', native: 'vi' });
   const r9 = await bootI18n({ languages: ['vi-VN'], store: s9 });
-  check(r9.I.native() === null && pref(s9).native === '', 'TH9: người dùng cũ để "theo máy" (máy tiếng Việt) → native chưa rõ, cần tự chọn', JSON.stringify(pref(s9)));
-  const s10 = makeStore({ app_lang: JSON.stringify({ ui: 'en', support: 'en', native: 'vi', v: 2, seen: true }) });
-  const r10 = await bootI18n({ store: s10 });
-  r10.events.length = 0;
-  await r10.I.setNative('fr');
-  check(r10.I.native() === 'fr' && r10.events.some((e) => e.type === 'app-lang' && e.detail.native === 'fr'), 'TH10: đổi native vi → fr: phát app-lang (native=fr) để ẩn THPT ngay');
-  const again = await bootI18n({ store: s10 });
-  check(again.I.native() === 'fr', 'TH10b: mở lại app → native vẫn fr (đã lưu)');
-  await again.I.setNative('Vietnamese');
-  check(again.I.native() === 'vi', 'TH11: đổi lại native → vi: THPT hiện lại');
-  await again.I.reset();
-  check(again.I.native() === 'vi', 'TH11b: reset ngôn ngữ giao diện không xóa native');
-  await again.I.setNative('');
-  check(again.I.native() === null, 'TH12: xóa native (chưa chọn) → ẩn THPT');
-  check(again.I.normLang('vi_VN') === 'vi' && again.I.normLang('xx') === null && again.I.normLang('') === null, 'normLang: vi_VN → vi, mã lạ/rỗng → null');
+  check(r9.I.native() === 'en' && r9.I.ui() === 'en' && pref(s9).lang === 'en', 'TH9: bản cũ giao diện English + mẹ đẻ Tiếng Việt → giữ ngôn ngữ đang thấy trên màn hình (English)', JSON.stringify(pref(s9)));
+  await r8.I.setLang('fr');
+  check(r8.I.native() === 'fr' && r8.events.some((e) => e.type === 'app-lang' && e.detail.native === 'fr'), 'TH10: đổi ngôn ngữ sử dụng vi → fr: phát app-lang (native=fr) để ẩn THPT ngay');
+  const again = await bootI18n({ languages: ['vi-VN'], store: s8 });
+  check(again.I.native() === 'fr', 'TH10b: mở lại app → vẫn fr (đã lưu)');
+  await again.I.setLang('Vietnamese');
+  check(again.I.native() === 'vi' && again.I.ui() === 'vi' && again.I.support() === 'vi', 'TH11: đổi lại Tiếng Việt → THPT hiện lại');
 }
 
 const CORE = read('bot/webapp/exam_core.js');
@@ -379,7 +370,7 @@ console.log('10. Lưu trữ: lịch sử, bài đang làm, giữ chỗ');
   check(keys.every((k) => !/key|token|secret|password/i.test(k)), 'Khóa lưu trữ THPT không bị sao lưu nhầm thành bí mật');
 }
 
-console.log('11. PRO × ngôn ngữ mẹ đẻ (lớp vỏ app)');
+console.log('11. PRO × ngôn ngữ sử dụng (lớp vỏ app)');
 {
   const ent = (productIdentifier, expiresMs) => ({ identifier: 'pro', isActive: true, productIdentifier, expirationDate: expiresMs == null ? null : new Date(expiresMs).toISOString(), willRenew: true, periodType: 'NORMAL' });
   const ci = (e) => ({ entitlements: { active: e ? { pro: e } : {}, all: {} }, managementURL: '' });
@@ -449,7 +440,7 @@ console.log('11. PRO × ngôn ngữ mẹ đẻ (lớp vỏ app)');
         const want = !(nat === 'vi' && st === 'pro');
         const wall = wallHtml();
         let ok = blocked === want;
-        if (nat !== 'vi') ok = ok && toasts.length === 1 && /không dành cho ngôn ngữ mẹ đẻ/.test(toasts[0]) && !wall;
+        if (nat !== 'vi') ok = ok && toasts.length === 1 && /không dành cho ngôn ngữ sử dụng/.test(toasts[0]) && !wall;
         if (nat === 'vi' && st !== 'pro') ok = ok && /Luyện thi tốt nghiệp THPT dành riêng cho PRO/.test(wall);
         if (!ok) rows.push(`${st}/${nat}/${u}: blocked=${blocked} toast=${toasts.join('|')} wall=${!!wall}`);
         P.closePaywall && P.closePaywall();
@@ -494,7 +485,7 @@ console.log('12. Kiểm tra tĩnh');
   check(/'exam_thpt'/.test(lh.split('SOURCE_MODULES = ')[1].split(')')[0]), 'learning_hub.SOURCE_MODULES có exam_thpt');
 }
 
-console.log('\nHướng dẫn sử dụng có mục THPT (chỉ tiếng mẹ đẻ Tiếng Việt)');
+console.log('\nHướng dẫn sử dụng có mục THPT (chỉ khi ngôn ngữ sử dụng là Tiếng Việt)');
 {
   const { createRequire } = await import('node:module');
   const prevWin = globalThis.window;
@@ -502,7 +493,7 @@ console.log('\nHướng dẫn sử dụng có mục THPT (chỉ tiếng mẹ đ�
   const Guide = createRequire(import.meta.url)(path.join(ROOT, 'src/guide.js'));
   const vi = Guide.visible({ nativeVi: true }), en = Guide.visible({ nativeVi: false });
   const ids = (l) => l.map((x) => x.s.id);
-  check(ids(vi).includes('thpt') && !ids(en).includes('thpt') && vi.length === en.length + 1, 'mục "Luyện thi tốt nghiệp THPT" chỉ hiện khi tiếng mẹ đẻ là Tiếng Việt', ids(vi).join(','));
+  check(ids(vi).includes('thpt') && !ids(en).includes('thpt') && vi.length === en.length + 1, 'mục "Luyện thi tốt nghiệp THPT" chỉ hiện khi ngôn ngữ sử dụng là Tiếng Việt', ids(vi).join(','));
   const txt = (l, id) => JSON.stringify(l.find((x) => x.s.id === id).blocks.map((b) => ({ ...b })));
   check(txt(vi, 'thpt').includes('gói 3 tháng') && txt(vi, 'thpt').includes('webapp:/webapp/exam?exam=thpt'), 'mục THPT: cách vào, các bước, gói 3 tháng chọn sẵn, nút mở');
   check(txt(vi, 'pro').includes('Luyện thi tốt nghiệp THPT') && !txt(en, 'pro').includes('THPT') && txt(vi, 'ai').includes('THPT') && !txt(en, 'ai').includes('THPT'), 'mục Gói PRO và Gia sư AI nhắc THPT chỉ với người Việt');

@@ -2,7 +2,7 @@
 
 Gia sư tiếng Anh chạy **hoàn toàn trên điện thoại**: không cần máy chủ, không cần tài khoản. Người dùng tự nhập **Gemini API key** của mình (miễn phí tại aistudio.google.com/apikey); key chỉ lưu trên máy và gọi thẳng tới Google.
 
-Ứng dụng **đa ngôn ngữ**: giao diện dịch đầy đủ 17 ngôn ngữ (40 ngôn ngữ có trong danh sách chọn), tự theo ngôn ngữ điện thoại; ngôn ngữ giáo viên AI dùng để giải thích chọn riêng được, còn nội dung học luôn là tiếng Anh. Xem `docs/MULTILINGUAL_ARCHITECTURE.md`.
+Ứng dụng **đa ngôn ngữ**: giao diện dịch đầy đủ 17 ngôn ngữ (40 ngôn ngữ có trong danh sách chọn), chọn một **ngôn ngữ sử dụng** là toàn bộ app và lời giải thích của giáo viên AI dùng ngôn ngữ đó, còn nội dung học luôn là tiếng Anh. Xem `docs/MULTILINGUAL_ARCHITECTURE.md`.
 
 **Thư viện bài học cộng đồng (tùy chọn):** khi build có `COMMUNITY_LIBRARY_URL`, người học bật "Chia sẻ nội dung học AI với cộng đồng" để đóng góp bài AI vào thư viện chung trên Cloudflare (R2 + D1 + Worker của nhà phát triển) và tải bài của người khác về học ngoại tuyến, có phần giải thích theo ngôn ngữ của mình. Không gửi lịch sử trò chuyện, ghi âm, bài viết, điểm, tiến độ hay API key. Máy chủ và cách triển khai: `tools/community-library-worker/README.md`.
 
@@ -123,6 +123,7 @@ Gồm: cú pháp toàn bộ Python/JS, runtime Python thật trong Pyodide (Node
 | `e2e_play.py` | Yêu cầu CH Play (build với `CONTACT_EMAIL`, `REPORT_FORM_ID`, `REPORT_FORM_ENTRY`) |
 | `e2e_ads.py`, `e2e_ads_open.py` | Quảng cáo |
 | `e2e_contrast.py` | Tương phản chữ (sáng/tối), kích thước nút; thêm de/ru/ar/th/hi/ja/ko/zh: không tràn ngang, `dir` đúng, font |
+| `e2e_language.py` | Một **ngôn ngữ sử dụng**: chọn lần đầu, đổi ở Cá nhân → Giao diện, cả app và WebApp đổi theo, mở lại vẫn giữ, gộp lựa chọn của bản cũ |
 | `e2e_offline.py`, `e2e_rtl.py` | Ngoại tuyến: khởi động không key, ngôn ngữ đã lưu, 6000 từ; RTL (ar, he) và chữ dài (de, ru) ở các trang kỹ năng, Mô tả hình ảnh theo ngôn ngữ |
 | `e2e_noauth.py` | WebApp không còn đòi xác thực Telegram |
 | `e2e_backup.py` | Xuất "Sao lưu đầy đủ" → nhập trên máy mới (vi, ja → fr/en, ko): ngôn ngữ và tiến độ còn nguyên, không có API key; `.db` kiểu cũ; file hỏng |
@@ -153,7 +154,7 @@ Ghi chú: `webcheck.py` và `e2e_learning_hub.py` hiện còn khẳng định l�
 | File | Nội dung |
 |---|---|
 | `CLAUDE.md`, `context/` | Bộ tài liệu cho AI/Claude Code: quy tắc làm việc, kiến trúc lõi, bản đồ file |
-| `docs/MULTILINGUAL_ARCHITECTURE.md` | Kiến trúc đa ngôn ngữ: giao diện / ngôn ngữ giải thích / tiếng Anh, catalog, fallback, AI và 6000 từ theo ngôn ngữ, cách thêm bản dịch |
+| `docs/MULTILINGUAL_ARCHITECTURE.md` | Kiến trúc đa ngôn ngữ: một ngôn ngữ sử dụng cho toàn app / tiếng Anh là ngôn ngữ đích, catalog, fallback, AI và 6000 từ theo ngôn ngữ, cách thêm bản dịch |
 | `docs/UI_DESIGN.md` | Điều hướng, Design System, hợp đồng giao diện |
 | `docs/AI_LEARNING_BRAIN.md` | Learning Hub: event, Ôn tập tổng hợp, Kế hoạch hôm nay, hồ sơ năng lực |
 | `docs/PRO_VA_QUANG_CAO.md` | Gói PRO (hạn mức, giá, bật thanh toán, chống lách) và AdMob |

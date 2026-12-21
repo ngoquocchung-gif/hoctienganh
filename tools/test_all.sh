@@ -65,19 +65,20 @@ step "test_teacher_persona (Cô Lily / Thầy Leo + giọng đọc Live)"; run p
 step "test_practice_web (đợt 24: API trang Luyện nói / nghe / viết / Kiểm tra)"; run python3 tools/test_practice_web.py
 step "test_career_english (Career English: CSDL, nội dung AI, an toàn lĩnh vực, âm thanh, trang web, 17 ngôn ngữ, sao lưu)"; run python3 tools/test_career_english.py
 step "test_career_pro (Career English chỉ cho PRO: chặn mọi URL/phương thức, hết hạn, hoàn tiền)"; run node --no-warnings tools/test_career_pro.mjs
-step "test_thpt (Luyện thi tốt nghiệp THPT: ngôn ngữ mẹ đẻ, cấu trúc 40 câu, kiểm tra đề AI, chấm điểm, Learning Hub, PRO)"; run node --no-warnings tools/test_thpt.mjs
+step "test_thpt (Luyện thi tốt nghiệp THPT: ngôn ngữ sử dụng, cấu trúc 40 câu, kiểm tra đề AI, chấm điểm, Learning Hub, PRO)"; run node --no-warnings tools/test_thpt.mjs
 step "test_i18n (catalog 40 ngôn ngữ, tr()/fallback/enum, giao diện tách ngôn ngữ giải thích)"; run python3 tools/test_i18n.py
-step "test_i18n.mjs (nhận ngôn ngữ máy, chọn tay được giữ, fallback, RTL)"; run node tools/test_i18n.mjs
+step "test_i18n.mjs (một ngôn ngữ sử dụng cho toàn app, nhận ngôn ngữ máy, chọn tay được giữ, gộp dữ liệu cũ, fallback, RTL)"; run node tools/test_i18n.mjs
 step "test_language_context (GĐ4: gia sư AI giải thích đúng ngôn ngữ – test 3, 4, 5)"; run python3 tools/test_language_context.py
 step "test_v6_l10n (GĐ5: nghĩa/ví dụ 6000 từ theo ngôn ngữ, cache, offline – test 6, 8)"; run python3 tools/test_v6_l10n.py
 step "test_rtl (GĐ7: CSS logical cho ar/he – test 7)"; run python3 tools/test_rtl.py
 if [ "${RUN_E2E:-0}" = "1" ]; then
+  step "e2e_language (một ngôn ngữ sử dụng: chọn lần đầu, Cá nhân → Giao diện, đổi cả app, WebApp, mở lại, gộp dữ liệu cũ)"; run python3 tools/e2e_language.py
   step "e2e_offline (GĐ8 test 8: ngoại tuyến, ngôn ngữ đã lưu, RTL)"; run python3 tools/e2e_offline.py
   step "e2e_backup (GĐ8 test 9: sao lưu/khôi phục giữ ngôn ngữ + tiến độ, không chứa API key)"; run python3 tools/e2e_backup.py
   step "e2e_contrast (tương phản, tràn ngang, RTL, font de/ru/ar/th/hi/ja/ko/zh)"; run python3 tools/e2e_contrast.py
   step "e2e_lang_scan (fr/es/ja/ar: mọi màn, bảng, chính sách và 14 WebApp không lẫn tiếng Việt, có dữ liệu học mẫu)"; run python3 tools/e2e_lang_scan.py
   step "e2e_exam_audio (audio chữa bài IELTS/SAT, Listening, Giáo viên: không đọc lời chỉ dẫn)"; run python3 tools/e2e_exam_audio.py
-  step "e2e_thpt (THPT: tạo đề, phòng thi, nộp bài, chữa bài, luyện tập, ẩn theo ngôn ngữ mẹ đẻ)"; run python3 tools/e2e_thpt.py
+  step "e2e_thpt (THPT: tạo đề, phòng thi, nộp bài, chữa bài, luyện tập, ẩn theo ngôn ngữ sử dụng)"; run python3 tools/e2e_thpt.py
   step "e2e_v6_list_audio (audio 200 từ/chủ đề: máy A tạo + gửi lên kho chung, máy B vào mục từ vựng là tải về dùng ngay)"; run python3 tools/e2e_v6_list_audio.py
 fi
 if [ "${RUN_PYODIDE_TESTS:-1}" != "0" ]; then

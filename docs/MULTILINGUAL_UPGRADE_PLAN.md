@@ -159,7 +159,7 @@ Phiên dịch Live đã hỗ trợ 81 mã ngôn ngữ (`config.LIVE_TRANSLATE_SU
 
 ### 8.2 Lưu lựa chọn ngôn ngữ
 
-- localStorage `app_lang` = `{ui: 'auto' | '<locale>', support: 'auto' | '<locale>', v: 1}`. `auto` = theo thiết bị; `support: 'auto'` = theo giao diện. Nằm trong localStorage nên tự vào `.eatbackup`.
+- localStorage `app_lang` = `{lang: 'auto' | '<locale>', v: 2, seen}` (từ 21/12/2026: một ngôn ngữ sử dụng cho cả giao diện và giải thích; bản đầu lưu `ui`/`support` riêng). `auto` = theo thiết bị. Nằm trong localStorage nên tự vào `.eatbackup`.
 - SQLite: `user_settings.language` từ nay chỉ là **ngôn ngữ giao diện**; `user_profiles.native_language` là **ngôn ngữ hỗ trợ**. App đồng bộ hai trường này mỗi khi đổi. `students.explanation_language` chỉ còn giữ `vi`/`en` cho tương thích (không ghi mã khác).
 - `set_profile()` không còn ghi `language`/`explanation_language` theo chế độ hỗ trợ.
 

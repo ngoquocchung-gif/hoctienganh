@@ -20,9 +20,9 @@ Mã nguồn: PRO ở `src/premium.js` (logic, hẹn giờ hết hạn, trang PRO
 | Paywall (thứ tự) | Giá | Hình thức | Hiển thị |
 |---|---|---|---|
 | PRO 12 tháng · Thành thạo | 599.000đ | Thuê bao tự gia hạn, `$rc_annual` | Chọn sẵn (trừ khi mở từ Luyện thi THPT); ≈ 49.900đ/tháng; −25% so với gia hạn 3 tháng cả năm |
-| PRO 3 tháng · Tăng tốc | 199.000đ | Thuê bao tự gia hạn, `$rc_three_month` | ≈ 66.300đ/tháng; hủy được trên Google Play. **Chọn sẵn khi mở trang gói từ Luyện thi tốt nghiệp THPT** (`source: 'thpt'`, tiếng mẹ đẻ Tiếng Việt), kèm dòng "Gợi ý cho một đợt ôn thi tốt nghiệp THPT" |
+| PRO 3 tháng · Tăng tốc | 199.000đ | Thuê bao tự gia hạn, `$rc_three_month` | ≈ 66.300đ/tháng; hủy được trên Google Play. **Chọn sẵn khi mở trang gói từ Luyện thi tốt nghiệp THPT** (`source: 'thpt'`, ngôn ngữ sử dụng Tiếng Việt), kèm dòng "Gợi ý cho một đợt ôn thi tốt nghiệp THPT" |
 
-Người có tiếng mẹ đẻ Tiếng Việt thấy thêm quyền lợi "Luyện thi tốt nghiệp THPT môn Tiếng Anh" (đứng đầu khi mở từ THPT) và dòng "Luyện thi tốt nghiệp THPT: Free khóa / PRO mở" trong bảng so sánh; thẻ Nâng cấp PRO ở Cá nhân ghi thêm "PRO mở Luyện thi tốt nghiệp THPT". Người có tiếng mẹ đẻ khác không thấy chữ THPT nào. Trang Hướng dẫn sử dụng có mục riêng "Luyện thi tốt nghiệp THPT" (chỉ hiện với tiếng mẹ đẻ Tiếng Việt).
+Người dùng app bằng Tiếng Việt thấy thêm quyền lợi "Luyện thi tốt nghiệp THPT môn Tiếng Anh" (đứng đầu khi mở từ THPT) và dòng "Luyện thi tốt nghiệp THPT: Free khóa / PRO mở" trong bảng so sánh; thẻ Nâng cấp PRO ở Cá nhân ghi thêm "PRO mở Luyện thi tốt nghiệp THPT". Người dùng ngôn ngữ khác không thấy chữ THPT nào. Trang Hướng dẫn sử dụng có mục riêng "Luyện thi tốt nghiệp THPT" (chỉ hiện khi ngôn ngữ sử dụng là Tiếng Việt).
 
 Gói 1 tháng (79.000đ, `$rc_monthly`) và 6 tháng (349.000đ, `$rc_six_month`) **đã ngừng bán cho khách mới** nhưng **không được xóa** khỏi Play Console/RevenueCat: khách cũ vẫn gia hạn, khôi phục, nhận hoàn tiền và được nhận diện "PRO 1 tháng / PRO 6 tháng" vì entitlement `pro` vẫn gắn hai sản phẩm này.
 

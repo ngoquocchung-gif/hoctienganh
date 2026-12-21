@@ -195,7 +195,7 @@ def main():
         page.evaluate('window.__appHardwareBack()')
         page.wait_for_timeout(600)
         for code in ('de', 'ru', 'ar'):
-            page.evaluate('c => window.AppI18n.setUi(c)', code)
+            page.evaluate('c => window.AppI18n.setLang(c)', code)
             page.wait_for_timeout(1200)
             page.click('#tabbar [data-view=settings]')
             page.wait_for_selector('#fStorageBox', timeout=10000)
@@ -212,7 +212,7 @@ def main():
             check(f'{code}: đổi ngôn ngữ lúc chạy → <html lang/dir> đúng, mục Dung lượng theo ngôn ngữ mới', st['lang'] == code and st['dir'] == ('rtl' if code == 'ar' else 'ltr') and want in st['storage'], f"{st['lang']} {st['dir']} {st['storage'][:80]!r}")
             check(f'{code}: Cá nhân không tràn ngang, nút không bị cắt chữ', st['over'] <= 1 and not st['cut'], f"{st['over']} {st['cut'][:4]}")
             page.screenshot(path=str(SHOTS / f'ux_lang_{code}.png'))
-        page.evaluate("window.AppI18n.setUi('vi')")
+        page.evaluate("window.AppI18n.setLang('vi')")
         page.wait_for_timeout(800)
         check('Không có hộp thoại alert/confirm gốc của WebView', not native, str(native))
         bad_errs = [e for e in errs if 'net::ERR_INTERNET_DISCONNECTED' not in e and 'Failed to load resource' not in e]

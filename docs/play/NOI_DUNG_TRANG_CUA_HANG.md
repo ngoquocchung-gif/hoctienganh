@@ -65,7 +65,7 @@ English AI Tutor là gia sư tiếng Anh dùng trí tuệ nhân tạo, giải th
 
 🌍 ĐỔI NGÔN NGỮ DỄ DÀNG
 • Giao diện có 17 ngôn ngữ, giáo viên AI giải thích được bằng 40 ngôn ngữ
-• Chọn riêng ngôn ngữ ứng dụng và ngôn ngữ giải thích; bài học vẫn bằng tiếng Anh tự nhiên
+• Chọn một ngôn ngữ sử dụng, toàn bộ ứng dụng và giáo viên AI dùng ngôn ngữ đó; bài học vẫn bằng tiếng Anh tự nhiên
 
 🎯 LUYỆN ĐỦ KỸ NĂNG
 • Từ vựng, ngữ pháp, nghe, nói, viết và kiểm tra
@@ -119,7 +119,7 @@ English AI Tutor is an AI-powered English tutor that explains everything in your
 
 🌍 EXPLAINS IN YOUR LANGUAGE
 • The app follows your phone language; 17 languages are fully translated and 40 languages are available
-• Choose the app language and the explanation language separately
+• Pick one language and the whole app and your AI teacher use it
 • Lessons, dialogues and exercises stay in natural English
 
 🗺️ 6,000 WORDS WITH MINDMAPS
@@ -182,7 +182,7 @@ English AI Tutor es un tutor de inglés con inteligencia artificial que te lo ex
 
 🌍 EXPLICACIONES EN TU IDIOMA
 • La app sigue el idioma de tu teléfono: 17 idiomas traducidos por completo y 40 disponibles
-• Elige por separado el idioma de la app y el idioma de explicación
+• Elige un idioma y toda la app y tu profesor de IA lo usarán
 • Las lecciones, los diálogos y los ejercicios siguen en inglés natural
 
 🗺️ 6.000 PALABRAS CON MAPAS MENTALES
@@ -245,7 +245,7 @@ English AI Tutor é um tutor de inglês com inteligência artificial que explica
 
 🌍 EXPLICAÇÕES NO SEU IDIOMA
 • O app segue o idioma do celular: 17 idiomas totalmente traduzidos e 40 disponíveis
-• Escolha separadamente o idioma do app e o idioma de explicação
+• Escolha um idioma e todo o app e o professor de IA passam a usá-lo
 • Aulas, diálogos e exercícios continuam em inglês natural
 
 🗺️ 6.000 PALAVRAS COM MAPAS MENTAIS
@@ -308,7 +308,7 @@ English AI Tutor est un tuteur d'anglais basé sur l'intelligence artificielle q
 
 🌍 DES EXPLICATIONS DANS VOTRE LANGUE
 • L'app suit la langue du téléphone : 17 langues entièrement traduites, 40 disponibles
-• Choisissez séparément la langue de l'app et la langue d'explication
+• Choisissez une langue : toute l'app et le professeur IA l'utilisent
 • Les leçons, dialogues et exercices restent en anglais naturel
 
 🗺️ 6 000 MOTS EN CARTES MENTALES
@@ -371,7 +371,7 @@ English AI Tutor ist ein KI-Englischtutor, der dir alles in deiner Sprache erkl�
 
 🌍 ERKLÄRUNGEN IN DEINER SPRACHE
 • Die App folgt der Sprache deines Handys: 17 Sprachen vollständig übersetzt, 40 verfügbar
-• App-Sprache und Erklärungssprache lassen sich getrennt wählen
+• Eine Sprache wählen – die ganze App und die KI-Lehrkraft nutzen sie
 • Lektionen, Dialoge und Übungen bleiben in natürlichem Englisch
 
 🗺️ 6.000 WÖRTER ALS MINDMAP
@@ -434,7 +434,7 @@ English AI Tutor è un tutor d'inglese con intelligenza artificiale che ti spieg
 
 🌍 SPIEGAZIONI NELLA TUA LINGUA
 • L'app segue la lingua del telefono: 17 lingue tradotte completamente, 40 disponibili
-• Scegli separatamente la lingua dell'app e la lingua delle spiegazioni
+• Scegli una lingua: tutta l'app e l'insegnante IA la usano
 • Lezioni, dialoghi ed esercizi restano in inglese naturale
 
 🗺️ 6.000 PAROLE CON MAPPE MENTALI
@@ -497,7 +497,7 @@ English AI Tutor は、あなたの言語ですべてを説明してくれる AI
 
 🌍 あなたの言語で説明
 • スマホの言語に自動で合わせます。17言語は完全翻訳、全40言語に対応
-• アプリの言語と説明言語は別々に選べます
+• 言語を1つ選ぶだけで、アプリ全体とAI先生がその言語になります
 • レッスン、会話、練習問題は自然な英語のまま
 
 🗺️ マインドマップで覚える6,000語
@@ -560,7 +560,7 @@ English AI Tutor는 모든 것을 내 언어로 설명해 주는 AI 영어 튜�
 
 🌍 내 언어로 설명
 • 휴대폰 언어를 자동으로 따릅니다. 17개 언어 완전 번역, 40개 언어 지원
-• 앱 언어와 설명 언어를 따로 고를 수 있어요
+• 언어를 하나만 고르면 앱 전체와 AI 선생님이 그 언어를 사용해요
 • 레슨, 대화, 연습 문제는 자연스러운 영어 그대로
 
 🗺️ 마인드맵으로 외우는 6,000단어
@@ -623,7 +623,7 @@ English AI Tutor 是一位用你的母语讲解一切的 AI 英语老师。每�
 
 🌍 用你的语言讲解
 • 自动跟随手机语言：17 种语言完整翻译，共支持 40 种语言
-• 应用语言和讲解语言可以分别设置
+• 只需选择一种语言，整个应用和 AI 老师都会使用它
 • 课程、对话和练习保持地道英语
 
 🗺️ 思维导图记 6000 词
@@ -686,7 +686,7 @@ English AI Tutor 是一位用你的語言講解一切的 AI 英語老師。每�
 
 🌍 用你的語言講解
 • 自動跟隨手機語言：17 種語言完整翻譯，共支援 40 種語言
-• App 語言和講解語言可以分開設定
+• 只要選擇一種語言，整個 App 和 AI 老師都會使用它
 • 課程、對話和練習維持道地英文
 
 🗺️ 心智圖記 6000 字
@@ -749,7 +749,7 @@ English AI Tutor adalah tutor bahasa Inggris berbasis AI yang menjelaskan semuan
 
 🌍 PENJELASAN DALAM BAHASAMU
 • Aplikasi mengikuti bahasa ponsel: 17 bahasa diterjemahkan penuh, 40 bahasa tersedia
-• Bahasa aplikasi dan bahasa penjelasan bisa dipilih terpisah
+• Pilih satu bahasa, seluruh aplikasi dan guru AI memakainya
 • Pelajaran, dialog, dan latihan tetap dalam bahasa Inggris yang alami
 
 🗺️ 6.000 KATA DENGAN MINDMAP
@@ -812,7 +812,7 @@ English AI Tutor คือติวเตอร์ภาษาอังกฤษ
 
 🌍 อธิบายเป็นภาษาของคุณ
 • แอปใช้ภาษาตามโทรศัพท์โดยอัตโนมัติ แปลครบ 17 ภาษา รองรับทั้งหมด 40 ภาษา
-• เลือกภาษาของแอปและภาษาที่ใช้อธิบายแยกกันได้
+• เลือกเพียงภาษาเดียว ทั้งแอปและครู AI จะใช้ภาษานั้น
 • บทเรียน บทสนทนา และแบบฝึกหัดยังคงเป็นภาษาอังกฤษที่เป็นธรรมชาติ
 
 🗺️ 6,000 คำด้วยแผนผังความคิด
@@ -875,7 +875,7 @@ English AI Tutor, her şeyi senin dilinde açıklayan yapay zekâ destekli bir �
 
 🌍 SENİN DİLİNDE AÇIKLAMA
 • Uygulama telefonunun dilini izler: 17 dil tamamen çevrildi, 40 dil kullanılabilir
-• Uygulama dilini ve açıklama dilini ayrı ayrı seçebilirsin
+• Tek bir dil seç; tüm uygulama ve yapay zekâ öğretmenin o dili kullansın
 • Dersler, diyaloglar ve alıştırmalar doğal İngilizce olarak kalır
 
 🗺️ ZİHİN HARİTASIYLA 6.000 KELİME
@@ -938,7 +938,7 @@ English AI Tutor — репетитор английского на основе
 
 🌍 ОБЪЯСНЕНИЯ НА ВАШЕМ ЯЗЫКЕ
 • Приложение следует языку телефона: 17 языков переведены полностью, доступно 40
-• Язык приложения и язык объяснений выбираются отдельно
+• Выберите один язык — его используют всё приложение и ИИ-преподаватель
 • Уроки, диалоги и упражнения остаются на естественном английском
 
 🗺️ 6000 СЛОВ В МАЙНД-КАРТАХ
@@ -1001,7 +1001,7 @@ English AI Tutor معلّم للغة الإنجليزية يعمل بالذكا�
 
 🌍 شرح بلغتك
 • يتبع التطبيق لغة هاتفك: 17 لغة مترجمة بالكامل و40 لغة متاحة
-• يمكنك اختيار لغة التطبيق ولغة الشرح كلٌّ على حدة
+• اختر لغة واحدة ليستخدمها التطبيق كله ومعلّم الذكاء الاصطناعي
 • تبقى الدروس والحوارات والتمارين بالإنجليزية الطبيعية
 
 🗺️ 6000 كلمة بالخرائط الذهنية
@@ -1064,7 +1064,7 @@ English AI Tutor एक AI अंग्रेज़ी ट्यूटर है
 
 🌍 आपकी भाषा में समझाना
 • ऐप आपके फ़ोन की भाषा अपनाता है: 17 भाषाओं में पूरा अनुवाद, कुल 40 भाषाएँ
-• ऐप की भाषा और समझाने की भाषा अलग-अलग चुनें
+• एक भाषा चुनें, पूरा ऐप और आपका AI शिक्षक उसी भाषा में
 • पाठ, संवाद और अभ्यास सहज अंग्रेज़ी में ही रहते हैं
 
 🗺️ माइंडमैप से 6,000 शब्द

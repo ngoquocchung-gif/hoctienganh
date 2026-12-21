@@ -8,21 +8,17 @@
   const CAT = new Map();
   const NS = new Set(['app']);
   const subs = new Set();
-  let cur = { ui: 'en', support: 'en', native: null };
+  let cur = 'en';
 
   const readPref = () => {
     try {
       const v = JSON.parse(localStorage.getItem(KEY) || 'null');
-      if (v && typeof v === 'object') { const p = { ui: v.ui || 'auto', support: v.support || 'auto', v: 1, seen: v.seen || 0 }; if (typeof v.native === 'string') p.native = v.native; return p; }
+      if (v && typeof v === 'object') return { lang: typeof v.lang === 'string' && v.lang ? v.lang : mergeOld(v), v: 2, seen: v.seen || 0 };
     } catch (_) {}
     return null;
   };
   const writePref = (p) => {
-    try {
-      const o = { ui: p.ui || 'auto', support: p.support || 'auto', v: 1, seen: p.seen || 0 };
-      if (typeof p.native === 'string') o.native = p.native;
-      localStorage.setItem(KEY, JSON.stringify(o));
-    } catch (_) {}
+    try { localStorage.setItem(KEY, JSON.stringify({ lang: p.lang || 'auto', v: 2, seen: p.seen || 0 })); } catch (_) {}
   };
   const info = (code) => BY.get(code) || null;
   const norm = (tag) => String(tag || '').replace(/_/g, '-').trim();
@@ -66,19 +62,17 @@
     for (const l of REG.locales) if ([l.english, l.native].some((x) => String(x || '').toLowerCase() === low)) return l.code;
     return null;
   }
-  function nativeOf(p) {
-    if (!p) return null;
-    if (typeof p.native === 'string') return p.native ? normLang(p.native) : null;
-    if (p.support && p.support !== 'auto') { const c = normLang(p.support); if (c) return c; }
-    if (p.ui && p.ui !== 'auto') { const c = normLang(p.ui); if (c) return c; }
-    return null;
+  function mergeOld(v) {
+    for (const old of [v.ui, v.native, v.support]) {
+      const code = old && old !== 'auto' ? normLang(old) : null;
+      if (code) return code;
+    }
+    return 'auto';
   }
 
   function resolve(p) {
-    p = p || readPref() || { ui: 'auto', support: 'auto' };
-    const ui = p.ui && p.ui !== 'auto' && BY.has(p.ui) ? p.ui : device();
-    const support = p.support && p.support !== 'auto' && BY.has(p.support) ? p.support : ui;
-    return { ui, support, native: nativeOf(p) };
+    p = p || readPref();
+    return p && BY.has(p.lang) ? p.lang : device();
   }
 
   function chain(code) {
@@ -103,14 +97,14 @@
   }
   async function load(ns) {
     NS.add(ns);
-    await Promise.all(chain(cur.ui).map((c) => loadOne(c, ns)));
+    await Promise.all(chain(cur).map((c) => loadOne(c, ns)));
   }
   const loadAll = () => Promise.all([...NS].map((ns) => load(ns)));
 
   function lookup(key) {
     const ns = key.indexOf(':') > 0 ? key.slice(0, key.indexOf(':')) : null;
     const k = ns ? key.slice(ns.length + 1) : key;
-    for (const c of chain(cur.ui)) {
+    for (const c of chain(cur)) {
       const spaces = ns ? [ns] : [...NS];
       for (const s of spaces) {
         const d = CAT.get(c + '/' + s);
@@ -127,8 +121,7 @@
   function fill(s, vars) {
     return String(s).replace(/\{(\w+)\}/g, (m, k) => {
       if (vars && Object.prototype.hasOwnProperty.call(vars, k) && vars[k] != null) return String(vars[k]);
-      if (k === 'support_lang') return nameOf(cur.support);
-      if (k === 'ui_lang') return nameOf(cur.ui);
+      if (k === 'support_lang' || k === 'ui_lang') return nameOf(cur);
       return m;
     });
   }
@@ -145,14 +138,14 @@
   const has = (key) => !!lookup(String(key));
 
   function intl(code) {
-    code = code || cur.ui;
+    code = code || cur;
     const map = { 'zh-Hans': 'zh-Hans-CN', 'zh-Hant': 'zh-Hant-TW', no: 'nb-NO', fil: 'fil-PH' };
     return map[code] || code;
   }
   const dfCache = new Map();
   const nfCache = new Map();
-  function df(o) { const k = cur.ui + JSON.stringify(o || {}); if (!dfCache.has(k)) { try { dfCache.set(k, new Intl.DateTimeFormat(intl(), o)); } catch (_) { dfCache.set(k, new Intl.DateTimeFormat('en', o)); } } return dfCache.get(k); }
-  function nf(o) { const k = cur.ui + JSON.stringify(o || {}); if (!nfCache.has(k)) { try { nfCache.set(k, new Intl.NumberFormat(intl(), o)); } catch (_) { nfCache.set(k, new Intl.NumberFormat('en', o)); } } return nfCache.get(k); }
+  function df(o) { const k = cur + JSON.stringify(o || {}); if (!dfCache.has(k)) { try { dfCache.set(k, new Intl.DateTimeFormat(intl(), o)); } catch (_) { dfCache.set(k, new Intl.DateTimeFormat('en', o)); } } return dfCache.get(k); }
+  function nf(o) { const k = cur + JSON.stringify(o || {}); if (!nfCache.has(k)) { try { nfCache.set(k, new Intl.NumberFormat(intl(), o)); } catch (_) { nfCache.set(k, new Intl.NumberFormat('en', o)); } } return nfCache.get(k); }
   const toDate = (d) => (d instanceof Date ? d : new Date(typeof d === 'number' && d < 1e11 ? d * 1000 : d == null ? Date.now() : d));
   const fmt = {
     date: (d, o) => df(o || { day: 'numeric', month: 'numeric', year: 'numeric' }).format(toDate(d)),
@@ -192,8 +185,8 @@
   function apply(root) {
     root = root || document;
     if (root === document) {
-      const l = info(cur.ui);
-      document.documentElement.lang = cur.ui;
+      const l = info(cur);
+      document.documentElement.lang = cur;
       document.documentElement.dir = (l && l.dir) || 'ltr';
     }
     root.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
@@ -207,41 +200,35 @@
   }
 
   function emit() {
-    const detail = { ui: cur.ui, support: cur.support, native: cur.native, dir: dir() };
+    const detail = { lang: cur, ui: cur, support: cur, native: cur, dir: dir() };
     subs.forEach((f) => { try { f(detail); } catch (e) { console.warn('[i18n]', e); } });
     try { window.dispatchEvent(new CustomEvent('app-lang', { detail })); } catch (_) {}
   }
   async function refresh(p) {
     const next = resolve(p);
-    const changed = next.ui !== cur.ui || next.support !== cur.support || next.native !== cur.native;
+    const changed = next !== cur;
     cur = next;
     await loadAll();
     apply(document);
     if (changed) emit();
     return cur;
   }
-  function set(field, code) {
-    const p = readPref() || { ui: 'auto', support: 'auto' };
-    p[field] = code === 'auto' || BY.has(code) ? code : 'auto';
+  async function setLang(code) {
+    const lang = normLang(code);
+    if (!lang) return cur;
+    const p = readPref() || {};
+    p.lang = lang;
     writePref(p);
     return refresh(p);
   }
-  function setNative(code) {
-    const p = readPref() || { ui: 'auto', support: 'auto' };
-    p.native = normLang(code) || '';
-    writePref(p);
-    return refresh(p);
+  function migrate() {
+    const p = BY.size ? readPref() : null;
+    if (p) writePref(p);
   }
-  function migrateNative() {
-    const p = readPref();
-    if (!p || typeof p.native === 'string') return;
-    p.native = nativeOf(p) || '';
-    writePref(p);
-  }
-  const dir = (code) => { const l = info(code || cur.ui); return (l && l.dir) || 'ltr'; };
+  const dir = (code) => { const l = info(code || cur); return (l && l.dir) || 'ltr'; };
   function nameOf(code, inCode) {
     const l = info(code);
-    try { const n = new Intl.DisplayNames([intl(inCode || cur.ui)], { type: 'language' }).of(code); if (n && n !== code) return n.charAt(0).toLocaleUpperCase(intl(inCode || cur.ui)) + n.slice(1); } catch (_) {}
+    try { const n = new Intl.DisplayNames([intl(inCode || cur)], { type: 'language' }).of(code); if (n && n !== code) return n.charAt(0).toLocaleUpperCase(intl(inCode || cur)) + n.slice(1); } catch (_) {}
     return l ? l.english : code;
   }
 
@@ -249,7 +236,7 @@
     const r = await fetchJson(BASE + 'registry.json');
     if (r && Array.isArray(r.locales)) REG = r;
     BY.clear(); REG.locales.forEach((l) => BY.set(l.code, l));
-    migrateNative();
+    migrate();
     cur = resolve();
     await loadAll();
     live = true;
@@ -262,18 +249,15 @@
   window.AppI18n = {
     ready, t, has, fmt, apply, load, match, chain, info, dir, intl, lazy, unmark, nameOf,
     locales: () => REG.locales.slice(),
-    ui: () => cur.ui,
-    support: () => cur.support,
-    native: () => cur.native || null,
-    normLang,
+    lang: () => cur,
+    ui: () => cur,
+    support: () => cur,
+    native: () => cur,
     device,
-    pref: () => readPref() || { ui: 'auto', support: 'auto', v: 1, seen: 0 },
+    pref: () => readPref() || { lang: 'auto', v: 2, seen: 0 },
     isFresh: () => readPref() === null,
-    markSeen: () => { const p = readPref() || { ui: 'auto', support: 'auto' }; p.seen = 1; writePref(p); },
-    setUi: (code) => set('ui', code),
-    setSupport: (code) => set('support', code),
-    setNative,
-    reset: () => { const p = readPref() || {}; const n = { ui: 'auto', support: 'auto', seen: p.seen || 1 }; if (typeof p.native === 'string') n.native = p.native; writePref(n); return refresh(); },
+    markSeen: () => { const p = readPref() || {}; p.seen = 1; writePref(p); },
+    setLang,
     onChange: (fn) => { subs.add(fn); return () => subs.delete(fn); },
     plural: pluralCat,
   };

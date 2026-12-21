@@ -2309,26 +2309,19 @@
   ]);
   const LangSheet = {
     nm(code) { const l = window.AppI18n.info(code); return l ? l.native : code; },
-    label() {
-      const p = window.AppI18n.pref();
-      return esc(this.nm(window.AppI18n.ui())) + (p.ui === 'auto' ? ' · ' + Lx('app.lang.follow_device') : '');
-    },
+    label() { return esc(this.nm(window.AppI18n.lang())); },
     open() {
-      const I = window.AppI18n, p = I.pref(), ui = I.ui(), sp = I.support(), nat = I.native ? I.native() : null;
+      const I = window.AppI18n, cur = I.lang();
       sheet(`${sheetHead('i-globe', 'var(--c-info)', Lx('app.lang.title'), Lx('app.lang.sub'))}
-        <div class="group lg-group">
-          ${setRow('lgNative', 'i-user', 'var(--c-success)', Lx('app.lang.native'), nat ? esc(this.nm(nat)) : Lx('app.lang.not_set'))}
-          ${setRow('lgUi', 'i-globe', 'var(--c-info)', Lx('app.lang.app_language'), esc(this.nm(ui)) + (p.ui === 'auto' ? ' · ' + Lx('app.lang.follow_device') : ''))}
-          ${setRow('lgSupport', 'i-tutor', 'var(--k-ai)', Lx('app.lang.support_language'), esc(this.nm(sp)) + (p.support === 'auto' ? ' · ' + Lx('app.lang.same_as_app') : ''))}
-        </div>
-        <div class="small muted lg-hint">${Lx('app.lang.support_hint')}</div>
-        ${p.ui !== 'auto' || p.support !== 'auto' ? `<button class="btn wide" type="button" id="lgReset">${ico('i-reload', 'sm')}${Lx('app.lang.reset_device', { lang: esc(this.nm(I.device())) })}</button>` : ''}
-        <button class="btn pri wide" type="button" data-sheet-close>${Lx('app.lang.done')}</button>`, (c) => {
-        c.querySelector('#lgNative').onclick = () => this.pickNative();
-        c.querySelector('#lgUi').onclick = () => this.pick('ui');
-        c.querySelector('#lgSupport').onclick = () => this.pick('support');
-        const r = c.querySelector('#lgReset');
-        if (r) r.onclick = async () => { await I.reset(); toast(Lx('app.lang.reset_done', { lang: this.nm(I.ui()) })); this.open(); };
+        ${this.list(cur, cur)}`, (c) => {
+        this.search(c);
+        c.querySelectorAll('[data-lg]').forEach((b) => {
+          b.onclick = async () => {
+            await I.setLang(b.dataset.lg);
+            closeSheet();
+            toast(Lx('app.lang.ui_set', { lang: this.nm(I.lang()) }));
+          };
+        });
       }, { kind: 'lang', onClose: () => { if (UI.view === 'settings') renderSettings(); } });
     },
     row(code, title, sub, on, attrs) {
@@ -2337,7 +2330,9 @@
     langRow(l, on) {
       return this.row(l.code, `<span lang="${esc(l.code)}" dir="${esc(l.dir)}">${esc(l.native)}</span>`, `<span lang="en" dir="ltr">${esc(l.english)}</span>${l.status !== 'full' ? ' · ' + Lx('app.lang.partial') : ''}`, on, ` data-q="${esc(fold(l.native + ' ' + l.english + ' ' + l.code + ' ' + window.AppI18n.nameOf(l.code)))}"`);
     },
-    list(rows) {
+    list(chosen, top) {
+      const I = window.AppI18n, lead = [...new Set([top, I.device()])], all = I.locales();
+      const rows = lead.map((code) => all.find((l) => l.code === code)).concat(all.filter((l) => !lead.includes(l.code))).filter(Boolean).map((l) => this.langRow(l, l.code === chosen)).join('');
       return `<div class="searchbox lg-search">${ico('i-search')}<input id="lgQ" type="search" autocomplete="off" placeholder="${esc(Lx('app.lang.search'))}" aria-label="${esc(Lx('app.lang.search'))}"></div>
         <div class="choices lg-list" role="radiogroup">${rows}</div>
         <div class="small muted lg-empty" hidden>${Lx('app.lang.no_match')}</div>`;
@@ -2346,17 +2341,16 @@
       const q = c.querySelector('#lgQ'), empty = c.querySelector('.lg-empty');
       q.oninput = () => {
         const v = fold(q.value.trim()); let n = 0;
-        c.querySelectorAll('[data-lg]').forEach((b) => { const auto = b.dataset.lg === 'auto'; const show = !v || auto || (b.dataset.q || '').includes(v); b.hidden = !show; if (show && !auto) n++; });
+        c.querySelectorAll('[data-lg]').forEach((b) => { const show = !v || b.dataset.q.includes(v); b.hidden = !show; if (show) n++; });
         empty.hidden = n > 0;
       };
     },
     first(done, chosen, view) {
-      const I = window.AppI18n, dev = I.device(), all = I.locales();
-      const rows = all.filter((l) => l.code === dev).concat(all.filter((l) => l.code !== dev)).map((l) => this.langRow(l, l.code === chosen)).join('');
-      const title = Lx('app.lang.first_title'), english = 'What is your native language?';
+      const I = window.AppI18n;
+      const title = Lx('app.lang.first_title'), english = 'Choose your language';
       sheet(`<div class="vh-head sh-head"><span class="ri lg" style="--k:var(--c-info)">${ico('i-globe')}</span><span class="rt"><h2>${title}</h2>${title === english ? '' : `<small lang="en" dir="ltr">${english}</small>`}</span></div>
         <div class="small muted lg-hint">${Lx('app.lang.first_sub')}</div>
-        ${this.list(rows)}
+        ${this.list(chosen, I.device())}
         <button class="btn pri wide" type="button" id="lgGo"${chosen ? '' : ' disabled'}>${Lx('app.lang.first_continue')}</button>`, (c) => {
         const q = c.querySelector('#lgQ'), box = c.querySelector('.lg-list');
         this.search(c);
@@ -2364,43 +2358,12 @@
         c.querySelectorAll('[data-lg]').forEach((b) => {
           b.onclick = async () => {
             const keep = { q: q.value, top: box.scrollTop };
-            if (I.setNative) await I.setNative(b.dataset.lg);
-            await I.setUi(b.dataset.lg);
+            await I.setLang(b.dataset.lg);
             this.first(done, b.dataset.lg, keep);
           };
         });
         c.querySelector('#lgGo').onclick = () => { I.markSeen(); done(); };
       }, { kind: 'lang-first', cls: 'lg-first', lock: true });
-    },
-    pick(field, after) {
-      const I = window.AppI18n, cur = I.pref()[field];
-      const autoName = field === 'ui' ? Lx('app.lang.follow_device_named', { lang: esc(this.nm(I.device())) }) : Lx('app.lang.same_as_app_named', { lang: esc(this.nm(I.ui())) });
-      sheet(`${sheetHead('i-globe', 'var(--c-info)', field === 'ui' ? Lx('app.lang.app_language') : Lx('app.lang.support_language'), field === 'ui' ? Lx('app.lang.pick_ui_sub') : Lx('app.lang.pick_support_sub'))}
-        ${this.list(this.row('auto', autoName, '', cur === 'auto', ' data-q="auto"') + I.locales().map((l) => this.langRow(l, cur === l.code)).join(''))}`, (c) => {
-        this.search(c);
-        c.querySelectorAll('[data-lg]').forEach((b) => {
-          b.onclick = async () => {
-            const code = b.dataset.lg;
-            await (field === 'ui' ? I.setUi(code) : I.setSupport(code));
-            toast(field === 'ui' ? Lx('app.lang.ui_set', { lang: this.nm(I.ui()) }) : Lx('app.lang.support_set', { lang: this.nm(I.support()) }));
-            if (after) after(); else this.open();
-          };
-        });
-      }, { kind: 'lang-pick' });
-    },
-    pickNative() {
-      const I = window.AppI18n, cur = I.native ? I.native() : null;
-      sheet(`${sheetHead('i-user', 'var(--c-success)', Lx('app.lang.native'), Lx('app.lang.pick_native_sub'))}
-        ${this.list(I.locales().map((l) => this.langRow(l, cur === l.code)).join(''))}`, (c) => {
-        this.search(c);
-        c.querySelectorAll('[data-lg]').forEach((b) => {
-          b.onclick = async () => {
-            await I.setNative(b.dataset.lg);
-            toast(Lx('app.lang.native_set', { lang: this.nm(I.native()) }));
-            this.open();
-          };
-        });
-      }, { kind: 'lang-pick' });
     },
     upgradeNotice() {
       const I = window.AppI18n;
@@ -2412,8 +2375,8 @@
         <button class="btn pri wide" type="button" data-sheet-close>${Lx('app.lang.keep', { lang: esc(this.nm(I.ui())) })}</button>
         <button class="btn wide" type="button" id="lgVi" lang="vi">${esc(this.nm('vi'))}</button>
         <button class="btn wide" type="button" id="lgMore">${Lx('app.lang.other')}</button>`, (c) => {
-        c.querySelector('#lgVi').onclick = async () => { await I.setUi('vi'); closeSheet(); };
-        c.querySelector('#lgMore').onclick = () => this.pick('ui', () => closeSheet());
+        c.querySelector('#lgVi').onclick = async () => { await I.setLang('vi'); closeSheet(); };
+        c.querySelector('#lgMore').onclick = () => this.open();
       }, { kind: 'lang' });
       return true;
     },
@@ -2841,12 +2804,12 @@
     if (LS.get('app_onboarded', false)) return false;
     draft = draft || {};
     const I = window.AppI18n;
-    if (I.pref().ui === 'auto') { LangSheet.first(() => onboarding(draft)); return true; }
+    if (I.pref().lang === 'auto') { LangSheet.first(() => onboarding(draft)); return true; }
     sheet(`<h2>${Lx('app.onboarding.chao_mung_den_english_ai_tutor')}</h2>
       <p class="ob-tag">${Lx('app.onboarding.gia_su_tieng_anh_ca_nhan')}</p>
       <ul class="ob-pts"><li>${Lx('app.onboarding.hl_daily')}</li><li>${Lx('app.onboarding.hl_skills')}</li><li>${Lx('app.onboarding.hl_teacher')}</li></ul>
       <label class="field"><span>${Lx('app.onboarding.ban_muon_giao_vien_goi_ban')}</span><input id="oName" placeholder="${Lx('app.onboarding.vi_du_chung')}" maxlength="40" value="${esc(draft.name || '')}"></label>
-      <button class="ob-lang" type="button" id="oLang"><span class="ri" style="--k:var(--c-info)">${ico('i-globe')}</span><span class="rt"><small>${Lx('app.lang.native')}</small><b lang="${esc(I.ui())}">${esc(LangSheet.nm(I.ui()))}</b></span><span class="ob-lang-ch">${Lx('app.lang.change')}</span></button>
+      <button class="ob-lang" type="button" id="oLang"><span class="ri" style="--k:var(--c-info)">${ico('i-globe')}</span><span class="rt"><small>${Lx('app.lang.title')}</small><b lang="${esc(I.lang())}">${esc(LangSheet.nm(I.lang()))}</b></span><span class="ob-lang-ch">${Lx('app.lang.change')}</span></button>
       <button class="btn pri" id="oGo" style="width:100%;margin-top:6px">${Lx('app.onboarding.bat_dau_hoc')}</button>
       <div class="note ob-note">${Lx('app.onboarding.privacy_note')}</div>
       <div class="note ob-note">${Lx('terms.accept')} <button class="ob-terms" type="button" id="oTerms">${Lx('terms.title')}</button></div>`, (c) => {
@@ -2856,7 +2819,7 @@
       };
       c.querySelector('#oLang').onclick = () => {
         const d = { name: c.querySelector('#oName').value };
-        LangSheet.first(() => onboarding(d), I.ui());
+        LangSheet.first(() => onboarding(d), I.lang());
       };
       c.querySelector('#oGo').onclick = () => {
         I.markSeen();
@@ -2871,7 +2834,7 @@
   }
 
   const Lang = {
-    state() { return { ui: window.AppI18n.ui(), support: window.AppI18n.support() }; },
+    state() { const lang = window.AppI18n.lang(); return { ui: lang, support: lang }; },
     sync() { if (Server.ready) Server.call('set_locale', null, this.state()).catch(() => {}); },
     changed() {
       document.querySelectorAll('[data-keyban]').forEach((el) => { delete el.dataset.kbDone; });

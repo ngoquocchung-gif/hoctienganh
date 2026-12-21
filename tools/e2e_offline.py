@@ -78,7 +78,7 @@ def main():
         home = page.inner_text('#vHome')
         check('Test 8: mở app khi không có Internet, không có API key → vào được trang chủ, <html lang="de">', page.evaluate('document.documentElement.lang') == 'de' and len(home) > 40)
         check('Trang chủ offline không lẫn tiếng Việt, không lộ khóa @@ hay undefined', not VI_ONLY.search(home) and '@@' not in home and 'undefined' not in home, home[:120].replace('\n', ' '))
-        page.evaluate("async () => { await AppI18n.setUi('fr'); }")
+        page.evaluate("async () => { await AppI18n.setLang('fr'); }")
         page.reload()
         page.wait_for_selector('#boot', state='hidden', timeout=120000)
         page.wait_for_selector('#vHome:not([hidden])', timeout=60000)

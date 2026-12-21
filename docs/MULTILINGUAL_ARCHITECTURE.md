@@ -6,17 +6,15 @@ Tài liệu tổng quan cho người bảo trì. Hợp đồng chi tiết từng
 
 | Khái niệm | Ý nghĩa | Lưu ở đâu |
 |---|---|---|
-| Ngôn ngữ giao diện (`ui`) | Chữ trên màn hình, nút, thông báo, hướng dẫn | localStorage `app_lang.ui` (`auto` = theo điện thoại); SQLite `user_settings.language` |
-| Ngôn ngữ giải thích (`support`) | Ngôn ngữ giáo viên AI dùng để giải thích, sửa lỗi, đọc lời dẫn | localStorage `app_lang.support` (`auto` = giống giao diện); SQLite `user_profiles.native_language` |
-| Ngôn ngữ mẹ đẻ (`native`) | Chỉ dùng để bật nội dung dành riêng cho người nói một ngôn ngữ (hiện tại: Luyện thi tốt nghiệp THPT khi = `vi`); không đổi chữ giao diện hay ngôn ngữ giải thích | localStorage `app_lang.native` (`''` = chưa rõ; `AppI18n.native()/setNative()`). Không phải cột SQLite `user_profiles.native_language` (cột đó lưu ngôn ngữ giải thích) |
+| **Ngôn ngữ sử dụng** (`AppI18n.lang()`) | Một lựa chọn duy nhất cho toàn app: chữ trên màn hình, thông báo, hướng dẫn, lời giải thích và sửa lỗi của giáo viên AI, nội dung dành riêng cho một ngôn ngữ (Luyện thi tốt nghiệp THPT khi = `vi`). `ui()`, `support()`, `native()` là tên cũ, luôn trả cùng một mã | localStorage `app_lang` `{lang, v: 2, seen}` (`auto` = chưa chọn, theo điện thoại); SQLite `user_settings.language` = `user_profiles.native_language` |
 | Ngôn ngữ đích | Luôn là English | `bot/i18n/registry.json → target` |
 
-Đổi giao diện không đổi nội dung tiếng Anh của bài học. Chế độ hỗ trợ (Support / Balanced / Immersion) là trường riêng `students.language_support`, không phải ngôn ngữ. `students.explanation_language` chỉ còn giữ `vi`/`en` cho tương thích.
+Trong tài liệu này "ngôn ngữ giải thích"/`support` chính là ngôn ngữ sử dụng. Đổi ngôn ngữ không đổi nội dung tiếng Anh của bài học. Chế độ hỗ trợ (Support / Balanced / Immersion) là trường riêng `students.language_support`, không phải ngôn ngữ. `students.explanation_language` chỉ còn giữ `vi`/`en` cho tương thích.
 
 ## 2. Ngôn ngữ hỗ trợ
 
 - **17 ngôn ngữ đầy đủ:** vi, en, es, pt-BR, fr, de, it, ja, ko, zh-Hans, zh-Hant, id, th, tr, ru, ar, hi. Có đủ mọi khóa `app.json` + `bot.json` và hồ sơ người học `l1/<code>.json`.
-- **23 ngôn ngữ một phần:** pt-PT, nl, pl, uk, he, fa, ur, bn, ms, fil, sw, ro, el, cs, sv, da, no, fi, hu, bg, hr, sr, sk. Chỉ có bộ lõi 55 chuỗi; phần còn lại theo `fallback` (pt-PT → pt-BR → en, còn lại → en). Bảng chọn ngôn ngữ ghi "bản dịch một phần". AI vẫn giải thích bằng đúng ngôn ngữ đó.
+- **23 ngôn ngữ một phần:** pt-PT, nl, pl, uk, he, fa, ur, bn, ms, fil, sw, ro, el, cs, sv, da, no, fi, hu, bg, hr, sr, sk. Chỉ có bộ lõi 41 chuỗi; phần còn lại theo `fallback` (pt-PT → pt-BR → en, còn lại → en). Bảng chọn ngôn ngữ ghi "bản dịch một phần". AI vẫn giải thích bằng đúng ngôn ngữ đó.
 - Không bao giờ fallback về tiếng Việt. RTL: ar, he, fa, ur.
 - Nhận ngôn ngữ máy: `navigator.languages` theo thứ tự; zh-TW/HK/MO → zh-Hant, iw → he, nb/nn → no.
 
@@ -53,7 +51,7 @@ src/i18n.js ── chọn ngôn ngữ ── Lang.sync() ── Server.call('set
 
 ## 5b. Thư viện bài học cộng đồng theo ngôn ngữ giải thích
 
-- Thư viện (`tools/community-library-worker/`) lưu **một bản gốc** mỗi bài (nội dung tiếng Anh + phần giải thích theo ngôn ngữ của người đóng góp) và **phân vùng theo `support_lang`**, không theo ngôn ngữ giao diện: bản bản địa hóa (`locales/{support_lang}/lessons/...`), audio (`locales/{support_lang}/audio/...`) và nghĩa 6000 từ (`locales/{support_lang}/vocab/...`). Danh sách locale lấy từ `bot/i18n/registry.json`; không có bản theo ngôn ngữ của người học thì không lùi về tiếng Việt.
+- Thư viện (`tools/community-library-worker/`) lưu **một bản gốc** mỗi bài (nội dung tiếng Anh + phần giải thích theo ngôn ngữ của người đóng góp) và **phân vùng theo `support_lang`**, tức ngôn ngữ sử dụng của người đóng góp: bản bản địa hóa (`locales/{support_lang}/lessons/...`), audio (`locales/{support_lang}/audio/...`) và nghĩa 6000 từ (`locales/{support_lang}/vocab/...`). Danh sách locale lấy từ `bot/i18n/registry.json`; không có bản theo ngôn ngữ của người học thì không lùi về tiếng Việt.
 - Bản bản địa hóa là overlay: chỉ các chuỗi dưới khóa `*_vi` (tên lịch sử của "ngôn ngữ giải thích") được viết lại; nội dung tiếng Anh, đáp án, IPA giữ nguyên (máy chủ từ chối overlay sửa trường khác). AI viết lại như giáo viên bản ngữ của `support_lang`, không dịch từng chữ và không đi qua ngôn ngữ trung gian (`community_library.localize`); bản được kiểm tra đủ chuỗi, đúng hệ chữ, không lẫn tiếng Việt, không chép nguyên bản gốc.
 - Audio được tạo từ bản đã bản địa hóa và dùng lại cho người cùng `support_lang` khi trùng script, cặp giọng và model TTS.
 - Chi tiết: `context/AI_CONTEXT_CORE.md` 4.21.
@@ -66,7 +64,7 @@ src/i18n.js ── chọn ngôn ngữ ── Lang.sync() ── Server.call('set
 
 ## 6. Nâng cấp từ bản cũ và sao lưu
 
-- Người dùng cũ (đã có `app_onboarded`) không phải onboarding lại. Chưa có `app_lang` thì coi như chưa chọn: tự theo điện thoại; máy tiếng Việt vẫn thấy tiếng Việt như cũ, máy ngôn ngữ khác thấy hộp báo một lần (`LangSheet.upgradeNotice()` trong `src/app.js`, khóa `app.lang.upgrade_*`) để giữ ngôn ngữ mới hoặc chọn lại. Mặc định `'vi'` cũ trong SQLite không được coi là lựa chọn.
+- Người dùng cũ (đã có `app_onboarded`) không phải onboarding lại. Chưa có `app_lang` thì coi như chưa chọn: tự theo điện thoại; máy tiếng Việt vẫn thấy tiếng Việt như cũ, máy ngôn ngữ khác thấy hộp báo một lần (`LangSheet.upgradeNotice()` trong `src/app.js`, khóa `app.lang.upgrade_*`) để giữ ngôn ngữ mới hoặc chọn lại. Mặc định `'vi'` cũ trong SQLite không được coi là lựa chọn. `app_lang` kiểu cũ (`ui`, `support`, `native` riêng) được gộp một lần: lấy giá trị đã chọn tay đầu tiên theo thứ tự `ui` → `native` → `support`.
 - `app_lang` nằm trong localStorage nên tự vào `.eatbackup`; ngôn ngữ trong `englishbot.db` cũng đi theo bản sao lưu. API key không bao giờ nằm trong bản sao lưu.
 
 ## 7. Thêm hoặc sửa bản dịch
@@ -85,7 +83,7 @@ Thêm một ngôn ngữ đầy đủ: thêm vào `registry.json` (`status: full`
 | Lệnh | Nội dung |
 |---|---|
 | `python3 tools/test_i18n.py` | Catalog đủ khóa, placeholder/thẻ/`[[...]]`/`**` khớp, `tr()`/fallback/enum |
-| `node tools/test_i18n.mjs` | Nhận ngôn ngữ máy, giữ lựa chọn tay, fallback, RTL |
+| `node tools/test_i18n.mjs` | Một ngôn ngữ sử dụng cho toàn app, gộp dữ liệu cũ, nhận ngôn ngữ máy, giữ lựa chọn tay, fallback, RTL |
 | `python3 tools/test_language_context.py` | Prompt AI theo ngôn ngữ giải thích |
 | `python3 tools/test_v6_l10n.py` | Nghĩa 6000 từ theo ngôn ngữ, cache, offline |
 | `python3 tools/test_career_english.py` | Career English: khóa `ce.*` đủ 17 ngôn ngữ, họ khóa động, thông báo lỗi theo ngôn ngữ giao diện, không chữ Việt cứng |

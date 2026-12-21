@@ -158,7 +158,7 @@
     {
       id: 'thpt', vi: true, ic: '🎓', c: '#be123c', t: 'Luyện thi tốt nghiệp THPT môn Tiếng Anh', s: 'Chỉ PRO · thi thử 40 câu/50 phút · luyện theo dạng · chữa bài tiếng Việt',
       blocks: [
-        { p: 'Đường vào: tab [[Gia sư AI]] → thẻ **Luyện thi tốt nghiệp THPT**. Thẻ chỉ hiện khi **Ngôn ngữ mẹ đẻ** là Tiếng Việt ([[Cá nhân]] → **Ngôn ngữ** → **Ngôn ngữ mẹ đẻ**). Giao diện mục này luôn là tiếng Việt; câu hỏi và bài đọc bằng tiếng Anh như đề thật.' },
+        { p: 'Đường vào: tab [[Gia sư AI]] → thẻ **Luyện thi tốt nghiệp THPT**. Thẻ chỉ hiện khi **Ngôn ngữ sử dụng** là Tiếng Việt ([[Cá nhân]] → **Giao diện** → **Ngôn ngữ sử dụng**). Giao diện mục này luôn là tiếng Việt; câu hỏi và bài đọc bằng tiếng Anh như đề thật.' },
         {
           steps: [
             { t: 'Thi thử', d: 'Bấm **BẮT ĐẦU THI**: AI soạn một đề mới 40 câu gồm 6 phần (Sắp xếp, Đọc điền từ, 2 bài Đọc hiểu, Thông báo, Leaflet). Phần nào lỗi chỉ cần **Tạo lại phần lỗi**.' },
@@ -183,7 +183,7 @@
           ],
         },
         { p: '@@guide.sections.pro_hai_goi' },
-        { vi: true, p: 'Người học có ngôn ngữ mẹ đẻ Tiếng Việt: PRO mở thêm [[Luyện thi tốt nghiệp THPT môn Tiếng Anh]]; bấm thẻ THPT khi chưa có PRO thì trang gói chọn sẵn **gói 3 tháng**.' },
+        { vi: true, p: 'Người học dùng app bằng tiếng Việt: PRO mở thêm [[Luyện thi tốt nghiệp THPT môn Tiếng Anh]]; bấm thẻ THPT khi chưa có PRO thì trang gói chọn sẵn **gói 3 tháng**.' },
         { p: '@@guide.sections.pro_mo_trang_mo_ta' },
         { p: '@@guide.sections.khong_co_quang_cao_khi_ban' },
         { note: '@@guide.sections.pro_khong_thay_cho_api_key' },

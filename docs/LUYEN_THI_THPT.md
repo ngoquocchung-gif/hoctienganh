@@ -1,4 +1,4 @@
-# Luyện thi tốt nghiệp THPT môn Tiếng Anh (chỉ PRO, chỉ người có tiếng mẹ đẻ tiếng Việt)
+# Luyện thi tốt nghiệp THPT môn Tiếng Anh (chỉ PRO, chỉ khi ngôn ngữ sử dụng là Tiếng Việt)
 
 Tài liệu mô tả đúng những gì đã triển khai. Phần chưa xác minh ghi ở mục 8. Chi tiết kỹ thuật cho người bảo trì: `context/AI_CONTEXT_CORE.md` mục 4.17b, `context/APP_CODE_MAP.md` mục 5.4b và 7.28.
 
@@ -6,12 +6,12 @@ Tài liệu mô tả đúng những gì đã triển khai. Phần chưa xác min
 
 Cần đủ **cả hai** điều kiện:
 
-1. **Ngôn ngữ mẹ đẻ là Tiếng Việt** (`AppI18n.native() === 'vi'`). Đặt ở câu hỏi "Tiếng mẹ đẻ của bạn là gì?" khi cài app, hoặc **Cá nhân → Ngôn ngữ → Ngôn ngữ mẹ đẻ**. Ngôn ngữ giao diện, ngôn ngữ máy hay vị trí KHÔNG được dùng để quyết định. Người dùng cũ đã tự chọn Tiếng Việt được chuyển sang native = vi một lần; người để "theo máy" phải tự chọn.
-2. **Gói PRO còn hiệu lực** (dùng khóa Luyện thi `exam` có sẵn, không có cơ chế trả phí mới). Người native = vi mà chưa PRO thấy thẻ có huy hiệu PRO; bấm vào mở trang gói PRO với lời mời riêng, **gói 3 tháng được chọn sẵn** (vừa một đợt ôn thi; các chỗ khác vẫn chọn sẵn 12 tháng). Trang gói, thẻ PRO ở Cá nhân và Hướng dẫn sử dụng (mục "Luyện thi tốt nghiệp THPT") đều nhắc THPT, chỉ với người có tiếng mẹ đẻ Tiếng Việt.
+1. **Ngôn ngữ sử dụng là Tiếng Việt** (`AppI18n.native() === 'vi'`, luôn bằng `AppI18n.lang()`). Chọn khi mở app lần đầu, hoặc **Cá nhân → Giao diện → Ngôn ngữ sử dụng**. Vị trí KHÔNG được dùng để quyết định. Người muốn dùng THPT phải để app bằng Tiếng Việt.
+2. **Gói PRO còn hiệu lực** (dùng khóa Luyện thi `exam` có sẵn, không có cơ chế trả phí mới). Người native = vi mà chưa PRO thấy thẻ có huy hiệu PRO; bấm vào mở trang gói PRO với lời mời riêng, **gói 3 tháng được chọn sẵn** (vừa một đợt ôn thi; các chỗ khác vẫn chọn sẵn 12 tháng). Trang gói, thẻ PRO ở Cá nhân và Hướng dẫn sử dụng (mục "Luyện thi tốt nghiệp THPT") đều nhắc THPT, chỉ khi ngôn ngữ sử dụng là Tiếng Việt.
 
-Người có tiếng mẹ đẻ khác: không thấy thẻ, không có chữ THPT trong mục Luyện thi, mở link trực tiếp (`/webapp/exam?exam=thpt`, `#/thpt`, `#/history/thpt`, bài chữa THPT cũ) chỉ nhận thông báo "Mục này không dành cho ngôn ngữ mẹ đẻ bạn đã chọn." (theo ngôn ngữ giao diện) và quay về trang chính; app không gọi AI, không tạo dữ liệu. Dữ liệu và bài đang làm dở vẫn được giữ; đổi lại Tiếng Việt là dùng tiếp (đồng hồ thi thử không bị đặt lại).
+Người dùng ngôn ngữ khác: không thấy thẻ, không có chữ THPT trong mục Luyện thi, mở link trực tiếp (`/webapp/exam?exam=thpt`, `#/thpt`, `#/history/thpt`, bài chữa THPT cũ) chỉ nhận thông báo "Mục này không dành cho ngôn ngữ sử dụng bạn đã chọn." (theo ngôn ngữ sử dụng) và quay về trang chính; app không gọi AI, không tạo dữ liệu. Dữ liệu và bài đang làm dở vẫn được giữ; đổi lại Tiếng Việt là dùng tiếp (đồng hồ thi thử không bị đặt lại).
 
-Giao diện THPT luôn là tiếng Việt, kể cả khi giao diện app đang là English. Câu hỏi, phương án và bài đọc giữ tiếng Anh như đề thật.
+Giao diện THPT luôn là tiếng Việt (chuỗi cố định, không nằm trong catalog dịch). Câu hỏi, phương án và bài đọc giữ tiếng Anh như đề thật.
 
 ## 2. Cách dùng (người học)
 
@@ -72,7 +72,7 @@ Hai bố cục, thi thử lần lượt xen kẽ: **A** (tham chiếu mã đề 
 | Nơi | Nội dung |
 |---|---|
 | localStorage `exam_active_v1` | Bài đang làm (dùng chung với IELTS/SAT; một bài dở tại một thời điểm) |
-| localStorage `exam_active_hold_v1` | Bài THPT đang làm được cất giữ khi người dùng (đã đổi tiếng mẹ đẻ khác) bắt đầu IELTS/SAT |
+| localStorage `exam_active_hold_v1` | Bài THPT đang làm được cất giữ khi người dùng (đã đổi ngôn ngữ sử dụng khác) bắt đầu IELTS/SAT |
 | localStorage `exam_history_v1` | Tóm tắt kết quả (THPT tối đa 120 bài, tính riêng với IELTS/SAT) |
 | IndexedDB `english_coach_exam` / `reviews` | Bài đã nộp để chữa lại (THPT tối đa 40 bài, tính riêng) |
 | localStorage `exam_thpt_draft_v1`, `exam_thpt_used_v1`, `exam_thpt_cfg` | Nháp phần đã tạo, tiêu đề đã dùng (tránh lặp chủ đề), mục tiêu điểm + bố cục lần trước |
@@ -85,9 +85,9 @@ Sao lưu `.eatbackup` mang theo các khóa `exam_*` và IndexedDB như các ph�
 | File | Vai trò |
 |---|---|
 | `bot/webapp/exam_thpt.js` | Toàn bộ THPT: cấu trúc, prompt, kiểm tra đề, phòng thi, chấm điểm, chữa bài, trang THPT |
-| `bot/webapp/exam.js`, `exam_core.js`, `exam.html`, `exam.css` | Định tuyến + chặn theo tiếng mẹ đẻ, `EX.ai`/lưu trữ/Learning Hub, thứ tự nạp script, giao diện `thpt-*` |
-| `src/app.js`, `src/app.css` | Thẻ THPT ở Gia sư AI (`Thpt.sync`), chặn URL (`examBlocked`), dòng "Ngôn ngữ mẹ đẻ" |
-| `src/i18n.js` | `native()`, `setNative()`, `normLang()`, chuyển đổi người dùng cũ |
+| `bot/webapp/exam.js`, `exam_core.js`, `exam.html`, `exam.css` | Định tuyến + chặn theo ngôn ngữ sử dụng, `EX.ai`/lưu trữ/Learning Hub, thứ tự nạp script, giao diện `thpt-*` |
+| `src/app.js`, `src/app.css` | Thẻ THPT ở Gia sư AI (`Thpt.sync`), chặn URL (`examBlocked`), dòng "Ngôn ngữ sử dụng" (`LangSheet`) |
+| `src/i18n.js` | `native()` (= `lang()`), `setLang()`, gộp dữ liệu cũ `migrate()` |
 | `src/premium.js` | Lời mời PRO riêng cho THPT, chọn sẵn gói 3 tháng (`Wall.isThpt`), quyền lợi + dòng bảng so sánh THPT (`nativeVi`) |
 | `src/guide.js` | Mục Hướng dẫn "Luyện thi tốt nghiệp THPT" + dòng ở Gia sư AI/Gói PRO (`vi: true`, lọc bằng `Guide.visible`) |
 | `bot/system/learning_hub.py` | Nguồn `exam_thpt` |
@@ -95,8 +95,8 @@ Sao lưu `.eatbackup` mang theo các khóa `exam_*` và IndexedDB như các ph�
 
 ## 7. Kiểm thử
 
-- `node --no-warnings tools/test_thpt.mjs` (trong `npm test`): 12 trường hợp tiếng mẹ đẻ, cấu trúc, bộ kiểm tra đề, tạo đề 6 phần (≤ 2 cùng lúc, chỉ tạo lại phần lỗi), đánh số, chấm điểm, làm lại câu sai, Learning Hub (kiểm bằng `learning_hub.normalize_activity` thật), giữ bài, ma trận PRO × tiếng mẹ đẻ × URL.
-- `python3 tools/e2e_thpt.py` (Playwright, chạy khi `RUN_E2E=1 npm test`): luồng thi thử đầy đủ trên trình duyệt, tải lại giữa giờ, hết giờ, luyện tập, chống XSS, đổi tiếng mẹ đẻ, khóa PRO, giao diện English, chế độ tối, máy tính.
+- `node --no-warnings tools/test_thpt.mjs` (trong `npm test`): các trường hợp ngôn ngữ sử dụng, cấu trúc, bộ kiểm tra đề, tạo đề 6 phần (≤ 2 cùng lúc, chỉ tạo lại phần lỗi), đánh số, chấm điểm, làm lại câu sai, Learning Hub (kiểm bằng `learning_hub.normalize_activity` thật), giữ bài, ma trận PRO × ngôn ngữ sử dụng × URL.
+- `python3 tools/e2e_thpt.py` (Playwright, chạy khi `RUN_E2E=1 npm test`): luồng thi thử đầy đủ trên trình duyệt, tải lại giữa giờ, hết giờ, luyện tập, chống XSS, đổi ngôn ngữ sử dụng, khóa PRO, giao diện English, chế độ tối, máy tính.
 
 ## 8. Chưa xác minh
 
