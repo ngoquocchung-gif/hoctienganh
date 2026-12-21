@@ -37,7 +37,7 @@ async def live_translator(m: Message):
 
 @router.message(Command('help'))
 async def help_command(m: Message):
-    await menu.send_main_menu(m, help_text(), vip=billing.is_vip(m.chat.id))
+    await m.answer(help_text(), reply_markup=menu.back_home(), parse_mode='Markdown')
 
 
 @router.message(Command('profile'))

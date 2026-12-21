@@ -115,7 +115,7 @@ def main():
         fr.evaluate("client && client.end()"); p.wait_for_timeout(300)
         ev("""(()=>{ const ctx = {}; const req = {method:'POST', url:'/api/vip/teacher/live/setup', bodyText: JSON.stringify({channel:'voice_live'})};
           return AppPro.beforeApi(req, ctx).then((x) => { AppPro.afterApi(req, {status:200, body: new TextEncoder().encode(JSON.stringify({ok:true, session_id:'e2e-v2'}))}, ctx); return !!x; }); })()""")
-        p.click('#waClose'); p.wait_for_timeout(500)
+        ev('AppHost.closeWebApp()'); p.wait_for_timeout(500)
 
         blocked = ev("""(()=>{ const ctx = {}; const req = {method:'POST', url:'/api/vip/teacher/live/setup', bodyText: JSON.stringify({channel:'voice_live'})};
           return AppPro.beforeApi(req, ctx).then((x) => x && x.status); })()""")
@@ -151,7 +151,7 @@ def main():
         fr.evaluate("teacherLive.end()"); p.wait_for_timeout(300)
         fr.click('#trAgain'); p.wait_for_timeout(600)
         check('Ticket chưa tiêu thụ (setup chưa thành công) → bắt đầu lại không cần xem video', shows('reward') == r0 and not sheet_open() and fr.evaluate('window.__liveStarts.length') == 2)
-        p.click('#waClose'); p.wait_for_timeout(500)
+        ev('AppHost.closeWebApp()'); p.wait_for_timeout(500)
 
         r0 = shows('reward')
         ev("AppHost.openWebApp('/webapp/translator')")

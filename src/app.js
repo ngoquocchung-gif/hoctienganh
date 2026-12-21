@@ -469,85 +469,90 @@
     return { audio: Lx('app.title_of.audio_bai_hoc'), voice: Lx('app.title_of.giong_doc'), photo: Lx('app.title_of.hinh_anh'), document: Lx('app.title_of.tep') }[m.kind] || Lx('app.title_of.tin_nhan');
   };
 
+  const newPage = (key, items) => ({ key: key || '', items: items || [], error: null });
   const Chat = {
-    msgs: [], byId: new Map(), screen: [], awaiting: 0, cbWait: new Map(), unseen: [], edited: new Set(), seq: 0, outputs: 0, errs: [], lastUpdate: null,
+    msgs: [], byId: new Map(), page: newPage(), jobs: [], cbWait: new Map(), unseen: [], edited: new Set(), seq: 0, flow: Promise.resolve(),
+    get awaiting() { return this.jobs.filter((j) => j.page === this.page).length; },
     noteError(text) {
-      if (!this.awaiting) return;
-      this.errs.push(String(text).replace(/^\[[^\]]+\]\s*/, '').replace(/^[\w -]*(callback )?failed[^:]*:\s*/i, ''));
+      const job = this.jobs[this.jobs.length - 1]; if (!job) return;
+      job.errs.push(String(text).replace(/^\[[^\]]+\]\s*/, '').replace(/^[\w -]*(callback )?failed[^:]*:\s*/i, ''));
     },
     async load() {
       this.msgs = await Store.all();
       this.msgs.sort((a, b) => (a.date - b.date) || (String(a.id) < String(b.id) ? -1 : 1));
       for (const m of this.msgs) this.byId.set(m.id, m);
-      this.screen = LS.get('app_screen', []).filter((id) => this.byId.has(id));
+      this.page.items = LS.get('app_screen', []).map((id) => this.byId.get(id)).filter(Boolean);
       this.unseen = LS.get('app_unseen', []).filter((id) => this.byId.has(id));
     },
-    save() { LS.set('app_screen', this.screen.slice(-40)); LS.set('app_unseen', this.unseen.slice(-10)); },
+    save() { LS.set('app_screen', this.page.items.slice(-40).map((m) => m.id)); LS.set('app_unseen', this.unseen.slice(-10)); },
     async add(m) { this.msgs.push(m); this.byId.set(m.id, m); await Store.put(m); },
-    place(msg) {
-      if (this.awaiting && (msg.kind === 'audio' || msg.kind === 'voice') && Pretty.isCaptionOnly(msg)) Lesson.autoplay = msg.id;
-      if (!msg.blob && msg.meta && msg.meta.v6list) Lesson.autoplay = msg.id;
-      if (this.awaiting) {
-        if (!this.screen.includes(msg.id)) this.screen.push(msg.id);
-        this.save(); Lesson.render(msg.id);
-        if (UI.view !== 'lesson' && !WebApp.isOpen()) UI.show('lesson');
-      } else if (UI.view === 'lesson' && !WebApp.isOpen()) {
-        if (!this.screen.includes(msg.id)) this.screen.push(msg.id);
-        this.save(); Lesson.render(msg.id);
-      } else {
-        if (!this.unseen.includes(msg.id)) this.unseen.push(msg.id);
-        this.save(); $('lessonDot').hidden = false; Home.renderInbox();
-      }
+    put(page, msg) {
+      const i = page.items.findIndex((x) => x.id === msg.id);
+      if (i >= 0) page.items[i] = msg; else page.items.push(msg);
+      this.save();
     },
-    async fromBot(ev) {
-      if (ev.op === 'send' || ev.op === 'edit') { this.outputs++; Lesson.error = null; }
+    place(msg, job) {
+      const page = job ? job.page : this.page;
+      const here = UI.view === 'lesson' && page === this.page && (job || !WebApp.isOpen());
+      if (job && here && (msg.kind === 'audio' || msg.kind === 'voice') && Pretty.isCaptionOnly(msg)) Lesson.autoplay = msg.id;
+      if (!msg.blob && msg.meta && msg.meta.v6list) Lesson.autoplay = msg.id;
+      if (job || here) this.put(page, msg);
+      if (here) { Lesson.render(msg.id); return; }
+      if (!this.unseen.includes(msg.id)) this.unseen.push(msg.id);
+      this.save(); $('lessonDot').hidden = false; Home.renderInbox();
+    },
+    fromBot(ev) { this.flow = this.flow.then(() => this.receive(ev)).catch((e) => console.warn('chat', e)); },
+    async receive(ev) {
+      const job = this.jobs.find((j) => j.id === ev.run), page = job ? job.page : this.page;
+      if (ev.op === 'send' || ev.op === 'edit') { page.error = null; if (job) job.outputs++; }
       if (ev.op === 'send' || (ev.op === 'edit' && !this.byId.has(ev.msg.id))) {
-        const msg = { ...ev.msg, from: 'bot', run: this.awaiting ? this.seq : undefined };
+        const msg = { ...ev.msg, from: 'bot', run: job && job.run };
         if (ev.bytes && ev.bytes.length) msg.blob = new Blob([ev.bytes], { type: ev.msg.mime || 'application/octet-stream' });
         await this.add(msg);
         if (ads()) ads().observe(msg);
-        if (isMainMenu(msg)) { this.toHome(); return; }
-        this.place(msg);
+        if (isMainMenu(msg)) { this.toHome(job); return; }
+        this.place(msg, job);
       } else if (ev.op === 'edit') {
         const old = this.byId.get(ev.msg.id) || {};
-        const msg = { ...old, ...ev.msg, from: 'bot', blob: old.blob, run: this.awaiting ? this.seq : old.run };
+        const msg = { ...old, ...ev.msg, from: 'bot', blob: old.blob, run: job ? job.run : old.run };
         this.edited.add(msg.id);
         this.byId.set(msg.id, msg); const i = this.msgs.findIndex((x) => x.id === msg.id); if (i >= 0) this.msgs[i] = msg;
         await Store.put(msg);
         if (ads()) ads().observe(msg);
-        if (isMainMenu(msg)) { this.screen = this.screen.filter((x) => x !== msg.id); this.save(); this.toHome(); return; }
-        if (this.screen.includes(msg.id)) Lesson.replace(msg);
-        else this.place(msg);
+        if (isMainMenu(msg)) { page.items = page.items.filter((x) => x.id !== msg.id); this.save(); this.toHome(job); return; }
+        if (!job && page.items.some((x) => x.id === msg.id)) { this.put(page, msg); Lesson.render(msg.id); }
+        else this.place(msg, job);
       } else if (ev.op === 'delete') {
         this.byId.delete(ev.id); this.msgs = this.msgs.filter((x) => x.id !== ev.id); await Store.del(ev.id);
-        this.screen = this.screen.filter((x) => x !== ev.id); this.unseen = this.unseen.filter((x) => x !== ev.id); this.save();
-        const el = document.querySelector(`[data-id="${ev.id}"]`); if (el) el.remove();
+        page.items = page.items.filter((x) => x.id !== ev.id); this.unseen = this.unseen.filter((x) => x !== ev.id); this.save();
+        const el = page === this.page && document.querySelector(`[data-id="${ev.id}"]`); if (el) el.remove();
       } else if (ev.op === 'cb_answer') {
         const btn = this.cbWait.get(ev.cb_id); if (btn) btn.classList.remove('busy');
-        if (ev.alert && ev.text) this.outputs++;
+        if (ev.alert && ev.text && job) job.outputs++;
         if (ev.text) { (window.__cbTexts = window.__cbTexts || []).push(ev.text); if (ev.alert) alertBox(ev.text); else UI.flash(ev.text); }
       }
     },
-    toHome() { if (this.awaiting || UI.view === 'lesson') UI.show('home'); Home.refresh(); },
+    toHome(job) { if (job && job.page === this.page && UI.view === 'lesson') UI.show('home'); else Home.refresh(); },
     async run(update, opts = {}) {
-      if (!this.awaiting) { this.seq++; this.outputs = 0; this.errs = []; }
-      this.lastUpdate = { update, bytes: opts.bytes ? opts.bytes.slice() : null };
-      Lesson.error = null;
-      this.awaiting++; Lesson.render(); UI.status(Lx('app.chat.gia_su_dang_soan_bai'));
+      const page = this.page, mate = this.jobs.find((j) => j.page === page), id = `${Date.now()}-${++this.seq}`;
+      const job = { id, page, run: mate ? mate.run : id, outputs: 0, errs: [], last: { update, bytes: opts.bytes ? opts.bytes.slice() : null } };
+      page.error = null;
+      this.jobs.push(job); Lesson.render(); UI.status(Lx('app.chat.gia_su_dang_soan_bai'));
       try {
-        const r = await Server.update(update, opts.bytes);
+        const r = await Server.update({ ...update, run: id }, opts.bytes);
         window.__lastRun = r;
-        if (r && r.ok === false) this.errs.push(r.error || Lx('app.chat.loi_xu_ly'));
-      } catch (e) { this.errs.push(e.message || String(e)); }
+        if (r && r.ok === false) job.errs.push(r.error || Lx('app.chat.loi_xu_ly'));
+      } catch (e) { job.errs.push(e.message || String(e)); }
       finally {
-        this.awaiting = Math.max(0, this.awaiting - 1);
-        if (!this.awaiting) {
-          UI.status('');
-          if (!this.outputs && this.errs.length) { Lesson.error = { text: this.errs[this.errs.length - 1], last: this.lastUpdate }; if (UI.view !== 'lesson') UI.show('lesson'); }
-          else if (!this.outputs && (update.kind === 'message' || update.kind === 'voice') && !String(update.text || '').startsWith('/')) Lesson.error = { info: true, voice: update.kind === 'voice' };
-          if (/lichtu|guitu|v6:p|notif/.test(update.data || update.text || '')) Notify.refresh();
-        }
-        Lesson.render();
+        await this.flow;
+        this.jobs = this.jobs.filter((j) => j !== job);
+        if (!this.jobs.length) UI.status('');
+        if (!job.outputs && job.errs.length) {
+          page.error = { text: job.errs[job.errs.length - 1], last: job.last };
+          if (UI.view !== 'lesson' || page !== this.page) toast(Lx('app.lesson.chua_lam_duoc'));
+        } else if (!job.outputs && (update.kind === 'message' || update.kind === 'voice') && !String(update.text || '').startsWith('/')) page.error = { info: true, voice: update.kind === 'voice' };
+        if (/lichtu|guitu|v6:p|notif/.test(update.data || update.text || '')) Notify.refresh();
+        if (page === this.page) Lesson.render();
       }
     },
     retry(last) {
@@ -556,67 +561,69 @@
       if (u.cb_id) u.cb_id = 'cb' + Date.now();
       return this.run(u, { bytes: last.bytes });
     },
-    async tile(data) {
+    async tile(data, onExit) {
       if (ads()) await ads().beforeAction('nav');
-      if (data === 'menu:lesson') { WebApp.open(LESSON_URL, Lx('app.chat.bai_hoc_ai')); return; }
-      if (SKILL_PAGES[data]) { WebApp.open(SKILL_PAGES[data][0], SKILL_PAGES[data][1]); return; }
-      this.screen = []; this.save(); UI.show('lesson');
+      if (data === 'menu:lesson') { WebApp.open(LESSON_URL, Lx('app.chat.bai_hoc_ai'), { onExit }); return; }
+      if (SKILL_PAGES[data]) { WebApp.open(SKILL_PAGES[data][0], SKILL_PAGES[data][1], { onExit }); return; }
+      UI.lesson(newPage(data), WebApp.suspend() || onExit);
       await this.run({ kind: 'tile', data, cb_id: 'cb' + Date.now() });
     },
-    async command(cmd) {
+    async command(cmd, onExit) {
       if (ads()) await ads().beforeAction('nav');
-      this.screen = []; this.save(); UI.show('lesson');
+      UI.lesson(newPage(cmd), WebApp.suspend() || onExit);
       await this.run({ kind: 'message', text: cmd });
     },
     async press(m, b, btn) {
+      const data = b.callback_data;
       if (b.url) { openExternal(b.url); return; }
       if (b.web_app) { await navAd(b.web_app); WebApp.open(b.web_app, b.text); return; }
-      if (b.callback_data == null) return;
-      if (ads()) await ads().beforeAction(IN_ACTIVITY.test(b.callback_data) ? 'answer' : 'nav');
-      if (b.callback_data === 'menu:lesson') { WebApp.open(LESSON_URL, Lx('app.chat.bai_hoc_ai')); return; }
-      if (SKILL_PAGES[b.callback_data]) { WebApp.open(SKILL_PAGES[b.callback_data][0], SKILL_PAGES[b.callback_data][1]); return; }
-      if (b.callback_data === 'menu:home') { UI.show('home'); }
-      else {
-        const at = this.screen.indexOf(m.id);
-        this.screen = at >= 0 ? this.screen.slice(at) : [m.id];
-        this.save(); if (UI.view !== 'lesson') UI.show('lesson');
-      }
-      const card = /^v6:audio:(V\d{5})$/.exec(b.callback_data);
+      if (data == null) return;
+      const nav = !IN_ACTIVITY.test(data);
+      if (ads()) await ads().beforeAction(nav ? 'nav' : 'answer');
+      if (data === 'menu:lesson') { WebApp.open(LESSON_URL, Lx('app.chat.bai_hoc_ai')); return; }
+      if (SKILL_PAGES[data]) { WebApp.open(SKILL_PAGES[data][0], SKILL_PAGES[data][1]); return; }
+      if (data === 'menu:home') { if (Pretty.isBack(b)) UI.back(); else UI.show('home'); return; }
+      const from = this.page, at = from.items.findIndex((x) => x.id === m.id);
+      const items = at >= 0 ? from.items.slice(at) : [m];
+      if (nav) UI.lesson(newPage(data, items), null, Pretty.isBack(b));
+      else { from.items = items; this.save(); }
+      const card = /^v6:audio:(V\d{5})$/.exec(data);
       if (card) {
         btn.classList.add('busy');
         try { await WordVoice.card(card[1]); } catch (e) { toast(e.message || String(e)); }
         btn.classList.remove('busy');
         return;
       }
-      const cb = 'cb' + Date.now() + Math.random().toString(36).slice(2, 6);
-      const nav = !IN_ACTIVITY.test(b.callback_data);
+      const cb = 'cb' + Date.now() + Math.random().toString(36).slice(2, 6), page = this.page;
       this.edited.delete(m.id);
       btn.classList.add('busy'); this.cbWait.set(cb, btn);
-      await this.run({ kind: 'callback', data: b.callback_data, message_id: m.id, cb_id: cb });
+      const shown = this.byId.get(m.id) === m ? undefined : { text: m.text, caption: m.caption, parse_mode: m.parse_mode, reply_markup: m.reply_markup };
+      await this.run({ kind: 'callback', data, message_id: m.id, cb_id: cb, shown });
       btn.classList.remove('busy'); this.cbWait.delete(cb);
-      if (nav && !this.edited.has(m.id) && this.screen.length > 1 && this.screen[this.screen.length - 1] !== m.id) {
-        this.screen = this.screen.filter((x) => x !== m.id); this.save(); Lesson.render();
+      if (!nav) return;
+      if (!this.edited.has(m.id) && page.items.length > 1 && page.items[page.items.length - 1].id !== m.id) {
+        page.items = page.items.filter((x) => x.id !== m.id); this.save(); if (page === this.page) Lesson.render();
       }
+      const was = from.items[from.items.length - 1], now = page.items[page.items.length - 1];
+      if (was && now && was.id === now.id && niceTitle(was).title === niceTitle(now).title) UI.forget(from, page);
     },
     async sendText(text) {
       text = String(text || '').trim(); if (!text) return;
       if (ads()) await ads().beforeAction(text.startsWith('/') ? 'nav' : 'answer');
       if (text.startsWith('/')) { await this.command(text); return; }
-      const m = { id: 'u' + Date.now(), from: 'me', kind: 'text', text, date: Date.now() / 1000 };
-      await this.add(m); this.screen.push(m.id); this.save(); UI.show('lesson'); Lesson.render(m.id);
+      await this.say({ id: 'u' + Date.now(), from: 'me', kind: 'text', text, date: Date.now() / 1000 });
       await this.run({ kind: 'message', text });
     },
     async sendVoice(wav, seconds) {
       Answer.open = false;
-      const m = { id: 'u' + Date.now(), from: 'me', kind: 'voice', blob: new Blob([wav], { type: 'audio/wav' }), date: Date.now() / 1000, duration: seconds };
-      await this.add(m); this.screen.push(m.id); this.save(); UI.show('lesson'); Lesson.render(m.id);
+      await this.say({ id: 'u' + Date.now(), from: 'me', kind: 'voice', blob: new Blob([wav], { type: 'audio/wav' }), date: Date.now() / 1000, duration: seconds });
       UI.status(Lx('app.chat.gia_su_dang_nghe_ban_noi'));
       await this.run({ kind: 'voice', duration: Math.round(seconds) }, { bytes: new Uint8Array(wav) });
     },
+    async say(m) { await this.add(m); this.put(this.page, m); UI.show('lesson'); Lesson.render(m.id); },
     openMessage(id) {
-      this.screen = [id]; this.unseen = this.unseen.filter((x) => x !== id); this.save();
-      $('lessonDot').hidden = !this.unseen.length;
-      UI.show('lesson'); Lesson.render(); $('vLesson').scrollTop = 0;
+      this.unseen = this.unseen.filter((x) => x !== id);
+      UI.lesson(newPage('', [this.byId.get(id)]));
     },
   };
 
@@ -648,7 +655,7 @@
     },
     render(focusId) {
       const box = $('screen'); box.innerHTML = '';
-      const items = Chat.screen.map((id) => Chat.byId.get(id)).filter(Boolean);
+      const items = Chat.page.items;
       let focus = -1;
       items.forEach((m, i) => { if (m.from !== 'me' && !Pretty.isCaptionOnly(m) && ((m.kind === 'text' ? m.text : m.caption) || m.kind === 'photo')) focus = i; });
       let info = null;
@@ -699,8 +706,7 @@
       if (Chat.awaiting && !focusId) requestAnimationFrame(() => { const v = $('vLesson'); v.scrollTo({ top: v.scrollHeight, behavior: 'smooth' }); });
       else if (goal) requestAnimationFrame(() => { const v = $('vLesson'); v.scrollTo({ top: Math.max(0, goal.offsetTop - 8), behavior: 'smooth' }); });
     },
-    replace(m) { this.render(m.id); },
-    error: null,
+    get error() { return Chat.page.error; },
     infoCard(err) {
       const focus = document.querySelector('#screen .pscreen.focus');
       const speak = focus && focus.dataset.theme === 'pink';
@@ -708,8 +714,8 @@
       d.innerHTML = `<div class="pe-ico">💡</div>${Lx('app.lesson.gia_su_khong_cham_cau_tra')}
         <p>${speak && !err.voice ? Lx('app.lesson.bai_noi_duoc_cham_bang_giong') : Lx('app.lesson.hay_chon_mot_nut_trong_bai')}</p>
         <div class="pe-act"><button class="pbtn primary pe-chat"><span class="bi">💬</span><span>${Lx('app.lesson.gap_giao_vien')}</span></button><button class="pbtn pe-live"><span class="bi">🎙️</span><span class="bl">${Lx('app.lesson.hoi_thoai_live')}</span></button></div>`;
-      d.querySelector('.pe-chat').onclick = () => { this.error = null; WebApp.open(SKILL_PAGES['menu:chat'][0], SKILL_PAGES['menu:chat'][1]); };
-      d.querySelector('.pe-live').onclick = () => { this.error = null; WebApp.open('/webapp/voice', Lx('app.lesson.hoi_thoai_live')); };
+      d.querySelector('.pe-chat').onclick = () => { Chat.page.error = null; WebApp.open(SKILL_PAGES['menu:chat'][0], SKILL_PAGES['menu:chat'][1]); };
+      d.querySelector('.pe-live').onclick = () => { Chat.page.error = null; WebApp.open('/webapp/voice', Lx('app.lesson.hoi_thoai_live')); };
       return d;
     },
     errorCard(err) {
@@ -725,7 +731,7 @@
       const d = document.createElement('div'); d.className = 'perr';
       d.innerHTML = `<div class="pe-ico">😕</div>${Lx('app.lesson.chua_lam_duoc_viec_nay')}<p>${esc(why)}</p><details><summary>${Lx('app.lesson.chi_tiet_loi')}</summary><code>${esc(t.slice(0, 400))}</code></details>
         <div class="pe-act"><button class="pbtn primary pe-retry"><span class="bi">↻</span><span>${Lx('app.lesson.thu_lai')}</span></button>${key ? Lx('app.lesson.nhap_api_key_cach_lay_key') : ''}</div>`;
-      d.querySelector('.pe-retry').onclick = () => { this.error = null; Chat.retry(err.last); };
+      d.querySelector('.pe-retry').onclick = () => { Chat.page.error = null; Chat.retry(err.last); };
       const k = d.querySelector('.pe-key'); if (k) k.onclick = () => KeySheet.open();
       const s = d.querySelector('.pe-studio'); if (s) s.onclick = () => openExternal(AISTUDIO_URL);
       return d;
@@ -828,10 +834,10 @@
         const URL6 = { review: '#/review', learn: '#/learn', mindmap: '#/mindmap', topics: '#/topics', more: '#/more' };
         c.querySelector('#vhClose').onclick = closeSheet;
         c.querySelectorAll('[data-vh]').forEach((b) => { b.onclick = async () => {
-          const k = b.dataset.vh; closeSheet();
-          if (k === 'tutor') Chat.tile('menu:vocab');
-          else if (k === 'list') Chat.command('/tumoi');
-          else { if (ads()) await ads().beforeAction('nav'); WebApp.open('/webapp/tu6000/' + URL6[k], '', { onExit: () => Hubs.vocabSheet(true) }); }
+          const k = b.dataset.vh, onExit = () => Hubs.vocabSheet(true); closeSheet();
+          if (k === 'tutor') Chat.tile('menu:vocab', onExit);
+          else if (k === 'list') Chat.command('/tumoi', onExit);
+          else { if (ads()) await ads().beforeAction('nav'); WebApp.open('/webapp/tu6000/' + URL6[k], '', { onExit }); }
         }; });
       });
     },
@@ -945,16 +951,16 @@
     },
     async loadReview() { try { await this.syncGrammar(); } catch (_) {} this.review = await this.api('GET', '/api/learning/review?limit=80'); return this.review; },
     async loadOverview() { this.overview = await this.api('GET', '/api/learning/overview?days=7'); return this.overview; },
-    open(link, label) {
+    open(link, label, onExit) {
       if (!link) return;
-      if (link.startsWith('cmd:')) Chat.command(link.slice(4));
-      else if (link.startsWith('tile:')) Chat.tile(link.slice(5));
-      else if (link.startsWith('/webapp/')) { if (examBlocked(link)) return; (async () => { await navAd(link); WebApp.open(link, label); })(); }
+      if (link.startsWith('cmd:')) Chat.command(link.slice(4), onExit);
+      else if (link.startsWith('tile:')) Chat.tile(link.slice(5), onExit);
+      else if (link.startsWith('/webapp/')) { if (examBlocked(link)) { if (onExit) onExit(); return; } (async () => { await navAd(link); WebApp.open(link, label, { onExit }); })(); }
     },
-    startTask(t) {
+    startTask(t, onExit) {
       if (!t) return;
       if (t.status === 'pending') this.api('POST', '/api/learning/plan/task', { task_id: t.id, status: 'in_progress' }).catch(() => {});
-      closeSheet(); this.open(t.deep_link, t.title);
+      closeSheet(); this.open(t.deep_link, t.title, onExit);
     },
     taskRow(t, actions) {
       const done = t.status === 'completed', skip = t.status === 'skipped';
@@ -992,7 +998,7 @@
         const byId = (id) => tasks.find((t) => String(t.id) === String(id));
         c.querySelectorAll('[data-lpt]').forEach((b) => { b.onclick = async () => {
           const t = byId(b.dataset.id); if (!t) return;
-          if (b.dataset.lpt === 'start') return this.startTask(t);
+          if (b.dataset.lpt === 'start') return this.startTask(t, () => this.planSheet());
           if (b.dataset.lpt === 'pending') { await this.setTask(t, 'pending'); return; }
           const id = await dialog({ title: t.title, message: Lx('app.learn_hub.danh_dau_hoat_dong_nay'), buttons: [{ id: 'completed', text: Lx('app.learn_hub.da_lam_xong') }, { id: 'skipped', text: Lx('app.learn_hub.bo_qua_hom_nay'), type: 'cancel' }, { id: 'cancel', type: 'close' }] });
           if (id === 'completed' || id === 'skipped') await this.setTask(t, id); else this.renderPlanSheet(this.plan || p);
@@ -1042,7 +1048,7 @@
         <button class="btn wide" id="lrClose">${Lx('app.learn_hub.dong')}</button>`, (c) => {
         c.querySelector('#lrClose').onclick = closeSheet;
         c.querySelectorAll('[data-lrf]').forEach((b) => { b.onclick = () => { this.filter = b.dataset.lrf; this.renderReviewSheet(); }; });
-        c.querySelectorAll('[data-lri]').forEach((b) => { b.onclick = () => { const it = q.items.find((x) => x.item_id === b.dataset.lri); if (it) { closeSheet(); this.open(it.deep_link, it.title); } }; });
+        c.querySelectorAll('[data-lri]').forEach((b) => { b.onclick = () => { const it = q.items.find((x) => x.item_id === b.dataset.lri); if (it) { closeSheet(); this.open(it.deep_link, it.title, () => this.reviewSheet()); } }; });
       });
     },
     async reportSheet(days) {
@@ -1216,41 +1222,76 @@
       anchor.parentNode.insertBefore(b, anchor);
     },
   };
+  function hush() { WordVoice.stop(); if (currentAudio) currentAudio.pause(); }
   const UI = {
-    view: 'home', backTo: 'home',
+    view: 'home', trail: [],
     isRoot(v) { return ROOTS.includes(v); },
-    show(view, dir) {
+    root() { if (this.isRoot(this.view)) return this.view; const e = this.trail.filter((x) => this.isRoot(x.view)).pop(); return e ? e.view : SUB_OF[this.view]; },
+    leave(to, onExit) {
+      if (to === 'home') { this.trail = []; return; }
+      if (this.isRoot(to) && this.isRoot(this.view)) this.trail = this.trail.filter((e) => e.view !== to);
+      const tab = this.view === 'settings' ? $('settingsBody').querySelector('#setTabs .on') : null;
+      this.trail.push({ view: this.view, top: $(VIEW_IDS[this.view]).scrollTop, slide: tab && tab.dataset.slide, page: Chat.page, onExit });
+      if (this.trail.length > 40) this.trail.shift();
+    },
+    show(view, dir, onExit) {
       if (!VIEW_IDS[view]) view = 'home';
-      if (!this.isRoot(view) && this.isRoot(this.view)) this.backTo = this.view;
-      if (this.isRoot(view)) this.backTo = view;
+      if (view !== this.view || onExit) this.leave(view, onExit);
+      this.paint(view, dir);
+    },
+    lesson(page, onExit, up) {
+      let i = this.trail.length, hit = -1;
+      if (up && this.view === 'lesson') while (hit < 0 && i > 0 && this.trail[i - 1].view === 'lesson') { i--; if (this.trail[i].page.key === page.key) hit = i; }
+      if (hit < 0) this.leave('lesson', onExit); else this.trail.length = hit;
+      this.enter(page); this.paint('lesson'); $('vLesson').scrollTop = 0;
+    },
+    enter(page) { hush(); Chat.page = page; Answer.open = false; Chat.save(); },
+    forget(page, next) {
+      const i = this.trail.length - 1, e = this.trail[i];
+      if (e && e.view === 'lesson' && e.page === page && Chat.page === next) this.trail.splice(i, 1);
+    },
+    tab(view) {
+      const i = this.isRoot(this.view) || view !== this.root() ? -1 : this.trail.map((e) => e.view).lastIndexOf(view);
+      if (i < 0 || view === 'home') this.show(view); else { this.trail.length = i; this.paint(view); }
+    },
+    back() {
+      const e = this.trail.pop();
+      if (!e) { if (this.view !== 'home') this.show('home'); return; }
+      if (e.view === 'lesson') this.enter(e.page);
+      this.paint(e.view, 0, true);
+      if (e.slide) renderSettings.go(e.slide, false);
+      requestAnimationFrame(() => { if (UI.view === e.view) $(VIEW_IDS[e.view]).scrollTop = e.top; });
+      if (e.onExit) e.onExit();
+    },
+    paint(view, dir, again) {
       const changed = this.view !== view;
+      if (changed && this.view === 'lesson') hush();
       this.view = view;
       for (const [v, id] of Object.entries(VIEW_IDS)) $(id).hidden = v !== view;
       if (changed && dir) { const el = $(VIEW_IDS[view]); el.classList.remove('sw-fwd', 'sw-back'); void el.offsetWidth; el.classList.add(dir > 0 ? 'sw-fwd' : 'sw-back'); el.addEventListener('animationend', () => el.classList.remove('sw-fwd', 'sw-back'), { once: true }); }
-      const tab = this.isRoot(view) ? view : (this.backTo || SUB_OF[view]);
+      const tab = this.root();
       document.querySelectorAll('#tabbar button').forEach((b) => { const on = b.dataset.view === tab; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
       $('btnBack').hidden = this.isRoot(view);
       $('appLogo').hidden = view !== 'home';
       $('btnProfile').hidden = view !== 'home';
       $('viewTitle').textContent = TITLES[view];
-      if (changed) { const el = $(VIEW_IDS[view]); if (view !== 'lesson') el.scrollTop = 0; if (view === 'settings') renderSettings.reset = true; }
+      if (changed && !again) { const el = $(VIEW_IDS[view]); if (view !== 'lesson') el.scrollTop = 0; if (view === 'settings') renderSettings.reset = true; }
       renderKeyBanners();
       Thpt.sync();
       if (window.AppPro) window.AppPro.paintBadges();
       if (view === 'home') Home.refresh();
       if (view === 'learn') Hubs.refreshLearn();
       if (view === 'progress') Progress.render();
-      if (view === 'lesson') { Chat.unseen = Chat.unseen.filter((id) => !Chat.screen.includes(id)); Chat.save(); $('lessonDot').hidden = !Chat.unseen.length; Lesson.render(); }
+      if (view === 'lesson') { const ids = Chat.page.items.map((m) => m.id); Chat.unseen = Chat.unseen.filter((id) => !ids.includes(id)); Chat.save(); $('lessonDot').hidden = !Chat.unseen.length; Lesson.render(); }
       if (view !== 'lesson') $('topProg').hidden = true;
       Answer.sync();
       if (view === 'library') Library.render();
       if (view === 'settings') { renderSettings(); if (changed && Prof.data) Prof.load().then((ch) => { if (ch && UI.view === 'settings') renderSettings(); }); }
-      if (view === 'guide') renderGuide();
+      if (view === 'guide' && !(again && $('guideBody').firstChild)) renderGuide();
       if (ads() && ads().onView) ads().onView(view);
     },
-    back() { if (this.isRoot(this.view)) { if (this.view !== 'home') this.show('home'); return; } this.show(this.backTo || SUB_OF[this.view] || 'home'); },
     status(t) { $('status').textContent = t || ''; },
-    flash(t) { const s = $('status'); s.textContent = t; s.classList.add('flash'); clearTimeout(this._ft); this._ft = setTimeout(() => { if (s.textContent === t) s.textContent = Chat.awaiting ? Lx('app.ui.gia_su_dang_soan_bai') : ''; s.classList.remove('flash'); }, 2800); },
+    flash(t) { const s = $('status'); s.textContent = t; s.classList.add('flash'); clearTimeout(this._ft); this._ft = setTimeout(() => { if (s.textContent === t) s.textContent = Chat.jobs.length ? Lx('app.ui.gia_su_dang_soan_bai') : ''; s.classList.remove('flash'); }, 2800); },
   };
   const dayShort = (d) => window.AppI18n.fmt.date(d || Date.now() / 1000, { day: '2-digit', month: '2-digit' });
 
@@ -1258,7 +1299,7 @@
   function openExternal(url) { if (ads() && ads().noteExternal) ads().noteExternal(); try { window.open(url, '_blank'); } catch (_) { location.href = url; } }
 
   let guideSection = null;
-  function openGuide(section) { guideSection = section || null; if (WebApp.isOpen()) WebApp.close(); UI.show('guide'); }
+  function openGuide(section) { guideSection = section || null; UI.show('guide', 0, WebApp.suspend()); }
   window.AppGuide = (section) => openGuide(section);
   async function copyText(t) {
     try { await navigator.clipboard.writeText(t); toast(Lx('app.copy_text.da_chep', { t: t })); return; } catch (_) {}
@@ -1266,7 +1307,7 @@
     try { document.execCommand('copy'); toast(Lx('app.copy_text.da_chep', { t: t })); } catch (_) { toast(t); } a.remove();
   }
   function openCfSettings() {
-    UI.show('settings'); renderSettings.go('sAi', false);
+    UI.show('settings', 0, WebApp.suspend()); renderSettings.go('sAi', false);
     setTimeout(() => { const t = $('fCfTok'); if (t) { t.scrollIntoView({ behavior: 'smooth', block: 'center' }); t.focus({ preventScroll: true }); } }, 350);
   }
   function guideAct(act) {
@@ -1289,7 +1330,7 @@
   }
 
   function setupNav() {
-    $('tabbar').onclick = (e) => { const b = e.target.closest('button'); if (b) UI.show(b.dataset.view); };
+    $('tabbar').onclick = (e) => { const b = e.target.closest('button'); if (b) UI.tab(b.dataset.view); };
     $('btnBack').onclick = () => UI.back();
     $('btnProfile').onclick = () => UI.show('settings');
     $('emptyHome').onclick = () => UI.show('home');
@@ -1556,7 +1597,7 @@
     },
   };
   const WebApp = {
-    hist: [], goingBack: false, pendingTitle: '', canReport: true, onExit: null, stepBack: false,
+    hist: [], goingBack: false, pendingTitle: '', canReport: true, onExit: null, pendingExit: null,
     setTitle(waT) {
       if (/^👩‍🏫\s*/u.test(waT)) {
         const img = document.createElement('img');
@@ -1565,40 +1606,52 @@
       } else $('waTitle').textContent = String(waT || '').replace(/^[\p{Extended_Pictographic}\u{FE0F}\u{200D}\s]+/u, '') || waT;
     },
     open(url, label, opts) {
+      const onExit = (opts && opts.onExit) || null;
       if (examBlocked(url)) return;
       const { src, title } = mapWebAppUrl(url);
-      if (!this.isOpen()) { this.hist = []; this.goingBack = false; this.stepBack = false; this.onExit = (opts && opts.onExit) || null; }
-      if (/\/vocab6000\//.test(src)) { WordVoice.stop(); openWordAudio(); }
       const waT = title !== 'WebApp' ? title : (label || title);
-      this.setTitle(waT); this.pendingTitle = waT;
+      if (this.isOpen()) this.pendingExit = onExit; else { this.hist = []; this.goingBack = false; this.onExit = onExit; }
+      this.pendingTitle = waT;
+      const hi = src.indexOf('#'); const base = hi >= 0 ? src.slice(0, hi) : src; const hash = hi >= 0 ? src.slice(hi) : '';
+      this.load(base + (base.includes('?') ? '&' : '?') + 'v=' + BUILD + hash, waT);
+    },
+    load(src, title) {
+      hush(); if (/\/vocab6000\//.test(src)) openWordAudio();
+      this.setTitle(title);
       $('webapp').hidden = false;
       this.canReport = !/privacy|terms|api-key/.test(src); $('waReport').hidden = !this.canReport;
       if (ads()) ads().onWebApp(true);
-      const hi = src.indexOf('#'); const base = hi >= 0 ? src.slice(0, hi) : src; const hash = hi >= 0 ? src.slice(hi) : '';
-      $('waFrame').src = base + (base.includes('?') ? '&' : '?') + 'v=' + BUILD + hash;
+      $('waFrame').src = src;
+    },
+    suspend() {
+      if (!this.isOpen()) return null;
+      const { hist, onExit } = this, top = hist[hist.length - 1];
+      this.close();
+      return top ? () => { this.hist = hist; this.onExit = onExit; this.goingBack = true; this.load(top.href, top.title); } : onExit;
     },
     onLoad() {
       if (!this.isOpen()) return;
       let w, href; try { w = $('waFrame').contentWindow; href = w.location.href; } catch (_) { return; }
       if (!href || href === 'about:blank') return;
       let path = ''; try { path = new URL(href).pathname; } catch (_) {}
-      if (careerBlocked(path)) { this.close(); return; }
+      if (careerBlocked(path)) { this.exit(); return; }
       const H = this.hist, top = H[H.length - 1], k = frameKey(href);
       const title = this.pendingTitle || frameTitle(href) || (top && top.title) || $('waTitle').textContent || 'WebApp';
       if (this.goingBack && top) { top.href = href; this.setTitle(top.title); }
       else if (H.length >= 2 && frameKey(H[H.length - 2].href) === k) { H.pop(); H[H.length - 1].href = href; this.setTitle(H[H.length - 1].title); }
       else if (top && frameKey(top.href) === k) top.href = href;
-      else { H.push({ href, title }); this.setTitle(title); }
-      this.goingBack = false; this.pendingTitle = '';
+      else { H.push({ href, title, onExit: this.pendingExit }); this.setTitle(title); }
+      this.goingBack = false; this.pendingTitle = ''; this.pendingExit = null;
       this.canReport = !/privacy|terms|api-key/.test(href); $('waReport').hidden = !this.canReport;
       try { w.addEventListener('hashchange', () => { const cur = this.hist[this.hist.length - 1]; try { if (cur && frameKey(cur.href) === frameKey(w.location.href)) cur.href = w.location.href; } catch (_) {} }); } catch (_) {}
     },
     back() {
       try { const w = $('waFrame').contentWindow; if (w && w.AppBack && w.AppBack.handle()) return 'page'; } catch (_) {}
       if (this.hist.length > 1) {
-        this.hist.pop(); const prev = this.hist[this.hist.length - 1];
+        const { onExit } = this.hist.pop(), prev = this.hist[this.hist.length - 1];
         this.goingBack = true; this.setTitle(prev.title);
         try { $('waFrame').contentWindow.location.replace(prev.href); } catch (_) { $('waFrame').src = prev.href; }
+        if (onExit) onExit();
         return 'prev';
       }
       this.exit();
@@ -1615,7 +1668,7 @@
       const top = this.hist[this.hist.length - 1]; if (top) top.title = t;
     },
     close() {
-      $('webapp').hidden = true; $('waFrame').src = 'about:blank'; this.hist = []; this.goingBack = false; this.pendingTitle = ''; this.onExit = null; this.stepBack = false;
+      $('webapp').hidden = true; $('waFrame').src = 'about:blank'; this.hist = []; this.goingBack = false; this.pendingTitle = ''; this.onExit = null; this.pendingExit = null;
       pushKeys();
       if (ads()) ads().onWebApp(false);
       if (UI.view === 'home') Home.refresh();
@@ -1628,7 +1681,7 @@
     },
     isOpen() { return !$('webapp').hidden; },
   };
-  $('waClose').onclick = () => { if (WebApp.stepBack) WebApp.back(); else WebApp.exit(); };
+  $('waClose').onclick = () => WebApp.back();
   $('waReport').onclick = () => Report.open('webapp');
   $('waMore').onclick = () => {
     const row = (act, icon, k, title, sub, cls) => `<button class="set-row${cls || ''}" data-wa="${act}"><span class="ri" style="--k:${k}">${ico(icon)}</span><span class="rt"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span></button>`;
@@ -1641,7 +1694,7 @@
         const a = b.dataset.wa; closeSheet();
         if (a === 'reload') { try { $('waFrame').contentWindow.location.reload(); } catch (_) {} }
         else if (a === 'report') Report.open('webapp');
-        else WebApp.close();
+        else WebApp.exit();
       }; });
     }, { kind: 'wa-more' });
   };
@@ -1691,8 +1744,8 @@
       }
       return out;
     },
-    openWebApp: (u, label) => WebApp.open(u, label), closeWebApp: () => WebApp.close(), openExternal, toast,
-    webAppTitle: (t) => WebApp.title(t), webAppBack: () => WebApp.back(), webAppStepBack: (on) => { WebApp.stepBack = !!on; },
+    openWebApp: (u, label, opts) => WebApp.open(u, label, opts), closeWebApp: () => WebApp.exit(), openExternal, toast,
+    webAppTitle: (t) => WebApp.title(t), webAppBack: () => WebApp.back(),
     sessionStatus: (feature) => SessionGate.status(String(feature || '')),
     ensureSession: (feature) => SessionGate.ensure(String(feature || ''), { source: 'page' }),
     openKeyVideo: () => KeyVideo.open(),
@@ -1703,10 +1756,9 @@
     openTile(t) {
       if (!/^menu:[a-z_]+$/.test(String(t || ''))) return;
       if (SKILL_PAGES[t]) { WebApp.open(SKILL_PAGES[t][0], SKILL_PAGES[t][1]); return; }
-      WebApp.close(); Chat.tile(t);
+      Chat.tile(t);
     },
     cloudflareHelp(where) {
-      if (WebApp.isOpen()) WebApp.close();
       if (where === 'settings') openCfSettings(); else openGuide('image');
     },
     plugin,
@@ -2129,7 +2181,7 @@
     on('fClearChat', async () => {
       if (!confirm(Lx('app.render_settings.xoa_toan_bo_bai_da_luu'))) return;
       const tx = Store.db.transaction('msgs', 'readwrite'); tx.objectStore('msgs').clear();
-      tx.oncomplete = () => { Chat.msgs = []; Chat.byId.clear(); Chat.screen = []; Chat.unseen = []; Chat.save(); toast(Lx('app.render_settings.da_xoa_kho_bai')); persistContent(true); };
+      tx.oncomplete = () => { Chat.msgs = []; Chat.byId.clear(); Chat.page = newPage(); Chat.unseen = []; UI.trail = UI.trail.filter((e) => e.view !== 'lesson'); Chat.save(); toast(Lx('app.render_settings.da_xoa_kho_bai')); persistContent(true); };
     });
     const LN = plugin('LocalNotifications');
     if (isNative && LN && LN.checkPermissions) LN.checkPermissions().then((pm) => {
@@ -2839,7 +2891,7 @@
     changed() {
       document.querySelectorAll('[data-keyban]').forEach((el) => { delete el.dataset.kbDone; });
       Object.assign(LearnHub, { plan: null, review: null, overview: null, explain: {} });
-      this.sync();
+      this.sync(); $('guideBody').innerHTML = '';
       UI.show(UI.view);
       if (LS.get('app_onboarded', false)) Notify.refresh();
     },

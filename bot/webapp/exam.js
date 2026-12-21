@@ -17,7 +17,9 @@
     $('exBack').hidden = !back; $('exBack').dataset.to = back || '';
     document.title = title + ' · English AI Tutor';
   }
-  $('exBack').onclick = () => { location.hash = $('exBack').dataset.to || '#/'; };
+  let nav;
+  const goBack = (to) => { if (!nav.back()) location.hash = to || '#/'; };
+  $('exBack').onclick = () => goBack($('exBack').dataset.to);
   function keyWarn() {
     return EX.keys().length || (window.AppWebView && window.AppWebView.keys) ? '' : '<div class="ex-warn"><b>' + T('ex.nokey_t') + '</b><span>' + T('ex.nokey_d') + '</span><button class="ex-btn pri sm" data-keys>' + T('ex.nokey_btn') + '</button></div>';
   }
@@ -178,7 +180,7 @@
     document.body.classList.add('in-test');
     view.innerHTML = '<div class="tst"' + (th ? ' lang="vi"' : '') + '><header class="tst-bar"><button class="tst-x" data-cancel aria-label="' + (th ? EX.thpt.TXT.cancel : T('ex.cancel')) + '">✕</button><div class="tst-t"><b>' + (exam === 'sat' ? 'Digital SAT' : th ? 'THPT' : 'IELTS') + '</b><small>' + (th ? EX.thpt.TXT.preparing : T('ex.preparing_t')) + '</small></div></header><div class="tst-load" id="tLoad"></div></div>';
     let cancelled = false; const startHash = location.hash;
-    view.querySelector('[data-cancel]').onclick = () => { cancelled = true; location.hash = back; };
+    view.querySelector('[data-cancel]').onclick = () => { cancelled = true; route(); };
     try {
       const A = exam === 'sat' ? await S.create(opt, $('tLoad')) : th ? await EX.thpt.create(opt, $('tLoad'), { retry: () => start(exam, opt) }) : await I.create(opt, $('tLoad'));
       if (cancelled) { if (!th) EX.active.clear(); return; }
@@ -195,7 +197,7 @@
   let busyEl = null;
   function ctxFor(A) {
     return {
-      exit() { EX.active.save(A); EX.cleanup(); EX.toast(A.exam === 'thpt' && EX.thpt ? EX.thpt.TXT.saved : T('ex.saved_toast')); location.hash = A.exam === 'sat' ? '#/sat' : A.exam === 'thpt' ? '#/thpt' : '#/ielts'; },
+      exit() { EX.active.save(A); EX.cleanup(); EX.toast(A.exam === 'thpt' && EX.thpt ? EX.thpt.TXT.saved : T('ex.saved_toast')); goBack(A.exam === 'sat' ? '#/sat' : A.exam === 'thpt' ? '#/thpt' : '#/ielts'); },
       busy(title, steps) { busyEl = document.createElement('div'); busyEl.className = 'ex-busy'; document.body.appendChild(busyEl); busyEl._ld = EX.loading(busyEl, title, steps); },
       unbusy() { if (busyEl) { busyEl._ld && busyEl._ld.stop(); busyEl.remove(); busyEl = null; } },
       finishSection(res) {
@@ -357,12 +359,13 @@
   window.addEventListener('hashchange', route);
   if (window.AppWebView && AppWebView.onBack) AppWebView.onBack(() => {
     if (EX.backSheet()) return true;
-    if (document.querySelector('.ex-busy')) return true;
-    return AppBack.click('#exView [data-exit]', '#exView [data-cancel]', '#exBack');
+    if (document.querySelector('.ex-busy')) { EX.toast(T('wp.busy_note')); return true; }
+    return AppBack.click('#exView [data-exit]', '#exView [data-cancel]') || nav.back();
   });
   EX.loadProfile();
   const qs = new URLSearchParams(location.search);
   if (!location.hash && /^(ielts|sat|thpt)$/.test(qs.get('exam') || '')) location.replace('#/' + qs.get('exam'));
+  nav = EX.trail(/^#\/test$/);
   let thptWas = thptOn();
   window.addEventListener('app-lang', () => {
     const now = (() => { try { return !!(window.AppI18n && AppI18n.native && AppI18n.native() === 'vi'); } catch (_) { return false; } })();

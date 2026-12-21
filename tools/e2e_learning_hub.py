@@ -70,7 +70,6 @@ def main():
             check(f'[{scheme}] WebApp → LearningEvents gửi được qua cầu nối, không còn hàng chờ', res.get('ok') and res.get('pending') == 0, str(res))
             page.click('#waClose')
             page.wait_for_selector('#webapp', state='hidden')
-            page.click('#pgHub [data-lp=plan]')
             page.wait_for_selector('#sheetCard .lp-task', timeout=30000)
             check(f'[{scheme}] Task ôn ngữ pháp chuyển "Đã xong" sau khi module ghi nhận', page.locator('#sheetCard .lp-task.completed').count() >= 1
                   and 'Đã xong' in page.inner_text('#sheetCard'))

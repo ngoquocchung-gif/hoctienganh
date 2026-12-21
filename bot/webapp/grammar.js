@@ -357,13 +357,14 @@
   if (window.AppWebView && AppWebView.onBack) AppWebView.onBack(() => {
     if (EX.backSheet()) return true;
     if (document.querySelector('.ex-busy')) return true;
-    return AppBack.click('#gView [data-x]', '.ls-bar [data-x]', '#gBack');
+    EX.stopSpeak(); return nav.back();
   });
   const qs = new URLSearchParams(location.search);
   if (!location.hash) {
     if (byId[qs.get('topic')]) location.replace('#/t/' + qs.get('topic'));
     else if (LV.includes(String(qs.get('level') || '').toUpperCase())) tabLv = String(qs.get('level')).toUpperCase();
   }
+  const nav = EX.trail(/^#\/./);
   syncHub();
   EX.loadProfile().then(() => { if (!location.hash || location.hash === '#/') { const c = cfg(); if (!c.level && !Object.keys(prog()).length) { tabLv = ''; home(); } } });
   route();

@@ -120,7 +120,7 @@
     view.querySelector('[data-review]').onclick = () => review('', 'home');
     view.querySelector('[data-report]').onclick = () => report('', 'home');
     view.querySelectorAll('[data-open]').forEach((b) => { b.onclick = () => roadmap(b.dataset.open); });
-    view.querySelectorAll('[data-cont]').forEach((b) => { b.onclick = () => (b.dataset.lesson ? CE.openLesson(b.dataset.lesson, b.dataset.cont) : roadmap(b.dataset.cont)); });
+    view.querySelectorAll('[data-cont]').forEach((b) => { b.onclick = () => (b.dataset.lesson ? CE.openLesson(b.dataset.lesson) : roadmap(b.dataset.cont)); });
     view.querySelectorAll('[data-make]').forEach((b) => { b.onclick = () => makeCourse(b.dataset.make); });
   }
   CE.home = home;
@@ -341,7 +341,7 @@
   }
   function testResult(pid, r) {
     PX.screen('testresult', Lx('ce.result.title'), '');
-    PX.onBack(() => makeCourse(pid));
+    PX.onBack(() => home());
     const secs = Object.keys(r.sections).map((k) => '<div class="ce-crit"><span>' + Hx('ce.test.' + (k === 'vocabulary' ? 'vocab' : k)) + '</span>' + CE.bar(r.sections[k], PX.cls100(r.sections[k])) + '<b>' + r.sections[k] + '%</b></div>').join('');
     const prod = Object.keys(r.productive || {}).map((k) => CE.gradeCard(r.productive[k])).join('');
     view.innerHTML = '<section class="px-hero ce-hero"><div class="px-hero-r"><small>' + Hx('ce.result.estimate') + '</small><b class="ce-big">' + esc(r.cefr) + '</b><small>' + Hx('ce.result.declared', { lv: r.declared }) + '</small></div></section>' +

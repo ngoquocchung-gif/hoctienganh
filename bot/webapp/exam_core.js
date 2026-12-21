@@ -323,6 +323,18 @@
     if (EX.$('exSheet') === w) EX.closeSheet();
     return true;
   };
+  EX.go = (to) => { if ((location.hash || '#/') === to) window.dispatchEvent(new Event('hashchange')); else location.hash = to; };
+  EX.trail = function (skip) {
+    const list = []; let at = location.hash || '#/';
+    window.addEventListener('hashchange', () => {
+      const to = location.hash || '#/'; if (to === at) return;
+      if (to === '#/') list.length = 0;
+      else if (list[list.length - 1] === to) list.pop();
+      else if (!skip.test(at)) list.push(at);
+      at = to;
+    });
+    return { back() { if (!list.length) return false; location.hash = list[list.length - 1]; return true; } };
+  };
   EX.confirm = function (title, msg, okText, danger) {
     return new Promise((res) => {
       const b = EX.sheet('<p class="ex-p">' + EX.nl(msg) + '</p><div class="ex-row end"><button class="ex-btn ghost" data-no>' + EX.esc(Lx('wp.cancel')) + '</button><button class="ex-btn ' + (danger ? 'danger' : 'pri') + '" data-yes>' + EX.esc(okText || Lx('wp.ok')) + '</button></div>', { title, onClose: () => res(false) });
@@ -353,7 +365,7 @@
   EX.errorBox = function (host, e, retry) {
     host.innerHTML = '<div class="ex-err"><b>' + EX.esc(Lx('wp.gen_fail')) + '</b><p>' + EX.esc(EX.friendly(e)) + '</p><div class="ex-row"><button class="ex-btn pri" data-retry>' + EX.esc(Lx('wp.retry')) + '</button><button class="ex-btn ghost" data-home>' + EX.esc(Lx('wp.exam_home')) + '</button></div></div>';
     const r = host.querySelector('[data-retry]'); if (r) r.onclick = retry;
-    host.querySelector('[data-home]').onclick = () => { location.hash = '#/'; };
+    host.querySelector('[data-home]').onclick = () => EX.go('#/');
   };
 
   const live = new Set();

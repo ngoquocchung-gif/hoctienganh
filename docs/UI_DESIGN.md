@@ -23,7 +23,7 @@ Màn con (không có tab, nút ← và Back Android quay về tab đã mở nó)
 
 ## 2. Nút Back Android (`hardwareBack` trong `src/app.js`)
 
-Thứ tự đóng: trang PRO → bảng trượt `#sheet` → ghi âm → ô trả lời → ảnh phóng to → WebApp (hỏi trang trước qua `window.AppBack.handle()` do trang đăng ký bằng `AppWebView.onBack(fn)`, rồi lùi trong khung `WebApp.hist`, cuối cùng mới đóng) → về tab trước → về Trang chủ → thu nhỏ app. Test: `window.__appHardwareBack()` (`tools/e2e_practice.py`, `tools/e2e_back_button.py`).
+Thứ tự đóng: trang PRO → bảng trượt `#sheet` → ghi âm → ô trả lời → ảnh phóng to → WebApp (hỏi trang trước qua `window.AppBack.handle()` do trang đăng ký bằng `AppWebView.onBack(fn)`, rồi lùi trong khung `WebApp.hist`, cuối cùng mới đóng và mở lại nơi đã mở trang) → màn trước đó trong `UI.trail` (màn bài trước, bảng trượt, tab đã xem) → Trang chủ → thu nhỏ app. Nút ‹ trên thanh tiêu đề và nút ‹ của khung trang đi cùng đường này. Test: `window.__appHardwareBack()` (`tools/e2e_practice.py`, `tools/e2e_back_button.py`, `tools/e2e_back_steps.py`).
 
 ## 3. Design System
 

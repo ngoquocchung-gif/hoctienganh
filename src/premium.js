@@ -635,10 +635,10 @@
       const plan = e.target.closest('[data-plan]');
       if (plan) { this.sel = plan.dataset.plan; this.render(); return; }
       const b = e.target.closest('[data-pw]'); if (!b) return;
-      const a = b.dataset.pw;
+      const a = b.dataset.pw, ctx = this.ctx;
       if (a === 'close') this.close();
-      else if (a === 'privacy') { this.close(); try { window.AppHost.openWebApp('privacy.html', Lx('premium.wall.chinh_sach_quyen_rieng_tu')); } catch (_) {} }
-      else if (a === 'terms') { this.close(); try { window.AppHost.openWebApp('terms.html', Lx('terms.title')); } catch (_) {} }
+      else if (a === 'privacy') { this.close(); try { window.AppHost.openWebApp('privacy.html', Lx('premium.wall.chinh_sach_quyen_rieng_tu'), { onExit: () => this.show(ctx) }); } catch (_) {} }
+      else if (a === 'terms') { this.close(); try { window.AppHost.openWebApp('terms.html', Lx('terms.title'), { onExit: () => this.show(ctx) }); } catch (_) {} }
       else if (a === 'manage') api.manage();
       else if (a === 'restore') {
         await Billing.init();

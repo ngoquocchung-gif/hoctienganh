@@ -162,7 +162,8 @@
     });
   }
 
-  const isNav = (b) => b.callback_data === 'menu:home' || /^(◀️|◀|⬅️|🔙|↩️)/u.test(b.text) || /quay lại|menu chính|thoát bài|trở về/i.test(b.text)
+  const isBack = (b) => /^(◀️|◀|⬅️|🔙|↩️)/u.test(b.text);
+  const isNav = (b) => b.callback_data === 'menu:home' || isBack(b) || /quay lại|menu chính|thoát bài|trở về/i.test(b.text)
     || (/^(🏠|❌)/u.test(b.text) && /^menu:/.test(b.callback_data || ''));
   const isChoice = (b) => /^[A-F]$/.test(b.text.trim()) || /^[A-F][.)]\s+\S/.test(b.text.trim());
   function splitBtn(t) { const m = String(t).match(LEAD); return m ? { ic: m[0].trim(), label: t.slice(m[0].length).trim() || t } : { ic: '', label: t.trim() }; }
@@ -303,7 +304,7 @@
       const box = el('div', 'pnav');
       for (const b of navs) {
         const S = splitBtn(b.text);
-        const home = b.callback_data === 'menu:home' || /menu chính/i.test(S.label);
+        const home = !isBack(b) && b.callback_data === 'menu:home';
         const c = el('button', 'navb', `<span>${home ? '⌂' : '‹'}</span> ${esc(S.label)}`);
         c.onclick = () => ctx.press(m, b, c);
         box.appendChild(c);
@@ -338,5 +339,5 @@
     return d;
   }
 
-  window.Pretty = { full, summary, audioTitle, isCaptionOnly, parseTitle, sentence, themeOf, lead, text };
+  window.Pretty = { full, summary, audioTitle, isCaptionOnly, isBack, parseTitle, sentence, themeOf, lead, text };
 })();

@@ -38,7 +38,7 @@
       PX._reg = true;
       AppWebView.onBack(() => {
         if (EX.backSheet()) return true;
-        if (PX.busyOn) return true;
+        if (PX.busyOn) { EX.toast(Lx('wp.busy_note')); return true; }
         if (PX.cur === 'home' || !PX.backFn) return false;
         return PX.backFn() !== false;
       });

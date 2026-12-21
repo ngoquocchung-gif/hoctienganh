@@ -579,7 +579,6 @@ async function boot() {
   window.addEventListener('app-lang', async () => { await L10n.init(Store); document.title = Lx('v6.index.title'); shell(); await route(); });
   window.addEventListener('hashchange', route);
   setupSwipe();
-  if (embedded && wv.stepBack) wv.stepBack(true);
   if (wv && wv.onBack) wv.onBack(() => {
     const bgs = document.querySelectorAll('.modal-bg');
     if (bgs.length) { const bg = bgs[bgs.length - 1]; if (bg.dataset.closable !== '0') bg.remove(); return true; }

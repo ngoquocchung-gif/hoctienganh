@@ -436,7 +436,7 @@
       '<p class="small muted">Khi thử lại, chỉ phần bị lỗi được tạo lại. Bài đang làm dở (nếu có) và dữ liệu cũ không bị ảnh hưởng.</p>' +
       '<div class="ex-row"><button class="ex-btn pri" data-retry>Tạo lại phần lỗi</button><button class="ex-btn ghost" data-home>Về trang THPT</button></div></div>';
     host.querySelector('[data-retry]').onclick = () => { if (hooks && hooks.retry) hooks.retry(); };
-    host.querySelector('[data-home]').onclick = () => { location.hash = '#/thpt'; };
+    host.querySelector('[data-home]').onclick = () => EX.go('#/thpt');
   }
 
   TH.create = async function (opt, host, hooks) {

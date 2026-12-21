@@ -170,7 +170,7 @@ const fromName=(qs.get('from')||'').replace(/[\u0000-\u001f<>]/g,'').slice(0,40)
 const backTo=BACKS[rawBack]||(/^\/webapp\/[\w\-./]+(\?[^#]*)?(#.*)?$/.test(rawBack)&&!/\.\.|api-key/.test(rawBack)?[rawBack,()=>fromName||Lx('ak.prev_page')]:null);
 let saved=false;
 function paintBack(){$('back').textContent=backTo?'◀️ '+Kx('quay_lai',{from:backTo[1]()}):Kx(saved?'xong_bat_dau_hoc':'xong')}
-$('back').onclick=()=>{if(backTo)location.href=backTo[0];else if(tg&&tg.close&&window.parent!==window)tg.close();else history.back()};
+$('back').onclick=()=>{if(backTo)location.href=backTo[0];else if(tg&&tg.back&&window.parent!==window)tg.back();else history.back()};
 const paint=()=>{window.AppI18n.apply(document);render();paintBack()};
 window.addEventListener('app-lang',paint);paint();
 </script></body></html>

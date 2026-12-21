@@ -10,6 +10,7 @@ import time
 import traceback
 import uuid
 import wave
+from contextvars import ContextVar
 from pathlib import Path
 
 import appbridge
@@ -41,6 +42,12 @@ def tr(key, **kw):
 
 
 STATE = {'first_name': 'Bạn', 'ready': False, 'boot_error': ''}
+RUN = ContextVar('run', default=None)
+
+
+def _post_chat(event, data=None):
+    appbridge.post('chat', _json({**event, 'run': RUN.get()}), data)
+
 
 _APP_ENV = {
     'WEBAPP_BASE_URL': 'https://localhost',
@@ -218,7 +225,7 @@ class Transport:
         extra = {k: payload.get(k) for k in ('title', 'performer', 'meta') if payload.get(k)}
         if data:
             extra['mime'] = _sniff_audio_mime(data, '') or _image_mime(data)
-        appbridge.post('chat', _json({'op': 'send', 'msg': {**view, **extra}}), data if data else None)
+        _post_chat({'op': 'send', 'msg': {**view, **extra}}, data if data else None)
         await asyncio.sleep(0)
         return view
 
@@ -250,9 +257,19 @@ class Transport:
         finally:
             c.close()
         view = self.view(self._row(message_id))
-        appbridge.post('chat', _json({'op': 'edit', 'msg': view}), None)
+        _post_chat({'op': 'edit', 'msg': view})
         await asyncio.sleep(0)
         return view
+
+    def restore(self, message_id, shown):
+        markup = shown.get('reply_markup')
+        c = self.learner.db()
+        try:
+            c.execute('UPDATE app_messages SET text=?, caption=?, parse_mode=?, markup_json=?, deleted=0 WHERE id=?',
+                      (shown.get('text'), shown.get('caption'), shown.get('parse_mode'), _json(markup) if markup else None, int(message_id)))
+            c.commit()
+        finally:
+            c.close()
 
     async def delete(self, chat_id, message_id):
         from appchat.exceptions import ChatBadRequest
@@ -265,11 +282,11 @@ class Transport:
             c.commit()
         finally:
             c.close()
-        appbridge.post('chat', _json({'op': 'delete', 'id': int(message_id)}), None)
+        _post_chat({'op': 'delete', 'id': int(message_id)})
         return True
 
     async def callback_answer(self, cb_id, text, alert):
-        appbridge.post('chat', _json({'op': 'cb_answer', 'cb_id': cb_id, 'text': text, 'alert': alert}), None)
+        _post_chat({'op': 'cb_answer', 'cb_id': cb_id, 'text': text, 'alert': alert})
 
     def get_upload(self, file_id):
         return self.uploads.get(str(file_id))
@@ -1156,6 +1173,7 @@ def _chat():
 async def handle_update(update_json, data=None):
     from appchat import types as T
     u = json.loads(update_json)
+    RUN.set(u.get('run'))
     kind = u.get('kind')
     handled = False
     cb_id = ''
@@ -1184,6 +1202,8 @@ async def handle_update(update_json, data=None):
                     u['message_id'] = cur.lastrowid
                 finally:
                     c.close()
+            if u.get('shown'):
+                TRANSPORT.restore(u['message_id'], u['shown'])
             row = TRANSPORT._row(u.get('message_id'))
             if row:
                 message = TRANSPORT.make_message(TRANSPORT.view(row), BOT)
@@ -1199,7 +1219,7 @@ async def handle_update(update_json, data=None):
         tb = traceback.format_exc()
         print(tb)
         if cb_id:
-            appbridge.post('chat', _json({'op': 'cb_answer', 'cb_id': cb_id, 'text': None, 'alert': False}), None)
+            _post_chat({'op': 'cb_answer', 'cb_id': cb_id, 'text': None, 'alert': False})
         return _json({'ok': False, 'error': f'{type(exc).__name__}: {exc}', 'trace': tb[-2000:]})
 
 
