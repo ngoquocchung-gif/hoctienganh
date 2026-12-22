@@ -4,6 +4,7 @@ def envOr = { String name, String fallback -> def v = System.getenv(name); retur
 def appVersionCode = envOr("APP_VERSION_CODE", "1").toInteger()
 def appVersionName = envOr("APP_VERSION_NAME", "1.0.0")
 def admobAppId = "ca-app-pub-3204590644163533~4920857329"
+def admobTestAppId = "ca-app-pub-3940256099942544~3347511713"
 
 android {
     namespace = "vn.englishcoach.aitutor"
@@ -34,6 +35,9 @@ android {
         }
     }
     buildTypes {
+        debug {
+            resValue "string", "admob_app_id", admobTestAppId
+        }
         release {
             if (System.getenv("ANDROID_KEYSTORE_PATH")) {
                 signingConfig signingConfigs.release
@@ -59,8 +63,16 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation "com.google.android.gms:play-services-auth-blockstore:$playServicesBlockstoreVersion"
+    implementation platform("com.google.firebase:firebase-bom:$firebaseBomVersion")
+    implementation "com.google.firebase:firebase-config"
     implementation project(':capacitor-android')
     implementation project(':capacitor-cordova-android-plugins')
 }
 
 apply from: 'capacitor.build.gradle'
+
+if (file('google-services.json').exists()) {
+    apply plugin: 'com.google.gms.google-services'
+} else {
+    logger.warn('google-services.json not found: Firebase is off, ads_enabled stays false')
+}

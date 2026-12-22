@@ -28,6 +28,8 @@ CH Play chỉ nhận file **`.aab`** đã ký. Repo đã có sẵn 2 workflow:
 | `REPORT_FORM_ID`, `REPORT_FORM_ENTRY` | xem mục C |
 | `ADMOB_TEST_DEVICES` | mã máy thử của bạn (mã quảng cáo thật đã có sẵn trong mã nguồn, xem `docs/PRO_VA_QUANG_CAO.md` mục 2.2) |
 
+   Trong mục **Secrets**, thêm `GOOGLE_SERVICES_JSON` (công tắc bật/tắt quảng cáo từ xa, xem `docs/PRO_VA_QUANG_CAO.md` mục 2.1b). Thiếu secret này thì app không hiện quảng cáo.
+
 6. **Actions → Build Android APK + AAB (Google Play) → Run workflow**. Chạy xong, mục **Releases** của repo (phần **Assets**) sẽ có `Engmio-1.1.x-versionCodeN.aab` (để tải lên CH Play) và file `.apk` (để cài thử).
 
 Mỗi lần build, số `versionCode` tự tăng theo số lần chạy, nên mỗi file `.aab` mới đều tải lên được. Tên phiên bản tự tăng sau mỗi lần build thành công (1.1.0, 1.1.1, …); muốn sang 1.2.0 thì đổi `VERSION_SERIES` trong `.github/workflows/android.yml` thành `1.2`.
@@ -118,6 +120,7 @@ Loại dữ liệu khai báo:
 | Thông tin tài chính → Nhật ký mua hàng (gói PRO qua RevenueCat) | Có | Không | Bắt buộc · không phải tạm thời | Chức năng ứng dụng, Phân tích |
 | Hoạt động trong ứng dụng → Nội dung khác do người dùng tạo (bài học/bài luyện do AI tạo gửi lên thư viện cộng đồng, kèm ngôn ngữ giải thích) | Có | Không² | Bắt buộc (không tắt được) | Chức năng ứng dụng |
 | Mã thiết bị hoặc mã khác → mã cài đặt ngẫu nhiên của thư viện cộng đồng (Worker lưu SHA-256 có muối) | Có | Không | Bắt buộc | Chức năng ứng dụng, Chống gian lận |
+| Mã thiết bị hoặc mã khác → mã cài đặt Firebase (Remote Config) | Có | Không | Bắt buộc | Chức năng ứng dụng |
 
 ¹ Giọng nói và nội dung gửi thẳng tới Google Gemini **theo thao tác của người dùng, bằng key của chính họ**. Google coi đây là "xử lý thay mặt" chứ không phải chia sẻ. Nếu muốn thận trọng hơn, có thể đánh dấu "Chia sẻ" cho các dòng có dấu ¹, không bị phạt.
 
@@ -154,7 +157,7 @@ Cảm ơn bạn nhiều!
 
 - [ ] File `.aab` (không phải `.apk`), versionCode lớn hơn lần trước
 - [ ] targetSdk 36 (repo đã đặt sẵn; Google bắt buộc từ 31/08/2026)
-- [ ] `ADMOB_TEST_DEVICES` có mã máy của bạn (app luôn dùng mã quảng cáo thật). **Không bấm quảng cáo trên máy của chính mình.**
+- [ ] `ADMOB_TEST_DEVICES` có mã máy của bạn (bản phát hành dùng mã quảng cáo thật, bản Debug dùng mã test). **Không bấm quảng cáo trên máy của chính mình.**
 - [ ] `CONTACT_EMAIL`, `REPORT_FORM_*` đã đặt (log build có dòng "báo cáo AI: gửi vào Google Form")
 - [ ] Đã cài thử `.apk` release: nhập key → tạo bài → luyện nói → bấm 🚩 gửi thử → dòng báo cáo xuất hiện trong Google Sheets
 - [ ] Link chính sách mở được trên điện thoại

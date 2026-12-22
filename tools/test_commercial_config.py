@@ -53,7 +53,10 @@ with tempfile.TemporaryDirectory() as tmp:
               f'{scenario}: quảng cáo thật, đủ 5 đơn vị khác nhau của đúng nhà xuất bản', {'testing': ads.get('testing'), **units})
     os.environ.clear(); os.environ.update(saved)
 gradle = (APP / 'android/app/build.gradle').read_text(encoding='utf-8')
-check(re.search(r'def admobAppId = "' + PUB + r'~\d{10}"', gradle) and '3940256099942544' not in gradle, 'build.gradle dùng App ID AdMob thật, không còn App ID thử của Google')
+base = re.search(r'defaultConfig \{(.*?)\n    \}', gradle, re.S).group(1)
+release = re.search(r'\n        release \{(.*?)\n        \}', gradle[gradle.index('buildTypes {'):], re.S).group(1)
+check(re.search(r'def admobAppId = "' + PUB + r'~\d{10}"', gradle) and '"admob_app_id", admobAppId' in base and 'admobTestAppId' not in base + release and gradle.count('admobTestAppId') == 2,
+      'build.gradle: bản phát hành dùng App ID AdMob thật, App ID thử của Google chỉ ở bản Debug')
 check(all(PUB.replace('ca-app-', '') in (APP / f).read_text(encoding='utf-8') for f in ('docs/app-ads.txt', 'docs/play/website/app-ads.txt')), 'app-ads.txt trùng mã nhà xuất bản')
 
 print('Mặc định trong mã nguồn')

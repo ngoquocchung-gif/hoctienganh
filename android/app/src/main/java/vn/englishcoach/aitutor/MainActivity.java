@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(DeviceIdentityPlugin.class);
         registerPlugin(DeviceTtsPlugin.class);
         registerPlugin(PersistStorePlugin.class);
+        registerPlugin(AdsSwitchPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

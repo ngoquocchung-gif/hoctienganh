@@ -130,6 +130,21 @@ Người học đọc trọn kết quả trước; quảng cáo chỉ hiện khi
 
 Test: `node tools/test_rewarded_sessions.mjs` (trong `npm test`: video thưởng, ticket, chống cấp trùng, bỏ thưởng 2 giờ), `python3 tools/e2e_rewarded_sessions.py` (luồng Gặp giáo viên / Hội thoại Live / Phiên dịch Live trên trình duyệt với `__ADS_MOCK__`), `python3 tools/e2e_ads.py`, `python3 tools/e2e_ads_open.py` (mở ứng dụng + quảng cáo gốc), `python3 tools/e2e_ads_pro_cycle.py` (chu kỳ FREE → PRO → FREE → PRO, cả 4 định dạng, `ads_premium` cũ, video thưởng → ticket sau khi PRO hết hạn), `python3 tools/e2e_contrast.py` khi đổi layout.
 
+### 2.1b Công tắc từ xa `ads_enabled` (Firebase Remote Config)
+
+- Tham số Boolean `ads_enabled`, mặc định `false` (`android/app/src/main/res/xml/remote_config_defaults.xml`). Quảng cáo chỉ chạy khi: `ads_enabled` là `true` **và** biến build `ADS_ENABLED` không tắt **và** người dùng không phải PRO.
+- Khi tắt: không gọi plugin AdMob (kể cả màn hỏi đồng ý và `MobileAds.initialize`), không bắt xem video thưởng, lượt miễn phí vẫn dùng được.
+- Đổi trên Firebase: app đang mở nhận ngay nhờ cập nhật thời gian thực; mở lại app thì đọc bản mới (bản phát hành tải lại tối đa 1 lần/giờ). Mất mạng thì dùng giá trị đã nhận gần nhất; máy chưa từng nhận thì là `false`.
+- Thiếu `google-services.json`, Firebase lỗi hoặc đọc công tắc lỗi: coi như `false`.
+- Bản Debug luôn thay mọi ad unit bằng mã test của Google, bật `isTesting`, và dùng App ID mẫu. Bản phát hành dùng mã thật.
+
+**Thiết lập một lần:**
+1. console.firebase.google.com → tạo dự án → **Thêm ứng dụng Android**, tên gói `vn.englishcoach.aitutor` → tải `google-services.json`. Không cần Google Analytics.
+2. GitHub → **Settings → Secrets and variables → Actions → Secrets** → tạo secret `GOOGLE_SERVICES_JSON`, dán nguyên nội dung file. Build trên máy thì đặt file vào `android/app/` và không đưa lên repo.
+3. Firebase → **Remote Config** → tạo tham số `ads_enabled`, kiểu Boolean, giá trị `false` → **Xuất bản**.
+4. Google Cloud Console của dự án đó → bật **Firebase Remote Config Realtime API** nếu chưa bật.
+5. Khi muốn có quảng cáo: đổi `ads_enabled` thành `true` → **Xuất bản**.
+
 ### 2.2 Thiết lập để có thu nhập
 
 1. Tạo tài khoản AdMob (admob.google.com), điền thanh toán và thuế.

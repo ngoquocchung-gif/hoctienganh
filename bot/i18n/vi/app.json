@@ -6448,6 +6448,8 @@
 "priv.ads_link": "Cách Google dùng dữ liệu quảng cáo",
 "priv.ads_data": "Mã nhận dạng quảng cáo (Advertising ID), thông tin thiết bị, địa chỉ IP và vị trí gần đúng suy ra từ IP, tương tác với ứng dụng và quảng cáo, dữ liệu chẩn đoán và hiệu suất.",
 "priv.ads_use": "Hiển thị và đo lường quảng cáo, chống gian lận. Ở khu vực yêu cầu, ứng dụng hỏi sự đồng ý của bạn (Google UMP); bạn đổi lựa chọn trong Cá nhân → Quyền riêng tư quảng cáo, hoặc tắt quảng cáo cá nhân hóa trong cài đặt Google của điện thoại.",
+"priv.fb_data": "Mã cài đặt Firebase, địa chỉ IP, ngôn ngữ, quốc gia, múi giờ, phiên bản ứng dụng và Android.",
+"priv.fb_use": "Nhận cấu hình từ xa của nhà phát triển, ví dụ bật hoặc tắt quảng cáo. Không gửi nội dung học tập.",
 "priv.report_name": "Báo cáo nội dung AI (khi bạn bấm 🚩)",
 "priv.report_data": "Lý do, ghi chú của bạn, tên màn hình, đoạn chữ đang hiện trên màn hình lúc báo cáo (bạn xem trước được), phiên bản ứng dụng và thời điểm. Chỉ API key và token được che, nên đoạn chữ có thể chứa tên, câu trả lời hoặc nội dung học của bạn. Báo cáo được gửi cho nhà phát triển qua Google Forms hoặc email.",
 "priv.report_use": "Giúp nhà phát triển cải thiện bộ lọc nội dung. Chưa có cơ chế tự xóa: báo cáo được giữ tới khi nhà phát triển xóa hoặc bạn yêu cầu xóa.",

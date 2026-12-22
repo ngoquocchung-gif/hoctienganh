@@ -6448,6 +6448,8 @@
 "priv.ads_link": "Cara Google menggunakan data iklan",
 "priv.ads_data": "ID Iklan, informasi perangkat, alamat IP dan perkiraan lokasi darinya, interaksi dengan aplikasi dan iklan, data diagnostik dan performa.",
 "priv.ads_use": "Menampilkan dan mengukur iklan, mencegah penipuan. Di wilayah yang mewajibkan, aplikasi meminta persetujuanmu (Google UMP); ubah pilihan di Profil → Privasi iklan, atau matikan iklan yang dipersonalisasi di setelan Google ponsel.",
+"priv.fb_data": "ID instalasi Firebase, alamat IP, bahasa, negara, zona waktu, versi aplikasi dan Android.",
+"priv.fb_use": "Menerima pengaturan jarak jauh dari pengembang, misalnya menyalakan atau mematikan iklan. Konten belajar tidak dikirim.",
 "priv.report_name": "Laporan konten AI (saat kamu mengetuk 🚩)",
 "priv.report_data": "Alasan, catatanmu, nama layar, teks yang tampil di layar saat melapor (bisa dilihat dulu), versi aplikasi, dan waktu. Hanya kunci API dan token yang disamarkan, sehingga teks bisa memuat nama, jawaban, atau materi belajarmu. Laporan dikirim ke pengembang lewat Google Forms atau email.",
 "priv.report_use": "Membantu pengembang memperbaiki filter konten. Tidak ada penghapusan otomatis: laporan disimpan sampai pengembang menghapusnya atau kamu memintanya.",

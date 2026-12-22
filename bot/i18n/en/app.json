@@ -6454,6 +6454,8 @@
 "priv.ads_link": "How Google uses advertising data",
 "priv.ads_data": "Advertising ID, device information, IP address and the approximate location derived from it, app and ad interactions, diagnostics and performance data.",
 "priv.ads_use": "Showing and measuring ads, fraud prevention. Where required, the app asks for your consent (Google UMP); you can change your choice in Profile → Ad privacy, or turn off personalised ads in your phone's Google settings.",
+"priv.fb_data": "Firebase installation ID, IP address, language, country, time zone, app and Android version.",
+"priv.fb_use": "Receiving remote settings from the developer, such as turning ads on or off. No learning content is sent.",
 "priv.report_name": "Reporting AI content (when you tap 🚩)",
 "priv.report_data": "The reason, your note, the screen name, the text shown on the screen when you report (you can preview it), the app version and the time. Only API keys and tokens are masked, so the text may contain your name, answers or learning content. Reports are sent to the developer through Google Forms or email.",
 "priv.report_use": "Helps the developer improve content filtering. There is no automatic deletion: reports are kept until the developer deletes them or you ask for deletion.",

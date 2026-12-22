@@ -6454,6 +6454,8 @@
 "priv.ads_link": "Cómo usa Google los datos publicitarios",
 "priv.ads_data": "ID de publicidad, información del dispositivo, dirección IP y ubicación aproximada deducida de ella, interacciones con la app y los anuncios, datos de diagnóstico y rendimiento.",
 "priv.ads_use": "Mostrar y medir anuncios y prevenir el fraude. Donde se exige, la aplicación pide tu consentimiento (Google UMP); puedes cambiarlo en Perfil → Privacidad de anuncios o desactivar los anuncios personalizados en los ajustes de Google del teléfono.",
+"priv.fb_data": "ID de instalación de Firebase, dirección IP, idioma, país, zona horaria, versión de la app y de Android.",
+"priv.fb_use": "Recibir ajustes remotos del desarrollador, como activar o desactivar los anuncios. No se envía contenido de aprendizaje.",
 "priv.report_name": "Denunciar contenido de IA (al tocar 🚩)",
 "priv.report_data": "El motivo, tu nota, el nombre de la pantalla, el texto que aparece en pantalla al denunciar (puedes verlo antes), la versión de la app y la hora. Solo se ocultan claves API y tokens, así que el texto puede contener tu nombre, respuestas o contenido de estudio. Los informes llegan al desarrollador por Google Forms o por correo.",
 "priv.report_use": "Ayuda al desarrollador a mejorar el filtro de contenido. No hay borrado automático: los informes se conservan hasta que el desarrollador los borre o tú lo pidas.",

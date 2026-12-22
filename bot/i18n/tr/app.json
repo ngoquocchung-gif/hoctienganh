@@ -6448,6 +6448,8 @@
 "priv.ads_link": "Google reklam verilerini nasıl kullanır",
 "priv.ads_data": "Reklam kimliği, cihaz bilgileri, IP adresi ve ondan çıkarılan yaklaşık konum, uygulama ve reklam etkileşimleri, tanılama ve performans verileri.",
 "priv.ads_use": "Reklam gösterme ve ölçme, dolandırıcılığı önleme. Gerekli bölgelerde uygulama onayını ister (Google UMP); tercihini Profil → Reklam gizliliği bölümünden değiştirebilir veya telefonun Google ayarlarından kişiselleştirilmiş reklamları kapatabilirsin.",
+"priv.fb_data": "Firebase yükleme kimliği, IP adresi, dil, ülke, saat dilimi, uygulama ve Android sürümü.",
+"priv.fb_use": "Geliştiricinin uzaktan ayarlarını almak, örneğin reklamları açmak veya kapatmak. Öğrenme içeriği gönderilmez.",
 "priv.report_name": "Yapay zekâ içeriği bildirimi (🚩 simgesine dokunduğunda)",
 "priv.report_data": "Sebep, notun, ekran adı, bildirim anında ekranda görünen metin (önceden görebilirsin), uygulama sürümü ve zaman. Yalnızca API anahtarları ve belirteçler gizlenir; bu yüzden metin adını, yanıtlarını veya ders içeriğini içerebilir. Bildirimler geliştiriciye Google Forms veya e-posta ile ulaşır.",
 "priv.report_use": "Geliştiricinin içerik filtresini iyileştirmesine yardımcı olur. Otomatik silme yoktur: bildirimler geliştirici silene veya sen silinmesini isteyene kadar saklanır.",

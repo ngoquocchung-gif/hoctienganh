@@ -149,5 +149,12 @@ registered = re.findall(r'registerPlugin\((\w+)\.class\)', activity)
 check(plugins and sorted(plugins) == sorted(registered), 'MainActivity đăng ký đủ plugin Capacitor tự viết', f'{plugins} / {registered}')
 check('PersistStorePlugin' not in plugins or 'play-services-auth-blockstore' in gradle, 'build.gradle có thư viện Block Store cho PersistStorePlugin')
 
+defaults = {e.findtext('key'): e.findtext('value') for e in ET.parse(RES / 'xml' / 'remote_config_defaults.xml').getroot()}
+check(defaults == {'ads_enabled': 'false'}, 'Remote Config: ads_enabled mặc định false', str(defaults))
+root_gradle = (APP / 'android' / 'build.gradle').read_text(encoding='utf-8')
+check('com.google.firebase:firebase-config' in gradle and 'firebaseBomVersion' in gradle and 'com.google.gms:google-services' in root_gradle, 'Gradle có Firebase Remote Config và plugin google-services')
+debug = re.search(r'\bdebug \{(.*?)\}', gradle, re.S)
+check(debug and 'admobTestAppId' in debug.group(1) and 'admobTestAppId = "ca-app-pub-3940256099942544~3347511713"' in gradle, 'bản Debug dùng App ID AdMob mẫu của Google')
+
 print(f'\n{passed} passed, {failed} failed')
 sys.exit(1 if failed else 0)

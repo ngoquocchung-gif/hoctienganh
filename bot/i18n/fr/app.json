@@ -6454,6 +6454,8 @@
 "priv.ads_link": "Utilisation des données publicitaires par Google",
 "priv.ads_data": "Identifiant publicitaire, informations sur l'appareil, adresse IP et position approximative qui en découle, interactions avec l'application et les publicités, données de diagnostic et de performance.",
 "priv.ads_use": "Affichage et mesure des publicités, lutte contre la fraude. Là où c'est requis, l'application demande ton consentement (Google UMP) ; tu peux modifier ton choix dans Profil → Confidentialité des pubs, ou désactiver la personnalisation des annonces dans les réglages Google du téléphone.",
+"priv.fb_data": "Identifiant d’installation Firebase, adresse IP, langue, pays, fuseau horaire, version de l’application et d’Android.",
+"priv.fb_use": "Recevoir les réglages à distance du développeur, par exemple activer ou désactiver les annonces. Aucun contenu d’apprentissage n’est envoyé.",
 "priv.report_name": "Signalement d'un contenu IA (quand tu appuies sur 🚩)",
 "priv.report_data": "Le motif, ta note, le nom de l'écran, le texte affiché à l'écran au moment du signalement (tu peux le prévisualiser), la version de l'application et l'heure. Seuls les clés API et jetons sont masqués : le texte peut donc contenir ton prénom, tes réponses ou du contenu d'étude. Les signalements parviennent au développeur via Google Forms ou par e-mail.",
 "priv.report_use": "Aide le développeur à améliorer le filtrage. Pas de suppression automatique : les signalements sont conservés jusqu'à leur suppression par le développeur ou à ta demande.",

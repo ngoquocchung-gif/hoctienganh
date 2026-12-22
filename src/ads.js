@@ -7,7 +7,7 @@
     interstitial: 'ca-app-pub-3940256099942544/1033173712',
     rewarded: 'ca-app-pub-3940256099942544/5224354917',
     appOpen: 'ca-app-pub-3940256099942544/9257395921',
-    native: 'test',
+    native: 'ca-app-pub-3940256099942544/2247696110',
   };
   const DEFAULTS = Lx.map({
     enabled: true, testing: false, banner: '', interstitial: '', rewarded: '', appOpen: '', native: '',
@@ -70,7 +70,7 @@
   }
 
   const Ads = {
-    cfg: { ...DEFAULTS }, P: null, ready: false, canRequest: false, premium: false, started: false, native: false,
+    cfg: { ...DEFAULTS }, remote: false, P: null, ready: false, canRequest: false, premium: false, started: false, native: false,
     privacyRequired: false, bannerOn: false, bannerShown: false, bannerBlock: new Set(), bannerQ: Promise.resolve(),
     interReady: false, interShowing: false, rewardReady: false, rewardLoading: null, rewardBusy: false, rewardFailedAt: 0, rewardTokens: new Set(), sessionStart: now(), quietUntil: 0,
     pendingBreak: null, quizSeen: 0, webappOpenedAt: 0, nativeFilled: false, nativeFailed: false,
@@ -90,14 +90,43 @@
       const Cap = window.Capacitor;
       this.native = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
       try { localStorage.removeItem('ads_free_until'); } catch (_) {}
+      await this.readSwitch(Cap);
       const Pro = window.AppPro;
       this.premium = Pro && Pro.ready ? !!Pro.isPro() : !!LS.get('ads_premium', false);
       LS.set('ads_premium', this.premium);
-      if (!this.cfg.enabled || this.premium) return;
+      if (this.adFree()) return;
       await this.boot();
     },
 
+    switchedOn() { return !!this.cfg.enabled && this.remote; },
+    async readSwitch(Cap) {
+      let st = null;
+      if (window.__ADS_MOCK__) st = { enabled: window.__ADS_REMOTE__ !== false, debug: !!window.__ADS_DEBUG__ };
+      else if (this.native) {
+        try {
+          const S = (Cap.Plugins && Cap.Plugins.AdsSwitch) || Cap.registerPlugin('AdsSwitch');
+          S.addListener('change', (s) => this.setRemote(!!(s && s.enabled === true)));
+          st = await S.getState();
+        } catch (e) { console.warn('[ads] switch', e); }
+      }
+      if (!st) return;
+      if (st.debug) {
+        this.cfg.testing = true;
+        for (const k of Object.keys(TEST_IDS)) if (this.cfg[k]) this.cfg[k] = TEST_IDS[k];
+      }
+      this.switchRead = true;
+      this.remote = st.enabled === true;
+    },
+    setRemote(on) {
+      if (!this.switchRead || on === this.remote) return;
+      this.remote = on;
+      if (!on) { this.teardown(); return; }
+      if (this.adFree()) return;
+      if (this.ready) this.activate(); else this.boot();
+    },
+
     boot() {
+      if (!this.switchedOn()) return Promise.resolve(false);
       if (this.ready) return Promise.resolve(true);
       if (!this.booting) this.booting = this.bootOnce().finally(() => { this.booting = null; });
       return this.booting;
@@ -117,7 +146,7 @@
         this.privacyRequired = info.privacyOptionsRequirementStatus === 'REQUIRED';
         this.canRequest = !!info.canRequestAds;
       } catch (e) { console.warn('[ads] consent', e); this.canRequest = await this.consentAfterError(e); }
-      if (!this.canRequest) return false;
+      if (!this.canRequest || !this.switchedOn()) return false;
       try {
         await this.P.initialize({
           initializeForTesting: !!this.cfg.testing || !!(this.cfg.testDevices || []).length, testingDevices: this.cfg.testDevices || [],
@@ -142,7 +171,7 @@
     },
 
     activate() {
-      if (!this.ready || this.premium) return;
+      if (!this.ready || this.adFree()) return;
       this.prepareInterstitial();
       this.prepareReward();
       clearTimeout(this.appOpenTimer);
@@ -182,13 +211,13 @@
       P.addListener('appOpenAdFailedToLoad', () => { this.appOpenReady = false; this.appOpenLoading = false; });
     },
 
-    adFree() { return this.premium; },
+    adFree() { return this.premium || !this.switchedOn(); },
     setPremium(on) {
       on = !!on;
       const was = this.premium;
       this.premium = on; LS.set('ads_premium', on);
       if (on) { this.teardown(); return; }
-      if (!was || !this.started || !this.cfg.enabled) return;
+      if (!was || !this.started || !this.switchedOn()) return;
       if (this.ready) this.activate(); else this.boot();
     },
     fsBusy() { return !!(this.interShowing || this.fullscreen); },
@@ -225,11 +254,11 @@
     },
     async hideBannerNow() { await this.bannerOp(async () => { if (this.bannerOn) { try { await this.P.hideBanner(); } catch (_) {} this.bannerOn = false; document.documentElement.style.setProperty('--ad-bottom', '0px'); } }); },
     prepareInterstitial() {
-      if (!this.ready || !this.cfg.interstitial || this.interReady || this.premium) return;
+      if (!this.ready || !this.cfg.interstitial || this.interReady || this.adFree()) return;
       this.P.prepareInterstitial({ adId: this.cfg.interstitial, isTesting: !!this.cfg.testing, npa: !!this.cfg.npa }).then(() => { this.interReady = true; }).catch(() => {});
     },
     prepareReward() {
-      if (!this.ready || !this.cfg.rewarded || this.premium || !this.P) return Promise.resolve(false);
+      if (!this.ready || !this.cfg.rewarded || this.adFree() || !this.P) return Promise.resolve(false);
       if (this.rewardReady) return Promise.resolve(true);
       if (!this.rewardLoading) {
         this.rewardLoading = Promise.resolve()
@@ -242,7 +271,7 @@
     afterFullscreen() { this.syncBanner(); this.syncNative(); },
 
     prepareAppOpen() {
-      if (!this.ready || !this.cfg.appOpen || this.premium || this.appOpenLoading || (this.appOpenReady && now() - this.appOpenLoadedAt < 3.5 * 3600 * 1000)) return;
+      if (!this.ready || !this.cfg.appOpen || this.adFree() || this.appOpenLoading || (this.appOpenReady && now() - this.appOpenLoadedAt < 3.5 * 3600 * 1000)) return;
       this.appOpenLoading = true; this.appOpenReady = false;
       this.P.loadAppOpen({ adId: this.cfg.appOpen }).then(() => { this.appOpenReady = true; this.appOpenLoadedAt = now(); })
         .catch(() => { this.appOpenReady = false; }).finally(() => { this.appOpenLoading = false; });
@@ -413,7 +442,7 @@
       return true;
     },
 
-    rewardSupported() { const Cap = window.Capacitor; return !!(this.cfg.enabled && this.cfg.rewarded && (window.__ADS_MOCK__ || (Cap && Cap.isNativePlatform && Cap.isNativePlatform()))); },
+    rewardSupported() { const Cap = window.Capacitor; return !!(this.switchedOn() && this.cfg.rewarded && (window.__ADS_MOCK__ || (Cap && Cap.isNativePlatform && Cap.isNativePlatform()))); },
     async waitRewardLoaded() {
       if (this.rewardReady) return true;
       const ms = Math.max(3, Number(this.cfg.rewardLoadWaitSec) || 15) * 1000;
@@ -425,7 +454,7 @@
       this.rewardBusy = true;
       try {
         if (!this.ready) { try { await this.boot(); } catch (_) {} }
-        if (!this.ready || !this.P || !this.cfg.rewarded || !this.canRequest) return this.noVideo('unavailable', purpose);
+        if (!this.ready || !this.P || !this.cfg.rewarded || !this.canRequest || !this.switchedOn()) return this.noVideo('unavailable', purpose);
         if (!(await this.waitRewardLoaded())) return this.noVideo(this.rewardFailedAt && now() - this.rewardFailedAt < 60000 ? 'nofill' : 'timeout', purpose);
         if (this.fsBusy()) return { status: 'busy' };
         return await this.playRewarded(purpose);

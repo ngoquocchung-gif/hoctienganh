@@ -868,6 +868,7 @@ Kiểm tra lẫn giọng bài đã lưu: `vip_lesson_core.js` `checkLessonVoices
 
 **Bắt buộc:**
 - `src/ads.js`
+- Công tắc từ xa `ads_enabled`: `android/app/src/main/java/vn/englishcoach/aitutor/AdsSwitchPlugin.java`, `android/app/src/main/res/xml/remote_config_defaults.xml`, `android/app/build.gradle` (Firebase, App ID Debug), test `tools/test_ads_switch.mjs`
 - `src/app.js` (các điểm gọi `Ads.block`, `onView`, `onWebApp`, `beforeAction`; `AppHost.lessonBreak(ms)`)
 - `bot/i18n/*/app.json` (`ads.defaults.*`: câu dò điểm dừng, phải khớp `bot.json` cùng ngôn ngữ)
 - `bot/webapp/hoc_homnay.html` (`#readerBack`: rời bài sau ≥ `webappMinSec` → `AppHost.lessonBreak` → `Ads.lessonBreak`, xen kẽ dùng chung bộ giới hạn; không đặt quảng cáo lúc mở bài hay trong lúc học)

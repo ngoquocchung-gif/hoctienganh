@@ -64,7 +64,7 @@ function boot(store, opts = {}) {
       readyState: 'complete', hidden: false, visibilityState: 'visible', body: { appendChild() {} }, documentElement: { style: { setProperty() {} } },
       addEventListener() {}, querySelectorAll: () => [], querySelector: () => null, getElementById: () => null, createElement: el,
     },
-    Capacitor: { isNativePlatform: () => true, isPluginAvailable: () => false, Plugins: { AdMob: adm }, registerPlugin: () => adm },
+    Capacitor: { isNativePlatform: () => true, isPluginAvailable: () => false, Plugins: { AdMob: adm, AdsSwitch: { addListener() {}, getState: async () => ({ enabled: true, debug: false }) } }, registerPlugin: () => adm },
     AppI18n, AppHost: { toast(t) { if (opts.toasts) opts.toasts.push(String(t)); }, openExternal() {}, openWebApp() {} },
   };
   sandbox.window = sandbox;

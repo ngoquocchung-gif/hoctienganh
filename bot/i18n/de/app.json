@@ -6454,6 +6454,8 @@
 "priv.ads_link": "So verwendet Google Werbedaten",
 "priv.ads_data": "Werbe-ID, Geräteinformationen, IP-Adresse und daraus abgeleiteter ungefährer Standort, App- und Anzeigeninteraktionen, Diagnose- und Leistungsdaten.",
 "priv.ads_use": "Anzeigen ausliefern und messen, Betrug verhindern. Wo erforderlich, fragt die App nach deiner Einwilligung (Google UMP); du kannst sie unter Profil → Werbe-Datenschutz ändern oder personalisierte Werbung in den Google-Einstellungen des Telefons abschalten.",
+"priv.fb_data": "Firebase-Installations-ID, IP-Adresse, Sprache, Land, Zeitzone, App- und Android-Version.",
+"priv.fb_use": "Empfang von Fernkonfigurationen des Entwicklers, etwa zum Ein- oder Ausschalten von Werbung. Es werden keine Lerninhalte gesendet.",
 "priv.report_name": "Meldung von KI-Inhalten (wenn du auf 🚩 tippst)",
 "priv.report_data": "Grund, deine Notiz, Name des Bildschirms, der beim Melden angezeigte Text (mit Vorschau), App-Version und Zeitpunkt. Nur API-Schlüssel und Tokens werden unkenntlich gemacht, der Text kann also deinen Namen, Antworten oder Lerninhalte enthalten. Meldungen gehen per Google Forms oder E-Mail an den Entwickler.",
 "priv.report_use": "Hilft dem Entwickler, den Inhaltsfilter zu verbessern. Keine automatische Löschung: Meldungen bleiben gespeichert, bis der Entwickler sie löscht oder du die Löschung verlangst.",
