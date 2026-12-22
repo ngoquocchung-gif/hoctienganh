@@ -100,7 +100,7 @@ def main():
         page.wait_for_selector('#oName', timeout=15000)
         page.fill('#oName', label)
         if key:
-            page.fill('#oKey', key)
+            page.evaluate("k => localStorage.setItem('english_coach_gemini_keys', JSON.stringify([k]))", key)
         page.click('#oGo')
         page.wait_for_selector('#vHome:not([hidden])', timeout=60000)
         page.wait_for_timeout(2500)

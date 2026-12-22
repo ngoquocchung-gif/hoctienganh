@@ -62,7 +62,7 @@ def main():
             page.wait_for_selector('#oName', timeout=15000)
             page.fill('#oName', onboard[0])
             if onboard[1]:
-                page.fill('#oKey', onboard[1])
+                page.evaluate("k => localStorage.setItem('english_coach_gemini_keys', JSON.stringify([k]))", onboard[1])
             page.click('#oGo')
         page.wait_for_selector('#vHome:not([hidden])', timeout=60000)
         page.wait_for_timeout(2000)

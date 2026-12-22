@@ -78,6 +78,13 @@
     showConfirm(msg, cb) { if (host && host.dialog) { host.dialog.confirm(String(msg == null ? '' : msg)).then((r) => cb && cb(r)); return; } const r = confirm(msg); cb && cb(r); },
     showPopup(p, cb) { p = p || {}; if (host && host.dialog) { host.dialog.popup(p).then((id) => cb && cb(id)); return; } const r = confirm((p.title ? p.title + '\n\n' : '') + (p.message || '')); cb && cb(r ? ((p.buttons && p.buttons[0] && p.buttons[0].id) || 'ok') : 'cancel'); },
     friendlyError(status, body) { return host && host.friendlyGeminiError ? host.friendlyGeminiError(status, body) : (Lx('inpage.common.loi_ai_http')); },
+    errorText(e, fallback) {
+      const m = String((e && (e.userMessage || e.message)) || (typeof e === 'string' ? e : '') || '').trim(), name = String((e && e.name) || '');
+      if (/failed to fetch|networkerror|load failed|network request failed/i.test(m)) return this.friendlyError(0, '');
+      if (/not-allowed|NotAllowed|permission denied/i.test(name + ' ' + m)) return Lx('wp.mic_denied');
+      if (!m || (name && !/^(Error|LessonError)$/.test(name)) || /HTTP|JSON|IndexedDB|undefined|\bnull\b|is not (?:a function|defined|iterable|an object|a constructor)|Cannot (?:read|set|convert|destructure)|Unexpected (?:token|end)|Exception|AIza|Traceback|^[a-z][a-z_-]*$|^[a-z]+ [a-z]+$/.test(m)) { console.warn('[page]', e); return fallback || Lx('wp.error'); }
+      return m;
+    },
     openLink(url) { host ? host.openExternal(url) : window.open(url, '_blank'); },
     openKeys(from) { try { if (host && host.openKeys) return host.openKeys({ from: String(from || '') }) !== false; } catch (_) {} return false; },
     openKeyVideo() { try { if (host && host.openKeyVideo) { host.openKeyVideo(); return true; } } catch (_) {} return false; },

@@ -82,7 +82,7 @@ def main():
             page.wait_for_timeout(600)
             state = fr.evaluate("({over: document.documentElement.scrollWidth - window.innerWidth, text: document.getElementById('lessonContent').innerText})")
             check(f'{lang} đọc bài: không tràn ngang', state['over'] <= 1, str(state['over']))
-            check(f'{lang} đọc bài: nhãn theo ngôn ngữ, không còn tiếng Việt', cat['lv.progress'].lower() in state['text'].lower() and not VIETNAMESE.search(state['text']), ' | '.join(l for l in state['text'].split('\n') if VIETNAMESE.search(l))[:300])
+            check(f'{lang} đọc bài: nhãn theo ngôn ngữ, không còn tiếng Việt', cat['lv.sec_vocab'].lower() in state['text'].lower() and not VIETNAMESE.search(state['text']), ' | '.join(l for l in state['text'].split('\n') if VIETNAMESE.search(l))[:300])
             page.screenshot(path=str(e2e.SHOTS / f'rtl_{lang}_reader.png'))
             fr.evaluate("document.getElementById('readerBack').click()")
             page.evaluate('window.__appHardwareBack()'); page.wait_for_timeout(600)

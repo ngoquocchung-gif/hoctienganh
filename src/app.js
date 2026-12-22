@@ -104,6 +104,13 @@
     } catch (e) { return { ok: false, status: 0, message: friendlyGeminiError(0, String((e && e.message) || e)) }; }
     finally { clearTimeout(timer); }
   }
+  const uiError = (text) => Object.assign(new Error(text), { ui: true });
+  const errText = (e, fallback) => {
+    if (e && e.ui && e.message) return e.message;
+    console.warn('[err]', e);
+    return fallback || Lx('app.learn_hub.loi');
+  };
+  const lower = (s) => { const l = window.AppI18n.lang(); return l === 'de' ? String(s) : String(s).toLocaleLowerCase(l); };
   const fmtBytes = (n) => { n = Number(n) || 0; return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : n >= 1024 ? Math.round(n / 1024) + ' KB' : n + ' B'; };
 
   const LS = {
@@ -171,18 +178,17 @@
       this.worker = new Worker('worker.js?v=' + BUILD);
       this.worker.onmessage = (e) => this.onMessage(e.data);
       this.worker.onerror = (e) => { if (this.ready) this.crashed('Worker: ' + (e.message || e)); else bootError('Worker: ' + (e.message || e)); };
-      const tz = -new Date().getTimezoneOffset() / 60;
-      this.send({ type: 'boot', build: BUILD, keys: appKeys(), tz_offset: LS.get('app_tz_offset', 7) ?? tz, lang: Lang.state(), strings: { local_error: Lx('app.boot.local_error') } });
+      this.send({ type: 'boot', build: BUILD, keys: appKeys(), tz_offset: -new Date().getTimezoneOffset() / 60, lang: Lang.state(), strings: { local_error: Lx('app.learn_hub.loi') } });
       lastKeysJson = JSON.stringify(appKeys());
     },
-    send(msg, transfer) { if (!this.worker) throw new Error(Lx('app.server.gia_su_dang_dung_bam_khoi')); this.worker.postMessage(msg, transfer || []); },
+    send(msg, transfer) { if (!this.worker) throw uiError(Lx('app.server.gia_su_dang_dung_bam_khoi')); this.worker.postMessage(msg, transfer || []); },
     rpc(type, payload, transfer, timeoutMs) {
       const id = ++this.seq; payload.type = type; payload.id = id;
       const ms = Math.max(1000, Number(timeoutMs) || RPC_TIMEOUT[type] || 180000);
       return new Promise((resolve, reject) => {
         const timer = setTimeout(() => {
           if (!this.waits.delete(id)) return;
-          reject(new Error(Lx('app.server.gia_su_chua_tra_loi_sau', { ms: Math.round(ms / 1000) })));
+          reject(uiError(Lx('app.server.gia_su_chua_tra_loi_sau', { ms: Math.round(ms / 1000) })));
         }, ms);
         const done = (fn) => (v) => { clearTimeout(timer); fn(v); };
         this.waits.set(id, { resolve: done(resolve), reject: done(reject) });
@@ -195,7 +201,7 @@
     crashes: [],
     crashed(why) {
       console.error('[worker] crashed:', why);
-      const err = new Error(Lx('app.server.gia_su_gap_loi_va_dang'));
+      const err = uiError(Lx('app.server.gia_su_gap_loi_va_dang'));
       for (const w of this.waits.values()) { try { w.reject(err); } catch (e) {  } }
       this.waits.clear();
       this.ready = false;
@@ -212,13 +218,12 @@
       UI.status(Lx('app.server.gia_su_dang_dung'));
       sheet(`<h2>${Lx('app.server.gia_su_gap_loi_khoi_dong')}</h2>
         <div class="note">${Lx('app.server.phan_xu_ly_cua_gia_su')}</div>
-        <div class="note" style="opacity:.7;font-size:12px">${esc(String(why || '').slice(0, 300))}</div>
         <button class="btn pri" id="wRestart" style="width:100%;margin-top:10px">${Lx('app.server.khoi_dong_lai')}</button>`, (c) => {
         c.querySelector('#wRestart').onclick = () => { closeSheet(); UI.status(Lx('app.server.dang_khoi_dong_lai_gia_su')); this.start(); };
       });
     },
     onMessage(m) {
-      if (m.type === 'progress') { if (m.ms != null) console.log(`[boot] step ${m.step}: ${m.ms} ms`); const txt = Lx('app.boot.step_' + m.step); $('bootBar').style.width = (m.step * 18) + '%'; $('bootText').textContent = txt; if (!Server.ready) UI.status(txt.toLowerCase()); return; }
+      if (m.type === 'progress') { if (m.ms != null) console.log(`[boot] step ${m.step}: ${m.ms} ms`); const txt = Lx('app.boot.step_' + m.step); $('bootBar').style.width = (m.step * 18) + '%'; $('bootText').textContent = txt; if (!Server.ready) UI.status(lower(txt)); return; }
       if (m.type === 'ready') { console.log(`[boot] ready: ${m.ms} ms`); this.ready = true; onReady(m); return; }
       if (m.type === 'fatal') { if (this.ready) this.crashed(m.error); else bootError(m.error); return; }
       if (m.type === 'log') {
@@ -235,7 +240,7 @@
       const w = this.waits.get(m.id);
       if (!w) return;
       this.waits.delete(m.id);
-      if (m.error) w.reject(new Error(m.error));
+      if (m.error) w.reject(m.ui ? uiError(m.error) : new Error(m.error));
       else if (m.type === 'http_res') w.resolve({ meta: m.meta, body: m.body });
       else if (m.type === 'call_res') w.resolve({ result: m.result, bytes: m.bytes });
       else w.resolve(m.result);
@@ -284,7 +289,8 @@
   };
 
   function bootError(err) {
-    $('boot').hidden = false; $('bootErr').hidden = false; $('bootErr').textContent = String(err);
+    console.error('[boot]', err);
+    $('boot').hidden = false;
     $('bootText').textContent = Lx('app.boot_error.khong_khoi_dong_duoc_hay_dong');
   }
 
@@ -362,7 +368,7 @@
     a.onloadedmetadata = upd; a.ontimeupdate = upd;
     a.onplay = () => { pb.textContent = '❚❚'; wrap.classList.add('playing'); }; a.onpause = () => { pb.textContent = '▶'; wrap.classList.remove('playing'); };
     a.onended = () => { clearStop(); pb.textContent = '▶'; wrap.classList.remove('playing'); a.currentTime = 0; upd(); };
-    const start = () => { if (currentAudio && currentAudio !== a) currentAudio.pause(); currentAudio = a; return a.play().catch((e) => toast(Lx('app.player.khong_phat_duoc_audio', { message: e.message }))); };
+    const start = () => { if (currentAudio && currentAudio !== a) currentAudio.pause(); currentAudio = a; return a.play().catch((e) => toast(Lx('app.player.khong_phat_duoc_audio', { message: errText(e) }))); };
     pb.onclick = () => { clearStop(); if (a.paused) start(); else a.pause(); };
     wrap.audio = a;
     wrap.playRange = (s, e) => {
@@ -590,7 +596,7 @@
       const card = /^v6:audio:(V\d{5})$/.exec(data);
       if (card) {
         btn.classList.add('busy');
-        try { await WordVoice.card(card[1]); } catch (e) { toast(e.message || String(e)); }
+        try { await WordVoice.card(card[1]); } catch (e) { toast(errText(e)); }
         btn.classList.remove('busy');
         return;
       }
@@ -729,7 +735,7 @@
       else if (/fetch|network|mạng|timed? ?out|timeout|ECONN|offline|connection/i.test(t)) why = Lx('app.lesson.khong_ket_noi_duoc_toi_google');
       else if (/không tìm được|no unique|unique|empty|rỗng|json|parse|trùng/i.test(t)) why = Lx('app.lesson.ai_tra_ve_noi_dung_chua');
       const d = document.createElement('div'); d.className = 'perr';
-      d.innerHTML = `<div class="pe-ico">😕</div>${Lx('app.lesson.chua_lam_duoc_viec_nay')}<p>${esc(why)}</p><details><summary>${Lx('app.lesson.chi_tiet_loi')}</summary><code>${esc(t.slice(0, 400))}</code></details>
+      d.innerHTML = `<div class="pe-ico">😕</div>${Lx('app.lesson.chua_lam_duoc_viec_nay')}<p>${esc(why)}</p>
         <div class="pe-act"><button class="pbtn primary pe-retry"><span class="bi">↻</span><span>${Lx('app.lesson.thu_lai')}</span></button>${key ? Lx('app.lesson.nhap_api_key_cach_lay_key') : ''}</div>`;
       d.querySelector('.pe-retry').onclick = () => { Chat.page.error = null; Chat.retry(err.last); };
       const k = d.querySelector('.pe-key'); if (k) k.onclick = () => KeySheet.open();
@@ -883,7 +889,7 @@
       if (rows.length) {
         html += rows.map(([k, label]) => { const a = acts[k]; const diff = a.this - a.last; const bad = k === 'mistakes'; const cls = !diff ? '' : ((diff > 0) !== bad ? 'up' : 'down');
           return `<div class="wk-row"><span class="nm">${label}</span><b>${nf(a.this)}</b><span class="delta ${cls}" title="${Lx('app.progress.so_voi_7_ngay_truoc')}">${diff > 0 ? '+' : ''}${diff || '='}</span></div>`; }).join('');
-        const up = rows.filter(([k]) => k !== 'mistakes' && acts[k].this > acts[k].last).map(([k]) => ACT_LABEL[k].toLowerCase());
+        const up = rows.filter(([k]) => k !== 'mistakes' && acts[k].this > acts[k].last).map(([k]) => lower(ACT_LABEL[k]));
         const low = SKILLS.filter(([k]) => Number(d[k]) > 0).sort((a, b) => d[a[0]] - d[b[0]])[0];
         html += `<p class="pg-note">${up.length ? `${Lx('app.progress.tang_so_voi_tuan_truoc', { up: esc(up.join(', ')) })} ` : ''}${low ? `${Lx('app.progress.ky_nang_diem_thap_nhat_nen', { low: low[1] })}` : ''}</p>`;
       } else html += `<div class="pg-empty">${ico('i-info')}<span>${Lx('app.progress.chua_co_hoat_dong_nao_duoc')}</span></div>`;
@@ -924,7 +930,7 @@
       const res = await Server.http({ method, url, headers: { 'content-type': 'application/json', accept: 'application/json' } }, body ? new TextEncoder().encode(JSON.stringify(body)) : null);
       let j = null;
       try { j = JSON.parse(new TextDecoder().decode(res.body instanceof ArrayBuffer ? new Uint8Array(res.body) : res.body)); } catch (_) {  }
-      if (!res.meta || res.meta.status !== 200 || !j || j.ok === false) throw new Error((j && j.message) || Lx('app.learn_hub.loi'));
+      if (!res.meta || res.meta.status !== 200 || !j || j.ok === false) throw uiError((j && j.message) || Lx('app.learn_hub.loi'));
       return j;
     },
     async syncGrammar() {
@@ -1005,7 +1011,7 @@
         }; });
         c.querySelectorAll('[data-lpm]').forEach((b) => { b.onclick = async () => {
           const m = Number(b.dataset.lpm); if (m === mins) return;
-          try { this.renderPlanSheet(await this.ensurePlan({ daily_minutes: m })); toast(Lx('app.learn_hub.da_doi_thanh_phut_ngay_hoat', { m: m })); } catch (e) { toast(Lx('app.learn_hub.chua_doi_duoc', { message: e.message })); }
+          try { this.renderPlanSheet(await this.ensurePlan({ daily_minutes: m })); toast(Lx('app.learn_hub.da_doi_thanh_phut_ngay_hoat', { m: m })); } catch (e) { toast(Lx('app.learn_hub.chua_doi_duoc', { message: errText(e) })); }
         }; });
         c.querySelector('#lpRebuild').onclick = async () => {
           const ok = await dialog({ title: Lx('app.learn_hub.tao_lai_ke_hoach'), message: Lx('app.learn_hub.cac_hoat_dong_chua_lam_se'), buttons: [{ id: 'cancel', type: 'cancel' }, { id: 'ok', text: Lx('app.learn_hub.tao_lai') }] });
@@ -1022,7 +1028,7 @@
     },
     async setTask(t, status) {
       try { await this.api('POST', '/api/learning/plan/task', { task_id: t.id, status }); this.plan = await this.api('GET', '/api/learning/plan'); this.renderPlanSheet(this.plan); this.refreshEntries(); }
-      catch (e) { toast(Lx('app.learn_hub.chua_cap_nhat_duoc', { message: e.message })); }
+      catch (e) { toast(Lx('app.learn_hub.chua_cap_nhat_duoc', { message: errText(e) })); }
     },
     async reviewSheet() {
       sheet(`<div class="vh-head"><span class="ri lg" style="--k:var(--c-warning)">${ico('i-review')}</span><span class="rt"><h2>${Lx('app.learn_hub.on_tap_tong_hop')}</h2><small>${Lx('app.learn_hub.dang_gom_noi_dung_can_on')}</small></span></div><div class="pg-empty">${ico('i-clock')}<span>${Lx('app.learn_hub.dang_doc_lich_on_cua_tung')}</span></div>`);
@@ -1077,7 +1083,7 @@
       });
     },
     errorSheet(title, e, retry) {
-      sheet(`<h2>${esc(title)}</h2><div class="note">${esc((e && e.message) || Lx('app.learn_hub.gia_su_chua_san_sang'))}</div><div class="note muted">${Lx('app.learn_hub.du_lieu_hoc_cua_ban_van')}</div>
+      sheet(`<h2>${esc(title)}</h2><div class="note">${esc(errText(e, Lx('app.learn_hub.gia_su_chua_san_sang')))}</div><div class="note muted">${Lx('app.learn_hub.du_lieu_hoc_cua_ban_van')}</div>
         <div class="btnrow"><button class="btn" id="lhErrClose">${Lx('app.learn_hub.dong')}</button><button class="btn pri" id="lhErrRetry">${Lx('app.learn_hub.thu_lai')}</button></div>`, (c) => {
         c.querySelector('#lhErrClose').onclick = closeSheet; c.querySelector('#lhErrRetry').onclick = retry;
       });
@@ -1095,7 +1101,7 @@
       let p = null, ov = null, err = null;
       [p, ov] = await Promise.all([this.ensurePlan().catch((e) => { err = e; return null; }), this.loadOverview().catch((e) => { err = err || e; return null; })]);
       if (!document.body.contains(box)) return;
-      if (!ov && !p) { box.innerHTML = `<section class="pg-card"><div class="pg-empty">${ico('i-alert')}<span>${Lx('app.learn_hub.chua_tai_duoc_ke_hoach_va', { loi_2: esc((err && err.message) || Lx('app.learn_hub.loi_2')) })}</span></div><div class="pg-acts"><button class="btn" id="pgHubRetry">${ico('i-reload', 'sm')}${Lx('app.learn_hub.thu_lai')}</button></div></section>`; const r = $('pgHubRetry'); if (r) r.onclick = () => this.fillProgress(box); return; }
+      if (!ov && !p) { box.innerHTML = `<section class="pg-card"><div class="pg-empty">${ico('i-alert')}<span>${Lx('app.learn_hub.chua_tai_duoc_ke_hoach_va', { loi_2: esc(errText(err)) })}</span></div><div class="pg-acts"><button class="btn" id="pgHubRetry">${ico('i-reload', 'sm')}${Lx('app.learn_hub.thu_lai')}</button></div></section>`; const r = $('pgHubRetry'); if (r) r.onclick = () => this.fillProgress(box); return; }
       let html = '';
       const tasks = (p && p.tasks) || [];
       html += `<section class="pg-card"><h3>${ico('i-calendar')}${Lx('app.learn_hub.ke_hoach_hom_nay_2', { tam_thoi: p && p.provisional ? Lx('app.learn_hub.tam_thoi') : '' })}</h3>`;
@@ -1474,7 +1480,7 @@
   window.__answer = { show: () => Answer.show() };
 
   const Recorder = {
-    rec: null, chunks: [], stream: null, t0: 0, timer: null, cancelled: false,
+    rec: null, chunks: [], stream: null, t0: 0, timer: null, cancelled: false, opening: false,
     setup() {
       const mic = $('btnMic');
       let holdTimer = null; let holding = false;
@@ -1485,11 +1491,14 @@
       $('recSend').onclick = () => this.stop(false);
     },
     async start() {
-      if (this.rec) return;
+      if (this.rec || this.opening) return;
       if (blockOffline(Lx('app.recorder.bai_noi'))) return;
+      this.opening = true; this.cancelled = false;
       try { this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } }); }
       catch (e) { toast(Lx('app.recorder.can_cap_quyen_micro_de_gui')); return; }
-      this.chunks = []; this.cancelled = false;
+      finally { this.opening = false; }
+      if (this.cancelled) { this.stream.getTracks().forEach((t) => t.stop()); return; }
+      this.chunks = [];
       this.rec = new MediaRecorder(this.stream);
       this.rec.ondataavailable = (e) => { if (e.data && e.data.size) this.chunks.push(e.data); };
       this.rec.onstop = () => this.finish();
@@ -1498,7 +1507,7 @@
       $('btnMic').classList.add('rec'); $('recBar').hidden = false;
       this.timer = setInterval(() => { const s = Math.floor((Date.now() - this.t0) / 1000); $('recTime').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; if (s >= 300) this.stop(false); }, 250);
     },
-    stop(cancel) { if (!this.rec) return; this.cancelled = cancel; try { this.rec.stop(); } catch (_) { this.finish(); } },
+    stop(cancel) { if (!this.rec) { this.cancelled = this.opening; return; } this.cancelled = cancel; try { this.rec.stop(); } catch (_) { this.finish(); } },
     async finish() {
       clearInterval(this.timer); $('btnMic').classList.remove('rec'); $('recBar').hidden = true;
       if (ads()) ads().block('recording', false);
@@ -1508,7 +1517,7 @@
       if (this.cancelled || !chunks.length) return;
       if (Date.now() - this.t0 < 600) { toast(Lx('app.recorder.giu_nut_lau_hon_mot_chut')); return; }
       try { const { wav, seconds } = await toWav16k(new Blob(chunks, { type })); Chat.sendVoice(wav, seconds); }
-      catch (e) { toast(Lx('app.recorder.khong_xu_ly_duoc_ban_ghi', { message: e.message })); }
+      catch (e) { toast(Lx('app.recorder.khong_xu_ly_duoc_ban_ghi', { message: errText(e) })); }
     },
   };
 
@@ -1685,7 +1694,7 @@
   $('waReport').onclick = () => Report.open('webapp');
   $('waMore').onclick = () => {
     const row = (act, icon, k, title, sub, cls) => `<button class="set-row${cls || ''}" data-wa="${act}"><span class="ri" style="--k:${k}">${ico(icon)}</span><span class="rt"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span></button>`;
-    sheet(`<h2>${esc($('waTitle').textContent || 'Trang')}</h2><div class="sh-list">
+    sheet(`<h2>${esc($('waTitle').textContent || 'English AI Tutor')}</h2><div class="sh-list">
       ${row('reload', 'i-reload', 'var(--c-info)', Lx('app.common.tai_lai_trang'), Lx('app.common.dung_khi_trang_dung_hoac_hien'))}
       ${WebApp.canReport ? row('report', 'i-flag', 'var(--c-warning)', Lx('app.common.bao_cao_noi_dung_ai'), Lx('app.common.gap_noi_dung_khong_phu_hop')) : ''}
       ${row('close', 'i-back', 'var(--c-muted)', Lx('app.common.dong_trang'), Lx('app.common.ve_lai_man_cua_app'))}</div>
@@ -1859,12 +1868,12 @@
         <p class="tiny muted">${Lx('app.report.khong_gui_api_key_ten_hay')}</p>
         <div class="rep-act"><button class="btn" id="repCancel">${Lx('app.report.huy')}</button><button class="btn pri" id="repSend">${Lx('app.report.gui_bao_cao')}</button></div></div>`, (c) => {
         $('sheet').classList.add('top');
-        c.querySelector('#repCancel').onclick = () => { $('sheet').classList.remove('top'); closeSheet(); };
+        c.querySelector('#repCancel').onclick = closeSheet;
         c.querySelector('#repSend').onclick = async () => {
           const reason = (c.querySelector('input[name=rr]:checked') || {}).value || 'other';
           const rep = { id: Date.now().toString(36), at: new Date().toISOString(), where, reason, note: redact(c.querySelector('#repNote').value.trim()).slice(0, 600), ...cap, build: BUILD, sent: false };
           const all = this.list(); all.unshift(rep); LS.set('app_reports', all.slice(0, 50));
-          $('sheet').classList.remove('top'); closeSheet();
+          closeSheet();
           const ok = await this.send(rep);
           const cfg = await AppCfg.get();
           if (ok) toast(Lx('app.report.da_gui_bao_cao_cam_on'));
@@ -1874,7 +1883,7 @@
           });
           else toast(Lx('app.report.da_ghi_nhan_bao_cao_cam'));
         };
-      });
+      }, { onClose: () => $('sheet').classList.remove('top') });
     },
     format(r) {
       const label = (this.REASONS.find(([k]) => k === r.reason) || ['', r.reason])[1];
@@ -1966,8 +1975,8 @@
         if (!Server.ready) { toast(Lx('app.pick_profile.gia_su_dang_khoi_dong_thu')); return; }
         b.classList.add('busy');
         try { const r = await Prof.set({ [key]: o[0] }); closeSheet(); const bumped = r && r.ok && key === 'level' && (r.changed || []).includes('target_level');
-          toast(r && r.ok ? Lx('app.pick_profile.da_doi', { to_lower_case: def.title.toLowerCase(), o: o[2], target_level: bumped ? ` ${Lx('app.pick_profile.muc_tieu_tu_nang_len', { target_level: r.profile.target_level })}` : '' }) : Lx('app.pick_profile.khong_luu_duoc_thu_lai_nhe')); }
-        catch (e) { closeSheet(); toast(Lx('app.pick_profile.khong_luu_duoc', { e: String((e && e.message) || e).slice(0, 100) })); }
+          toast(r && r.ok ? Lx('app.pick_profile.da_doi', { to_lower_case: lower(def.title), o: o[2], target_level: bumped ? ` ${Lx('app.pick_profile.muc_tieu_tu_nang_len', { target_level: r.profile.target_level })}` : '' }) : Lx('app.pick_profile.khong_luu_duoc_thu_lai_nhe')); }
+        catch (e) { closeSheet(); toast(Lx('app.pick_profile.khong_luu_duoc', { e: errText(e) })); }
         if (UI.view === 'settings') renderSettings();
       }; });
     });
@@ -2152,7 +2161,7 @@
     on('fV6Set', () => V6Sheet.open());
     on('fRemind', () => RemindSheet.open());
     const saveCf = () => { const t = c.querySelector('#fCfTok').value.trim(), a = c.querySelector('#fCfAcc').value.trim(); LS.set('app_cloudflare', t && a ? [{ token: t, account: a }] : []); };
-    on('fSave', () => { LS.set('app_name', c.querySelector('#fName').value.trim() || Lx('app.render_settings.ban')); pushKeys(true); toast(Lx('app.render_settings.da_luu_ten')); renderSettings(); });
+    on('fSave', () => { const nm = c.querySelector('#fName').value.trim(); if (nm && nm !== Lx('app.app_keys.ban')) LS.set('app_name', nm); else localStorage.removeItem('app_name'); pushKeys(true); toast(Lx('app.render_settings.da_luu_ten')); renderSettings(); });
     on('fCfSave', () => { saveCf(); pushKeys(true); toast(Lx('app.render_settings.da_luu_cau_hinh_anh_minh')); });
     c.querySelector('#fCfTest').onclick = async () => {
       const t = c.querySelector('#fCfTok').value.trim(), a = c.querySelector('#fCfAcc').value.trim();
@@ -2166,7 +2175,7 @@
         out.innerHTML = r && r.ok
           ? `<div class="cfres ok">${Lx('app.render_settings.tao_anh_duoc_s_da_luu', { seconds: r.seconds, size: r.size ? `, ${r.size[0]}×${r.size[1]}` : '' })}</div>${/^data:image\/[a-z+]+;base64,[A-Za-z0-9+/=]+$/.test(String(r.thumb || '')) ? `<img class="cfimg" src="${r.thumb}" alt="${Lx('app.render_settings.anh_thu')}">` : ''}`
           : `<div class="cfres no">❌ ${esc((r && r.error) || Lx('app.render_settings.khong_tao_duoc_anh'))}</div>`;
-      } catch (e) { out.innerHTML = `<div class="cfres no">❌ ${esc(e.message || e)}</div>`; }
+      } catch (e) { out.innerHTML = `<div class="cfres no">❌ ${esc(errText(e, Lx('app.render_settings.khong_tao_duoc_anh')))}</div>`; }
       btn.disabled = false; btn.textContent = Lx('app.render_settings.thu_tao_anh_2');
     };
     if (c.querySelector('#fPrivacy')) c.querySelector('#fPrivacy').onclick = () => A.privacyOptions();
@@ -2526,7 +2535,7 @@
         const body = $('pvBody'); if (body && $('sheetCard').dataset.kind === kind) { body.innerHTML = this.html[kind]; window.AppI18n.apply(body); }
       } catch (e) {
         const body = $('pvBody'); if (!body) return;
-        body.innerHTML = `<div class="cfres no">${Lx(terms ? 'terms.open_failed' : 'app.privacy_sheet.khong_mo_duoc_chinh_sach', { e: esc(String((e && e.message) || e).slice(0, 80)) })}</div><button class="btn wide" type="button" id="pvFrame">${Lx('app.privacy_sheet.mo_dang_trang')}</button>`;
+        body.innerHTML = `<div class="cfres no">${Lx(terms ? 'terms.open_failed' : 'app.privacy_sheet.khong_mo_duoc_chinh_sach', { e: esc(errText(e)) })}</div><button class="btn wide" type="button" id="pvFrame">${Lx('app.privacy_sheet.mo_dang_trang')}</button>`;
         body.querySelector('#pvFrame').onclick = () => { closeSheet(); WebApp.open(page, title); };
       }
     },
@@ -2548,7 +2557,7 @@
     },
     fail(e) {
       const b = $('rmBody'); if (!b) return;
-      b.innerHTML = `<div class="cfres no">${Lx('app.remind_sheet.chua_doc_duoc_lich', { e: esc(String((e && e.message) || e).slice(0, 120)) })}</div><button class="btn wide" type="button" data-sheet-close>${Lx('app.remind_sheet.dong')}</button>`;
+      b.innerHTML = `<div class="cfres no">${Lx('app.remind_sheet.chua_doc_duoc_lich', { e: esc(errText(e)) })}</div><button class="btn wide" type="button" data-sheet-close>${Lx('app.remind_sheet.dong')}</button>`;
       b.querySelector('[data-sheet-close]').onclick = () => closeSheet();
     },
     render(note) {
@@ -2579,7 +2588,7 @@
         this.render(p.enabled
           ? { cls: 'ok', text: Lx('app.remind_sheet.gia_su_se_gui_luc_lan', { time: p.time, ngay_mai: p.first_send === 'today' ? Lx('app.remind_sheet.hom_nay') : Lx('app.remind_sheet.ngay_mai') }) }
           : { cls: 'hint', text: Lx('app.remind_sheet.da_tat_lich_gui_tu_moi') });
-      } catch (e) { this.render({ cls: 'no', text: Lx('app.remind_sheet.khong_luu_duoc', { e: String((e && e.message) || e).slice(0, 120) }) }); }
+      } catch (e) { this.render({ cls: 'no', text: Lx('app.remind_sheet.khong_luu_duoc', { e: errText(e) }) }); }
     },
   };
 
@@ -2632,7 +2641,7 @@
       { cls: 'tall', kind: 'v6set', onClose: () => { if (UI.view === 'settings') renderSettings(); } });
       try { this.st = await this.load(); } catch (e) {
         const b = $('v6sBody'); if (!b) return;
-        b.innerHTML = `<div class="cfres no">${Lx('app.v6_sheet.chua_doc_duoc_cai_dat', { e: esc(String((e && e.message) || e).slice(0, 120)) })}</div><button class="btn wide" type="button" id="v6sFull">${Lx('app.v6_sheet.mo_cai_dat_trong_trang_6000')}</button>`;
+        b.innerHTML = `<div class="cfres no">${Lx('app.v6_sheet.chua_doc_duoc_cai_dat', { e: esc(errText(e)) })}</div><button class="btn wide" type="button" id="v6sFull">${Lx('app.v6_sheet.mo_cai_dat_trong_trang_6000')}</button>`;
         b.querySelector('#v6sFull').onclick = () => { closeSheet(); WebApp.open('/webapp/tu6000/#/settings', '', { onExit: () => V6Sheet.open() }); };
         return;
       }
@@ -2652,7 +2661,7 @@
         </div>
         <div class="vh-cap">${Lx('app.v6_sheet.giong_doc')}</div>
         <div class="sh-group">
-          ${item(Lx('app.v6_sheet.giong_mac_dinh'), '', segs('accent', [['us', Lx('app.v6_sheet.anh_my_us')], ['uk', 'Anh-Anh (UK)']], set.accent === 'uk' ? 'uk' : 'us'))}
+          ${item(Lx('app.v6_sheet.giong_mac_dinh'), '', segs('accent', [['us', Lx('app.v6_sheet.anh_my_us')], ['uk', Lx('v6.app.anh_anh_uk')]], set.accent === 'uk' ? 'uk' : 'us'))}
           ${item(Lx('app.v6_sheet.toc_do_doc'), '', segs('rate', [0.75, 1, 1.25, 1.5].map((r) => [r, r + '×']), Number(pr.rate || 1)))}
         </div>
         <div class="vh-cap">${Lx('app.v6_sheet.on_tap_thong_minh')}</div>
@@ -2678,17 +2687,17 @@
         const grp = x.parentElement; grp.querySelectorAll('.seg').forEach((s) => { s.classList.toggle('on', s === x); s.setAttribute('aria-checked', String(s === x)); });
         x.classList.add('busy');
         try { await this.save(part, { [key]: val }); toast(Lx('app.v6_sheet.da_luu')); }
-        catch (e) { toast(Lx('app.v6_sheet.khong_luu_duoc', { e: String((e && e.message) || e).slice(0, 100) })); }
+        catch (e) { toast(Lx('app.v6_sheet.khong_luu_duoc', { e: errText(e) })); }
         this.render();
       }; });
     },
   };
 
   const BACKUP_IDB = [
-    { name: 'english_ai_tutor_chat' },
-    { name: 'english_coach_vip_audio', audioStore: 'audio' },
-    { name: 'vocab6000' },
-    { name: 'english_coach_exam' },
+    { name: 'english_ai_tutor_chat', label: 'app.render_storage_box.kho_bai_tro_chuyen' },
+    { name: 'english_coach_vip_audio', audioStore: 'audio', label: 'app.render_storage_box.noi_dung_bai_hoc_ai' },
+    { name: 'vocab6000', label: 'app.render_storage_box.du_lieu_6000_tu_tren_may' },
+    { name: 'english_coach_exam', label: 'app.html.tutor.luyen_thi' },
   ];
   async function saveBackupFile(name, bytes, title) {
     const FS = plugin('Filesystem'); const Share = plugin('Share');
@@ -2728,7 +2737,7 @@
     const au = st(vip, 'audio'), le = st(vip, 'lessons');
     rows.push(row(Lx('app.render_storage_box.audio_bai_hoc_ai'), fmtBytes(au.bytes), Lx('app.render_storage_box.bai_co_audio', { count: au.count })));
     rows.push(row(Lx('app.render_storage_box.noi_dung_bai_hoc_ai'), fmtBytes(le.bytes), Lx('app.render_storage_box.bai_kem_anh', { count: le.count })));
-    rows.push(row(Lx('app.render_storage_box.kho_bai_tro_chuyen'), fmtBytes(chat ? chat.bytes : 0), (st(chat, 'msgs').count) + ' tin'));
+    rows.push(row(Lx('app.render_storage_box.kho_bai_tro_chuyen'), fmtBytes(chat ? chat.bytes : 0), Lx('app.render_storage_box.so_tin', { count: st(chat, 'msgs').count })));
     rows.push(row(Lx('app.render_storage_box.du_lieu_6000_tu_tren_may'), fmtBytes((v6 ? v6.bytes : 0) + (words ? words.bytes : 0))));
     box.innerHTML = rows.join('') + `<div class="btnrow" style="margin-top:10px;align-items:center"><label class="small">${Lx('app.render_storage_box.don_audio_bai_cu_hon')} <select id="fPruneDays">${[30, 60, 90, 180].map((d) => `<option value="${d}"${d === pruneDays ? ' selected' : ''}>${d}</option>`).join('')}</select> ${Lx('app.render_storage_box.ngay')}</label></div>
       <div class="btnrow"><button class="btn" id="fPrune">${Lx('app.render_storage_box.don_audio_bai_cu')}</button><button class="btn pri" id="fFullBackup">${Lx('app.render_storage_box.xuat_sao_luu_day_du')}</button></div>
@@ -2742,7 +2751,7 @@
         buttons: [{ id: 'cancel', type: 'cancel', text: Lx('app.render_storage_box.giu_lai') }, { id: 'prune', type: 'destructive', text: Lx('app.render_storage_box.xoa_audio') }] });
       if (id !== 'prune') return;
       const r = await EatBackup.pruneAudio(VIP_IDB, days).catch((e) => ({ error: e }));
-      toast(r.error ? Lx('app.render_storage_box.khong_don_duoc', { error: String(r.error.message || r.error).slice(0, 100) }) : Lx('app.render_storage_box.da_xoa_audio_cua_bai', { deleted: r.deleted, bytes: fmtBytes(r.bytes) }));
+      toast(r.error ? Lx('app.render_storage_box.khong_don_duoc', { error: errText(r.error) }) : Lx('app.render_storage_box.da_xoa_audio_cua_bai', { deleted: r.deleted, bytes: fmtBytes(r.bytes) }));
       renderStorageBox();
     };
   }
@@ -2760,7 +2769,7 @@
     try {
       const { bytes } = await Server.call('export_db');
       await saveBackupFile(`english_ai_tutor_${new Date().toISOString().slice(0, 10)}.db`, bytes, Lx('app.export_db_only.sao_luu_english_ai_tutor'));
-    } catch (e) { toast(Lx('app.export_db_only.khong_xuat_duoc', { message: e.message })); }
+    } catch (e) { toast(Lx('app.export_db_only.khong_xuat_duoc', { message: errText(e) })); }
   }
   async function buildFullPack(includeAudio) {
     const EB = window.EatBackup;
@@ -2782,7 +2791,7 @@
       const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
       await saveBackupFile(`english_ai_tutor_${stamp}.eatbackup`, out, Lx('app.export_full.sao_luu_day_du_english_ai'));
       toast(Lx('app.export_full.da_tao_ban_sao_luu_mb', { out: (out.length / 1048576).toFixed(1) }));
-    } catch (e) { toast(Lx('app.export_full.khong_xuat_duoc', { message: e.message })); }
+    } catch (e) { toast(Lx('app.export_full.khong_xuat_duoc', { message: errText(e) })); }
   }
   async function importDb(file) {
     if (!file) return;
@@ -2793,7 +2802,7 @@
     if (data.length < 100 || new TextDecoder().decode(data.subarray(0, 15)) !== 'SQLite format 3') { toast(Lx('app.import_db.tep_nay_khong_phai_ban_sao')); reset(); return; }
     if (!confirm(Lx('app.import_db.khoi_phuc_se_thay_toan_bo'))) { reset(); return; }
     try { await Server.call('import_db', data); toast(Lx('app.import_db.da_khoi_phuc_ung_dung_se')); setTimeout(() => location.reload(), 1200); }
-    catch (e) { toast(Lx('app.import_db.khong_khoi_phuc_duoc', { message: e.message }), 6000); }
+    catch (e) { toast(Lx('app.import_db.khong_khoi_phuc_duoc', { message: errText(e) }), 6000); }
     reset();
   }
   async function applyBackup(pkg) {
@@ -2802,9 +2811,9 @@
     if (pkg.db) await Server.call('import_db', pkg.db);
     let n = 0;
     for (const d of pkg.idb) {
-      try { n += (await EB.restoreDb(d, pkg.getBin)).count; } catch (e) { warn.push(d.name + ': ' + (e.message || e)); }
+      try { n += (await EB.restoreDb(d, pkg.getBin)).count; } catch (e) { console.warn('[backup]', d.name, e); const known = BACKUP_IDB.find((x) => x.name === d.name); if (known) warn.push(Lx(known.label)); }
     }
-    if (pkg.localStorage) for (const [k, v] of Object.entries(pkg.localStorage)) { try { if (typeof v === 'string') localStorage.setItem(k, v); } catch (e) { warn.push('localStorage ' + k); } }
+    if (pkg.localStorage) for (const [k, v] of Object.entries(pkg.localStorage)) { try { if (typeof v === 'string') localStorage.setItem(k, v); } catch (e) { console.warn('[backup]', k, e); if (!warn.includes(Lx('app.titles.ca_nhan'))) warn.push(Lx('app.titles.ca_nhan')); } }
     return { n, warn };
   }
   let persisting = false;
@@ -2839,7 +2848,7 @@
   async function importFull(data) {
     const EB = window.EatBackup;
     let pkg;
-    try { pkg = await EB.unpack(data); } catch (e) { toast(Lx('app.import_full.khong_doc_duoc_ban_sao_luu', { message: e.message }), 6000); return; }
+    try { pkg = await EB.unpack(data); } catch (e) { toast(Lx('app.import_full.khong_doc_duoc_ban_sao_luu', { message: errText(e, Lx('backup_pack.unzip.file_sao_luu_hong_hoac_khong')) }), 6000); return; }
     const m = pkg.manifest; const when = String(m.created_at || '').slice(0, 16).replace('T', ' ');
     if (!confirm(Lx('app.import_full.khoi_phuc_ban_sao_luu_tien', { when: when, kem_audio: m.include_audio ? ' ' + Lx('app.import_full.kem_audio') : '' }))) return;
     try {
@@ -2849,7 +2858,7 @@
       else toast(Lx('app.import_full.da_khoi_phuc_ung_dung_se'));
       const go = () => location.reload();
       if (warn.length) { const ok = document.getElementById('okBtn'); if (ok) ok.addEventListener('click', go); } else setTimeout(go, 1200);
-    } catch (e) { toast(Lx('app.import_full.khong_khoi_phuc_duoc', { message: e.message }), 6000); }
+    } catch (e) { toast(Lx('app.import_full.khong_khoi_phuc_duoc', { message: errText(e) }), 6000); }
   }
 
   function onboarding(draft) {

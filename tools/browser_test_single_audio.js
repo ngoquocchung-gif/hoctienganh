@@ -177,7 +177,7 @@ let ok = 0; const pass = m => { ok++; console.log('  ✓ ' + m); };
   await page.evaluate(() => { window.__retry = 0; window.__origRetry = window.retryLessonAudio; window.retryLessonAudio = () => { window.__retry++; }; });
   await page.click('#lvRetryLessonAudio');
   const armed = await page.evaluate(() => document.getElementById('lvRetryLessonAudio').textContent);
-  assert.ok(/lượt TTS/.test(armed)); pass('“Tạo lại audio” lần 1 chỉ hiện cảnh báo dùng thêm 1 lượt TTS');
+  assert.ok(/lượt audio/.test(armed)); pass('“Tạo lại audio” lần 1 chỉ hiện cảnh báo dùng thêm 1 lượt TTS');
   assert.strictEqual(await page.evaluate(() => window.__fetchTts), 0); pass('chưa có request TTS nào trước khi xác nhận');
 
   const tg = await page.evaluate(async () => { const pos = () => document.getElementById('lvPos').textContent; const before = pos(); document.getElementById('lvNext').click(); await new Promise((r) => setTimeout(r, 700)); return { before, after: pos(), on: (document.querySelector('.lv-slide.on') || {}).id }; });

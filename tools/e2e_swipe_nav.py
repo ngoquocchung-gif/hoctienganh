@@ -28,8 +28,8 @@ def run(page, cdp, check, rtl):
     view = lambda: page.evaluate('window.AppNav.view')
     idx = lambda: page.evaluate("[...document.querySelectorAll('#setTabs [data-slide]')].findIndex(b => b.classList.contains('on'))")
     tag = '[RTL] ' if rtl else ''
-    fwd = (100, 400, 280, 400) if rtl else (300, 400, 120, 400)
-    back = (280, 400, 100, 400) if rtl else (120, 400, 300, 400)
+    fwd = (80, 400, 320, 400) if rtl else (320, 400, 80, 400)
+    back = (320, 400, 80, 400) if rtl else (80, 400, 320, 400)
     flick = (100, 400, 150, 400) if rtl else (300, 400, 250, 400)
     x0 = 100 if rtl else 300
     sgn = 1 if rtl else -1
@@ -197,7 +197,7 @@ def run_ai_lessons(page, cdp, check, rtl):
         swipe(cdp, x0, g['y'] + g['h'] * 0.7, x0 + dx, g['y'] + g['h'] * 0.7)
         page.wait_for_timeout(1100)
 
-    fwd, back = -170 * sgn, 170 * sgn
+    fwd, back = -260 * sgn, 260 * sgn
 
     pages = frame().evaluate("[...document.querySelectorAll('#hhPager > .hpage')].map(s => s.id)")
     check(tag + 'Bài học AI: 3 trang ngang Bài học của tôi → Tạo bài học mới → Cộng đồng', pages == ['view-mine', 'view-create', 'view-community'], pages)

@@ -4,6 +4,7 @@
   Lx.map = (o) => root.AppI18n.lazy(o);
   const FORMAT = 'eatbackup';
   const FORMAT_VERSION = 1;
+  const uiError = (text) => Object.assign(new Error(text), { ui: true });
   const enc = new TextEncoder();
   const dec = new TextDecoder();
 
@@ -57,7 +58,7 @@
         const z = await streamBytes(raw, new CompressionStream('deflate-raw'));
         if (z.length < raw.length) { method = 8; body = z; }
       }
-      if (offset + body.length > 0xFFFFFFF0) throw new Error(Lx('backup_pack.zip.ban_sao_luu_qua_lon_4'));
+      if (offset + body.length > 0xFFFFFFF0) throw uiError(Lx('backup_pack.zip.ban_sao_luu_qua_lon_4'));
       const lh = new DataView(new ArrayBuffer(30));
       lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, method, true);
       lh.setUint16(10, now.time, true); lh.setUint16(12, now.date, true); lh.setUint32(14, crc, true);
@@ -86,7 +87,7 @@
     const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
     let eocd = -1;
     for (let i = u8.length - 22; i >= Math.max(0, u8.length - 22 - 65535); i--) { if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; } }
-    if (eocd < 0) throw new Error(Lx('backup_pack.unzip.file_sao_luu_hong_hoac_khong'));
+    if (eocd < 0) throw uiError(Lx('backup_pack.unzip.file_sao_luu_hong_hoac_khong'));
     const count = dv.getUint16(eocd + 10, true); let p = dv.getUint32(eocd + 16, true);
     const files = new Map();
     for (let i = 0; i < count; i++) {
@@ -237,8 +238,8 @@
     const mf = files.get('manifest.json');
     if (!mf) throw new Error(Lx('backup_pack.unpack.thieu_manifest_json_khong_phai_ban'));
     const manifest = JSON.parse(dec.decode(mf));
-    if (manifest.format !== FORMAT) throw new Error(Lx('backup_pack.unpack.khong_phai_ban_sao_luu_english'));
-    if (Number(manifest.format_version) > FORMAT_VERSION) throw new Error(Lx('backup_pack.unpack.ban_sao_luu_tao_tu_phien'));
+    if (manifest.format !== FORMAT) throw uiError(Lx('backup_pack.unpack.khong_phai_ban_sao_luu_english'));
+    if (Number(manifest.format_version) > FORMAT_VERSION) throw uiError(Lx('backup_pack.unpack.ban_sao_luu_tao_tu_phien'));
     const idb = [];
     for (const [name, data] of files) if (/^idb\/[^/]+\.json$/.test(name)) idb.push(JSON.parse(dec.decode(data)));
     let ls = null;

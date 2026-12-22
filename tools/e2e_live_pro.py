@@ -49,7 +49,7 @@ def main():
         page.wait_for_selector('#boot', state='hidden', timeout=120000)
         e2e.pick_language(page)
         page.wait_for_selector('#oName', timeout=15000)
-        page.fill('#oName', 'Chung'); page.fill('#oKey', 'AIzaSyTEST' + '1' * 30); page.click('#oGo')
+        page.fill('#oName', 'Chung'); page.evaluate("k => localStorage.setItem('english_coach_gemini_keys', JSON.stringify([k]))", 'AIzaSyTEST' + '1' * 30); page.click('#oGo')
         page.wait_for_selector('#vHome:not([hidden])', timeout=60000)
         e2e.wait_js(page, '!!(window.AppHost && AppHost.build && window.AppPro)', 20000)
         page.wait_for_timeout(1500)
@@ -165,13 +165,13 @@ def main():
         check('Thẻ "Nâng cấp PRO" ở Cá nhân: hiện lượt còn lại của THÁNG này – giáo viên 5/5, Live 5/5, Phiên dịch 2/2',
               'Tháng này còn' in pc and 'giáo viên 5/5' in pc and 'Live 5/5' in pc and 'Phiên dịch 2/2' in pc, pc.replace('\n', ' ')[:140])
         page.click('#tabbar [data-view=tutor]'); page.wait_for_timeout(600)
-        eb = page.evaluate("(() => { const e = document.querySelector('.exam-card [data-pro-badge=exam]'); return e && { t: e.innerText, c: e.className, h: e.hidden }; })()")
+        eb = page.evaluate("(() => { const e = document.querySelector('[data-webapp=\"/webapp/exam\"] [data-pro-badge=exam]'); return e && { t: e.innerText, c: e.className, h: e.hidden }; })()")
         tb = page.evaluate("(() => { const e = document.querySelector('[data-webapp=\"/webapp/translator\"] [data-pro-badge=interp]'); return e && { t: e.innerText, h: e.hidden }; })()")
         check('Thẻ Luyện thi IELTS & SAT có nhãn khóa "Chỉ dành cho PRO"; ô Phiên dịch Live có nhãn "Còn 2 lượt miễn phí"',
               eb and not eb['h'] and 'Chỉ dành cho PRO' in eb['t'] and 'out' in eb['c'] and tb and not tb['h'] and 'Còn 2 lượt miễn phí' in tb['t'], f'{eb} {tb}')
-        page.locator('.exam-card').scroll_into_view_if_needed(); page.wait_for_timeout(300); shot('tutor_exam_locked_badge.png')
+        page.locator('[data-webapp="/webapp/exam"]').scroll_into_view_if_needed(); page.wait_for_timeout(300); shot('tutor_exam_locked_badge.png')
 
-        page.click('.exam-card'); page.wait_for_timeout(700)
+        page.click('[data-webapp="/webapp/exam"]'); page.wait_for_timeout(700)
         txt = page.evaluate("document.getElementById('proWall') ? document.getElementById('proWall').innerText : ''")
         check('Không phải PRO: bấm thẻ Luyện thi → KHÔNG mở trang thi, hiện trang PRO "chỉ dành cho gói PRO – không có lượt dùng thử"',
               not wa_open() and wall_open() and 'chỉ dành cho gói PRO' in txt and 'không có lượt dùng thử' in txt and 'Luyện thi IELTS' in txt, txt[:150].replace('\n', ' '))
@@ -201,8 +201,8 @@ def main():
               fr.evaluate("!document.querySelector('.ex-lock') && !!document.querySelector('[data-go=\"#/ielts\"]')"))
         close_web()
         page.click('#tabbar [data-view=tutor]'); page.wait_for_timeout(500)
-        eb = page.evaluate("document.querySelector('.exam-card [data-pro-badge=exam]').innerText")
-        page.click('.exam-card'); page.wait_for_timeout(1500)
+        eb = page.evaluate("document.querySelector('[data-webapp=\"/webapp/exam\"] [data-pro-badge=exam]').innerText")
+        page.click('[data-webapp="/webapp/exam"]'); page.wait_for_timeout(1500)
         check('Tài khoản PRO: thẻ Luyện thi có nhãn PRO và mở được trang thi bình thường', 'PRO' in eb and 'Chỉ dành' not in eb and wa_open() and not wall_open(), eb)
         close_web()
         page.evaluate("AppPro.devGrant(0)"); page.wait_for_timeout(300)

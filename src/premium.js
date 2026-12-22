@@ -369,7 +369,7 @@
     },
     async buy(plan) {
       if (!this.ready) throw new Error('not-ready');
-      if (!plan.store) { await this.loadOfferings(); if (!plan.store) throw new Error(Lx('premium.billing.goi_nay_chua_duoc_mo_tren')); }
+      if (!plan.store) { await this.loadOfferings(); if (!plan.store) throw Object.assign(new Error(Lx('premium.billing.goi_nay_chua_duoc_mo_tren')), { ui: true }); }
       const r = await this.P.purchasePackage({ aPackage: plan.store });
       applyCustomerInfo(r && (r.customerInfo || r), 'purchase');
     },
@@ -395,6 +395,7 @@
     if (!was && isPro()) toast(Lx('premium.apply_customer_info.da_mo_khoa_pro_giao_vien'), 4600);
     emit();
   }
+  const buyError = (e) => { if (e && e.ui) return e.message; console.warn('[billing]', e); return Lx('app.learn_hub.loi'); };
   const isCancel = (e) => !!(e && (e.userCancelled || String(e.code) === '1' || /cancel/i.test(String(e.message || e))));
 
   const SETUP = /^\/api\/vip\/teacher\/live\/setup\/?(\?|$)/;
@@ -644,7 +645,7 @@
         await Billing.init();
         if (!Billing.ready) { notReady(); return; }
         try { await Billing.restore(); toast(isPro() ? Lx('premium.wall.da_khoi_phuc_pro') : Lx('premium.wall.khong_tim_thay_goi_pro_nao'), 3200); this.render(); }
-        catch (err) { toast(Lx('premium.wall.chua_khoi_phuc_duoc', { err: String((err && err.message) || err).slice(0, 120) }), 3600); }
+        catch (err) { toast(Lx('premium.wall.chua_khoi_phuc_duoc', { err: buyError(err) }), 3600); }
       } else if (a === 'buy') {
         if (this.busy) return;
         const p = PLANS.find((x) => x.id === this.sel); if (!p) return;
@@ -652,7 +653,7 @@
         if (!Billing.ready) { notReady(); return; }
         this.busy = true; this.render();
         try { await Billing.buy(p); if (isPro()) { this.busy = false; this.render(); return; } }
-        catch (err) { if (!isCancel(err)) toast(Lx('premium.wall.chua_hoan_tat_thanh_toan', { err: String((err && err.message) || err).slice(0, 140) }), 4200); }
+        catch (err) { if (!isCancel(err)) toast(Lx('premium.wall.chua_hoan_tat_thanh_toan', { err: buyError(err) }), 4200); }
         this.busy = false; this.render();
       }
     },

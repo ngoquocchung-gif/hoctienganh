@@ -125,6 +125,7 @@ def main():
             for url in NO_KEY_PAGES:
                 webapp(url, 'chưa có key:')
             view('home')
+            p.click('#keyWarn [data-kb="toggle"]'); p.wait_for_timeout(300)
             p.click('#keyWarn [data-kb="video"]'); p.wait_for_timeout(1000)
             check(f'{loc} bảng video hướng dẫn', leaks(p.main_frame))
             back()

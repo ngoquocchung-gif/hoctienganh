@@ -568,7 +568,6 @@ body.typing .rec{bottom:calc(120px + env(safe-area-inset-bottom))}
 .boot-logo{display:block;width:min(42vw,176px);height:auto;aspect-ratio:1/1;object-fit:contain;margin:0 auto 18px;border-radius:28px;box-shadow:0 16px 38px #10104a55}
 .boot h1{margin:16px 0 4px}
 .bar{height:6px;background:#ffffff33;border-radius:3px;margin:24px 0 10px;overflow:hidden}.bar i{display:block;height:100%;width:5%;background:#fff;transition:width .4s}
-.err{text-align:start;white-space:pre-wrap;color:#ffd5d5;background:#0005;border-radius:10px;padding:10px;font-size:12px;max-height:40vh;overflow:auto}
 .zoom{position:fixed;inset:0;background:#000e;z-index:60;display:grid;place-items:center}.zoom img{max-width:100%;max-height:100%}
 .mock-ad{position:fixed;left:0;right:0;bottom:0;height:56px;background:#ccc;color:#333;display:grid;place-items:center;z-index:70;font-size:13px}.mock-ad.full{top:0;height:auto;background:#444e;color:#fff;font-size:18px}
 .guide{padding-bottom:30px}

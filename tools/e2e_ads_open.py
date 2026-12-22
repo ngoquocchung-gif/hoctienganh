@@ -25,7 +25,7 @@ def main():
         p.goto(f'http://127.0.0.1:{e2e.PORT}/index.html')
         p.wait_for_selector('#boot', state='hidden', timeout=120000)
         e2e.pick_language(p)
-        p.fill('#oName', 'Chung'); p.fill('#oKey', 'AIzaSyTEST_KEY_1234567890abcdef'); p.click('#oGo')
+        p.fill('#oName', 'Chung'); p.evaluate("k => localStorage.setItem('english_coach_gemini_keys', JSON.stringify([k]))", 'AIzaSyTEST_KEY_1234567890abcdef'); p.click('#oGo')
         p.wait_for_selector('#vHome:not([hidden])', timeout=60000); p.wait_for_timeout(1200)
         log = lambda: p.evaluate('window.__adsLog || []')
         shown = lambda: log().count('appopen:show')
@@ -75,7 +75,7 @@ def main():
           return {addListener:(n,f)=>{L[n]=f;}, attach:(k,el)=>{__nat.push('attach:'+k); setTimeout(()=>L.nativeAdLoaded&&L.nativeAdLoaded({}),50);}, detach(){}, pause:async()=>{__nat.push('pause');}, resume:()=>{__nat.push('resume');}, destroy:async()=>{}};}}};
           await Ads.startNative(true); await new Promise(r=>setTimeout(r,200)); })()""")
         nat = lambda: p.evaluate('window.__nat')
-        check('Trang chủ: ô quảng cáo gốc hiện, có nhãn "Quảng cáo", mẫu Small', p.locator('#nativeSlot').is_visible() and 'create:small:test' in nat() and p.locator('#nativeSlot .native-lbl').inner_text() == 'Quảng cáo', str(nat()))
+        check('Trang chủ: ô quảng cáo gốc hiện, có nhãn "Quảng cáo", mẫu Small', p.locator('#nativeSlot').is_visible() and any(x.startswith('create:small:ca-app-pub-') for x in nat()) and p.locator('#nativeSlot .native-lbl').inner_text() == 'Quảng cáo', str(nat()))
         n0 = len(nat()); p.click('nav [data-view=settings]'); p.wait_for_timeout(300)
         check('Sang tab khác: quảng cáo gốc tạm ẩn', 'pause' in nat()[n0:])
         n0 = len(nat()); p.click('nav [data-view=home]'); p.wait_for_timeout(300)

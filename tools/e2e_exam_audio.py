@@ -90,7 +90,7 @@ def run(model, reject_meta=False):
         seen.clear()
         vip = (WEB / 'vip.html').read_text(encoding='utf-8')
         fn = re.search(r"function ttsRich\(m\)\{.*?\n.*?\nasync function tts\(text.*?\n", vip, re.S).group(0)
-        page.evaluate("(src) => { window.ttsOrder = () => ['" + model + "']; window.keyOrder = () => ['AIzaTESTKEY000000000000000000000000']; window.VOICES = ['Kore']; window.appUsage = () => {}; window.Lx = (k) => k; window.pcmToWav = (b) => new Blob([b]); (0, eval)(src); }", fn)
+        page.evaluate("(src) => { window.ttsOrder = () => ['" + model + "']; window.keyOrder = () => ['AIzaTESTKEY000000000000000000000000']; window.VOICES = ['Kore']; window.appUsage = () => {}; window.tg = null; window.keys = ['k']; window.uiError = (t) => new Error(t); window.Lx = (k) => k; window.pcmToWav = (b) => new Blob([b]); (0, eval)(src); }", fn)
         page.evaluate("() => tts('**Câu 1.** Đáp án B.', 'vi-VN', null, 'warm, friendly teacher; calm, clear, unhurried')")
         vipc = [x for x in seen]
         b.close()

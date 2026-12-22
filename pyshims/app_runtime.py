@@ -1048,7 +1048,7 @@ def _app_router():
     async def cmd_backup(m):
         from system import backup
         res = await asyncio.to_thread(backup.backup_now, 'manual')
-        await m.answer(tr('bot.app_runtime.cmd_backup.da_sao_luu_du_lieu_hoc', res=res), parse_mode=None)
+        await m.answer(tr('bot.app_runtime.cmd_backup.da_sao_luu_du_lieu_hoc') if res.get('ok') else tr('bot.lesson_web.unexpected'), parse_mode=None)
     return r
 
 

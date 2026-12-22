@@ -142,5 +142,12 @@ check(not list(RES.glob('mipmap-*/*.png')), 'không còn icon PNG trùng tên')
 sizes = {d: Image.open(RES / f'mipmap-{d}' / 'ic_launcher.webp').size[0] for d in ('mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi')}
 check(sizes == {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}, f'kích thước icon theo mật độ đúng {sizes}')
 
+JAVA = APP / 'android' / 'app' / 'src' / 'main' / 'java'
+plugins = [f.stem for f in JAVA.rglob('*.java') if '@CapacitorPlugin' in f.read_text(encoding='utf-8')]
+activity = next(JAVA.rglob('MainActivity.java')).read_text(encoding='utf-8')
+registered = re.findall(r'registerPlugin\((\w+)\.class\)', activity)
+check(plugins and sorted(plugins) == sorted(registered), 'MainActivity đăng ký đủ plugin Capacitor tự viết', f'{plugins} / {registered}')
+check('PersistStorePlugin' not in plugins or 'play-services-auth-blockstore' in gradle, 'build.gradle có thư viện Block Store cho PersistStorePlugin')
+
 print(f'\n{passed} passed, {failed} failed')
 sys.exit(1 if failed else 0)

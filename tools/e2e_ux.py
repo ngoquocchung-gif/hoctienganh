@@ -191,7 +191,7 @@ def main():
         st = fr.evaluate("document.getElementById('status').textContent")
         check('Trang Gemini API Key (WebApp): kiểm tra key hiện lý do tiếng Việt từ bảng lỗi chung', '✅ dùng được' in st and 'key không đúng' in st and GOOD not in st and BAD not in st, st.replace('\n', ' | ')[:240])
         fe = fr.evaluate("AppWebView.friendlyError(429, '{\"error\":{\"status\":\"RESOURCE_EXHAUSTED\"}}')")
-        check('AppWebView.friendlyError(429) → câu tiếng Việt từ bảng lỗi chung', '429' in fe and 'giới hạn' in fe and 'Đợi' in fe and 'key' in fe.lower(), fe)
+        check('AppWebView.friendlyError(429) → câu tiếng Việt từ bảng lỗi chung', '429' not in fe and 'giới hạn' in fe and 'Đợi' in fe and 'key' in fe.lower(), fe)
         page.evaluate('window.__appHardwareBack()')
         page.wait_for_timeout(600)
         for code in ('de', 'ru', 'ar'):

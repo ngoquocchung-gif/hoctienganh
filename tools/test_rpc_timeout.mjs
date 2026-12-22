@@ -37,7 +37,7 @@ function makeApp() {
     bootError: (e) => { ctx.bootErrors.push(String(e)); }, bootErrors: [],
     UI: { status: (t) => statuses.push(t), view: 'home' }, toast: (t) => toasts.push(t),
     sheet: (html, onMount) => { sheets.push(html); }, closeSheet() {}, esc: (v) => String(v),
-    $: () => ({ style: {}, textContent: '' }), onReady() {}, Chat: {}, Models: { set() {} }, Bridge: { handle() {} }, Lx, Lang,
+    $: () => ({ style: {}, textContent: '' }), onReady() {}, Chat: {}, Models: { set() {} }, Bridge: { handle() {} }, Lx, Lang, uiError: (t) => Object.assign(new Error(t), { ui: true }),
   };
   vm.createContext(ctx);
   vm.runInContext(serverCode + '\nthis.Server = Server; this.RPC_TIMEOUT = RPC_TIMEOUT; this.CALL_TIMEOUT = CALL_TIMEOUT; this.httpTimeout = httpTimeout;', ctx);

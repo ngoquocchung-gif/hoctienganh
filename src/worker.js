@@ -148,9 +148,9 @@ const appbridge = {
 };
 
 const BACKGROUND_DELAY_MS = 8000;
-let localErrorPrefix = 'Error: ';
+let localError = 'Error';
 async function boot(opts) {
-  if (opts.strings && opts.strings.local_error) localErrorPrefix = opts.strings.local_error;
+  if (opts.strings && opts.strings.local_error) localError = opts.strings.local_error;
   const t0 = Date.now(); bootT0 = t0;
   progress(1);
   const zipP = fetch('bot.zip?v=' + encodeURIComponent(opts.build || ''), { cache: 'no-cache' })
@@ -225,9 +225,9 @@ async function handle(msg) {
     if (/fatally failed|can no longer be used/i.test(full)) post({ type: 'fatal', error: full.slice(-400) });
     const err = pyErrorText(full);
     if (msg.type === 'http') {
-      const body = new TextEncoder().encode(JSON.stringify({ ok: false, message: localErrorPrefix + err.slice(-300) }));
+      const body = new TextEncoder().encode(JSON.stringify({ ok: false, message: localError }));
       post({ type: 'http_res', id: msg.id, meta: { status: 500, headers: { 'Content-Type': 'application/json' } }, body }, [body.buffer]);
-    } else if (msg.id) post({ type: msg.type + '_res', id: msg.id, error: err });
+    } else if (msg.id) post({ type: msg.type + '_res', id: msg.id, error: err, ui: msg.fn === 'import_db' && /(^|\n)ValueError: /.test(full) });
   }
 }
 
