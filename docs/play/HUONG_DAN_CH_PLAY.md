@@ -26,7 +26,7 @@ CH Play chỉ nhận file **`.aab`** đã ký. Repo đã có sẵn 2 workflow:
 | `CONTACT_EMAIL` | email liên hệ (sẽ hiện trên CH Play và trong chính sách) |
 | `DEVELOPER_NAME` | tên nhà phát triển như trong Play Console |
 | `REPORT_FORM_ID`, `REPORT_FORM_ENTRY` | xem mục C |
-| `ADMOB_APP_ID`, `ADMOB_BANNER_ID`, `ADMOB_INTERSTITIAL_ID`, `ADMOB_REWARDED_ID`, `ADMOB_APP_OPEN_ID`, `ADMOB_NATIVE_ID` | mã AdMob thật (xem `docs/PRO_VA_QUANG_CAO.md`) |
+| `ADMOB_TEST_DEVICES` | mã máy thử của bạn (mã quảng cáo thật đã có sẵn trong mã nguồn, xem `docs/PRO_VA_QUANG_CAO.md` mục 2.2) |
 
 6. **Actions → Build Android APK + AAB (Google Play) → Run workflow**. Chạy xong, mục **Releases** của repo (phần **Assets**) sẽ có `EnglishAITutor-1.1.x-versionCodeN.aab` (để tải lên CH Play) và file `.apk` (để cài thử).
 
@@ -154,7 +154,7 @@ Cảm ơn bạn nhiều!
 
 - [ ] File `.aab` (không phải `.apk`), versionCode lớn hơn lần trước
 - [ ] targetSdk 36 (repo đã đặt sẵn; Google bắt buộc từ 31/08/2026)
-- [ ] Biến `ADMOB_*` là mã thật, `ADMOB_TEST_DEVICES` có mã máy của bạn. **Không bấm quảng cáo trên máy của chính mình.**
+- [ ] `ADMOB_TEST_DEVICES` có mã máy của bạn (app luôn dùng mã quảng cáo thật). **Không bấm quảng cáo trên máy của chính mình.**
 - [ ] `CONTACT_EMAIL`, `REPORT_FORM_*` đã đặt (log build có dòng "báo cáo AI: gửi vào Google Form")
 - [ ] Đã cài thử `.apk` release: nhập key → tạo bài → luyện nói → bấm 🚩 gửi thử → dòng báo cáo xuất hiện trong Google Sheets
 - [ ] Link chính sách mở được trên điện thoại

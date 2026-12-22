@@ -14,6 +14,7 @@ ADS = {'ADS_INTERSTITIAL_GAP_SEC': '480', 'ADS_INTERSTITIAL_FIRST_SEC': '300', '
        'ADS_APP_OPEN_MAX_PER_DAY': '1', 'ADS_APP_OPEN_GAP_SEC': '600', 'ADS_BANNER_DELAY_SEC': '20'}
 ADS_JSON = {'interstitialMinGapSec': 480, 'firstInterstitialAfterSec': 300, 'maxInterstitialsPerDay': 10, 'quizEvery': 15, 'appOpenAwaySec': 600,
             'appOpenMaxPerDay': 1, 'appOpenMinGapSec': 600, 'bannerDelaySec': 20}
+PUB = 'ca-app-pub-3204590644163533'
 
 
 def check(ok, msg, extra=''):
@@ -47,7 +48,13 @@ with tempfile.TemporaryDirectory() as tmp:
         check((pro['freeLimit'], pro['freeInterp'], pro['cycleDays'], pro['freeTeacherMin'], pro['freeSessionMin'], pro['freeInterpMin']) == (0, 0, 30, 4, 4, 4),
               f'{scenario}: bản miễn phí không giới hạn số buổi (0 = không giới hạn), 4 phút mỗi buổi', pro)
         check(all(ads.get(k) == v for k, v in ADS_JSON.items()), f'{scenario}: tần suất quảng cáo đã chốt được ghi vào ads.config.json', {k: ads.get(k) for k in ADS_JSON})
+        units = {k: ads.get(k) for k in ('banner', 'interstitial', 'rewarded', 'appOpen', 'native')}
+        check(ads.get('testing') is False and all(re.fullmatch(PUB + r'/\d{10}', str(v)) for v in units.values()) and len(set(units.values())) == 5,
+              f'{scenario}: quảng cáo thật, đủ 5 đơn vị khác nhau của đúng nhà xuất bản', {'testing': ads.get('testing'), **units})
     os.environ.clear(); os.environ.update(saved)
+gradle = (APP / 'android/app/build.gradle').read_text(encoding='utf-8')
+check(re.search(r'def admobAppId = "' + PUB + r'~\d{10}"', gradle) and '3940256099942544' not in gradle, 'build.gradle dùng App ID AdMob thật, không còn App ID thử của Google')
+check(all(PUB.replace('ca-app-', '') in (APP / f).read_text(encoding='utf-8') for f in ('docs/app-ads.txt', 'docs/play/website/app-ads.txt')), 'app-ads.txt trùng mã nhà xuất bản')
 
 print('Mặc định trong mã nguồn')
 prem = (APP / 'src/premium.js').read_text(encoding='utf-8')

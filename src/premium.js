@@ -182,7 +182,7 @@
       if (!TICKET_FEATURES[feature] || !(window.Ads && window.Ads.redeem && window.Ads.redeem(token))) return null;
       const have = this.list.find((t) => t.f === feature && t.state === 'ready');
       if (have) return have;
-      const t = { id: 'tk_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), f: feature, at: Date.now(), state: 'ready', src: 'admob_rewarded', ad: String(token) };
+      const t = { id: 'tk_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), f: feature, at: Date.now(), state: 'ready', src: /^nv_/.test(token) ? 'no_video' : 'admob_rewarded', ad: String(token) };
       this.list.push(t); this.save(); emit();
       return t;
     },

@@ -244,21 +244,19 @@ ADS_FREQ = (
 )
 
 
+ADMOB_UNITS = {
+    'banner': 'ca-app-pub-3204590644163533/3867601851',
+    'interstitial': 'ca-app-pub-3204590644163533/6201607806',
+    'rewarded': 'ca-app-pub-3204590644163533/3383872778',
+    'appOpen': 'ca-app-pub-3204590644163533/5898355479',
+    'native': 'ca-app-pub-3204590644163533/6971763992',
+}
+
+
 def write_ads_config():
     import json
     env = os.environ.get
-    units = {'banner': env('ADMOB_BANNER_ID', '').strip(), 'interstitial': env('ADMOB_INTERSTITIAL_ID', '').strip(),
-             'rewarded': env('ADMOB_REWARDED_ID', '').strip(), 'appOpen': env('ADMOB_APP_OPEN_ID', '').strip(),
-             'native': env('ADMOB_NATIVE_ID', '').strip()}
-    if not units['banner'] and env('ADMOB_COLLAPSIBLE_ID', '').strip():
-        units['banner'] = env('ADMOB_COLLAPSIBLE_ID', '').strip()
-    real = bool(env('ADMOB_APP_ID', '').strip()) and any(units.values())
-    cfg = {'enabled': env('ADS_ENABLED', 'true').strip().lower() not in ('0', 'false', 'off', 'no'), 'testing': not real}
-    if real:
-        cfg.update(units)
-        bad = [k for k, v in units.items() if v and not re.match(r'^ca-app-pub-\d{16}/\d{10}$', v)]
-        if bad:
-            log('CẢNH BÁO: mã quảng cáo sai định dạng (cần ca-app-pub-<16 số>/<10 số>):', ', '.join(bad))
+    cfg = {'enabled': env('ADS_ENABLED', 'true').strip().lower() not in ('0', 'false', 'off', 'no'), 'testing': False, **ADMOB_UNITS}
     for flag, key in (('ADS_APP_OPEN', 'appOpen'), ('ADS_NATIVE', 'nativeHome')):
         if env(flag, '').strip().lower() in ('0', 'false', 'off', 'no'):
             cfg[key] = '' if key == 'appOpen' else False
@@ -275,8 +273,8 @@ def write_ads_config():
     if devices:
         cfg['testDevices'] = devices
     (WWW / 'ads.config.json').write_text(json.dumps(cfg, ensure_ascii=False, indent=1), encoding='utf-8')
-    log('ads:', 'REAL ad units' if real else 'Google TEST ad units', '| enabled' if cfg['enabled'] else '| disabled',
-        '| formats:', ', '.join(k for k in ('banner', 'interstitial', 'rewarded', 'appOpen', 'native') if (cfg.get(k) if real else True)))
+    log('ads:', 'REAL ad units', '| enabled' if cfg['enabled'] else '| disabled',
+        '| formats:', ', '.join(k for k in ('banner', 'interstitial', 'rewarded', 'appOpen', 'native') if cfg.get(k)))
     log('ads tần suất:', f"xen kẽ ≤{cfg['maxInterstitialsPerDay']}/ngày, cách {cfg['interstitialMinGapSec']}s, lần đầu sau {cfg['firstInterstitialAfterSec']}s, quiz mỗi {cfg['quizEvery']} câu",
         f"| mở app ≤{cfg['appOpenMaxPerDay']}/ngày, rời app ≥{cfg['appOpenAwaySec']}s, cách {cfg['appOpenMinGapSec']}s | banner sau {cfg['bannerDelaySec']}s | video thưởng: 1 cuộc gọi Gặp giáo viên / Hội thoại Live")
 

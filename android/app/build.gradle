@@ -3,7 +3,7 @@ apply plugin: 'com.android.application'
 def envOr = { String name, String fallback -> def v = System.getenv(name); return (v != null && v.trim()) ? v.trim() : fallback }
 def appVersionCode = envOr("APP_VERSION_CODE", "1").toInteger()
 def appVersionName = envOr("APP_VERSION_NAME", "1.0.0")
-def admobAppId = envOr("ADMOB_APP_ID", "ca-app-pub-3940256099942544~3347511713")
+def admobAppId = "ca-app-pub-3204590644163533~4920857329"
 
 android {
     namespace = "vn.englishcoach.aitutor"

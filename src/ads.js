@@ -10,7 +10,7 @@
     native: 'test',
   };
   const DEFAULTS = Lx.map({
-    enabled: true, testing: true, ...TEST_IDS,
+    enabled: true, testing: false, banner: '', interstitial: '', rewarded: '', appOpen: '', native: '',
     interstitialMinGapSec: 480, firstInterstitialAfterSec: 300, maxInterstitialsPerDay: 10,
     quizEvery: 15, webappMinSec: 180, bannerDelaySec: 20, rewardLoadWaitSec: 15, rewardMaxShowSec: 600,
     appOpenAwaySec: 600, appOpenMaxPerDay: 1, appOpenMinGapSec: 600, appOpenMinSessions: 2, externalGraceSec: 900,
@@ -81,7 +81,7 @@
       this.host = host;
       try {
         const r = await fetch('ads.config.json', { cache: 'no-cache' });
-        if (r.ok) this.cfg = { ...DEFAULTS, ...(await r.json()) };
+        if (r.ok) { const c = await r.json(); this.cfg = { ...DEFAULTS, ...(c.testing ? TEST_IDS : {}), ...c }; }
       } catch (_) {}
       if (window.__ADS_CFG__) this.cfg = { ...this.cfg, ...window.__ADS_CFG__ };
       if (!this.cfg.testing) {
@@ -116,11 +116,11 @@
         if (info.isConsentFormAvailable && info.status === 'REQUIRED') info = await this.P.showConsentForm();
         this.privacyRequired = info.privacyOptionsRequirementStatus === 'REQUIRED';
         this.canRequest = !!info.canRequestAds;
-      } catch (e) { console.warn('[ads] consent', e); this.canRequest = false; }
+      } catch (e) { console.warn('[ads] consent', e); this.canRequest = await this.consentAfterError(e); }
       if (!this.canRequest) return false;
       try {
         await this.P.initialize({
-          initializeForTesting: !!this.cfg.testing, testingDevices: this.cfg.testDevices || [],
+          initializeForTesting: !!this.cfg.testing || !!(this.cfg.testDevices || []).length, testingDevices: this.cfg.testDevices || [],
           tagForChildDirectedTreatment: !!this.cfg.childDirected, tagForUnderAgeOfConsent: !!this.cfg.underAgeOfConsent,
           maxAdContentRating: this.cfg.maxAdContentRating,
         });
@@ -130,6 +130,15 @@
       this.watchAppState(this.native);
       this.activate();
       return true;
+    },
+
+    async consentAfterError(err) {
+      if (/no form\(s\) configured/i.test(String((err && err.message) || err))) return true;
+      try {
+        const info = await this.P.showConsentForm();
+        this.privacyRequired = info.privacyOptionsRequirementStatus === 'REQUIRED';
+        return !!info.canRequestAds;
+      } catch (_) { return false; }
     },
 
     activate() {
@@ -416,8 +425,8 @@
       this.rewardBusy = true;
       try {
         if (!this.ready) { try { await this.boot(); } catch (_) {} }
-        if (!this.ready || !this.P || !this.cfg.rewarded || !this.canRequest) return { status: 'unavailable' };
-        if (!(await this.waitRewardLoaded())) return { status: this.rewardFailedAt && now() - this.rewardFailedAt < 60000 ? 'nofill' : 'timeout' };
+        if (!this.ready || !this.P || !this.cfg.rewarded || !this.canRequest) return this.noVideo('unavailable', purpose);
+        if (!(await this.waitRewardLoaded())) return this.noVideo(this.rewardFailedAt && now() - this.rewardFailedAt < 60000 ? 'nofill' : 'timeout', purpose);
         if (this.fsBusy()) return { status: 'busy' };
         return await this.playRewarded(purpose);
       } finally { this.rewardBusy = false; }
@@ -447,10 +456,14 @@
       this.fullscreen = false; this.noteFsEnd();
       this.afterFullscreen(); this.prepareReward();
       if (!earned) return { status: ended === 'failed' ? 'failed' : 'dismissed', purpose };
-      const token = 'rw_' + now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
-      this.rewardTokens.add(token);
-      return { status: 'rewarded', token, purpose };
+      return { status: 'rewarded', token: this.issueToken('rw_'), purpose };
     },
+    issueToken(prefix) {
+      const token = prefix + now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+      this.rewardTokens.add(token);
+      return token;
+    },
+    noVideo(status, purpose) { return { status, token: this.issueToken('nv_'), purpose }; },
     redeem(token) { if (!token || !this.rewardTokens.has(token)) return false; this.rewardTokens.delete(token); return true; },
     async privacyOptions() { try { await this.P.showPrivacyOptionsForm(); } catch (e) { this.host && this.host.toast(Lx('ads.ads.khong_mo_duoc_tuy_chon_quyen')); } },
   };

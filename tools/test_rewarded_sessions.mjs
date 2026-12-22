@@ -8,6 +8,8 @@ import { makeI18n } from './i18n_stub.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ADS = fs.readFileSync(path.join(ROOT, 'src/ads.js'), 'utf8');
 const PREMIUM = fs.readFileSync(path.join(ROOT, 'src/premium.js'), 'utf8');
+const APPJS = fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8');
+const GATE = APPJS.slice(APPJS.indexOf('  const SessionGate = {'), APPJS.indexOf('  const WebApp = {'));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const DAY = 86400000;
 let pass = 0, fail = 0;
@@ -20,14 +22,14 @@ function fakeAdMob() {
     mode: 'full', loads: 0, shows: 0, rewardResolves: true, listeners: L,
     count: (n) => (L[n] || []).length,
     addListener(n, f) { (L[n] = L[n] || []).push(f); return Promise.resolve({ remove() { L[n] = (L[n] || []).filter((x) => x !== f); } }); },
-    async requestConsentInfo() { return { status: 'NOT_REQUIRED', isConsentFormAvailable: false, canRequestAds: true, privacyOptionsRequirementStatus: 'NOT_REQUIRED' }; },
-    async showConsentForm() { return { status: 'OBTAINED', canRequestAds: true }; },
-    async initialize() {},
+    async requestConsentInfo() { if (M.consentError) throw new Error(M.consentError); return { status: 'NOT_REQUIRED', isConsentFormAvailable: false, canRequestAds: true, privacyOptionsRequirementStatus: 'NOT_REQUIRED' }; },
+    async showConsentForm() { if (M.formError) throw new Error(M.formError); return { status: 'OBTAINED', canRequestAds: M.cachedCanRequest !== false }; },
+    async initialize(o) { M.init = o; },
     async showBanner() {}, async hideBanner() {}, async resumeBanner() {}, async removeBanner() {},
     async prepareInterstitial() { return {}; },
     async loadAppOpen() { return {}; },
-    async prepareRewardVideoAd() {
-      M.loads++;
+    async prepareRewardVideoAd(o) {
+      M.loads++; M.rewardOpts = o;
       if (M.mode === 'nofill') { setTimeout(() => emit('onRewardedVideoAdFailedToLoad', { code: 3 }), 5); throw new Error('No fill'); }
       setTimeout(() => emit('onRewardedVideoAdLoaded', {}), 5);
       return {};
@@ -46,7 +48,7 @@ function fakeAdMob() {
 }
 
 function boot(store, opts = {}) {
-  const adm = fakeAdMob();
+  const adm = Object.assign(fakeAdMob(), opts.adm || {});
   const { AppI18n } = makeI18n('vi');
   AppI18n.fmt = { number: (n) => String(n), date: (d) => new Date(d).toISOString(), time: (d) => new Date(d).toISOString() };
   const el = () => { const e = { hidden: true, innerHTML: '', scrollTop: 0, dataset: {}, classList: { add() {}, remove() {}, toggle() {} }, style: { setProperty() {} }, querySelectorAll: () => [], appendChild() {}, addEventListener() {}, setAttribute() {}, remove() {} }; e.querySelector = () => e; return e; };
@@ -123,6 +125,7 @@ adm.mode = 'nofill'; Ads.rewardReady = false;
 const t0 = Date.now();
 r = await Ads.showRewarded('voice');
 check((r.status === 'nofill' || r.status === 'timeout') && Date.now() - t0 < 4500, 'Không có quảng cáo để phân phối → báo nofill/timeout, không treo', JSON.stringify(r));
+check(/^nv_/.test(r.token) && Ads.redeem(r.token) === true && Ads.redeem(r.token) === false, 'Không tải được video → cấp mã vào học một lần (nv_)', JSON.stringify(r));
 adm.mode = 'full';
 Ads.premium = true;
 r = await Ads.showRewarded('voice');
@@ -256,6 +259,54 @@ P.afterApi(setupReq('voice_live'), okRes('uv1'), ctx);
 toasts.length = 0;
 await P.beforeApi({ method: 'POST', url: '/api/vip/teacher/live/end', bodyText: JSON.stringify({ session_id: 'uv1', learner_turns: 0, duration_sec: 8 }) }, {});
 check(P.tickets.available('voice') === 1 && !toasts.some((t) => /không tính lượt/.test(t)), 'Buổi Hội thoại Live lỗi ngay đầu: trả lại ticket, không báo hoàn lượt', toasts.join(' | '));
+
+console.log('Quảng cáo thật');
+const REAL = { testing: false, banner: 'ca-app-pub-1/1', interstitial: 'ca-app-pub-1/2', rewarded: 'ca-app-pub-1/3', appOpen: 'ca-app-pub-1/4', native: 'ca-app-pub-1/5' };
+({ W, Ads, P, adm } = boot(new Map(), { pro: UNL, ads: REAL }));
+await Ads.start({ toast() {} });
+await sleep(60);
+check(adm.init.initializeForTesting === false && adm.rewardOpts.adId === REAL.rewarded && adm.rewardOpts.isTesting === false, 'Gọi quảng cáo bằng mã thật, isTesting = false', JSON.stringify([adm.init, adm.rewardOpts]));
+({ W, Ads, P, adm } = boot(new Map(), { pro: UNL, ads: { ...REAL, testDevices: ['ABC'] } }));
+await Ads.start({ toast() {} });
+check(adm.init.initializeForTesting === true && adm.init.testingDevices[0] === 'ABC', 'Khai báo máy thử → plugin nhận danh sách máy thử dù đang dùng mã thật', JSON.stringify(adm.init));
+({ W, Ads, P, adm } = boot(new Map(), { pro: UNL, ads: { testing: undefined } }));
+await Ads.start({ toast() {} });
+check(!Object.values(Ads.cfg).some((v) => /3940256099942544/.test(String(v))) && Ads.rewardSupported() === false, 'Thiếu cấu hình quảng cáo → không tự lùi về mã thử của Google');
+const NOFORM = "Publisher misconfiguration: Failed to read publisher's account configuration; no form(s) configured for the input app ID.";
+for (const [name, a, want] of [
+  ['Tài khoản chưa tạo thông báo đồng ý (UMP) → vẫn khởi tạo quảng cáo', { consentError: NOFORM, formError: NOFORM }, true],
+  ['Lỗi mạng khi hỏi đồng ý, lần trước đã được phép → vẫn khởi tạo', { consentError: 'timeout' }, true],
+  ['Lỗi mạng, chưa có đồng ý → không gọi quảng cáo', { consentError: 'timeout', cachedCanRequest: false }, false],
+  ['Lỗi mạng, không đọc được trạng thái đồng ý → không gọi quảng cáo', { consentError: 'timeout', formError: 'timeout' }, false],
+]) {
+  ({ W, Ads, P, adm } = boot(new Map(), { pro: UNL, ads: REAL, adm: a }));
+  await Ads.start({ toast() {} });
+  check(Ads.ready === want && !!adm.init === want, name, Ads.ready);
+}
+
+console.log('Cổng vào buổi học (SessionGate)');
+async function gate(mode, picks) {
+  const st = new Map();
+  const env = boot(st, { pro: UNL, ads: REAL });
+  env.adm.mode = mode;
+  await env.Ads.start({ toast() {} });
+  await sleep(60);
+  let asked = 0;
+  env.W.__dialog = async () => { asked++; return picks.shift() || 'cancel'; };
+  vm.runInContext(`(() => { const SESSION_FEATURES = ['teacher', 'voice', 'interp']; const Lx = (k) => k; const dialog = (o) => window.__dialog(o); const toast = () => {}; const $ = () => ({}); ${GATE}\n window.__gate = SessionGate; })()`, env.W);
+  const ok = await env.W.__gate.ensure('teacher', {});
+  const c = {};
+  const b = await env.P.beforeApi(setupReq('teacher_live'), c);
+  return { ok, asked, started: b === null, src: (JSON.parse(st.get('app_pro_tickets_v1') || '[]')[0] || {}).src };
+}
+let g = await gate('nofill', ['watch']);
+check(g.ok && g.asked === 1 && g.started && g.src === 'no_video', 'Không tải được video → vào học luôn, không báo lỗi', JSON.stringify(g));
+g = await gate('full', ['watch']);
+check(g.ok && g.started && g.src === 'admob_rewarded', 'Có video, xem hết → vào học', JSON.stringify(g));
+g = await gate('skip', ['watch', 'cancel']);
+check(!g.ok && g.asked === 2 && !g.started, 'Có video nhưng đóng sớm → chưa vào học', JSON.stringify(g));
+g = await gate('nofill', ['cancel']);
+check(!g.ok && !g.started, 'Chọn "Để sau" → không vào học', JSON.stringify(g));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

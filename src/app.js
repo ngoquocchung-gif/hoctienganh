@@ -1588,7 +1588,7 @@
           const r = window.Ads ? await window.Ads.showRewarded(feature) : { status: 'unavailable' };
           $('toast').hidden = true;
           if (r.status === 'premium') return true;
-          if (r.status === 'rewarded' && P.tickets.grant(feature, r.token)) { toast(Lx('rw.unlocked_' + feature), 3200); return true; }
+          if (r.token && P.tickets.grant(feature, r.token)) { toast(Lx('rw.unlocked_' + feature), 3200); return true; }
           if (r.status === 'busy') return false;
           const why = r.status === 'dismissed' ? 'rw.no_reward' : r.status === 'failed' ? 'rw.failed' : 'rw.unavailable';
           pick = await dialog({ title: Lx('rw.fail_title'), message: Lx(why), buttons: [{ id: 'watch', text: Lx('rw.retry') }, { id: 'cancel', type: 'cancel', text: Lx('rw.later') }] });
