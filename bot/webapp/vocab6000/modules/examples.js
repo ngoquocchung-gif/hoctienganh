@@ -2,7 +2,7 @@ import { Vocab } from './vocabulary.js';
 import { L10n } from './l10n.js';
 import { Store } from './storage.js';
 import { Pron } from './pronunciation.js';
-import { h, clear, toast, cefrChip, Lx } from './util.js';
+import { h, clear, toast, cefrChip, Lx, errText } from './util.js';
 
 const ELABORATE = Lx.map([
   ['relation', '@@v6.examples.tu_lien_quan_den_tu_nao'],
@@ -43,7 +43,7 @@ export async function checkSentence(w, text, { mode = 'example', question = null
       Store.refreshErrors(); Store.emit();
       return { node: verdictNode(w, text, r), verified: true, good: r.good };
     } catch (e) {
-      return { node: h('p', { class: 'small', style: { color: 'var(--bad)' } }, Lx('v6.examples.khong_cham_duoc', { message: e.message })), verified: false };
+      return { node: h('p', { class: 'small', style: { color: 'var(--bad)' } }, Lx('v6.examples.khong_cham_duoc', { message: errText(e) })), verified: false };
     }
   }
   return fallback(w, text, Store.mode === 'server' ? Lx('v6.examples.may_chu_chua_bat_ai_cham') : Lx('v6.examples.cham_cau_bang_ai_can_bat'));

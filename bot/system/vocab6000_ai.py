@@ -224,7 +224,6 @@ def check_sentence(chat_id, word_id, text, mode='example', question=None, genera
                 'checklist_vi': [x for x in checklist if x],
                 'model': w.get('example_en')}
     _rate('sentence', chat_id)
-    last = None
     for _ in range(2):
         try:
             verdict = validate_sentence_verdict(_call_json(chat_id, _sentence_prompt(w, text, mode, question), generate))
@@ -232,9 +231,9 @@ def check_sentence(chat_id, word_id, text, mode='example', question=None, genera
         except (RateLimited, Unavailable, QuotaExceeded):
             raise
         except Exception as exc:
-            last = exc
+            config.logger.warning('[Vocab6000AI] bad reply: %s', str(exc)[:200])
     else:
-        raise Unavailable(tr('bot.vocab6000_ai.ai_khong_tra_loi_hop_le', last=last))
+        raise Unavailable(tr('bot.vocab6000_ai.ai_khong_tra_loi_hop_le_2'))
     good = verdict['grammar_ok'] and verdict['meaning_ok'] and verdict['context_ok'] and verdict['natural'] >= 4 and has
     if mode == 'elaborate' and verdict.get('answers_question') is False:
         good = False
@@ -390,7 +389,6 @@ def chat_turn(chat_id, sid, text, generate=None, now=None):
         raise Unavailable(tr('bot.vocab6000_ai.may_chu_chua_bat_ai_hoi'))
     _rate('chat', chat_id)
     help_req = bool(HELP_RE.search(text))
-    last = None
     for _ in range(2):
         try:
             res = validate_turn(_call_json(chat_id, _chat_prompt(sess, text, help_req), generate))
@@ -398,9 +396,9 @@ def chat_turn(chat_id, sid, text, generate=None, now=None):
         except (RateLimited, Unavailable, QuotaExceeded):
             raise
         except Exception as exc:
-            last = exc
+            config.logger.warning('[Vocab6000AI] bad reply: %s', str(exc)[:200])
     else:
-        raise Unavailable(tr('bot.vocab6000_ai.ai_khong_tra_loi_hop_le', last=last))
+        raise Unavailable(tr('bot.vocab6000_ai.ai_khong_tra_loi_hop_le_2'))
     wrong_text = ' '.join(c['wrong'] for c in res['corrections'])
     used = [w for w in _used_words(text, sess['targets']) if not contains_word(wrong_text, v6.index()[w]['word'])]
     novel = [w for w in _novel_words(text, set(sess['targets'])) if not contains_word(wrong_text, v6.index()[w]['word'])]

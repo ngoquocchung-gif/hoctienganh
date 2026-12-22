@@ -295,8 +295,8 @@ def _tts_reason(exc):
     if 'http 403' in low or 'permission' in low or 'api key not valid' in low or 'http 401' in low:
         return tr('bot.listening.tts_reason.api_key_khong_co_quyen_dung')
     if 'timeout' in low or 'timed out' in low or 'network' in low or 'connection' in low or 'fetch' in low:
-        return tr('bot.listening.tts_reason.khong_ket_noi_duoc_toi_may', split=msg.split(':')[-1].strip()[:120])
-    return tr('bot.listening.tts_reason.chua_tao_duoc_giong_doc_cho', msg=msg[:220] or tr('bot.listening.tts_reason.khong_ro_ly_do'))
+        return tr('bot.listening.tts_reason.khong_ket_noi_duoc_toi_may')
+    return tr('bot.listening.tts_reason.chua_tao_duoc_giong_doc_cho')
 
 
 async def _speak(transcript, level):
@@ -361,7 +361,7 @@ async def _generate(chat_id, level_override=None):
             raise ListeningError(tr('bot.listening.generate.ai_tra_ve_bai_nghe_chua')) from last_error
         if last_error and 'duplicate' in str(last_error):
             raise ListeningError(tr('bot.listening.generate.ai_chi_tao_ra_bai_trung')) from last_error
-        raise ListeningError(tr('bot.listening.generate.chua_goi_duoc_ai_de_tao', last_error=str(last_error)[:140] if last_error else tr('bot.listening.tts_reason.khong_ro_ly_do'))) from last_error
+        raise ListeningError(tr('bot.listening.generate.chua_goi_duoc_ai_de_tao')) from last_error
 
     title,topic,situation,transcript,questions,vocabulary=best[1]
     wav,voice=await _speak(transcript,student['level'])
@@ -378,8 +378,8 @@ async def _generate(chat_id, level_override=None):
     return attempt_id,title,topic,situation,mp3
 
 
-def _is_audio(data):
-    return bool(data) and (data[:3] == b'ID3' or (len(data) > 1 and data[0] == 0xFF and (data[1] & 0xE0) == 0xE0) or (data[:4] == b'RIFF' and data[8:12] == b'WAVE'))
+def _is_mp3(data):
+    return bool(data) and (data[:3] == b'ID3' or (len(data) > 1 and data[0] == 0xFF and (data[1] & 0xE0) == 0xE0))
 
 
 def _cloud_lesson(content, level):
@@ -402,7 +402,7 @@ async def import_cloud(chat_id, level, master_id, content, audio=b'', voice='', 
     title,topic,situation,transcript,questions,vocabulary=_cloud_lesson(content, level)
     lesson,created=learner.create_listening_lesson(level,title,topic,situation,transcript,questions,vocabulary,'',str(voice or '')[:60],duration,support_lang=support,cloud_master_id=master_id)
     had_audio=False
-    if _is_audio(audio) and len(audio)>1000:
+    if _is_mp3(audio) and len(audio)>1000:
         path=_audio_path_for_hash(lesson['content_hash'])
         if created or not _audio_profile_ok(path, level):
             path.write_bytes(audio); _write_audio_profile(path, level)
@@ -473,7 +473,7 @@ async def _start(c_or_m, level=None):
                 pass
     except Exception as e:
         config.logger.exception('[Listening] generation failed: %s', e)
-        reason = str(e) if isinstance(e, ListeningError) else tr('bot.listening.start.co_loi_khi_chuan_bi_bai', unescape=html.unescape(str(e))[:140])
+        reason = str(e) if isinstance(e, ListeningError) else tr('bot.listening.start.co_loi_khi_chuan_bi_bai')
         text = tr('bot.listening.start.chua_tao_duoc_bai_nghe_moi', reason=html.escape(reason))
         if status:
             await _edit_or_send(status, text, menu.listening_menu())

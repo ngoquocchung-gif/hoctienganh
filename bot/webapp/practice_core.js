@@ -19,7 +19,7 @@
     if (!r.ok || !j || j.ok === false) throw PX.err((j && j.error) || 'http', (j && j.message) || Lx('wp.error'), r.status);
     return j;
   };
-  PX.msg = (e) => (e && (e.userMessage || e.message)) || Lx('wp.error');
+  PX.msg = (e) => (e && e.userMessage) || EX.friendly(e);
 
   PX.screen = function (name, title, sub) {
     EX.closeSheet(); EX.cleanup(); PX.revokeUrls();

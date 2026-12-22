@@ -28,7 +28,7 @@
     if (/quota_full$/.test(e)) return Lx('cl.quota_full');
     if (e === 'network_error') return Lx('cl.offline');
     if (e === 'disabled') return Lx('cl.off');
-    return Lx('cl.err_generic', { code: e });
+    return Lx('cl.err_generic');
   }
 
   async function offerLesson(jobId, lesson) {
@@ -45,7 +45,7 @@
     if (/personal_reference/.test(r)) return Lx('cl.why_personal');
     if (/api_key|token|url_secret/.test(r)) return Lx('cl.why_secret');
     if (/email/.test(r)) return Lx('cl.why_email');
-    return Lx('cl.why_other', { reason: r.replace(/^private:/, '') || '?' });
+    return Lx('cl.why_other');
   }
   async function shareLesson(jobId, lesson) {
     if (!lesson || !jobId || parseJob(jobId)) return null;
@@ -79,13 +79,15 @@
   async function imageFrom(manifest) {
     const a = (manifest.assets || []).find((x) => IMG_SLOTS.includes(x.asset_slot)) || (manifest.assets || [])[0];
     if (!a) return null;
-    try { return await call('blob', a.url); } catch (_) { return null; }
+    const blob = await call('blob', a.url);
+    return blob && blob.size > 0 ? blob : null;
   }
   async function audioFrom(manifest) {
     const a = (manifest.audio || [])[0];
     if (!a) return null;
     try {
       const blob = await call('blob', a.url);
+      if (!blob || !(blob.size > 0)) return null;
       let timeline = null;
       if (a.timeline_url) { try { timeline = JSON.parse(await (await call('blob', a.timeline_url)).text()); } catch (_) { timeline = null; } }
       return { blob, timeline, meta: a };
@@ -116,7 +118,7 @@
     if (!m || !m.ok) return null;
     const changes = [];
     if (m.master.content_version > (c.content_version || 1)) changes.push('content');
-    if (m.master.asset_manifest_version > (c.asset_manifest_version || 0) && !row.imageBlob) {
+    if (m.master.asset_manifest_version > (c.asset_manifest_version || 0) && !(row.imageBlob && row.imageBlob.size)) {
       const img = await imageFrom(m);
       if (img) { const lesson = Object.assign({}, row.lesson, { community: Object.assign({}, c, { asset_manifest_version: m.master.asset_manifest_version }) }); await store.saveLesson(jobId, lesson, img); changes.push('assets'); }
     }
@@ -214,7 +216,7 @@
 
   function mount(p) {
     const $ = (id) => document.getElementById(id);
-    let rows = [], cursor = null, busy = false, local = {}, getLevel = () => '';
+    let rows = [], cursor = null, busy = false, again = false, local = {}, getLevel = () => '';
     const f = { has_audio: false, has_image: false, missing: false };
     $('clType').innerHTML = `<option value="">${esc(Lx('cl.f_all_types'))}</option>` + TYPES.map((t) => `<option value="${t}">${esc(Lx('cl.type_' + t))}</option>`).join('');
     getLevel = p.levelChips('clLevels', () => load(true));
@@ -231,7 +233,7 @@
     }
     async function loadLocal() { local = {}; (await p.store.allLessons()).forEach((r) => { const j = parseJob(r.jobId); if (j && j.locale === locale()) local[j.id] = r; }); }
     async function load(reset) {
-      if (busy) return;
+      if (busy) { again = again || reset; return; }
       busy = true;
       if (reset) { rows = []; cursor = null; $('clGrid').innerHTML = ''; }
       banner();
@@ -246,7 +248,10 @@
         cursor = r.next_cursor;
         note(rows.length ? '' : Lx('cl.empty'));
         render();
-      } finally { busy = false; }
+      } finally {
+        busy = false;
+        if (again) { again = false; load(true); }
+      }
     }
     function pills(r) {
       const out = [];

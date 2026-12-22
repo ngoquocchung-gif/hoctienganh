@@ -28,10 +28,8 @@ async def cb_settings_action(c: CallbackQuery):
     elif action == 'profile':
         a = learner.get_user_account(c.message.chat.id)
         p = learner.progress(c.message.chat.id)
-        name = a.get('full_name') or a.get('display_name') or tr('bot.home.profile.chua_dat')
-        username = ('@' + a['username']) if a.get('username') else tr('bot.home.profile.chua_co')
         await _safe_edit_message(c.message,
-            tr('bot.settings.cb_settings_action.ho_so_hoc_vien_ten_username', name=name, username=username, level=p["level"], target_level=p["target_level"], goal=i18n.enum_label("goal", a.get("learning_goal") or a.get("goal")) or tr('bot.home.profile.chua_dat'), streak=p["streak"], sessions=a.get("sessions") or 0, vocab_count=p["vocab_count"], mistakes=p["mistakes"]), menu.profile_menu())
+            tr('bot.settings.cb_settings_action.ho_so_hoc_vien_ten_username', name=profile_name(a), level=p["level"], target_level=p["target_level"], goal=i18n.enum_label("goal", a.get("learning_goal") or learner.get_student(c.message.chat.id).get("goal")) or tr('bot.home.profile.chua_dat'), streak=p["streak"], sessions=a.get("sessions") or 0, vocab_count=p["vocab_count"], mistakes=p["mistakes"]), menu.profile_menu())
     elif action == 'level':
         await _safe_edit_message(c.message, tr('bot.settings.cb_settings_action.chon_trinh_do_chon_muc_gan'), menu.level_menu())
     elif action == 'target':

@@ -3,7 +3,7 @@ import { Store } from './storage.js';
 import { Pron } from './pronunciation.js';
 import { masteryFrom, levelFor, STATES } from './engine.js';
 import { todaySession } from './statistics.js';
-import { h, clear, shuffle, sample, cefrChip, blankWord, norm, toast, Lx } from './util.js';
+import { h, clear, shuffle, sample, cefrChip, blankWord, norm, toast, Lx, errText } from './util.js';
 import { recognize } from './audio.js';
 import { checkSentence } from './examples.js';
 import { L10n } from './l10n.js';
@@ -190,7 +190,7 @@ export async function runItem(stage, w, type, visual, onResult, onNext) {
     const mic = h('button', { class: 'btn', onclick: async () => {
       mic.disabled = true; mic.textContent = Lx('v6.recall.dang_nghe');
       try { const alts = await recognize(Store.state.settings.accent === 'uk' ? 'en-GB' : 'en-US'); ta.value = alts[0] || ''; if (!alts.length) toast(Lx('v6.recall.khong_nghe_ro_hay_thu_lai')); }
-      catch (e) { toast(Lx('v6.recall.hay_go_cau_thay_vi_noi', { message: e.message })); }
+      catch (e) { toast(Lx('v6.recall.hay_go_cau_thay_vi_noi', { message: errText(e) })); }
       mic.disabled = false; mic.textContent = Lx('v6.contrast.noi');
     } }, Lx('v6.contrast.noi'));
     const submit = h('button', { class: 'btn pri', onclick: async () => {

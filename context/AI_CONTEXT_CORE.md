@@ -189,6 +189,13 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 - Chặn ở nơi hiển thị lỗi, không sửa từng `catch`: `explain()` (lỗi đã phân loại → `vc.kind.*`; `LessonError` chưa phân loại → câu app soạn; còn lại → `vc.unknown`), `apiErrorVi()`, `friendlyGeminiError` (`src/app.js`), `EX.friendly` (`exam_core.js`, `TECH_RX`), `quotaMessage` (`live_translator.js`), `friendlyError` (`live_interpreter.js`), `friendlyError` trong `vip.html`.
 - Khóa i18n mới cho lỗi kỹ thuật không được dịch riêng: dùng lại câu chung cùng ngôn ngữ (`vc.kind.budget`/`overloaded`/`network`, `wp.error`, `wp.ai_fail`).
 - Phía Python cũng theo quy tắc này: câu trả về WebApp và Luyện nghe nằm trong `bot/i18n/*/bot.json` (`bot.lesson_web.*`, `bot.live_web.*`, `bot.audio.*`, `bot.listening.*`, `check_import_file`/`import_db`) không chứa tên model, mã HTTP, `{e}`/`{msg}`, tên bảng hay thuật ngữ nội bộ; route lỗi bất ngờ của `app_runtime.handle_http` trả `bot.lesson_web.unexpected`, chi tiết ghi `print`/`_log`. Khi thêm câu báo lỗi mới, dùng lại câu chung cùng ngôn ngữ thay vì dịch lại câu kỹ thuật.
+- Hàm dùng chung để đổi lỗi thô thành câu cho người dùng: `errText(e, fallback)`/`uiError(text)` (`src/app.js`), `AppWebView.errorText` (`src/inpage.js`, dùng trong WebApp), `errText` (`vocab6000/modules/util.js`). Lỗi do app tự soạn mới được hiện nguyên câu.
+
+### 4.7c Mở micro và việc chạy lâu
+
+- `getUserMedia` là bất đồng bộ: mọi nơi mở micro phải có cờ đang mở (chặn mở hai lần) và sau khi nhận luồng phải kiểm tra người dùng còn ở màn đó không; nếu không thì dừng mọi track. Mẫu: `Recorder` (`src/app.js`), `startRec` (`speaking.js`, `exam_ielts.js`), `openAudio` (`live_teacher.js`).
+- Việc chạy lâu (AI, tải audio) khi xong chỉ được vẽ nếu khung đích còn trên trang (`isConnected`) và vẫn đúng phần đang mở.
+- Múi giờ gửi cho Python (`tz_offset`) lấy từ máy, không cố định UTC+7.
 - Ngoại lệ có chủ đích: bảng/nhật ký chẩn đoán do người dùng tự bấm mở (`translator.html`), kết quả "Kiểm tra key", "Thử tạo ảnh" (`bot.app_runtime.cf_error.*`), thông báo cấu hình `WEBAPP_BASE_URL` của bot Telegram. Test: `node tools/test_lesson_progress.js`, `python3 tools/test_user_text.py`.
 
 ### 4.8 Hợp đồng RPC worker và phục hồi

@@ -154,20 +154,20 @@
         'JSON: {"prompt":"The ' + type + ' below shows ... Summarise the information by selecting and reporting the main features, and make comparisons where relevant.","chart":{"type":"' + type + '","title":"...","unit":"e.g. % or millions","x":["category or year labels, 3-7 items"],"series":[{"name":"...","values":[numbers, same length as x]}]},"tips_vi":["3 short tips in ' + EX.lang().en + ' specific to this chart"]}\n' +
         (type === 'pie' ? 'For pie: 1-2 series (each series is one pie, values sum to 100), x are the slices.' : type === 'line' ? 'For line: 2-4 series over 5-7 time points.' : 'Use 2-4 series.'),
         { json: true, validate: (j) => { const c = j && j.chart; if (!j.prompt || !c || !Array.isArray(c.x) || !Array.isArray(c.series) || !c.series.length) throw EX.invalid('chart'); c.series.forEach((s) => { s.values = (s.values || []).map(Number); if (s.values.length !== c.x.length || s.values.some(isNaN)) throw EX.invalid('chart values'); }); } });
-      return { task: 1, kind: 'chart', prompt: d.prompt, chart: Object.assign(d.chart, { type }), tips_vi: d.tips_vi || [], min: 150, minutes: 20 };
+      return { task: 1, kind: 'chart', prompt: d.prompt, chart: Object.assign(d.chart, { type }), tips_vi: texts(d.tips_vi), min: 150, minutes: 20 };
     }
     if (task === 1) {
       const lt = sub && sub !== 'random' ? sub : EX.pick(['formal', 'semi-formal', 'informal']);
       const d = await EX.ai(base(cfg) + '\n\nCreate an IELTS General Training Writing Task 1 ' + lt + ' letter task related to ' + ft.topic + ' or everyday life (seed ' + ft.seed + ').\n' +
         'JSON: {"prompt":"situation in 1-2 sentences, then: Write a letter to ... In your letter","bullets":["3 bullet points"],"opening":"Dear ...,","tips_vi":["3 short tips in ' + EX.lang().en + ' about tone and structure"]}',
         { json: true, validate: (j) => { if (!j.prompt || !Array.isArray(j.bullets) || j.bullets.length < 3) throw EX.invalid('letter'); } });
-      return { task: 1, kind: 'letter', letter: lt, prompt: d.prompt, bullets: d.bullets, opening: d.opening || 'Dear Sir or Madam,', tips_vi: d.tips_vi || [], min: 150, minutes: 20 };
+      return { task: 1, kind: 'letter', letter: lt, prompt: d.prompt, bullets: d.bullets, opening: d.opening || 'Dear Sir or Madam,', tips_vi: texts(d.tips_vi), min: 150, minutes: 20 };
     }
     const et = sub && sub !== 'random' ? sub : EX.pick(Object.keys(ESSAY));
     const d = await EX.ai(base(cfg) + '\n\nCreate an IELTS Writing Task 2 essay question, type: ' + ESSAY[et] + ', topic area: ' + ft.topic + ' (avoid: ' + ft.avoid.join('; ') + '; seed ' + ft.seed + ').\n' +
       'JSON: {"prompt":"background statement + the exact task question(s)","ideas_vi":["4 short idea prompts in ' + EX.lang().en + ' (both sides if relevant)"],"tips_vi":["3 short structure tips in ' + EX.lang().en + ' for this task type"]}',
       { json: true, validate: (j) => { if (!j.prompt) throw EX.invalid('task2'); } });
-    return { task: 2, kind: 'essay', essay: et, prompt: d.prompt, ideas_vi: d.ideas_vi || [], tips_vi: d.tips_vi || [], min: 250, minutes: 40 };
+    return { task: 2, kind: 'essay', essay: et, prompt: d.prompt, ideas_vi: texts(d.ideas_vi), tips_vi: texts(d.tips_vi), min: 250, minutes: 40 };
   }
   async function genSpeaking(cfg, parts, short) {
     const ft = EX.freshTopic('ielts_s', TOPICS.speaking);
@@ -212,7 +212,6 @@
       A.sections.push({ kind: 'listening', parts: [l], answers: {}, flags: {} }, { kind: 'reading', parts: [r], minutes: 20, answers: {}, flags: {} }, { kind: 'writing', w, text: '' }, { kind: 'speaking', s, stage: 0 });
     }
     ld && ld.stop();
-    EX.active.save(A);
     return A;
   };
 
@@ -440,6 +439,12 @@
       catch (e) { ctx.unbusy(); EX.toast(EX.friendly(e), 'err'); }
     }));
   };
+  const texts = (v) => [].concat(v || []).filter(Boolean).map(String);
+  function tidyGrade(r) {
+    ['corrections', 'vocab_upgrades', 'better_answers', 'transcripts'].forEach((k) => { r[k] = Array.isArray(r[k]) ? r[k].filter((x) => x && typeof x === 'object') : []; });
+    ['strengths_vi', 'next_steps_vi', 'pronunciation_vi'].forEach((k) => { r[k] = texts(r[k]); });
+    r.criteria = r.criteria.map((x) => x || {});
+  }
   async function gradeWriting(A, w, text) {
     const crit = w.task === 1 ? [['TA', 'Task Achievement'], ['CC', 'Coherence and Cohesion'], ['LR', 'Lexical Resource'], ['GRA', 'Grammatical Range and Accuracy']] : [['TR', 'Task Response'], ['CC', 'Coherence and Cohesion'], ['LR', 'Lexical Resource'], ['GRA', 'Grammatical Range and Accuracy']];
     const taskDesc = w.kind === 'chart' ? 'Academic Task 1 (data: ' + JSON.stringify(w.chart) + ')' : w.kind === 'letter' ? 'General Training Task 1 letter (' + w.letter + '; bullets: ' + w.bullets.join(' | ') + ')' : 'Task 2 essay (' + w.essay + ')';
@@ -450,6 +455,7 @@
       '"vocab_upgrades":[{"from":"basic word/phrase used","to":"better collocation","note_vi":"..."}],"model_answer":"a band 8 model answer for the same task (' + (w.task === 1 ? '170-190' : '270-300') + ' words)","next_steps_vi":["3 next practice steps"]}\n' +
       'List up to 10 of the most important corrections, quoting only fragments that really occur in the response.',
       { json: true, profile: 'newest', validate: (j) => { if (!Array.isArray(j.criteria) || j.criteria.length < 4) throw EX.invalid('criteria'); } });
+    tidyGrade(r);
     r.criteria = crit.map((c) => { const x = r.criteria.find((y) => String(y.key || '').toUpperCase() === c[0]) || r.criteria[crit.indexOf(c)] || {}; return { key: c[0], name: c[1], band: EX.halfBand(x.band), comment_vi: x.comment_vi || '', improve_vi: x.improve_vi || '' }; });
     const avg = r.criteria.reduce((a, c) => a + c.band, 0) / 4;
     const band = Math.floor(avg * 2 + 0.4999) / 2;
@@ -465,14 +471,19 @@
     host.innerHTML = '<div class="tst"><header class="tst-bar"><button class="tst-x" data-exit aria-label="' + T('ex.exit_aria') + '">✕</button><div class="tst-t"><b>Speaking</b><small>' + esc(A.title) + (A.sections.length > 1 ? ' · ' + T('ex.part_of', { n: A.cur + 1, total: A.sections.length }) : '') + '</small></div><span class="tst-time" id="tTime">🎙️</span></header>' +
       '<div class="sp-steps" id="spSteps">' + parts.map((p) => '<span data-p="' + p + '">Part ' + p + '</span>').join('') + '<span data-p="done">' + T('ex.i_grading') + '</span></div><div class="sp-stage" id="spStage"></div></div>';
     host.querySelector('[data-exit]').onclick = () => { cleanup(); ctx.exit(); };
-    let rec = null, cd = null, qi = 0, partIdx = 0, redo = false;
+    let rec = null, cd = null, qi = 0, partIdx = 0, redo = false, opening = false;
     const stage = $('spStage');
     function cleanup() { EX.stopSpeak(); cd && cd.stop(); if (rec) { rec.cancel(); rec = null; } }
     EX.onCleanup(cleanup);
     function mark(p) { EX.qsa('#spSteps span').forEach((x) => { x.className = x.dataset.p === String(p) ? 'now' : (x.dataset.p !== 'done' && (sec.clips[x.dataset.p] || sec.typed[x.dataset.p]) ? 'done' : ''); }); }
     async function startRec(p) {
-      try { rec = await EX.recorder(); return true; }
-      catch (e) { rec = null; typedFallback(p); return false; }
+      if (rec || opening) return false;
+      opening = true;
+      try {
+        const r = await EX.recorder();
+        if (!stage.isConnected) { r.cancel(); return false; }
+        rec = r; return true;
+      } catch (e) { typedFallback(p); return false; } finally { opening = false; }
     }
     async function stopRec(p) { if (!rec) return; const r = await rec.stop(); rec = null; if (r.seconds > 2) sec.clips[p] = r; }
     function typedFallback(p) {
@@ -546,6 +557,7 @@
       'JSON: {"transcripts":[{"part":1,"text":"verbatim transcript of what the candidate said"}],"criteria":[{"key":"FC","band":0-9,"comment_vi":"...","improve_vi":"..."},{"key":"LR",...},{"key":"GRA",...},{"key":"P",...}],"summary_vi":"...","corrections":[{"original":"exact words the candidate said","corrected":"...","explanation_vi":"..."}],"pronunciation_vi":["2-4 specific pronunciation notes (sounds, stress, intonation)"],"better_answers":[{"question":"...","answer":"a natural band 7.5-8 answer the candidate could give"}],"next_steps_vi":["3 things to practise next"]}',
       { json: true, profile: 'newest', audio, validate: (j) => { if (!Array.isArray(j.criteria) || j.criteria.length < 4) throw EX.invalid('criteria'); } });
     const crit = [['FC', 'Fluency and Coherence'], ['LR', 'Lexical Resource'], ['GRA', 'Grammatical Range and Accuracy'], ['P', 'Pronunciation']];
+    tidyGrade(r);
     r.criteria = crit.map((c, i) => { const x = r.criteria.find((y) => String(y.key || '').toUpperCase() === c[0]) || r.criteria[i] || {}; return { key: c[0], name: c[1], band: EX.halfBand(x.band), comment_vi: x.comment_vi || '', improve_vi: x.improve_vi || '' }; });
     const band = Math.floor(r.criteria.reduce((a, c) => a + c.band, 0) / 4 * 2 + 0.4999) / 2;
     return { kind: 'speaking', band, g: r };

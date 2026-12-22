@@ -2,7 +2,7 @@ import { Vocab } from './vocabulary.js';
 import { L10n } from './l10n.js';
 import { Store } from './storage.js';
 import { Pron } from './pronunciation.js';
-import { h, clear, shuffle, sample, cefrChip, toast, Lx } from './util.js';
+import { h, clear, shuffle, sample, cefrChip, toast, Lx, errText } from './util.js';
 import { WavRecorder, playBlob, matchRatio, recordingSupported } from './audio.js';
 import { linkingMarks } from './pronlab.js';
 
@@ -149,7 +149,7 @@ export async function renderProgressive(view, params = {}, go) {
         const out = h('span', { class: 'tiny' });
         const btn = h('button', { class: 'btn sm', onclick: async () => {
           if (rec.ctx) { blob = await rec.stop(); btn.textContent = '⏺'; out.textContent = Lx('v6.plisten.da_ghi'); return; }
-          try { await rec.start((b) => { blob = b; btn.textContent = '⏺'; }); btn.textContent = '⏹'; } catch (e) { toast(e.message); }
+          try { await rec.start((b) => { blob = b; btn.textContent = '⏺'; }); btn.textContent = '⏹'; } catch (e) { toast(errText(e)); }
         } }, '⏺');
         stage.append(h('div', { class: 'item' }, h('span', { class: 'grow' }, l.en), h('button', { class: 'btn sm', onclick: () => Pron.speak(l.en, { rate: Math.min(rate, 1) }) }, '🔊'), recordingSupported() ? btn : null,
           h('button', { class: 'btn sm', onclick: () => blob && playBlob(blob) }, '▶'), out));

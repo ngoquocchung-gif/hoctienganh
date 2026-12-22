@@ -30,7 +30,7 @@ import { smartWordCard } from './wordsmart.js';
 import { renderHome, wordRow } from './home.js';
 import { L10n } from './l10n.js';
 import { renderLearn, leaveLearn } from './learn.js';
-import { h, clear, toast, modal, cefrChip, bar, pct, fmtWhen, askConfirm, askChoice, Lx } from './util.js';
+import { h, clear, toast, modal, cefrChip, bar, pct, fmtWhen, askConfirm, askChoice, Lx, errText } from './util.js';
 
 const ICON = {
   back: '<path d="M15 18l-6-6 6-6"/>',
@@ -296,7 +296,7 @@ async function route() {
     swipeIn();
   } catch (e) {
     console.error(e);
-    clear(view).append(h('div', { class: 'card' }, h('h3', {}, Lx('v6.app.co_loi_khi_tai_man_hinh')), h('p', { class: 'small muted' }, String(e.message || e)), h('a', { class: 'btn', href: '#/dashboard' }, Lx('v6.app.ve_trang_hom_nay'))));
+    clear(view).append(h('div', { class: 'card' }, h('h3', {}, Lx('v6.app.co_loi_khi_tai_man_hinh')), h('p', { class: 'small muted' }, errText(e)), h('a', { class: 'btn', href: '#/dashboard' }, Lx('v6.app.ve_trang_hom_nay'))));
   }
 }
 
@@ -515,7 +515,7 @@ async function renderSettings() {
       setRow('💾', Lx('v6.app.noi_luu_tien_do'), Store.mode === 'server' ? Lx('v6.app.dong_bo_voi_du_lieu_hoc') : Lx('v6.app.chi_luu_tren_thiet_bi_nay'),
         wv && wv.initData ? h('button', { class: 'btn sm', type: 'button', onclick: () => { Store.setConsent(Store.mode !== 'server'); location.reload(); } }, Store.mode === 'server' ? Lx('v6.app.chi_luu_may') : Lx('v6.app.bat_dong_bo')) : null),
       !L10n.isSource && Store.initData ? setRow('🌐', Lx('v6.l10n.row_title'), Lx('v6.l10n.row_hint', { num: L10n.size() }),
-        h('button', { class: 'btn sm', type: 'button', onclick: async () => { try { await L10n.clear(); toast(Lx('v6.l10n.cleared')); route(); } catch (e) { toast(e.message || String(e)); } } }, Lx('v6.l10n.clear'))) : null,
+        h('button', { class: 'btn sm', type: 'button', onclick: async () => { try { await L10n.clear(); toast(Lx('v6.l10n.cleared')); route(); } catch (e) { toast(errText(e)); } } }, Lx('v6.l10n.clear'))) : null,
       Store.serverError ? h('div', { class: 'set-note bad' }, Lx('v6.app.khong_ket_noi_duoc_du_lieu', { serverError: Store.serverError })) : null,
       setRow('🗂️', Lx('v6.app.sao_luu_khoi_phuc'), Lx('v6.app.file_json_chua_toan_bo_tien'),
         h('div', { class: 'set-btns' }, h('button', { class: 'btn pri', type: 'button', onclick: exportBackup }, Lx('v6.app.xuat_file')), h('button', { class: 'btn', type: 'button', onclick: () => fileIn.click() }, Lx('v6.app.nhap_file')), fileIn), { stack: true }),
@@ -536,7 +536,7 @@ function pushRow(s) {
   const p = s.push || { enabled: false, time: '20:00' };
   const save = async (patch) => {
     try { await Store.setSettings(patch); const np = Store.state.settings.push || {}; toast(np.enabled ? Lx('v6.app.gia_su_se_gui_luc_lan', { time: np.time, x: np.first_send === 'today' ? Lx('v6.app.hom_nay_2') : Lx('v6.app.ngay_mai') }) : Lx('v6.app.da_tat_lich_gui')); }
-    catch (e) { toast(Lx('v6.app.khong_luu_duoc', { message: e.message })); }
+    catch (e) { toast(Lx('v6.app.khong_luu_duoc', { message: errText(e) })); }
   };
   const at = h('input', { type: 'time', value: p.time || '20:00', step: 60, 'aria-label': Lx('v6.app.gio_gui'), disabled: !p.enabled, onchange: (e) => { if (on.checked) save({ push_enabled: true, push_time: e.target.value }); } });
   const on = h('input', { type: 'checkbox', role: 'switch', checked: !!p.enabled, 'aria-label': Lx('v6.app.tu_gui_tu_moi_ngay'), onchange: (e) => { at.disabled = !e.target.checked; save({ push_enabled: e.target.checked, push_time: at.value }); } });
@@ -592,4 +592,4 @@ async function boot() {
   window.__v6 = { Vocab, Store, go };
 }
 
-boot().catch((e) => { console.error(e); document.body.replaceChildren(h('div', { class: 'view' }, h('h3', {}, Lx('v6.app.khong_tai_duoc_ung_dung')), h('p', {}, String(e.message || e)))); });
+boot().catch((e) => { console.error(e); document.body.replaceChildren(h('div', { class: 'view' }, h('h3', {}, Lx('v6.app.khong_tai_duoc_ung_dung')), h('p', {}, errText(e)))); });

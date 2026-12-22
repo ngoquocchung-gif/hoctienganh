@@ -45,13 +45,8 @@ async def profile(m: Message):
     s = learner.get_student(m.chat.id)
     a = learner.get_user_account(m.chat.id)
     p = learner.progress(m.chat.id)
-    vip = __import__('system.billing', fromlist=['get_subscription','quota_status'])
-    sub = vip.get_subscription(m.chat.id)
-    q = vip.quota_status(m.chat.id)
-    name = a.get('full_name') or a.get('display_name') or tr('bot.home.profile.chua_dat')
-    username = ('@' + a['username']) if a.get('username') else tr('bot.home.profile.chua_co')
     await m.answer(
-        tr('bot.home.profile.ho_so_hoc_vien_ten_username', name=name, username=username, level=p['level'], target_level=p['target_level'], learning_goal=i18n.enum_label('goal', a.get('learning_goal') or s['goal']), streak=p['streak'], sessions=a.get('sessions') or 0, vocab_count=p['vocab_count'], mistakes=p['mistakes'], sub=sub['name'] if sub and sub['status']=='active' else 'FREE', used=q['used'], limit=q['limit']), reply_markup=menu.profile_menu(), parse_mode='Markdown')
+        tr('bot.home.profile.ho_so_hoc_vien_ten_username', name=profile_name(a), level=p['level'], target_level=p['target_level'], learning_goal=i18n.enum_label('goal', a.get('learning_goal') or s['goal']), streak=p['streak'], sessions=a.get('sessions') or 0, vocab_count=p['vocab_count'], mistakes=p['mistakes']), reply_markup=menu.profile_menu(), parse_mode='Markdown')
 
 
 @router.message(Command('progress'))

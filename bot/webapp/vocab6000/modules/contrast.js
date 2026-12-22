@@ -2,7 +2,7 @@ import { Vocab } from './vocabulary.js';
 import { L10n } from './l10n.js';
 import { Store } from './storage.js';
 import { Pron } from './pronunciation.js';
-import { h, clear, shuffle, toast, Lx } from './util.js';
+import { h, clear, shuffle, toast, Lx, errText } from './util.js';
 import { recognize, matchRatio } from './audio.js';
 
 export async function renderContrast(view, params = {}, go) {
@@ -71,7 +71,7 @@ function speakTask(s) {
   const out = h('div', { class: 'small' });
   const ta = h('textarea', { rows: 2, style: { width: '100%' }, placeholder: Lx('v6.contrast.noi_hoac_go_cau_cua_ban') });
   return h('div', { class: 'item', style: { display: 'block' } }, h('p', {}, '🗣️ ', L10n.noteNode(s.prompt_vi)), ta,
-    h('div', { class: 'row' }, h('button', { class: 'btn sm', onclick: async () => { try { const a = await recognize(Store.state.settings.accent === 'uk' ? 'en-GB' : 'en-US'); ta.value = a[0] || ''; } catch (e) { toast(Lx('v6.chat.hay_go_cau', { message: e.message })); } } }, Lx('v6.contrast.noi')),
+    h('div', { class: 'row' }, h('button', { class: 'btn sm', onclick: async () => { try { const a = await recognize(Store.state.settings.accent === 'uk' ? 'en-GB' : 'en-US'); ta.value = a[0] || ''; } catch (e) { toast(Lx('v6.chat.hay_go_cau', { message: errText(e) })); } } }, Lx('v6.contrast.noi')),
       h('button', { class: 'btn sm', onclick: () => { clear(out).append(h('div', {}, Lx('v6.contrast.cau_mau'), h('b', {}, s.model_en), ' ', h('button', { class: 'btn sm', onclick: () => Pron.speak(s.model_en) }, '🔊')),
         ta.value.trim() ? h('div', { class: 'tiny muted' }, Lx('v6.contrast.muc_trung_voi_cau_mau_chi', { num: Math.round(matchRatio(s.model_en, ta.value).ratio * 100) })) : null); } }, Lx('v6.contrast.so_voi_cau_mau'))), out);
 }

@@ -183,7 +183,7 @@
     view.querySelector('[data-cancel]').onclick = () => { cancelled = true; route(); };
     try {
       const A = exam === 'sat' ? await S.create(opt, $('tLoad')) : th ? await EX.thpt.create(opt, $('tLoad'), { retry: () => start(exam, opt) }) : await I.create(opt, $('tLoad'));
-      if (cancelled) { if (!th) EX.active.clear(); return; }
+      if (cancelled) return;
       if (th && !thptOn()) return;
       A.opt = opt; EX.active.save(A);
       if (location.hash !== startHash) { EX.toast(th ? EX.thpt.TXT.ready : T('ex.ready_toast')); route(); return; }

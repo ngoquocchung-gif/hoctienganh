@@ -648,7 +648,7 @@
       if (ready) { A.selfSeek = true; el.currentTime = start; }
       else el.muted = true;
       var pr = el.play();
-      if (pr && pr.catch) pr.catch(function (err) { if (token !== A.token) return; el.muted = false; setPlaying(id, false); A.seg = null; flash(Lx('lv.play_blocked', { e: err && err.name || Lx('lv.error_word') })); });
+      if (pr && pr.catch) pr.catch(function (err) { if (token !== A.token) return; el.muted = false; setPlaying(id, false); A.seg = null; flash(Lx('lv.play_blocked')); });
     } catch (e) { setPlaying(id, false); A.seg = null; el.muted = false; flash(Lx('lv.play_fail')); return false; }
     if (!ready) {
       waitEvent(el, ['loadedmetadata'], 10000).then(function (ok) {
@@ -695,7 +695,7 @@
     stopSegmentState(); A.token++;
     if (el.ended) { A.selfSeek = true; el.currentTime = 0; }
     skipIntro(el);
-    var pr = el.play(); if (pr && pr.catch) pr.catch(function (err) { flash(Lx('lv.play_blocked', { e: err && err.name || Lx('lv.error_word') })); });
+    var pr = el.play(); if (pr && pr.catch) pr.catch(function (err) { flash(Lx('lv.play_blocked')); });
   }
   function stopAudio(silent) {
     var el = playerEl(), A = state.audio;

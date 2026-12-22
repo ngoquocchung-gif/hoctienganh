@@ -58,7 +58,7 @@
       if (!k) throw EX.invalid('sat answer');
       x.answer = k;
     } else {
-      if (!x.answer || numVal(x.answer.split(/\s+or\s+|,\s*/)[0]) == null) throw EX.invalid('spr answer');
+      if (!x.answer || numVal(answerParts(x.answer)[0]) == null) throw EX.invalid('spr answer');
     }
     return x;
   }
@@ -107,10 +107,10 @@
       const ld = EX.loading(host, T('ex.s_prep_m1', { name: S.SEC[sec].name }), sec === 'rw' ? ['Craft and Structure', 'Information and Ideas', 'Standard English Conventions', 'Expression of Ideas', T('ex.s_arr27')] : ['Algebra', 'Advanced Math', 'Problem-Solving and Data Analysis', 'Geometry and Trigonometry', T('ex.s_arr22')]);
       try { A.modules.push(await genModule(sec, 1, 'mixed')); } finally { ld.stop(); }
     }
-    EX.active.save(A);
     return A;
   };
 
+  const answerParts = (a) => String(a).replace(/(\d),(?=\d{3}(?!\d))/g, '$1').split(/\s+or\s+|,\s*/);
   function numVal(s) {
     s = String(s == null ? '' : s).trim().replace(/\s+/g, '').replace(/^\+/, '');
     if (!s) return null;
@@ -122,7 +122,7 @@
     if (!given) return false;
     if (q.type === 'mcq') return given === q.answer;
     const g = numVal(given); if (g == null) return EX.norm(given) === EX.norm(q.answer);
-    return [q.answer].concat(q.alts || []).flatMap((a) => String(a).split(/\s+or\s+|,\s*/)).some((a) => { const v = numVal(a); return v != null && Math.abs(v - g) < 1e-3 * Math.max(1, Math.abs(v)); });
+    return [q.answer].concat(q.alts || []).flatMap(answerParts).some((a) => { const v = numVal(a); return v != null && Math.abs(v - g) < 1e-3 * Math.max(1, Math.abs(v)); });
   };
   function gradeModule(m) { let ok = 0; m.questions.forEach((q, i) => { if (S.isRight(q, m.answers[i])) ok++; }); m.correct = ok; m.total = m.questions.length; m.submitted = true; return ok; }
   function sectionScore(mods) {
@@ -276,17 +276,13 @@
     host.innerHTML = '<div class="tst"><header class="tst-bar"><button class="tst-x" data-exit aria-label="' + T('ex.exit_aria') + '">✕</button><div class="tst-t"><b>' + esc(A.title) + '</b><small>' + T('ex.s_switch') + '</small></div></header><div class="bb-inter" id="bbInter"></div></div>';
     host.querySelector('[data-exit]').onclick = ctx.exit;
     const box = $('bbInter');
-    const pending = (async () => {
-      const key = A.id + ':' + idx;
-      let mod = p.no === 1 && prefetch[key] ? await prefetch[key] : null;
-      if (!mod) mod = await genModule(p.section, p.no, route);
-      if (p.no === 2) mod.route = route;
-      return mod;
-    })();
+    const key = A.id + ':' + idx;
+    const pending = prefetch[key] = (prefetch[key] || Promise.resolve(null)).then((mod) => mod || genModule(p.section, p.no, route)).then((mod) => { if (p.no === 2) mod.route = route; return mod; });
+    pending.catch(() => { if (prefetch[key] === pending) delete prefetch[key]; });
     const launch = async () => {
       const ld = EX.loading(box, T('ex.i_prep_s', { title: p.no === 2 ? 'Module 2' : 'Section 2 · Math' }), [T('ex.s_st4'), T('ex.s_st5'), T('ex.s_st6')]);
-      try { const mod = await pending; ld.stop(); A.modules.push(mod); A.step = A.modules.length - 1; EX.active.save(A); if (A.plan[A.modules.length] && A.plan[A.modules.length].no === 1) prefetchModule(A, A.modules.length); S.render(A, host, ctx); }
-      catch (e) { ld.stop(); EX.errorBox(box, e, () => S.nextModule(A, host, ctx)); }
+      try { const mod = await pending; ld.stop(); if (!box.isConnected) return; A.modules.push(mod); A.step = A.modules.length - 1; EX.active.save(A); if (A.plan[A.modules.length] && A.plan[A.modules.length].no === 1) prefetchModule(A, A.modules.length); S.render(A, host, ctx); }
+      catch (e) { ld.stop(); if (box.isConnected) EX.errorBox(box, e, () => S.nextModule(A, host, ctx)); }
     };
     if (isBreak) {
       box.innerHTML = '<div class="bb-break"><div class="big">☕</div><h2>' + T('ex.s_break_h') + '</h2><p class="muted">' + T('ex.s_break_d') + '</p><div class="sp-big" id="brT">10:00</div><button class="ex-btn pri wide" data-go>' + T('ex.s_break_go') + '</button></div>';

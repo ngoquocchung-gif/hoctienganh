@@ -1,4 +1,4 @@
-import { Lx, h, toast } from './util.js';
+import { Lx, h, toast, errText } from './util.js';
 
 const SOURCE = 'vi';
 const BATCH = 20;
@@ -90,7 +90,7 @@ export const L10n = {
       this.absorb(lang, await this.api('/api/v6/l10n', { method: 'POST', body: JSON.stringify(body) }));
       return true;
     } catch (e) {
-      if (lang === this.lang && Date.now() >= this.blockedUntil) toast(Lx('v6.l10n.failed', { message: e.message || String(e) }), 5000);
+      if (lang === this.lang && Date.now() >= this.blockedUntil) toast(Lx('v6.l10n.failed', { message: errText(e) }), 5000);
       this.blockedUntil = Date.now() + RETRY_MS;
       return false;
     }

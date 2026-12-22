@@ -36,7 +36,9 @@ export class WavRecorder {
   constructor() { this.chunks = []; this.ctx = null; this.stream = null; this.node = null; this.timer = null; this.rate = 0; }
   async start(onAutoStop) {
     if (!recordingSupported()) throw new Error(Lx('v6.audio.trinh_duyet_khong_ho_tro_ghi'));
-    this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    if (this.ctx || this.opening) return;
+    this.opening = true;
+    try { this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } finally { this.opening = false; }
     const AC = window.AudioContext || window.webkitAudioContext;
     this.ctx = new AC();
     this.rate = this.ctx.sampleRate;
@@ -80,6 +82,7 @@ export function recognize(lang = 'en-US') {
     r.onresult = (e) => res([...e.results[0]].map((x) => x.transcript));
     r.onerror = (e) => rej(new Error(e.error || 'recognition error'));
     r.onnomatch = () => res([]);
+    r.onend = () => res([]);
     r.start();
   });
 }

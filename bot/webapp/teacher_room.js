@@ -558,7 +558,7 @@
       + '<h3>' + esc(t.vi) + '</h3><div class="tr-d-en">' + esc(t.en) + '</div>'
       + '<div class="tr-badges"><em class="lv-' + esc(t.lv) + '">' + esc(t.lv + ' · ' + lv.vi) + '</em><em>' + (role ? Lx('rm.kind_role') : Lx('rm.kind_talk')) + '</em><em>' + Lx('rm.minutes', { n: '5–15' }) + '</em></div>'
       + '<p class="tr-d-desc">' + esc(t.d) + '</p>'
-      + (role ? '<div class="tr-d-role"><div><small>👩‍🏫 ' + esc(Lx('rm.plays', { t: TEACHER })) + '</small><b>' + esc(role.t) + '</b></div><div><small>' + Lx('rm.you_are') + '</small><b>' + esc(role.l) + '</b></div></div>' : '')
+      + (role ? '<div class="tr-d-role"><div><small>' + (PERSONA.id === 'leo' ? '👨‍🏫' : '👩‍🏫') + ' ' + esc(Lx('rm.plays', { t: TEACHER })) + '</small><b>' + esc(role.t) + '</b></div><div><small>' + Lx('rm.you_are') + '</small><b>' + esc(role.l) + '</b></div></div>' : '')
       + ((t.g || []).length ? '<div class="tr-d-sec">' + Lx('rm.goals') + '</div><ul class="tr-d-goals">' + t.g.map(function (g) { return '<li>' + esc(g) + '</li>'; }).join('') + '</ul>' : '')
       + ((t.p || []).length ? '<div class="tr-d-sec">' + Lx('rm.good_phrases') + ' <small>· ' + Lx('rm.tap_hear') + '</small></div>' + t.p.map(function (p, i) {
         return '<button class="tr-phrase" data-say="' + i + '"><span><b>' + esc(p[0]) + '</b><small>' + esc(p[1]) + '</small></span><i>🔊</i></button>';

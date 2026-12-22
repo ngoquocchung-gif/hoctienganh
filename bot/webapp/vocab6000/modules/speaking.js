@@ -2,13 +2,19 @@ import { Vocab } from './vocabulary.js';
 import { L10n } from './l10n.js';
 import { Store } from './storage.js';
 import { Pron } from './pronunciation.js';
-import { h, clear, norm, sample, Lx } from './util.js';
+import { h, clear, norm, sample, Lx, errText } from './util.js';
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 export const Recorder = {
   supported() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder); },
-  async start() {
+  opening: null,
+  active: null,
+  start() {
+    if (!this.opening) this.opening = this.open().then((r) => { this.active = r; return r; }).finally(() => { this.opening = null; });
+    return this.opening;
+  },
+  async open() {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
     const chunks = [];
     const rec = new MediaRecorder(stream);
@@ -18,6 +24,7 @@ export const Recorder = {
     return { stop: () => { if (rec.state !== 'inactive') rec.stop(); return done; } };
   },
 };
+window.addEventListener('hashchange', () => { if (Recorder.active) Recorder.active.stop(); });
 
 function similarity(a, b) {
   const A = norm(a).replace(/[^a-z0-9' ]/g, ' ').split(/\s+/).filter(Boolean);
@@ -38,13 +45,13 @@ export function practiceBox(target, { vi = '', mode = 'repeat', question = null,
   const stopRec = async () => { if (!current) return; const blob = await current.stop(); current = null; recBtn.textContent = Lx('v6.speaking.thu_am_lai'); status.textContent = Lx('v6.speaking.da_thu_xong_nghe_lai_de'); audioEl.src = URL.createObjectURL(blob); audioEl.hidden = false; };
   recBtn.onclick = async () => {
     if (current) { await stopRec(); return; }
-    try { current = await Recorder.start(); recBtn.textContent = Lx('v6.conversation.dung_thu'); status.replaceChildren(h('span', { class: 'rec' }), Lx('v6.speaking.dang_thu_am')); } catch (e) { status.textContent = Lx('v6.speaking.khong_truy_cap_duoc_micro') + (e.message || e); }
+    try { current = await Recorder.start(); recBtn.textContent = Lx('v6.conversation.dung_thu'); status.replaceChildren(h('span', { class: 'rec' }), Lx('v6.speaking.dang_thu_am')); } catch (e) { status.textContent = Lx('v6.speaking.khong_truy_cap_duoc_micro') + errText(e); }
   };
   const shadow = async () => {
     if (!Recorder.supported()) { status.textContent = Lx('v6.speaking.thiet_bi_khong_ho_tro_thu'); return; }
     status.textContent = Lx('v6.speaking.nghe_cau_mau');
     await Pron.speakAsync(target);
-    try { current = await Recorder.start(); } catch (e) { status.textContent = Lx('v6.speaking.khong_truy_cap_duoc_micro') + (e.message || e); return; }
+    try { current = await Recorder.start(); } catch (e) { status.textContent = Lx('v6.speaking.khong_truy_cap_duoc_micro') + errText(e); return; }
     status.replaceChildren(h('span', { class: 'rec' }), Lx('v6.speaking.noi_lap_lai_ngay_bay_gio'));
     recBtn.textContent = Lx('v6.conversation.dung_thu');
     const ms = Math.min(15000, Math.max(2500, target.split(' ').length * 650));

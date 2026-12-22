@@ -2,7 +2,7 @@ import { Vocab } from './vocabulary.js';
 import { L10n } from './l10n.js';
 import { Store } from './storage.js';
 import { Pron } from './pronunciation.js';
-import { h, clear, toast, Lx } from './util.js';
+import { h, clear, toast, Lx, errText } from './util.js';
 import { recognize } from './audio.js';
 
 export const MODES = Lx.map([['beginner', '@@v6.chat.beginner'], ['daily', '@@v6.chat.daily'], ['travel', '@@v6.chat.travel'], ['restaurant', '@@v6.chat.restaurant'], ['shopping', '@@v6.chat.shopping'],
@@ -58,7 +58,7 @@ export async function renderChat(view, params = {}, go) {
       clear(targets).append(h('span', { class: 'tiny muted' }, Lx('v6.chat.tu_nen_dung')), ...sess.targets.map((t) => h('span', { class: 'chip', title: L10n.meaning(Vocab.byId.get(t.word_id)) }, t.word)));
       levelChip.textContent = Lx('v6.chat.trinh_do', { level: sess.level });
       add('ai', sess.reply);
-    } catch (e) { toast(e.message); }
+    } catch (e) { toast(errText(e)); }
   };
   const send = async (text) => {
     text = (text || ta.value).trim();
@@ -74,7 +74,7 @@ export async function renderChat(view, params = {}, go) {
       clear(sug).append(...(t.suggestions || []).map((s) => h('button', { class: 'chip', onclick: () => { ta.value = s; ta.focus(); } }, s)));
       for (const u of t.used || []) Store.state.events.push({ ts: Date.now() / 1000, word_id: u.word_id, activity: 'chat_use', correct: 1, rt_ms: null, confidence: null, hint: 0, self: 0, interval_before: Store.rec(u.word_id)?.interval_days ?? null });
       if ((t.corrections || []).length) Store.refreshErrors();
-    } catch (e) { wait.remove(); toast(e.message); }
+    } catch (e) { wait.remove(); toast(errText(e)); }
     busy = false;
   };
   const end = async () => {
@@ -84,10 +84,10 @@ export async function renderChat(view, params = {}, go) {
       Store.state.chats.done = (Store.state.chats.done || 0) + 1;
       view.append(reportView(d.report));
       endBtn.disabled = true; ta.disabled = true;
-    } catch (e) { toast(e.message); }
+    } catch (e) { toast(errText(e)); }
   };
   ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
-  const mic = h('button', { class: 'btn', onclick: async () => { try { const a = await recognize(Store.state.settings.accent === 'uk' ? 'en-GB' : 'en-US'); if (a[0]) send(a[0]); } catch (e) { toast(Lx('v6.chat.hay_go_cau', { message: e.message })); } } }, '🎙️');
+  const mic = h('button', { class: 'btn', onclick: async () => { try { const a = await recognize(Store.state.settings.accent === 'uk' ? 'en-GB' : 'en-US'); if (a[0]) send(a[0]); } catch (e) { toast(Lx('v6.chat.hay_go_cau', { message: errText(e) })); } } }, '🎙️');
   const endBtn = h('button', { class: 'btn', onclick: end }, Lx('v6.chat.ket_thuc_xem_bao_cao'));
   Store.state.chats.started = (Store.state.chats.started || 0) + 1;
   clear(view).append(h('div', { class: 'card' }, h('h2', {}, Lx('v6.chat.ai_conversation_partner')),

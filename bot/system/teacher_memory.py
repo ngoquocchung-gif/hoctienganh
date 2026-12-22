@@ -1,13 +1,17 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import time
 from datetime import datetime, timedelta, timezone
 
 from system import error_taxonomy, i18n, language, learner, srs
 
-VN_TZ = timezone(timedelta(hours=7))
+try:
+    LOCAL_TZ = timezone(timedelta(hours=float(os.getenv('REVIEW_TZ_OFFSET', '7') or 7)))
+except (TypeError, ValueError):
+    LOCAL_TZ = timezone(timedelta(hours=7))
 DAY = 86400.0
 
 
@@ -197,7 +201,7 @@ def text_from_learner(fragment, source, threshold: float = 0.6) -> bool:
 def fmt_date(ts) -> str:
     if not ts:
         return ''
-    return datetime.fromtimestamp(float(ts), tz=VN_TZ).strftime('%d/%m/%Y')
+    return datetime.fromtimestamp(float(ts), tz=LOCAL_TZ).strftime('%d/%m/%Y')
 
 
 def is_sensitive(text) -> bool:

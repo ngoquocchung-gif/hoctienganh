@@ -2,7 +2,7 @@ import { Vocab } from './vocabulary.js';
 import { L10n } from './l10n.js';
 import { Store } from './storage.js';
 import { Pron } from './pronunciation.js';
-import { h, clear, sample, toast, Lx } from './util.js';
+import { h, clear, sample, toast, Lx, errText } from './util.js';
 import { WavRecorder, playBlob, blobToBase64, recognize, matchRatio, recordingSupported } from './audio.js';
 
 const TABS = Lx.map([['ipa', 'IPA'], ['pairs', 'Minimal pairs'], ['stress', '@@v6.pronlab.trong_am_tu'], ['sentence', '@@v6.pronlab.trong_am_cau'], ['connected', '@@v6.pronlab.connected_speech'], ['linking', '@@v6.pronlab.noi_am'],
@@ -192,7 +192,7 @@ async function recordingTab(body, tab, params, pron, L) {
   const recBtn = h('button', { class: 'btn pri', onclick: async () => {
     if (rec.ctx) { blob = await rec.stop(); recBtn.textContent = Lx('v6.pronlab.ghi_am_lai'); status.textContent = Lx('v6.pronlab.da_ghi_giay', { seconds: rec.seconds.toFixed(1) }); tools.hidden = false; return; }
     try { await rec.start((b) => { blob = b; recBtn.textContent = Lx('v6.pronlab.ghi_am_lai'); status.textContent = Lx('v6.pronlab.da_dung_tu_dong_sau_15'); tools.hidden = false; }); recBtn.textContent = Lx('v6.listening.dung'); status.replaceChildren(h('span', { class: 'rec' }), Lx('v6.pronlab.dang_ghi_toi_da_15_giay')); }
-    catch (e) { toast(Lx('v6.pronlab.khong_ghi_am_duoc', { message: e.message })); }
+    catch (e) { toast(Lx('v6.pronlab.khong_ghi_am_duoc', { message: errText(e) })); }
   } }, Lx('v6.pronlab.ghi_am'));
   const aiBtn = h('button', { class: 'btn', onclick: async () => {
     if (!blob) return;
@@ -206,7 +206,7 @@ async function recordingTab(body, tab, params, pron, L) {
         h('p', {}, ...r.words.map((x) => [h('span', { style: { color: x.heard ? 'var(--ok)' : 'var(--bad)', fontWeight: 700 } }, x.word), ' '])),
         r.issues.length ? h('ul', { class: 'small' }, ...r.issues.map((x) => h('li', {}, h('b', {}, x.target), `: ${x.issue_vi}`, x.tip_vi ? ` — ${x.tip_vi}` : ''))) : h('p', { class: 'small' }, Lx('v6.pronlab.ai_khong_phat_hien_loi_ro')),
         r.overall_vi ? h('p', { class: 'small' }, r.overall_vi) : null, h('p', { class: 'tiny muted' }, r.disclaimer_vi)));
-    } catch (e) { clear(result).append(h('p', { class: 'small', style: { color: 'var(--bad)' } }, e.message)); }
+    } catch (e) { clear(result).append(h('p', { class: 'small', style: { color: 'var(--bad)' } }, errText(e))); }
     aiBtn.disabled = false; aiBtn.textContent = Lx('v6.pronlab.ai_danh_gia_phat_am');
   } }, Lx('v6.pronlab.ai_danh_gia_phat_am'));
   const srBtn = h('button', { class: 'btn', onclick: async () => {
@@ -219,7 +219,7 @@ async function recordingTab(body, tab, params, pron, L) {
       clear(result).append(h('div', { class: 'card', style: { marginTop: '8px' } }, h('b', {}, Lx('v6.pronlab.trinh_duyet_nhan_ra', { a: best.a || Lx('v6.pronlab.khong_ro') })), h('div', {}, Lx('v6.pronlab.muc_khop_noi_dung', { num: Math.round(best.ratio * 100) })),
         h('p', {}, ...best.words.map((x) => [h('span', { style: { color: x.heard ? 'var(--ok)' : 'var(--bad)', fontWeight: 700 } }, x.word), ' '])),
         h('p', { class: 'tiny muted' }, Lx('v6.pronlab.day_la_nhan_dang_noi_dung'))));
-    } catch (e) { toast(e.message); }
+    } catch (e) { toast(errText(e)); }
     srBtn.disabled = false; srBtn.textContent = Lx('v6.pronlab.nhan_dang_noi_dung_trinh_duyet');
   } }, Lx('v6.pronlab.nhan_dang_noi_dung_trinh_duyet'));
   const tools = h('div', { class: 'row', hidden: true }, h('button', { class: 'btn', onclick: () => blob && playBlob(blob) }, Lx('v6.pronlab.nghe_ban_ghi_cua_toi')), h('button', { class: 'btn', onclick: () => Pron.speak(target, { accent }) }, Lx('v6.pronlab.nghe_mau')),

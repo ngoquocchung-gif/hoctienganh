@@ -78,7 +78,7 @@
       if (LS !== mine) return;
       mine.L.l10n = r.l10n || r; mine.L.l10n_needed = false;
     } catch (e) { if (LS === mine) { mine.l10nFailed = true; if (e && e.proRequired) { CE.locked(); return; } } }
-    if (LS === mine) { mine.l10nBusy = false; paintBody(); }
+    if (LS === mine) { mine.l10nBusy = false; if (['overview', 'vocab', 'phrases', 'dialogue', 'reading'].includes(mine.section)) paintBody(); }
   }
 
   function draw() {
@@ -94,6 +94,7 @@
     if (!LS || sec === LS.section) return;
     pauseAudio();
     EX.stopSpeak();
+    if (LS.rec) { LS.rec.cancel(); LS.rec = null; }
     LS.section = sec;
     view.querySelectorAll('[data-sec]').forEach((b) => { const on = b.dataset.sec === sec; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
     paintBody();
@@ -230,13 +231,14 @@
     }
     return '<section class="ex-card ce-aud"><b>' + Hx(a.status === 'failed' ? 'ce.aud.failed' : 'ce.aud.none') + '</b><p class="muted small">' + Hx('ce.aud.make_text') + '</p><button class="ex-btn pri" data-amake>' + Hx(a.status === 'failed' ? 'wp.retry' : 'ce.aud.make') + '</button></section>';
   }
-  function bindAudio(body, redraw) {
+  function bindAudio(body) {
     const mk = body.querySelector('[data-amake]');
     if (mk) mk.onclick = async () => {
+      const mine = LS;
       mk.disabled = true;
       body.querySelector('.ce-aud').insertAdjacentHTML('beforeend', '<div class="ex-load sm"><div class="ex-spin" aria-hidden="true"></div><span>' + Hx('ce.aud.making') + '</span></div>');
-      try { LS.L.audio = await CE.api('POST', '/lessons/' + encodeURIComponent(LS.L.id) + '/audio', {}); } catch (e) { if (e.proRequired) { CE.locked(); return; } LS.L.audio = { status: 'failed', audioTimeline: null, alignment: '' }; EX.toast(PX.msg(e), 'err'); }
-      if (LS) redraw();
+      try { mine.L.audio = await CE.api('POST', '/lessons/' + encodeURIComponent(mine.L.id) + '/audio', {}); } catch (e) { if (LS !== mine) return; if (e.proRequired) { CE.locked(); return; } mine.L.audio = { status: 'failed', audioTimeline: null, alignment: '' }; EX.toast(PX.msg(e), 'err'); }
+      if (LS === mine && ['dialogue', 'listening'].includes(LS.section)) paintBody();
     };
     const pl = body.querySelector('[data-aplay]'); if (pl) pl.onclick = () => playAll();
     const sk = body.querySelector('[data-aseek]');
@@ -257,7 +259,7 @@
     const draw2 = () => {
       body.innerHTML = audioBar() + c.dialogues.map((d, i) => '<section class="ex-card ce-dlg"><h3>' + esc(d.title) + '</h3><p class="muted small">' + esc(d.goal) + '</p>' + note(pick(l && l.dialogues, i, 'goal')) +
         '<div class="ce-lines">' + d.turns.map((t, k) => turnLine(d.id + '-' + (k + 1), t)).join('') + '</div></section>').join('') + nextBtn();
-      bindAudio(body, draw2);
+      bindAudio(body);
       const nb = body.querySelector('[data-next]'); if (nb) nb.onclick = next;
     };
     draw2();
@@ -312,7 +314,7 @@
       body.innerHTML = '<section class="ex-card"><h3>' + esc(ls.title) + '</h3><small class="muted">' + esc(ls.kind) + '</small></section>' + audioBar() +
         '<details class="ex-card fold"><summary>' + Hx('ce.l.transcript') + '</summary><div class="ce-lines">' + ls.turns.map((t, k) => turnLine('listening-' + (k + 1), t)).join('') + '</div></details>' +
         '<div data-qs="listening"></div>' + nextBtn();
-      bindAudio(body, draw2);
+      bindAudio(body);
       qSet(body, 'listening', ls.questions);
       const nb = body.querySelector('[data-next]'); if (nb) nb.onclick = next;
     };
@@ -352,16 +354,20 @@
     const finish = async () => {
       if (!rec) return;
       const h = rec; rec = null;
+      if (LS && LS.rec === h) LS.rec = null;
       stopBtn.hidden = true; timer.hidden = true; recBtn.hidden = false;
       const out = await h.stop();
       if (!out || !out.blob || out.seconds < 1) { res.innerHTML = '<div class="ex-err sm"><p>' + Hx('ce.s.too_short') + '</p></div>'; return; }
       const data = await EX.b64(out.blob);
-      sendTo({ audio_data: data, mime: out.mime, seconds: Math.round(out.seconds) });
+      if (LS) sendTo({ audio_data: data, mime: out.mime, seconds: Math.round(out.seconds) });
     };
     recBtn.onclick = async () => {
       recBtn.disabled = true;
       try {
-        rec = await PX.recorder({ max: 90, onTick: (s) => { timer.textContent = EX.fmtTime(s).replace(/^0/, ''); }, onAuto: finish });
+        const h = await PX.recorder({ max: 90, onTick: (s) => { timer.textContent = EX.fmtTime(s).replace(/^0/, ''); }, onAuto: finish });
+        if (!LS || !box.isConnected) { h.cancel(); return; }
+        if (LS.rec) LS.rec.cancel();
+        rec = LS.rec = h;
         recBtn.hidden = true; stopBtn.hidden = false; timer.hidden = false; res.innerHTML = '';
       } catch (e) { res.innerHTML = '<div class="ex-err sm"><p>' + esc(PX.msg(e)) + '</p></div>'; }
       recBtn.disabled = false;

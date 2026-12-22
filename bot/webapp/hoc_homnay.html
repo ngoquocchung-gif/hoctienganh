@@ -230,7 +230,7 @@ function setStatus(text, cls = 'muted') { statusEl.removeAttribute('data-i18n');
 function readerStatus(text) { $('readerStatus').textContent = text || ''; try { View.setStatus(text || ''); } catch (e) {} }
 function readerOpts(o) { return Object.assign({ back: Lx('hh.back_list'), onBack: () => $('readerBack').click() }, o); }
 function log(...a) { try { console.log('[BAI HOC AI]', ...a.map(x => Core.redact(typeof x === 'string' ? x : (x?.message || JSON.stringify(x))))); } catch (e) {} }
-function setUrl(slot, blob) { if (urls[slot]) { try { URL.revokeObjectURL(urls[slot]); } catch (e) {} delete urls[slot]; } if (blob) urls[slot] = URL.createObjectURL(blob); return urls[slot] || ''; }
+function setUrl(slot, blob) { if (urls[slot]) { try { URL.revokeObjectURL(urls[slot]); } catch (e) {} delete urls[slot]; } if (blob instanceof Blob) urls[slot] = URL.createObjectURL(blob); return urls[slot] || ''; }
 function readKeys() { const out = [], add = k => { k = String(k || '').trim(); if (k && !out.includes(k)) out.push(k); }; ls(() => { const v = JSON.parse(localStorage.getItem(LS_KEYS) || '[]'); if (Array.isArray(v)) v.forEach(add); }); ls(() => add(localStorage.getItem(LS_KEY_LEGACY))); return out; }
 function fmtDate(ts) { try { return window.AppI18n.fmt.date(new Date(ts), { dateStyle: 'short' }); } catch (e) { return ''; } }
 const CAT_ICON = [[/food|restaurant|cafe|coffee|ăn|nhà hàng/i, '🍜'], [/hotel|travel|airport|du lịch|sân bay|khách sạn/i, '✈️'], [/shop|market|mua|siêu thị/i, '🛒'], [/work|office|job|interview|công việc|phỏng vấn/i, '💼'], [/health|doctor|hospital|pharma|bệnh|thuốc/i, '🩺'], [/school|class|study|trường|học/i, '🎓'], [/bank|money|tiền|ngân hàng/i, '🏦'], [/fire|police|emergency|cứu hỏa|khẩn/i, '🚒'], [/home|family|nhà|gia đình/i, '🏠'], [/sport|gym|thể thao/i, '⚽'], [/tech|phone|computer|điện thoại|máy tính/i, '💻']];
@@ -428,7 +428,7 @@ async function openMine(jobId) {
     const again = await store.getLesson(jobId);
     if (ch.includes('assets') && again && again.imageBlob) View.setImage(setUrl('image', again.imageBlob));
     if (ch.includes('audio')) showStoredAudio(jobId, await store.getAudio(jobId));
-    readerStatus(Lx('cl.updated'));
+    if (ch.includes('assets') || ch.includes('audio')) readerStatus(Lx('cl.updated'));
   }).catch(() => {});
 }
 

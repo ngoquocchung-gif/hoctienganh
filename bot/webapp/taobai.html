@@ -105,7 +105,7 @@ function readKeys() {
 }
 
 const urls = {};
-function setUrl(slot, blob) { if (urls[slot]) { try { URL.revokeObjectURL(urls[slot]); } catch (e) {} delete urls[slot]; } if (blob) urls[slot] = URL.createObjectURL(blob); return urls[slot] || ''; }
+function setUrl(slot, blob) { if (urls[slot]) { try { URL.revokeObjectURL(urls[slot]); } catch (e) {} delete urls[slot]; } if (blob instanceof Blob) urls[slot] = URL.createObjectURL(blob); return urls[slot] || ''; }
 
 function apiError(status, data, kind, message) { return { httpStatus: status, data: data || {}, kind: kind || '', message: message || (data && data.message) || ('HTTP ' + status) }; }
 async function apiFetch(path, options, timeoutMs) {

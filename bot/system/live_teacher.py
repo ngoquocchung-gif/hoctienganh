@@ -4,7 +4,7 @@ import os
 import threading
 import time
 from collections import OrderedDict, defaultdict, deque
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 from pathlib import Path
 
 from system import config, i18n, language, learner, teacher, teacher_memory as tm
@@ -125,11 +125,7 @@ def _pref(table: dict, value: str, default: str) -> str:
 
 
 def _now_line() -> str:
-    try:
-        tz = timezone(timedelta(hours=float(os.getenv('REVIEW_TZ_OFFSET', '7'))))
-    except (TypeError, ValueError):
-        tz = tm.VN_TZ
-    now = datetime.now(tz)
+    now = datetime.now(tm.LOCAL_TZ)
     days = ('Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun')
     return f"{days[now.weekday()]} {now.strftime('%d/%m/%Y %H:%M')} (learner's local time)"
 

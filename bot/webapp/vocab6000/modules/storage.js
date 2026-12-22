@@ -1,5 +1,5 @@
 import { sm2, GRADES } from './spaced-repetition.js';
-import { dayKey, Lx } from './util.js';
+import { dayKey, errText, Lx } from './util.js';
 import { ACTIVITIES, skillOf, schedules, gradeFor, fsrsNext, errorTransition } from './engine.js';
 import { Vocab } from './vocabulary.js';
 import { L10n } from './l10n.js';
@@ -57,7 +57,7 @@ export const Store = {
     const res = await fetch(path, { ...opts, headers: { 'Content-Type': 'application/json', 'X-App-Session': this.initData, ...(opts.headers || {}) } });
     let data = null;
     try { data = await res.json(); } catch {}
-    if (!res.ok || (data && data.ok === false)) throw new Error((data && data.message) || `HTTP ${res.status}`);
+    if (!res.ok || (data && data.ok === false)) throw new Error((data && data.message) || Lx('wp.error'));
     return data;
   },
 
@@ -68,7 +68,7 @@ export const Store = {
     this.initData = initData || '';
     const consent = this.consent();
     if (this.initData && consent === true) {
-      try { await this.loadServer(); this.mode = 'server'; return; } catch (e) { console.warn('server mode failed, using local', e); this.serverError = String(e.message || e); }
+      try { await this.loadServer(); this.mode = 'server'; return; } catch (e) { console.warn('server mode failed, using local', e); this.serverError = errText(e); }
     }
     this.mode = 'local';
     await this.loadLocal();

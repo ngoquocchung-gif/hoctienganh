@@ -227,7 +227,7 @@
           } catch (e) { wb.disabled = false; wb.textContent = '🤖 ' + T('gr.why'); EX.toast(EX.friendly(e), 'err'); }
         });
       } else if (step === 5) {
-        body.innerHTML = '<div class="card-s"><span class="kick">⑥ LUYỆN TẬP</span><div id="prac"></div></div>';
+        body.innerHTML = '<div class="card-s"><span class="kick">⑥ ' + T('gr.k6') + '</span><div id="prac"></div></div>';
         const items = EX.shuffle([chooseItem(t, 0), chooseItem(t, 1)].concat(t.p.map((_, k) => orderItem(t, k))));
         runItems($('prac'), items, {}, (r) => summary(r, T('gr.prac')));
       }

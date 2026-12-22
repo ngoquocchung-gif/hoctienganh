@@ -36,7 +36,7 @@
       '<div class="px-sec"><h3>' + Hx('qz.count') + '</h3></div>' +
       '<div class="px-pick" id="cnt">' + [5, 10, 15].map((n) => '<button data-n="' + n + '" class="' + (n === count ? 'on' : '') + '">' + Hx('qz.n_q', { n }) + '</button>').join('') + '</div>' +
       '<div class="px-sec"><h3>' + Hx('qz.pick_topic') + '</h3><small>' + Hx('qz.level_is', { level: lv || Lx('qz.yours') }) + '</small></div>' +
-      '<div class="px-modes">' + TOPICS.map((t) => '<button class="px-mode" data-t="' + t[0] + '" style="--mk:' + t[4] + '"><span class="mi">' + t[1] + '</span><b>' + Hx('qz.' + t[0]) + '</b><small>' + Hx('qz.' + t[0] + '_d') + '</small><span class="mgo">' + Hx('qz.start') + '</span></button>').join('') + '</div>' +
+      '<div class="px-modes">' + TOPICS.map((t) => '<button class="px-mode" data-t="' + t[0] + '" style="--mk:' + t[2] + '"><span class="mi">' + t[1] + '</span><b>' + Hx('qz.' + t[0]) + '</b><small>' + Hx('qz.' + t[0] + '_d') + '</small><span class="mgo">' + Hx('qz.start') + '</span></button>').join('') + '</div>' +
       '<details class="px-box fold"><summary>' + Hx('qz.tips') + '</summary><div><ul class="px-ul"><li>' + Lx('qz.tip1') + '</li><li>' + Lx('qz.tip2') + '</li><li>' + Hx('qz.tip3', { level: lv || Lx('qz.yours') }) + '</li></ul></div></details>' +
       (lib ? '<div class="px-sec"><h3>' + Hx('qz.mine') + '</h3><small>' + Hx('qz.sets', { n: lib.length }) + '</small></div>' + PX.libList(lib, { icon: topicIcon, empty: Lx('qz.mine_empty') })
         : '<div class="px-sec"><h3>' + Hx('qz.recent') + '</h3></div>' + PX.hist(hist, Lx('qz.recent_empty')));

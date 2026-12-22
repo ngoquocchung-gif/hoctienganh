@@ -224,7 +224,7 @@ async def vip_teacher_live(request):
         return _json_http_error(exc.status, exc.text or i18n.tr('bot.live_web.no_user'))
     except Exception as exc:
         config.logger.exception('[VipTeacherLive] error: %s', exc)
-        return web.json_response({'ok':False,'message':str(exc)[:500]}, status=502)
+        return web.json_response({'ok':False,'message':i18n.tr('bot.lesson_web.unexpected')}, status=502)
 
 
 async def vip_teacher_tool(request):
@@ -296,7 +296,7 @@ async def vip_teacher_tool(request):
         return _json_http_error(exc.status, exc.text or i18n.tr('bot.lesson_web.auth_fail'))
     except Exception as exc:
         config.logger.exception('[VipTeacherTool] error: %s', exc)
-        return web.json_response({'ok':False,'message':str(exc)[:500]}, status=500)
+        return web.json_response({'ok':False,'message':i18n.tr('bot.lesson_web.unexpected')}, status=500)
 
 
 def _with_teacher(request, client_context):

@@ -93,4 +93,9 @@ _menu_text = menu_text
 _safe_edit_message = safe_edit_message
 _edit = edit_callback
 
-__all__ = ['i18n','tr','ltr','asyncio','time','html','Path','Router','F','Command','CommandStart','Message','CallbackQuery','BufferedInputFile','FSInputFile','ChatBadRequest','ai','config','learner','image','tts','menu','billing','home_text','help_text','menu_text','safe_edit_message','edit_callback','_home_text','_menu_text','_safe_edit_message','_edit','require_vip','vip_status_text','vip_webapp_markup','vip_webapp_text']
+def profile_name(account):
+    name = config.LOCAL_USER_NAME or account.get('display_name') or ''
+    return tr('bot.home.profile.chua_dat') if name in ('', 'Bạn') else name
+
+
+__all__ = ['i18n','tr','ltr','asyncio','time','html','Path','Router','F','Command','CommandStart','Message','CallbackQuery','BufferedInputFile','FSInputFile','ChatBadRequest','ai','config','learner','image','tts','menu','billing','home_text','profile_name','help_text','menu_text','safe_edit_message','edit_callback','_home_text','_menu_text','_safe_edit_message','_edit','require_vip','vip_status_text','vip_webapp_markup','vip_webapp_text']

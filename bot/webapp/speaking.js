@@ -188,12 +188,15 @@
     }
   }
 
-  let R = null;
+  let R = null, starting = false;
   async function startRec() {
-    if (R) return;
+    if (R || starting) return;
+    const box = EX.$('recBox');
+    let r;
+    starting = true;
     try {
       let auto = false;
-      R = await PX.recorder({
+      r = await PX.recorder({
         max: HARD_MAX,
         onTick: (s) => {
           const t = EX.$('recT'); if (t) t.textContent = PX.sec(s);
@@ -204,7 +207,9 @@
         onLevel: (v) => { const m = EX.$('meter'); if (!m) return; const bars = m.children; for (let i = 0; i < bars.length; i++) { const k = Math.max(0.08, v * (0.45 + 0.55 * Math.abs(Math.sin(i * 1.7 + Date.now() / 160)))); bars[i].style.height = Math.round(k * 34) + 'px'; } },
         onAuto: () => { if (!auto) { auto = true; finishRec(); } },
       });
-    } catch (e) { R = null; drawRec('idle', PX.msg(e)); return; }
+    } catch (e) { if (box && box.isConnected) drawRec('idle', PX.msg(e)); return; } finally { starting = false; }
+    if (!box || !box.isConnected) { r.cancel(); return; }
+    R = r;
     drawRec('rec');
     EX.$('mic').onclick = finishRec; EX.$('recDone').onclick = finishRec;
     EX.$('recCancel').onclick = () => { if (R) R.cancel(); R = null; run(); };

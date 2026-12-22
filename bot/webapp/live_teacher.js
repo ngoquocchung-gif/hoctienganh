@@ -217,7 +217,7 @@
       body: JSON.stringify(body || {})
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (d) {
-        if (!r.ok || !d.ok) throw new Error(d.message || ('HTTP ' + r.status));
+        if (!r.ok || !d.ok) throw new Error(d.message || Lx('wp.error'));
         return d;
       });
     }, function (err) {
@@ -309,10 +309,11 @@
     try {
       this.mic = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     } catch (err) {
-      var fail = new Error(Lx('lt.mic_fail') + ' ' + ((err && (err.message || err.name)) || 'Unknown'));
+      var fail = new Error(Lx(err && err.name === 'NotAllowedError' ? 'wp.mic_denied' : 'wp.mic_fail'));
       fail.mic = true;
       throw fail;
     }
+    if (this.userStopped) { this.teardownAudio(); return; }
     var self = this;
     this.source = this.ctx.createMediaStreamSource(this.mic);
     this.processor = this.ctx.createScriptProcessor(CAPTURE_FRAMES, 1, 1);

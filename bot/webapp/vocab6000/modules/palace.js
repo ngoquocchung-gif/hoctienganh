@@ -2,7 +2,7 @@ import { Vocab } from './vocabulary.js';
 import { L10n } from './l10n.js';
 import { Store } from './storage.js';
 import { Pron } from './pronunciation.js';
-import { h, clear, toast, norm, askConfirm, askText, Lx } from './util.js';
+import { h, clear, toast, norm, askConfirm, askText, Lx, errText } from './util.js';
 import { modeTabs } from './reverse.js';
 import { feedback } from './recall.js';
 
@@ -29,10 +29,10 @@ export async function renderPalace(view, params = {}, go) {
     h('div', { class: 'card' }, h('h2', {}, Lx('v6.palace.memory_palace_cung_dien_tri_nho')),
       h('p', { class: 'small muted' }, Lx('v6.palace.gan_moi_tu_vao_mot_do')),
       h('div', { class: 'row' }, ...Object.entries(TEMPLATES).map(([k, t]) => h('button', { class: 'btn', onclick: async () => {
-        try { const p = await Store.savePalace(fromTemplate(k)); go(`#/palace?p=${p.id}`); } catch (e) { toast(e.message); }
+        try { const p = await Store.savePalace(fromTemplate(k)); go(`#/palace?p=${p.id}`); } catch (e) { toast(errText(e)); }
       } }, `➕ ${t.name}`)), h('button', { class: 'btn', onclick: async () => {
         const name = await askText(Lx('v6.palace.ten_khong_gian'), Lx('v6.palace.vi_du_que_noi'), Lx('v6.palace.tao')); if (!name) return;
-        try { const p = await Store.savePalace({ id: uid(), name: name.slice(0, 60), rooms: [{ name: Lx('v6.palace.phong_1'), loci: [] }] }); go(`#/palace?p=${p.id}`); } catch (e) { toast(e.message); }
+        try { const p = await Store.savePalace({ id: uid(), name: name.slice(0, 60), rooms: [{ name: Lx('v6.palace.phong_1'), loci: [] }] }); go(`#/palace?p=${p.id}`); } catch (e) { toast(errText(e)); }
       } }, Lx('v6.palace.tu_tao')))),
     h('div', { class: 'grid g2', style: { marginTop: '12px' } }, ...(palaces.length ? palaces.map((p) => {
       const n = p.rooms.reduce((a, r) => a + r.loci.filter((l) => l.word_id).length, 0);
@@ -45,7 +45,7 @@ export async function renderPalace(view, params = {}, go) {
 function edit(view, p, go) {
   const learned = Object.values(Store.state.progress).filter((r) => r.reviews).map((r) => Vocab.byId.get(r.word_id)).filter(Boolean);
   const used = new Set(p.rooms.flatMap((r) => r.loci.map((l) => l.word_id)).filter(Boolean));
-  const save = async (msg = Lx('v6.app.da_luu_2')) => { try { const s = await Store.savePalace(p); Object.assign(p, s); toast(msg); } catch (e) { toast(e.message); } };
+  const save = async (msg = Lx('v6.app.da_luu_2')) => { try { const s = await Store.savePalace(p); Object.assign(p, s); toast(msg); } catch (e) { toast(errText(e)); } };
   const wordPicker = (locus, onPick) => {
     const inp = h('input', { type: 'search', placeholder: Lx('v6.palace.go_tu_tieng_anh'), list: 'pl-words', style: { width: '150px' } });
     inp.addEventListener('change', () => { const hit = Vocab.index.find((w) => w.word.toLowerCase() === inp.value.trim().toLowerCase()); if (hit) onPick(hit.id); else toast(Lx('v6.palace.khong_co_tu_nay_trong_bo')); });

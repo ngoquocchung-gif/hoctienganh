@@ -412,7 +412,7 @@ async function finish(cur,reason){
   say(reason||Lx('tl.ending'));
   proEnd(started);
   try{await cur.stop();const d=await cur.save(APP_SESSION,'standalone');if(!reason)say(d.disabled?Lx('tl.ended_nosave'):Lx('tl.ended_saved',{n:d.total??d.saved??0}),'ok')}
-  catch(e){say((reason?reason+' ':'')+Lx('tl.save_failed',{msg:e.message}),'error')}
+  catch(e){say((reason?reason+' ':'')+Lx('tl.save_failed',{msg:AppWebView.errorText(e)}),'error')}
   if(it===cur)it=null;gemState='';$('mic').disabled=false;$('live').style.display='none';
   statSpan('sMic',Lx('tl.stat_mic',{s:Lx('tl.mic_off')}));statSpan('sGem','✨ AI: —');
   setRunning(false);renderPill();applyPrefs();
@@ -452,7 +452,7 @@ async function start(){
       stats:renderStats,
       quota:q=>{statSpan('sGem','✨ AI: '+Lx(q.kind==='day'?'tl.quota_day':'tl.quota_429'),q.kind==='day'?'bad':'warn');say(q.message,q.kind==='day'?'error':'warn')},
       error:e=>{say(e.message,'error')},
-      fatal:e=>{finish(cur,'⛔ '+e.message)},
+      fatal:e=>{finish(cur,'⛔ '+AppWebView.errorText(e))},
       autosaveError:e=>console.warn('[autosave]',e&&e.message)
     }});
     outState=cur.outputState();renderOutHint();
