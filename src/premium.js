@@ -574,7 +574,7 @@
         : career ? `<div class="pw-alert">${Lx('premium.wall.chi_danh_cho_goi_pro_khong', { sm: ic('i-lock', 'sm'), name: esc(LOCKED.career_english.name) })}</div>` : '';
       const top = `<button class="pw-x" type="button" data-pw="close" aria-label="${Lx('premium.wall.dong')}">${ic('i-close')}</button>
         <section class="pw-hero">
-          <span class="pw-kicker">${ic('i-crown', 'sm')}ENGLISH AI TUTOR PRO</span>
+          <span class="pw-kicker">${ic('i-crown', 'sm')}ENGMIO PRO</span>
           <h1 id="pwTitle"${thpt && !pro ? ' lang="vi"' : ''}>${pro ? Lx('premium.wall.ban_dang_dung_pro') : thpt ? 'Luyện thi tốt nghiệp THPT dành riêng cho PRO' : exam ? Lx('premium.wall.luyen_thi_ielts_sat_danh_rieng') : career ? Lx('premium.wall.career_english_title') : Lx('premium.wall.noi_tieng_anh_moi_ngay_voi')}</h1>
           <p${thpt && !pro ? ' lang="vi"' : ''}>${pro ? Lx('premium.wall.cam_on_ban_da_dong_hanh') : thpt ? 'Thi thử 40 câu/50 phút theo cấu trúc đề mới, luyện tập theo từng dạng câu hỏi, chấm điểm thang 10 và chữa bài chi tiết bằng tiếng Việt.' : exam ? Lx('premium.wall.thi_thu_ielts_4_ky_nang') : career ? Lx('premium.wall.career_english_sub') : Lx('premium.wall.mo_khoa_tron_ven_goi_giong', { va_luyen_thi_ielts_sat: CFG.lockExam ? ' ' + Lx('premium.wall.va_luyen_thi_ielts_sat') : '.' })}</p>
           ${head}

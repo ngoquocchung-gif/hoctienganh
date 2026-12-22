@@ -39,8 +39,8 @@ def feature(icon):
     im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(14)), (40, 105))
     im.paste(ic, (70, 135), mask)
     d = ImageDraw.Draw(im)
-    d.text((340, 120), 'English AI Tutor', font=ImageFont.truetype(F_BOLD, 64), fill='white')
-    d.text((342, 205), 'Gia sư tiếng Anh AI cho người Việt', font=ImageFont.truetype(F_REG, 34), fill=(235, 233, 255))
+    d.text((338, 96), 'Engmio', font=ImageFont.truetype(F_BOLD, 88), fill='white')
+    d.text((342, 205), 'English AI Tutor · Gia sư tiếng Anh AI', font=ImageFont.truetype(F_REG, 34), fill=(235, 233, 255))
     ch = Image.new('RGBA', (W, H), (0, 0, 0, 0)); c = ImageDraw.Draw(ch)
     x, y = 342, 275; f = ImageFont.truetype(F_REG, 22); pos = []
     for t in ('6.000 từ Mindmap', 'Luyện nói Live', 'Bài học mỗi ngày'):
@@ -76,7 +76,7 @@ def shots():
     raw = OUT / 'raw'; raw.mkdir(exist_ok=True)
     with sync_playwright() as pw:
         b = pw.chromium.launch()
-        ctx = b.new_context(viewport={'width': 400, 'height': 780}, device_scale_factor=2.7, color_scheme='light')
+        ctx = b.new_context(viewport={'width': 400, 'height': 780}, device_scale_factor=2.7, color_scheme='light', locale='vi-VN', timezone_id='Asia/Ho_Chi_Minh')
         ctx.route(re.compile(r'https://generativelanguage\.googleapis\.com/.*'), e2e_lesson.route)
         p = ctx.new_page()
         p.goto(f'http://127.0.0.1:{e2e.PORT}/index.html')
@@ -86,29 +86,19 @@ def shots():
         p.fill('#oName', 'Minh'); p.evaluate("k => localStorage.setItem('english_coach_gemini_keys', JSON.stringify([k]))", 'AIzaSyTEST_KEY_1234567890abcdef'); p.click('#oGo')
         p.wait_for_selector('#vHome:not([hidden])', timeout=60000); p.wait_for_timeout(2500)
         p.screenshot(path=str(raw / '1_home.png'))
-        fr = e2e_lesson.create_lesson(p)
-        fr.evaluate("document.querySelector('.lesson.show')&&document.querySelector('.lesson.show').scrollIntoView()"); p.wait_for_timeout(500)
-        p.screenshot(path=str(raw / '2_lesson.png'))
-        p.click('#waClose'); p.wait_for_timeout(800)
-        p.evaluate("(u)=>window.AppHost.openWebApp(u)", '/webapp/tu6000/'); p.wait_for_timeout(6000)
+        for url, name in (('/webapp/vip?teacher=1', '2_teacher'), ('/webapp/speaking', '5_speaking'), ('/webapp/grammar', '6_grammar'), ('/webapp/tu6000/', '3_v6home')):
+            p.evaluate("(u)=>window.AppHost.openWebApp(u)", url); p.wait_for_timeout(5000)
+            p.screenshot(path=str(raw / f'{name}.png'))
         f6 = next(f for f in p.frames if 'vocab6000' in f.url)
-        f6.evaluate("localStorage.setItem('v6_method_seen','1');location.hash='#/topics'"); p.wait_for_timeout(300)
-        f6.evaluate("location.hash='#/dashboard'"); p.wait_for_timeout(1500)
-        p.screenshot(path=str(raw / '3_v6home.png'))
-        f6.evaluate("location.hash='#/mindmap'"); p.wait_for_timeout(3500)
-        p.screenshot(path=str(raw / '4_mindmap.png'))
-        f6.evaluate("location.hash='#/learn'"); p.wait_for_timeout(2500)
-        p.screenshot(path=str(raw / '5_learn.png'))
-        f6.evaluate("location.hash='#/method'"); p.wait_for_timeout(1500)
-        f6.evaluate("window.scrollTo(0,640)"); p.wait_for_timeout(400)
-        p.screenshot(path=str(raw / '6_method.png'))
+        f6.evaluate("location.hash='#/learn'"); p.wait_for_timeout(3000)
+        p.screenshot(path=str(raw / '4_learn.png'))
         b.close()
     caps = [('1_home', 'Gia sư tiếng Anh AI', 'Học, luyện nói, ôn từ — ngay trên điện thoại'),
-            ('2_lesson', 'Bài học mới mỗi ngày', 'Từ vựng, hội thoại, audio giọng chuẩn'),
+            ('2_teacher', 'Giáo viên AI kèm 1–1', 'Nói chuyện với cô Lily, được sửa lỗi ngay'),
             ('3_v6home', 'Lộ trình 6.000 từ', '20 từ mỗi ngày, A1 → C1, 300 ngày'),
-            ('4_mindmap', 'Học bằng Mindmap', '30 chủ đề · 305 nhánh · nhớ theo nhóm'),
-            ('5_learn', 'Ôn đúng lúc sắp quên', 'Lặp lại ngắt quãng, tự nhớ lại'),
-            ('6_method', 'Học khoa học, nhớ lâu', 'Phương pháp rõ ràng, dễ theo')]
+            ('4_learn', 'Ôn đúng lúc sắp quên', 'Lặp lại ngắt quãng, tự nhớ lại'),
+            ('5_speaking', 'Luyện nói tự tin', 'AI nghe, chấm và chỉ rõ từng lỗi'),
+            ('6_grammar', 'Ngữ pháp A1 → C2', '64 chủ điểm, học từng bước ngắn')]
     for i, (k, t, s) in enumerate(caps, 1):
         frame(raw / f'{k}.png', t, s, i)
 

@@ -229,7 +229,7 @@
       counts['idb/' + d.json.name] = d.count;
     }
     if (parts.localStorage) { entries.push({ name: 'localStorage.json', data: JSON.stringify(parts.localStorage) }); counts.localStorage = Object.keys(parts.localStorage).length; }
-    const manifest = { format: FORMAT, format_version: FORMAT_VERSION, app: 'English AI Tutor', build: parts.build || '', created_at: new Date().toISOString(), include_audio: !!parts.includeAudio, counts };
+    const manifest = { format: FORMAT, format_version: FORMAT_VERSION, app: 'Engmio', build: parts.build || '', created_at: new Date().toISOString(), include_audio: !!parts.includeAudio, counts };
     entries.unshift({ name: 'manifest.json', data: JSON.stringify(manifest, null, 1) });
     return zip(entries, opts);
   }

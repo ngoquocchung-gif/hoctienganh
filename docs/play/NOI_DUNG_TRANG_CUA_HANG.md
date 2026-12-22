@@ -1,8 +1,8 @@
-# Nội dung trang cửa hàng CH Play — English AI Tutor
+# Nội dung trang cửa hàng CH Play — Engmio: English AI Tutor
 
 Dán từng ô vào Play Console → **Phát triển trang thông tin trên Cửa hàng → Trang thông tin chính**. Ngôn ngữ mặc định: Tiếng Việt – vi-VN. Thêm bản dịch: **Quản lý bản dịch → Thêm bản dịch của riêng bạn**, chọn đúng mã ngôn ngữ ở tiêu đề từng mục rồi dán 4 ô.
 
-Giới hạn của Google: tên ≤ 30 ký tự, mô tả ngắn ≤ 80, mô tả đầy đủ ≤ 4.000, ghi chú phát hành ≤ 500. Các bản dưới đây đã đếm đủ giới hạn. Tên riêng giữ Latin: English AI Tutor, Lily, Leo. Bản dịch do Claude viết, nên nhờ người bản ngữ đọc lại trước khi phát hành ở thị trường lớn.
+Giới hạn của Google: tên ≤ 30 ký tự, mô tả ngắn ≤ 80, mô tả đầy đủ ≤ 4.000, ghi chú phát hành ≤ 500. Các bản dưới đây đã đếm đủ giới hạn. Tên riêng giữ Latin: Engmio, Lily, Leo. Bản dịch do Claude viết, nên nhờ người bản ngữ đọc lại trước khi phát hành ở thị trường lớn.
 
 ## Mục lục
 
@@ -30,7 +30,7 @@ Giới hạn của Google: tên ≤ 30 ký tự, mô tả ngắn ≤ 80, mô t�
 **Tên ứng dụng**
 
 ```
-English AI Tutor: Gia sư AI
+Engmio: English AI Tutor
 ```
 
 **Mô tả ngắn**
@@ -42,7 +42,7 @@ Gia sư tiếng Anh AI: 6.000 từ Mindmap, luyện nói Live, bài học mỗi 
 **Mô tả đầy đủ**
 
 ```
-English AI Tutor là gia sư tiếng Anh dùng trí tuệ nhân tạo, giải thích bằng tiếng Việt (hoặc ngôn ngữ bạn chọn). Học từ vựng, luyện nói, luyện nghe và ôn tập mỗi ngày ngay trên điện thoại.
+Engmio là gia sư tiếng Anh dùng trí tuệ nhân tạo, giải thích bằng tiếng Việt (hoặc ngôn ngữ bạn chọn). Học từ vựng, luyện nói, luyện nghe và ôn tập mỗi ngày ngay trên điện thoại.
 
 🗺️ 6.000 TỪ VỰNG THEO PHƯƠNG PHÁP MINDMAP
 • Đủ 6.000 từ thông dụng có sẵn trong ứng dụng, từ A1 đến C1
@@ -89,7 +89,7 @@ Bắt đầu học hôm nay: mỗi ngày 10–15 phút, từ vựng tăng đều
 **Ghi chú phát hành (bản đầu tiên)**
 
 ```
-Phiên bản đầu tiên của English AI Tutor:
+Phiên bản đầu tiên của Engmio:
 • Giao diện 17 ngôn ngữ, giải thích bằng 40 ngôn ngữ
 • 6.000 từ vựng theo phương pháp Mindmap, lộ trình 300 ngày
 • Bài học mỗi ngày có audio, giáo viên AI luyện nói Live
@@ -103,7 +103,7 @@ Phiên bản đầu tiên của English AI Tutor:
 **Tên ứng dụng**
 
 ```
-English AI Tutor: AI Teacher
+Engmio: English AI Tutor
 ```
 
 **Mô tả ngắn**
@@ -115,7 +115,7 @@ AI English tutor: 6,000 words by mindmap, live speaking, a new lesson every day.
 **Mô tả đầy đủ**
 
 ```
-English AI Tutor is an AI-powered English tutor that explains everything in your own language. Learn vocabulary, speak, listen and review every day on your phone.
+Engmio is an AI-powered English tutor that explains everything in your own language. Learn vocabulary, speak, listen and review every day on your phone.
 
 🌍 EXPLAINS IN YOUR LANGUAGE
 • The app follows your phone language; 17 languages are fully translated and 40 languages are available
@@ -152,7 +152,7 @@ English AI Tutor is an AI-powered English tutor that explains everything in your
 **Ghi chú phát hành (bản đầu tiên)**
 
 ```
-First release of English AI Tutor:
+First release of Engmio:
 • Interface in 17 languages, explanations in 40 languages
 • 6,000 words with mindmaps, a 300-day path
 • Daily lessons with audio, live speaking with an AI teacher
@@ -166,7 +166,7 @@ First release of English AI Tutor:
 **Tên ứng dụng**
 
 ```
-English AI Tutor: Profesor IA
+Engmio: English AI Tutor
 ```
 
 **Mô tả ngắn**
@@ -178,7 +178,7 @@ Tutor de inglés con IA: 6.000 palabras en mapas mentales, conversación en vivo
 **Mô tả đầy đủ**
 
 ```
-English AI Tutor es un tutor de inglés con inteligencia artificial que te lo explica todo en tu idioma. Aprende vocabulario, habla, escucha y repasa cada día desde el móvil.
+Engmio es un tutor de inglés con inteligencia artificial que te lo explica todo en tu idioma. Aprende vocabulario, habla, escucha y repasa cada día desde el móvil.
 
 🌍 EXPLICACIONES EN TU IDIOMA
 • La app sigue el idioma de tu teléfono: 17 idiomas traducidos por completo y 40 disponibles
@@ -215,7 +215,7 @@ English AI Tutor es un tutor de inglés con inteligencia artificial que te lo ex
 **Ghi chú phát hành (bản đầu tiên)**
 
 ```
-Primera versión de English AI Tutor:
+Primera versión de Engmio:
 • Interfaz en 17 idiomas y explicaciones en 40
 • 6.000 palabras con mapas mentales, plan de 300 días
 • Lecciones diarias con audio y conversación en vivo con un profesor de IA
@@ -229,7 +229,7 @@ Primera versión de English AI Tutor:
 **Tên ứng dụng**
 
 ```
-English AI Tutor: Professor IA
+Engmio: English AI Tutor
 ```
 
 **Mô tả ngắn**
@@ -241,7 +241,7 @@ Tutor de inglês com IA: 6.000 palavras em mapas mentais e conversa ao vivo.
 **Mô tả đầy đủ**
 
 ```
-English AI Tutor é um tutor de inglês com inteligência artificial que explica tudo no seu idioma. Aprenda vocabulário, fale, ouça e revise todos os dias pelo celular.
+Engmio é um tutor de inglês com inteligência artificial que explica tudo no seu idioma. Aprenda vocabulário, fale, ouça e revise todos os dias pelo celular.
 
 🌍 EXPLICAÇÕES NO SEU IDIOMA
 • O app segue o idioma do celular: 17 idiomas totalmente traduzidos e 40 disponíveis
@@ -278,7 +278,7 @@ English AI Tutor é um tutor de inglês com inteligência artificial que explica
 **Ghi chú phát hành (bản đầu tiên)**
 
 ```
-Primeira versão do English AI Tutor:
+Primeira versão do Engmio:
 • Interface em 17 idiomas e explicações em 40
 • 6.000 palavras com mapas mentais, plano de 300 dias
 • Aulas diárias com áudio e conversa ao vivo com professor de IA
@@ -292,7 +292,7 @@ Primeira versão do English AI Tutor:
 **Tên ứng dụng**
 
 ```
-English AI Tutor : anglais IA
+Engmio: English AI Tutor
 ```
 
 **Mô tả ngắn**
@@ -304,7 +304,7 @@ Tuteur d'anglais IA : 6 000 mots en cartes mentales, conversation en direct.
 **Mô tả đầy đủ**
 
 ```
-English AI Tutor est un tuteur d'anglais basé sur l'intelligence artificielle qui vous explique tout dans votre langue. Apprenez du vocabulaire, parlez, écoutez et révisez chaque jour sur votre téléphone.
+Engmio est un tuteur d'anglais basé sur l'intelligence artificielle qui vous explique tout dans votre langue. Apprenez du vocabulaire, parlez, écoutez et révisez chaque jour sur votre téléphone.
 
 🌍 DES EXPLICATIONS DANS VOTRE LANGUE
 • L'app suit la langue du téléphone : 17 langues entièrement traduites, 40 disponibles
@@ -341,7 +341,7 @@ English AI Tutor est un tuteur d'anglais basé sur l'intelligence artificielle q
 **Ghi chú phát hành (bản đầu tiên)**
 
 ```
-Première version d'English AI Tutor :
+Première version d'Engmio :
 • Interface en 17 langues, explications en 40 langues
 • 6 000 mots en cartes mentales, parcours de 300 jours
 • Leçons quotidiennes avec audio, conversation en direct avec un professeur IA
@@ -355,7 +355,7 @@ Première version d'English AI Tutor :
 **Tên ứng dụng**
 
 ```
-English AI Tutor: KI-Lehrer
+Engmio: English AI Tutor
 ```
 
 **Mô tả ngắn**
@@ -367,7 +367,7 @@ KI-Englischtutor: 6.000 Wörter als Mindmap, Live-Sprechen, tägliche Lektionen.
 **Mô tả đầy đủ**
 
 ```
-English AI Tutor ist ein KI-Englischtutor, der dir alles in deiner Sprache erklärt. Lerne Wortschatz, sprich, hör zu und wiederhole jeden Tag auf deinem Handy.
+Engmio ist ein KI-Englischtutor, der dir alles in deiner Sprache erklärt. Lerne Wortschatz, sprich, hör zu und wiederhole jeden Tag auf deinem Handy.
 
 🌍 ERKLÄRUNGEN IN DEINER SPRACHE
 • Die App folgt der Sprache deines Handys: 17 Sprachen vollständig übersetzt, 40 verfügbar
@@ -404,7 +404,7 @@ English AI Tutor ist ein KI-Englischtutor, der dir alles in deiner Sprache erkl�
 **Ghi chú phát hành (bản đầu tiên)**
 
 ```
-Erste Version von English AI Tutor:
+Erste Version von Engmio:
 • Oberfläche in 17 Sprachen, Erklärungen in 40 Sprachen
 • 6.000 Wörter als Mindmap, Lernweg über 300 Tage
 • Tägliche Lektionen mit Audio, Live-Sprechen mit einer KI-Lehrkraft
@@ -418,7 +418,7 @@ Erste Version von English AI Tutor:
 **Tên ứng dụng**
 
 ```
-English AI Tutor: Tutor IA
+Engmio: English AI Tutor
 ```
 
 **Mô tả ngắn**
@@ -430,7 +430,7 @@ Tutor d'inglese IA: 6.000 parole con mappe mentali, conversazione dal vivo.
 **Mô tả đầy đủ**
 
 ```
-English AI Tutor è un tutor d'inglese con intelligenza artificiale che ti spiega tutto nella tua lingua. Impara il lessico, parla, ascolta e ripassa ogni giorno dal telefono.
+Engmio è un tutor d'inglese con intelligenza artificiale che ti spiega tutto nella tua lingua. Impara il lessico, parla, ascolta e ripassa ogni giorno dal telefono.
 
 🌍 SPIEGAZIONI NELLA TUA LINGUA
 • L'app segue la lingua del telefono: 17 lingue tradotte completamente, 40 disponibili
@@ -467,7 +467,7 @@ English AI Tutor è un tutor d'inglese con intelligenza artificiale che ti spieg
 **Ghi chú phát hành (bản đầu tiên)**
 
 ```
-Prima versione di English AI Tutor:
+Prima versione di Engmio:
 • Interfaccia in 17 lingue, spiegazioni in 40 lingue
 • 6.000 parole con mappe mentali, percorso di 300 giorni
 • Lezioni quotidiane con audio, conversazione dal vivo con un insegnante IA
@@ -481,7 +481,7 @@ Prima versione di English AI Tutor:
 **Tên ứng dụng**
 
 ```
-English AI Tutor：AI英語学習
+Engmio: English AI Tutor
 ```
 
 **Mô tả ngắn**
@@ -493,7 +493,7 @@ AI英語チューター：6,000語をマインドマップで、ライブ会話�
 **Mô tả đầy đủ**
 
 ```
-English AI Tutor は、あなたの言語ですべてを説明してくれる AI 英語チューターです。単語、スピーキング、リスニング、復習をスマホで毎日続けられます。
+Engmio は、あなたの言語ですべてを説明してくれる AI 英語チューターです。単語、スピーキング、リスニング、復習をスマホで毎日続けられます。
 
 🌍 あなたの言語で説明
 • スマホの言語に自動で合わせます。17言語は完全翻訳、全40言語に対応
@@ -530,7 +530,7 @@ English AI Tutor は、あなたの言語ですべてを説明してくれる AI
 **Ghi chú phát hành (bản đầu tiên)**
 
 ```
-English AI Tutor 最初のバージョン：
+Engmio 最初のバージョン：
 • 画面は17言語、説明は40言語に対応
 • マインドマップで覚える6,000語、300日プラン
 • 音声つきの毎日のレッスン、AIの先生とライブ会話
@@ -544,7 +544,7 @@ English AI Tutor 最初のバージョン：
 **Tên ứng dụng**
 
 ```
-English AI Tutor: AI 영어 과외
+Engmio: English AI Tutor
 ```
 
 **Mô tả ngắn**
@@ -556,7 +556,7 @@ AI 영어 튜터: 마인드맵으로 6,000단어, 라이브 말하기, 매일 �
 **Mô tả đầy đủ**
 
 ```
-English AI Tutor는 모든 것을 내 언어로 설명해 주는 AI 영어 튜터입니다. 단어, 말하기, 듣기, 복습을 매일 휴대폰으로 할 수 있어요.
+Engmio는 모든 것을 내 언어로 설명해 주는 AI 영어 튜터입니다. 단어, 말하기, 듣기, 복습을 매일 휴대폰으로 할 수 있어요.
 
 🌍 내 언어로 설명
 • 휴대폰 언어를 자동으로 따릅니다. 17개 언어 완전 번역, 40개 언어 지원
@@ -593,7 +593,7 @@ English AI Tutor는 모든 것을 내 언어로 설명해 주는 AI 영어 튜�
 **Ghi chú phát hành (bản đầu tiên)**
 
 ```
-English AI Tutor 첫 버전:
+Engmio 첫 버전:
 • 화면 17개 언어, 설명 40개 언어 지원
 • 마인드맵으로 외우는 6,000단어, 300일 계획
 • 음성이 있는 매일 레슨, AI 선생님과 라이브 대화
@@ -607,7 +607,7 @@ English AI Tutor 첫 버전:
 **Tên ứng dụng**
 
 ```
-English AI Tutor：AI 英语私教
+Engmio: English AI Tutor
 ```
 
 **Mô tả ngắn**
@@ -619,7 +619,7 @@ AI 英语私教：思维导图记 6000 词，实时口语对话，每天一节�
 **Mô tả đầy đủ**
 
 ```
-English AI Tutor 是一位用你的母语讲解一切的 AI 英语老师。每天用手机学单词、练口语、练听力、做复习。
+Engmio 是一位用你的母语讲解一切的 AI 英语老师。每天用手机学单词、练口语、练听力、做复习。
 
 🌍 用你的语言讲解
 • 自动跟随手机语言：17 种语言完整翻译，共支持 40 种语言
@@ -656,7 +656,7 @@ English AI Tutor 是一位用你的母语讲解一切的 AI 英语老师。每�
 **Ghi chú phát hành (bản đầu tiên)**
 
 ```
-English AI Tutor 首个版本：
+Engmio 首个版本：
 • 界面支持 17 种语言，讲解支持 40 种语言
 • 思维导图记 6000 词，300 天计划
 • 每日带音频的课程，与 AI 老师实时对话
@@ -670,7 +670,7 @@ English AI Tutor 首个版本：
 **Tên ứng dụng**
 
 ```
-English AI Tutor：AI 英語家教
+Engmio: English AI Tutor
 ```
 
 **Mô tả ngắn**
@@ -682,7 +682,7 @@ AI 英語家教：心智圖記 6000 字，即時口說對話，每天一堂新�
 **Mô tả đầy đủ**
 
 ```
-English AI Tutor 是一位用你的語言講解一切的 AI 英語老師。每天用手機學單字、練口說、練聽力、做複習。
+Engmio 是一位用你的語言講解一切的 AI 英語老師。每天用手機學單字、練口說、練聽力、做複習。
 
 🌍 用你的語言講解
 • 自動跟隨手機語言：17 種語言完整翻譯，共支援 40 種語言
@@ -719,7 +719,7 @@ English AI Tutor 是一位用你的語言講解一切的 AI 英語老師。每�
 **Ghi chú phát hành (bản đầu tiên)**
 
 ```
-English AI Tutor 第一個版本：
+Engmio 第一個版本：
 • 介面支援 17 種語言，講解支援 40 種語言
 • 心智圖記 6000 字，300 天計畫
 • 每日附音訊的課程，與 AI 老師即時對話
@@ -733,7 +733,7 @@ English AI Tutor 第一個版本：
 **Tên ứng dụng**
 
 ```
-English AI Tutor: Guru AI
+Engmio: English AI Tutor
 ```
 
 **Mô tả ngắn**
@@ -745,7 +745,7 @@ Tutor bahasa Inggris AI: 6.000 kata dengan mindmap, latihan bicara langsung.
 **Mô tả đầy đủ**
 
 ```
-English AI Tutor adalah tutor bahasa Inggris berbasis AI yang menjelaskan semuanya dalam bahasamu. Belajar kosakata, berbicara, mendengar, dan mengulang setiap hari di ponsel.
+Engmio adalah tutor bahasa Inggris berbasis AI yang menjelaskan semuanya dalam bahasamu. Belajar kosakata, berbicara, mendengar, dan mengulang setiap hari di ponsel.
 
 🌍 PENJELASAN DALAM BAHASAMU
 • Aplikasi mengikuti bahasa ponsel: 17 bahasa diterjemahkan penuh, 40 bahasa tersedia
@@ -782,7 +782,7 @@ English AI Tutor adalah tutor bahasa Inggris berbasis AI yang menjelaskan semuan
 **Ghi chú phát hành (bản đầu tiên)**
 
 ```
-Versi pertama English AI Tutor:
+Versi pertama Engmio:
 • Tampilan dalam 17 bahasa, penjelasan dalam 40 bahasa
 • 6.000 kata dengan mindmap, rencana 300 hari
 • Pelajaran harian dengan audio, bicara langsung dengan guru AI
@@ -796,7 +796,7 @@ Versi pertama English AI Tutor:
 **Tên ứng dụng**
 
 ```
-English AI Tutor: ติวอังกฤษ AI
+Engmio: English AI Tutor
 ```
 
 **Mô tả ngắn**
@@ -808,7 +808,7 @@ English AI Tutor: ติวอังกฤษ AI
 **Mô tả đầy đủ**
 
 ```
-English AI Tutor คือติวเตอร์ภาษาอังกฤษด้วย AI ที่อธิบายทุกอย่างเป็นภาษาของคุณ เรียนคำศัพท์ ฝึกพูด ฝึกฟัง และทบทวนได้ทุกวันบนโทรศัพท์
+Engmio คือติวเตอร์ภาษาอังกฤษด้วย AI ที่อธิบายทุกอย่างเป็นภาษาของคุณ เรียนคำศัพท์ ฝึกพูด ฝึกฟัง และทบทวนได้ทุกวันบนโทรศัพท์
 
 🌍 อธิบายเป็นภาษาของคุณ
 • แอปใช้ภาษาตามโทรศัพท์โดยอัตโนมัติ แปลครบ 17 ภาษา รองรับทั้งหมด 40 ภาษา
@@ -845,7 +845,7 @@ English AI Tutor คือติวเตอร์ภาษาอังกฤษ
 **Ghi chú phát hành (bản đầu tiên)**
 
 ```
-English AI Tutor เวอร์ชันแรก:
+Engmio เวอร์ชันแรก:
 • หน้าจอ 17 ภาษา อธิบายได้ 40 ภาษา
 • 6,000 คำด้วยแผนผังความคิด แผน 300 วัน
 • บทเรียนรายวันพร้อมเสียง ฝึกพูดสดกับครู AI
@@ -859,7 +859,7 @@ English AI Tutor เวอร์ชันแรก:
 **Tên ứng dụng**
 
 ```
-English AI Tutor: YZ Öğretmen
+Engmio: English AI Tutor
 ```
 
 **Mô tả ngắn**
@@ -871,7 +871,7 @@ Yapay zekâ İngilizce öğretmeni: zihin haritalı 6.000 kelime, canlı konuşm
 **Mô tả đầy đủ**
 
 ```
-English AI Tutor, her şeyi senin dilinde açıklayan yapay zekâ destekli bir İngilizce öğretmenidir. Kelime öğren, konuş, dinle ve her gün telefonundan tekrar yap.
+Engmio, her şeyi senin dilinde açıklayan yapay zekâ destekli bir İngilizce öğretmenidir. Kelime öğren, konuş, dinle ve her gün telefonundan tekrar yap.
 
 🌍 SENİN DİLİNDE AÇIKLAMA
 • Uygulama telefonunun dilini izler: 17 dil tamamen çevrildi, 40 dil kullanılabilir
@@ -908,7 +908,7 @@ English AI Tutor, her şeyi senin dilinde açıklayan yapay zekâ destekli bir �
 **Ghi chú phát hành (bản đầu tiên)**
 
 ```
-English AI Tutor'ın ilk sürümü:
+Engmio'nun ilk sürümü:
 • 17 dilde arayüz, 40 dilde açıklama
 • Zihin haritalı 6.000 kelime, 300 günlük plan
 • Sesli günlük dersler, yapay zekâ öğretmenle canlı konuşma
@@ -922,7 +922,7 @@ English AI Tutor'ın ilk sürümü:
 **Tên ứng dụng**
 
 ```
-English AI Tutor: ИИ-репетитор
+Engmio: English AI Tutor
 ```
 
 **Mô tả ngắn**
@@ -934,7 +934,7 @@ English AI Tutor: ИИ-репетитор
 **Mô tả đầy đủ**
 
 ```
-English AI Tutor — репетитор английского на основе ИИ, который объясняет всё на вашем языке. Учите слова, говорите, слушайте и повторяйте каждый день с телефона.
+Engmio — репетитор английского на основе ИИ, который объясняет всё на вашем языке. Учите слова, говорите, слушайте и повторяйте каждый день с телефона.
 
 🌍 ОБЪЯСНЕНИЯ НА ВАШЕМ ЯЗЫКЕ
 • Приложение следует языку телефона: 17 языков переведены полностью, доступно 40
@@ -971,7 +971,7 @@ English AI Tutor — репетитор английского на основе
 **Ghi chú phát hành (bản đầu tiên)**
 
 ```
-Первая версия English AI Tutor:
+Первая версия Engmio:
 • Интерфейс на 17 языках, объяснения на 40 языках
 • 6000 слов в майнд-картах, план на 300 дней
 • Ежедневные уроки с озвучкой, живой разговор с ИИ-преподавателем
@@ -985,7 +985,7 @@ English AI Tutor — репетитор английского на основе
 **Tên ứng dụng**
 
 ```
-English AI Tutor: معلّم ذكي
+Engmio: English AI Tutor
 ```
 
 **Mô tả ngắn**
@@ -997,7 +997,7 @@ English AI Tutor: معلّم ذكي
 **Mô tả đầy đủ**
 
 ```
-English AI Tutor معلّم للغة الإنجليزية يعمل بالذكاء الاصطناعي ويشرح لك كل شيء بلغتك. تعلّم المفردات وتحدّث واستمع وراجع كل يوم من هاتفك.
+Engmio معلّم للغة الإنجليزية يعمل بالذكاء الاصطناعي ويشرح لك كل شيء بلغتك. تعلّم المفردات وتحدّث واستمع وراجع كل يوم من هاتفك.
 
 🌍 شرح بلغتك
 • يتبع التطبيق لغة هاتفك: 17 لغة مترجمة بالكامل و40 لغة متاحة
@@ -1034,7 +1034,7 @@ English AI Tutor معلّم للغة الإنجليزية يعمل بالذكا�
 **Ghi chú phát hành (bản đầu tiên)**
 
 ```
-الإصدار الأول من English AI Tutor:
+الإصدار الأول من Engmio:
 • واجهة بـ17 لغة وشرح بـ40 لغة
 • 6000 كلمة بالخرائط الذهنية وخطة 300 يوم
 • دروس يومية مع صوت ومحادثة مباشرة مع معلّم ذكي
@@ -1048,7 +1048,7 @@ English AI Tutor معلّم للغة الإنجليزية يعمل بالذكا�
 **Tên ứng dụng**
 
 ```
-English AI Tutor: AI टीचर
+Engmio: English AI Tutor
 ```
 
 **Mô tả ngắn**
@@ -1060,7 +1060,7 @@ AI अंग्रेज़ी ट्यूटर: माइंडमैप स�
 **Mô tả đầy đủ**
 
 ```
-English AI Tutor एक AI अंग्रेज़ी ट्यूटर है जो सब कुछ आपकी भाषा में समझाता है। शब्द सीखें, बोलें, सुनें और हर दिन फ़ोन पर दोहराएँ।
+Engmio एक AI अंग्रेज़ी ट्यूटर है जो सब कुछ आपकी भाषा में समझाता है। शब्द सीखें, बोलें, सुनें और हर दिन फ़ोन पर दोहराएँ।
 
 🌍 आपकी भाषा में समझाना
 • ऐप आपके फ़ोन की भाषा अपनाता है: 17 भाषाओं में पूरा अनुवाद, कुल 40 भाषाएँ
@@ -1097,7 +1097,7 @@ English AI Tutor एक AI अंग्रेज़ी ट्यूटर है
 **Ghi chú phát hành (bản đầu tiên)**
 
 ```
-English AI Tutor का पहला संस्करण:
+Engmio का पहला संस्करण:
 • 17 भाषाओं में इंटरफ़ेस, 40 भाषाओं में समझाना
 • माइंडमैप से 6,000 शब्द, 300 दिन की योजना
 • ऑडियो के साथ रोज़ाना पाठ, AI टीचर से लाइव बातचीत

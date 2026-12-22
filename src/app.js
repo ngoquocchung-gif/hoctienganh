@@ -1208,7 +1208,7 @@
     },
   };
 
-  const TITLES = Lx.map({ home: 'English AI Tutor', learn: '@@app.titles.hoc_tap', tutor: '@@app.titles.gia_su_ai', progress: '@@app.titles.tien_do', settings: '@@app.titles.ca_nhan',
+  const TITLES = Lx.map({ home: 'Engmio', learn: '@@app.titles.hoc_tap', tutor: '@@app.titles.gia_su_ai', progress: '@@app.titles.tien_do', settings: '@@app.titles.ca_nhan',
     lesson: '@@app.titles.bai_hoc', library: '@@app.titles.kho_bai_da_hoc', guide: '@@app.titles.huong_dan_su_dung' });
   const VIEW_IDS = { home: 'vHome', learn: 'vLearn', tutor: 'vTutor', progress: 'vProgress', settings: 'vSettings', lesson: 'vLesson', library: 'vLibrary', guide: 'vGuide' };
   const ROOTS = ['home', 'learn', 'tutor', 'progress', 'settings'];
@@ -1694,7 +1694,7 @@
   $('waReport').onclick = () => Report.open('webapp');
   $('waMore').onclick = () => {
     const row = (act, icon, k, title, sub, cls) => `<button class="set-row${cls || ''}" data-wa="${act}"><span class="ri" style="--k:${k}">${ico(icon)}</span><span class="rt"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span></button>`;
-    sheet(`<h2>${esc($('waTitle').textContent || 'English AI Tutor')}</h2><div class="sh-list">
+    sheet(`<h2>${esc($('waTitle').textContent || 'Engmio')}</h2><div class="sh-list">
       ${row('reload', 'i-reload', 'var(--c-info)', Lx('app.common.tai_lai_trang'), Lx('app.common.dung_khi_trang_dung_hoac_hien'))}
       ${WebApp.canReport ? row('report', 'i-flag', 'var(--c-warning)', Lx('app.common.bao_cao_noi_dung_ai'), Lx('app.common.gap_noi_dung_khong_phu_hop')) : ''}
       ${row('close', 'i-back', 'var(--c-muted)', Lx('app.common.dong_trang'), Lx('app.common.ve_lai_man_cua_app'))}</div>
@@ -2001,7 +2001,7 @@
     const P = window.AppPro; if (!P) return '';
     const st = P.status();
     if (st.pro) {
-      return `<button class="pro-card on" id="fPro" data-pro="settings"><span class="pc-ico">${ico('i-crown')}</span><span class="rt"><b>${esc(st.planName || 'English AI Tutor PRO')}${st.trial ? ' ' + Lx('app.pro_card_html.dung_thu') : ''}</b><small>${esc(st.statusText || Lx('app.pro_card_html.dang_hoat_dong'))} ${Lx('app.pro_card_html.giao_vien_hoi_thoai_live_phien')}</small></span><span class="pc-go">${Lx('app.pro_card_html.quan_ly')}</span></button>`;
+      return `<button class="pro-card on" id="fPro" data-pro="settings"><span class="pc-ico">${ico('i-crown')}</span><span class="rt"><b>${esc(st.planName || 'Engmio PRO')}${st.trial ? ' ' + Lx('app.pro_card_html.dung_thu') : ''}</b><small>${esc(st.statusText || Lx('app.pro_card_html.dang_hoat_dong'))} ${Lx('app.pro_card_html.giao_vien_hoi_thoai_live_phien')}</small></span><span class="pc-go">${Lx('app.pro_card_html.quan_ly')}</span></button>`;
     }
     const t = st.teacher, v = st.voice, i = st.interp;
     const sub = t.unlimited && v.unlimited && i.unlimited ? Lx('app.pro_card_html.mien_phi_khong_gioi_han', { mins: t.mins }) : Lx('app.pro_card_html.thang_nay_con_giao_vien_live', { left: t.left, limit: t.limit, left2: v.left, limit2: v.limit, left3: i.left, limit3: i.limit });
@@ -2768,7 +2768,7 @@
   async function exportDbOnly() {
     try {
       const { bytes } = await Server.call('export_db');
-      await saveBackupFile(`english_ai_tutor_${new Date().toISOString().slice(0, 10)}.db`, bytes, Lx('app.export_db_only.sao_luu_english_ai_tutor'));
+      await saveBackupFile(`engmio_${new Date().toISOString().slice(0, 10)}.db`, bytes, Lx('app.export_db_only.sao_luu_english_ai_tutor'));
     } catch (e) { toast(Lx('app.export_db_only.khong_xuat_duoc', { message: errText(e) })); }
   }
   async function buildFullPack(includeAudio) {
@@ -2789,7 +2789,7 @@
       toast(Lx('app.export_full.dang_dong_goi_ban_sao_luu'), 8000);
       const out = await buildFullPack(includeAudio);
       const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
-      await saveBackupFile(`english_ai_tutor_${stamp}.eatbackup`, out, Lx('app.export_full.sao_luu_day_du_english_ai'));
+      await saveBackupFile(`engmio_${stamp}.eatbackup`, out, Lx('app.export_full.sao_luu_day_du_english_ai'));
       toast(Lx('app.export_full.da_tao_ban_sao_luu_mb', { out: (out.length / 1048576).toFixed(1) }));
     } catch (e) { toast(Lx('app.export_full.khong_xuat_duoc', { message: errText(e) })); }
   }

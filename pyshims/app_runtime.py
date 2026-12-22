@@ -195,7 +195,7 @@ class Transport:
         kind = view.get('kind')
         msg = T.Message(
             message_id=view['id'], chat=T.Chat(id=view['chat_id'], type='private'),
-            from_user=T.User(id=bot.id if bot else 1, is_bot=True, first_name='English AI Tutor'),
+            from_user=T.User(id=bot.id if bot else 1, is_bot=True, first_name='Engmio'),
             text=view.get('text') if kind == 'text' else None,
             caption=view.get('caption') if kind != 'text' else None,
             reply_markup=view.get('reply_markup'), parse_mode=view.get('parse_mode'), bot=bot, date=view.get('date'),

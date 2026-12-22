@@ -38,7 +38,7 @@ def menu_text(kind):
         'roleplay': tr('bot.common.menu_text.hoi_thoai_tinh_huong_chon_mot'),
         'quiz': tr('bot.common.menu_text.quiz_chon_loai_bai_kiem_tra'),
         'settings': tr('bot.common.menu_text.ho_so_cai_dat_chon_muc'),
-    }.get(kind, '🇬🇧 **ENGLISH COACH AI**')
+    }.get(kind, '🇬🇧 **ENGMIO**')
 
 
 async def safe_edit_message(message, text, markup=None):

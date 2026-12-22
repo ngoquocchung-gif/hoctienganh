@@ -1,4 +1,4 @@
-# PROJECT_RULES.md — Quy tắc làm việc với English AI Tutor
+# PROJECT_RULES.md — Quy tắc làm việc với Engmio
 
 Tài liệu này là hướng dẫn dành cho Claude Code. Đây không phải mã chạy của ứng dụng và không ảnh hưởng trực tiếp đến APK.
 

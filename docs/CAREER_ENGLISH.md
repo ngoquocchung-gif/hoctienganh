@@ -4,7 +4,7 @@ Tài liệu mô tả đúng những gì đã được triển khai trong mã ngu
 
 ## 1. Mục đích và phạm vi
 
-Career English là một hệ thống học nằm **bên trong** app English AI Tutor, không phải app riêng:
+Career English là một hệ thống học nằm **bên trong** app Engmio, không phải app riêng:
 
 - Không đăng nhập mới, không thanh toán mới, không gói mới. Quyền dùng là entitlement RevenueCat `pro` đã có (xem `docs/PRO_VA_QUANG_CAO.md`).
 - Không đổi giá, sản phẩm Google Play, cách tính hạn PRO, giới hạn FREE, AdMob hay video thưởng.

@@ -1,4 +1,4 @@
-# English AI Tutor – ứng dụng Android độc lập
+# Engmio: English AI Tutor – ứng dụng Android độc lập
 
 Gia sư tiếng Anh chạy **hoàn toàn trên điện thoại**: không cần máy chủ, không cần tài khoản. Người dùng tự nhập **Gemini API key** của mình (miễn phí tại aistudio.google.com/apikey); key chỉ lưu trên máy và gọi thẳng tới Google.
 
@@ -73,7 +73,7 @@ context/                 Tài liệu cho AI/Claude Code (đọc theo `CLAUDE.md`
 
 1. Tạo repository **riêng tư** trên GitHub và đẩy toàn bộ thư mục này lên (nhánh `main`).
 2. Tab **Actions** → workflow **Build Android APK + AAB (Google Play)** tự chạy (hoặc *Run workflow*). Các bước: build `www/` + `bot.zip` → `bash tools/test_all.sh` → `cap sync` → Gradle.
-3. Khoảng 8–12 phút sau, mở lần chạy → **Artifacts** → tải `EnglishAITutor-apk-…` (chứa `EnglishAITutor-x.y.z-debug.apk`). Chép vào điện thoại và cài.
+3. Khoảng 8–12 phút sau, mở lần chạy → **Artifacts** → tải `Engmio-apk-…` (chứa `Engmio-x.y.z-debug.apk`). Chép vào điện thoại và cài.
 
 **APK/AAB release có chữ ký** (bắt buộc để đưa lên Google Play và cập nhật đè bản cũ): chạy workflow **Tạo khóa ký (1 lần)** (`keystore.yml`), làm theo `HUONG_DAN.txt` trong artifact để đặt các secret `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. **Giữ file `.jks` cẩn thận**: mất thì không cập nhật được app đã phát hành. Gắn tag `v1.0.0` (`git tag v1.0.0 && git push --tags`) tạo GitHub Release kèm APK.
 

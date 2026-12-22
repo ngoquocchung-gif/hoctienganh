@@ -1,6 +1,6 @@
-# Hướng dẫn sử dụng English AI Tutor
+# Hướng dẫn sử dụng Engmio
 
-_English AI Tutor – gia sư tiếng Anh chạy ngay trên điện thoại của bạn. Nội dung giống mục **Hướng dẫn** trong app._
+_Engmio – gia sư tiếng Anh chạy ngay trên điện thoại của bạn. Nội dung giống mục **Hướng dẫn** trong app._
 
 ## Mục lục
 
@@ -70,7 +70,7 @@ _Những việc nên làm ngay lần đầu_
 4. **Bắt đầu lộ trình 6000 từ** – Ở **Trang chủ** bấm ô **Từ vựng** → **Học từ mới**. Khi có từ đến hạn, hãy bấm **Ôn từ đến hạn** trước: ôn xong rồi mới học từ mới để nhớ lâu hơn.
 5. **Hẹn giờ học mỗi ngày** – Nhắc từ mới được **bật sẵn lúc 20:00**. Khi điện thoại hỏi quyền thông báo, chọn **Cho phép**. Đổi giờ: tab **Cá nhân** → **Học tập & nhắc học** → **Giờ nhận từ mới mỗi ngày**.
 
-> 💡 Không thấy thông báo? Vào **Cài đặt điện thoại → Ứng dụng → English AI Tutor**: bật **Thông báo**, chọn Pin **Không hạn chế**. Một số máy (Xiaomi, OPPO, vivo, Samsung…) cần bật thêm **Tự khởi chạy**. Muốn tắt lịch: mở lại **Giờ nhận từ mới mỗi ngày** và tắt công tắc **Nhận từ mới mỗi ngày**.
+> 💡 Không thấy thông báo? Vào **Cài đặt điện thoại → Ứng dụng → Engmio**: bật **Thông báo**, chọn Pin **Không hạn chế**. Một số máy (Xiaomi, OPPO, vivo, Samsung…) cần bật thêm **Tự khởi chạy**. Muốn tắt lịch: mở lại **Giờ nhận từ mới mỗi ngày** và tắt công tắc **Nhận từ mới mỗi ngày**.
 
 <a id="4-home"></a>
 ## 4. 🏠 App có gì: 5 khu vực
@@ -190,7 +190,7 @@ _Đừng để mất tiến độ_
 
 > ⚠️ Tiến độ học nằm trên điện thoại. Nếu máy bật sao lưu Google, cài lại app **có thể** tự khôi phục API key và dữ liệu học (không gồm audio), nhưng không đảm bảo. Hãy **sao lưu định kỳ**, nhất là trước khi gỡ app hoặc đổi máy.
 
-1. **Sao lưu** – Tab **Cá nhân** → **Xuất bản sao lưu** → **Sao lưu đầy đủ** (có thể tick "kèm audio bài học") → chọn nơi lưu tệp `english_ai_tutor_….eatbackup`: Google Drive, Gmail, hoặc Zalo "Cloud của tôi". Tệp không chứa API key.
+1. **Sao lưu** – Tab **Cá nhân** → **Xuất bản sao lưu** → **Sao lưu đầy đủ** (có thể tick "kèm audio bài học") → chọn nơi lưu tệp `engmio_….eatbackup`: Google Drive, Gmail, hoặc Zalo "Cloud của tôi". Tệp không chứa API key.
 2. **Khôi phục trên máy mới** – Cài app → tab **Cá nhân** → **Khôi phục dữ liệu** → chọn tệp .eatbackup (hoặc .db kiểu cũ) đã lưu. App khởi động lại với tiến độ cũ; nhớ dán lại API key.
 
 <a id="13-privacy"></a>
@@ -215,7 +215,7 @@ _Câu hỏi thường gặp_
 - **Bấm vào bài mà không ra gì, hoặc hiện thẻ "Chưa làm được việc này"**  
   Đọc dòng lý do trên thẻ: thường do chưa có key, key sai, hết lượt hoặc mất mạng. Sửa theo hướng dẫn rồi bấm **↻ Thử lại**.
 - **Không ghi âm được**  
-  Cấp quyền micro: Cài đặt điện thoại → Ứng dụng → English AI Tutor → Quyền → Micro → Cho phép. Đóng các app khác đang dùng micro (gọi điện, ghi âm).
+  Cấp quyền micro: Cài đặt điện thoại → Ứng dụng → Engmio → Quyền → Micro → Cho phép. Đóng các app khác đang dùng micro (gọi điện, ghi âm).
 - **Không nghe thấy tiếng đọc**  
   Tăng âm lượng phương tiện, tắt chế độ im lặng. Phần 6000 từ dùng giọng đọc của điện thoại: cài "Dịch vụ lời nói của Google" (Speech Services by Google) và tải dữ liệu giọng tiếng Anh.
 - **Đã mua PRO nhưng chưa mở khóa hoặc vẫn còn quảng cáo?**  

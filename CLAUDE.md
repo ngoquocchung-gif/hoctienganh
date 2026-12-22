@@ -1,4 +1,4 @@
-# CLAUDE.md — Bootstrap cho English AI Tutor
+# CLAUDE.md — Bootstrap cho Engmio: English AI Tutor
 
 Đây là file khởi động tối thiểu ở thư mục gốc để Claude Code tự nhận hướng dẫn dự án. Toàn bộ tài liệu hướng dẫn chi tiết được quản lý tập trung trong `context/`.
 

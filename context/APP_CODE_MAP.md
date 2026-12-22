@@ -1,4 +1,4 @@
-# ENGLISH AI TUTOR — APP CODE MAP FOR AI / CLAUDE CODE
+# ENGMIO — APP CODE MAP FOR AI / CLAUDE CODE
 
 > **Vai trò của tài liệu:** Bản đồ điều hướng mã nguồn để AI xác định đúng khu vực, đúng luồng phụ thuộc và yêu cầu người dùng cung cấp đúng các file cần thiết trước khi sửa. Tài liệu này không thay thế source code, không phải đặc tả bất biến, và không cho phép AI sửa dựa trên suy đoán.
 >

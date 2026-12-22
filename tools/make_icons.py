@@ -198,4 +198,4 @@ if __name__ == '__main__':
         print('bỏ qua lily_talk.webp / lily_idle.webp (thiếu', TALK_SRC.relative_to(ROOT), ')')
     make_leo()
 
-    print('English AI Tutor icons generated from tools/brand/lily-tutor.png')
+    print('Engmio icons generated from tools/brand/lily-tutor.png')

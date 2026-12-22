@@ -15,7 +15,7 @@
     document.body.classList.remove('in-test');
     $('exTitle').textContent = title; $('exSub').textContent = sub || '';
     $('exBack').hidden = !back; $('exBack').dataset.to = back || '';
-    document.title = title + ' · English AI Tutor';
+    document.title = title + ' · Engmio';
   }
   let nav;
   const goBack = (to) => { if (!nav.back()) location.hash = to || '#/'; };

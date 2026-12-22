@@ -1,4 +1,4 @@
-# Đưa English AI Tutor lên CH Play — từng bước
+# Đưa Engmio lên CH Play — từng bước
 
 Mã ứng dụng (package): **`vn.englishcoach.aitutor`**. Mã này cố định vĩnh viễn sau lần tải lên đầu tiên, muốn đổi thì đổi ngay bây giờ (trong `capacitor.config.json` và `android/app/build.gradle`).
 
@@ -16,9 +16,9 @@ Thứ tự công việc:
 CH Play chỉ nhận file **`.aab`** đã ký. Repo đã có sẵn 2 workflow:
 
 1. GitHub → repo `hoctienganh` → **Actions** → **Tạo khóa ký (1 lần)** → **Run workflow** → gõ `TAO-KHOA` → **Run**.
-2. Chờ khoảng 1 phút, mở lần chạy đó, tải artifact **khoa-ky-ENGLISH-AI-TUTOR** (chỉ bạn tải được, tự xóa sau 1 ngày).
+2. Chờ khoảng 1 phút, mở lần chạy đó, tải artifact **khoa-ky-ENGMIO** (chỉ bạn tải được, tự xóa sau 1 ngày).
 3. Giải nén, mở `HUONG_DAN.txt`. Vào **Settings → Secrets and variables → Actions → Secrets → New repository secret**, tạo 4 secret: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
-4. **Cất file `english-ai-tutor-upload.jks` và `HUONG_DAN.txt` vào nơi an toàn** (USB, Drive riêng). Không chạy lại workflow này sau khi đã tải app lên CH Play.
+4. **Cất file `engmio-upload.jks` và `HUONG_DAN.txt` vào nơi an toàn** (USB, Drive riêng). Không chạy lại workflow này sau khi đã tải app lên CH Play. Nếu bạn đã tạo khóa từ trước (file `english-ai-tutor-upload.jks`) thì dùng tiếp khóa đó, không tạo khóa mới.
 5. Cũng trong mục **Variables** (cạnh Secrets), thêm:
 
 | Variable | Giá trị |
@@ -28,7 +28,7 @@ CH Play chỉ nhận file **`.aab`** đã ký. Repo đã có sẵn 2 workflow:
 | `REPORT_FORM_ID`, `REPORT_FORM_ENTRY` | xem mục C |
 | `ADMOB_TEST_DEVICES` | mã máy thử của bạn (mã quảng cáo thật đã có sẵn trong mã nguồn, xem `docs/PRO_VA_QUANG_CAO.md` mục 2.2) |
 
-6. **Actions → Build Android APK + AAB (Google Play) → Run workflow**. Chạy xong, mục **Releases** của repo (phần **Assets**) sẽ có `EnglishAITutor-1.1.x-versionCodeN.aab` (để tải lên CH Play) và file `.apk` (để cài thử).
+6. **Actions → Build Android APK + AAB (Google Play) → Run workflow**. Chạy xong, mục **Releases** của repo (phần **Assets**) sẽ có `Engmio-1.1.x-versionCodeN.aab` (để tải lên CH Play) và file `.apk` (để cài thử).
 
 Mỗi lần build, số `versionCode` tự tăng theo số lần chạy, nên mỗi file `.aab` mới đều tải lên được. Tên phiên bản tự tăng sau mỗi lần build thành công (1.1.0, 1.1.1, …); muốn sang 1.2.0 thì đổi `VERSION_SERIES` trong `.github/workflows/android.yml` thành `1.2`.
 
@@ -55,7 +55,7 @@ Trong app, chính sách cũng có sẵn ở **Cá nhân → Chính sách quyền
 
 Chính sách của Google Play bắt buộc app dùng AI tạo nội dung phải cho người dùng **báo cáo nội dung xúc phạm ngay trong app**. App đã có nút **🚩** ở thanh trên mọi màn học, ở cuối màn Bài học và trong Cài đặt. Báo cáo luôn được lưu trên máy. Để báo cáo gửi về cho bạn:
 
-1. Vào forms.google.com → tạo form mới tên "Báo cáo nội dung AI – English AI Tutor".
+1. Vào forms.google.com → tạo form mới tên "Báo cáo nội dung AI – Engmio".
 2. Thêm **một** câu hỏi kiểu **Đoạn** (Paragraph), tên "Nội dung báo cáo". Không bật "Thu thập địa chỉ email", không bắt đăng nhập.
 3. Tab **Câu trả lời** → **Liên kết với Trang tính** để báo cáo vào Google Sheets.
 4. Lấy 2 mã:
@@ -68,7 +68,7 @@ Form này không chứa mật khẩu hay khóa bí mật nào, nên nằm trong 
 
 ## D. Tạo ứng dụng và điền các biểu mẫu trong Play Console
 
-**Tạo ứng dụng**: Tên `English AI Tutor: Gia sư AI` · Ngôn ngữ mặc định Tiếng Việt · Ứng dụng · Miễn phí. Tick các xác nhận.
+**Tạo ứng dụng**: Tên `Engmio: English AI Tutor` · Ngôn ngữ mặc định Tiếng Việt · Ứng dụng · Miễn phí. Tick các xác nhận.
 
 ### Trang thông tin cửa hàng
 
@@ -143,7 +143,7 @@ Tài khoản cá nhân tạo sau 13/11/2023 phải chạy **thử nghiệm kín 
 Mẫu tin nhắn mời người thử nghiệm:
 
 ```
-Mình đang ra mắt app học tiếng Anh "English AI Tutor" trên CH Play và cần 14 ngày thử nghiệm kín.
+Mình đang ra mắt app học tiếng Anh "Engmio" trên CH Play và cần 14 ngày thử nghiệm kín.
 1) Gửi mình email Gmail bạn dùng trên điện thoại Android.
 2) Khi mình gửi link, bấm "Trở thành người thử nghiệm" rồi cài app từ CH Play.
 3) Giữ app đủ 14 ngày (đừng rời chương trình thử nghiệm), thỉnh thoảng mở học vài phút.

@@ -68,7 +68,7 @@
   function setHead(title, sub, back) {
     document.body.classList.remove('in-test');
     $('gTitle').textContent = title; $('gSub').textContent = sub || '';
-    document.title = title + ' · English AI Tutor';
+    document.title = title + ' · Engmio';
     $('gBack').hidden = !back; $('gBack').dataset.to = back || '';
   }
   $('gBack').onclick = () => { EX.stopSpeak(); location.hash = $('gBack').dataset.to || '#/'; };

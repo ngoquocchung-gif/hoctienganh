@@ -256,7 +256,7 @@ async def send_lesson(m, topic=None, notify=True, force_new=False, shared=None):
                 await m.bot.send_audio(
                     m.chat.id, FSInputFile(audio_path),
                     title=str(data.get('title', 'English Lesson'))[:64],
-                    performer='English Coach AI',
+                    performer='Engmio',
                 )
             except Exception as e:
                 config.logger.warning('[LessonCache] send EN audio failed: %s', e)
@@ -268,7 +268,7 @@ async def send_lesson(m, topic=None, notify=True, force_new=False, shared=None):
                 await m.bot.send_audio(
                     m.chat.id, FSInputFile(shared_meta["audio_main_path"]),
                     title=str(data.get('title', 'English Lesson'))[:64],
-                    performer='English Coach AI',
+                    performer='Engmio',
                 )
             except Exception as e:
                 config.logger.warning('[LessonCache] send main audio failed: %s', e)

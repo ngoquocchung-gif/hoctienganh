@@ -1,4 +1,4 @@
-# ENGLISH AI TUTOR — AI CONTEXT CORE
+# ENGMIO — AI CONTEXT CORE
 
 > Tài liệu định hướng đọc mã cho AI/Claude Code, phản ánh trạng thái hiện tại của source.
 > Mục tiêu: khi sửa một tính năng, đọc tài liệu này + đúng các file phụ thuộc; không nạp toàn bộ repository vào context.
@@ -197,6 +197,11 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 - Việc chạy lâu (AI, tải audio) khi xong chỉ được vẽ nếu khung đích còn trên trang (`isConnected`) và vẫn đúng phần đang mở.
 - Múi giờ gửi cho Python (`tz_offset`) lấy từ máy, không cố định UTC+7.
 - Ngoại lệ có chủ đích: bảng/nhật ký chẩn đoán do người dùng tự bấm mở (`translator.html`), kết quả "Kiểm tra key", "Thử tạo ảnh" (`bot.app_runtime.cf_error.*`), thông báo cấu hình `WEBAPP_BASE_URL` của bot Telegram. Test: `node tools/test_lesson_progress.js`, `python3 tools/test_user_text.py`.
+
+### 4.7d Tên ứng dụng
+- Tên hiển thị trong app, dưới biểu tượng Android, trong câu nói của app và giáo viên AI: `Engmio` (gói trả phí: `Engmio PRO`).
+- Tên đầy đủ `Engmio: English AI Tutor` chỉ dùng ở trang cửa hàng (17 ngôn ngữ), trang web, dòng tên app trong chính sách và điều khoản; phải trùng nhau.
+- Không đổi theo tên: `appId`/package `vn.englishcoach.aitutor`, khóa `english_coach_*`, IndexedDB `english_ai_tutor_chat`, `english_coach_vip_audio`, `english_coach_exam`, định dạng `.eatbackup`, tiền tố mã máy `eat-pro-v1`, tên khóa i18n. Đổi các mục này làm mất dữ liệu hoặc quyền PRO của người dùng.
 
 ### 4.8 Hợp đồng RPC worker và phục hồi
 
@@ -592,7 +597,7 @@ Dán nguyên chỉ thị sau vào đầu yêu cầu sửa app:
 - Gặp giáo viên: `vip.html?teacher=1` dùng khóa `tc.*`, `teacher_room.js` dùng `rm.*` (cần `window.AppI18n`; tên giai đoạn `rm.phase_<mã>`). `/api/vip/access` trả thêm `goal_label`, `correction_label` để hiển thị; prompt vẫn dùng giá trị gốc. `live_teacher.js` dùng `lt.*` (`LiveLevel.LEVELS[].name/short/hint` là getter, `vi` vẫn là khóa % ngôn ngữ giải thích); `teacher.py` dùng `bot.teacher.*`, gọi `i18n.tr` lúc tạo câu. Nội dung chủ đề/ngữ pháp (`teacher_topics.js`, `teacher_grammar.js`) đã dịch ở đợt 13–14.
 - `hoc_homnay.html` dùng khóa `hh.*`; tên tab/nút phải trùng nhãn `[[...]]` trong `guide.sections`. `lesson_view.js` dùng khóa `lv.*` (cần `window.AppI18n`; tên phần trùng chuỗi lộ trình trong `guide.sections`). `taobai.html` dùng `hh.*` + `tb.*`. `vip_lesson_core.js` dùng khóa `vc.*` (bắt buộc có `window.AppI18n`; `KIND_VI`, `STEPS[].label` là getter theo ngôn ngữ hiện tại); lời hướng dẫn tự động tiếng Việt là dữ liệu bài `vi`, không dịch. Thông báo máy chủ của bài học AI và Kho bài học dùng `i18n.tr('bot.lesson_web.*')`, gọi lúc xử lý yêu cầu (không đặt ở cấp module); `image_error` được lưu theo ngôn ngữ giao diện lúc lỗi.
 - Khóa gắn bằng `data-i18n` / `data-i18n-attr` hiển thị dạng chữ thuần: không viết `&amp;` hay thẻ HTML trong bản dịch (chỉ `data-i18n-html` hoặc `innerHTML` mới được). `AppI18n.lazy()` dịch cả object tạo trong iframe WebApp (khác realm).
-- Quy tắc dịch: giữ nguyên placeholder `{x}`, thẻ HTML, số `**`, nhãn nút `[[...]]` trong hướng dẫn phải trùng nhãn giao diện của chính ngôn ngữ đó; tên riêng giữ Latin (English AI Tutor, English Coach AI, Lily, Leo, AI Live, Speaking Coach); câu thoại tiếng Anh của bot giữ English. Dịch do Claude làm, không gửi nội dung ra dịch vụ dịch máy.
+- Quy tắc dịch: giữ nguyên placeholder `{x}`, thẻ HTML, số `**`, nhãn nút `[[...]]` trong hướng dẫn phải trùng nhãn giao diện của chính ngôn ngữ đó; tên riêng giữ Latin (Engmio, Lily, Leo, AI Live, Speaking Coach); câu thoại tiếng Anh của bot giữ English. Dịch do Claude làm, không gửi nội dung ra dịch vụ dịch máy.
 - **Prompt AI theo ngôn ngữ giải thích (GĐ4, đã làm):** mọi prompt lấy ngôn ngữ từ MỘT hàm `language.language_context(student)` → `{ui, ui_name_en, support, support_name_en, support_native, support_dir, support_voice, target:'en', mode, l1_profile}` (`support` = `i18n.support()` do vỏ app đặt qua `set_locale`). Không còn "Vietnamese learner"/"explain in Vietnamese" cứng trong prompt; câu tiếng Việt chỉ còn ở hồ sơ L1 `vi` và chuỗi giao diện.
   - Khối chung `language.prompt_block(student, ctx)` ("LANGUAGES …": đích English, giải thích bằng `support_name_en`, field `*_vi` là tên lịch sử, giọng điệu/xưng hô, ghi chú khi giao diện ≠ giải thích (không còn xảy ra từ vỏ app), chế độ hỗ trợ, không phiên âm bằng chữ bản ngữ, khó khăn điển hình của người nói L1 – chỉ là xu hướng). Hàm phụ: `learner_phrase`, `mode_line`, `l1_style`, `cause(key)`, `goal_en`/`correction_en` (CSDL vẫn lưu giá trị tiếng Việt cũ, prompt gửi tiếng Anh), `lesson_prompt/feedback_prompt/roleplay_prompt/quiz_prompt/vocab_prompt` (có bản English-only khi support = en).
   - Hồ sơ L1: `bot/i18n/l1/<code>.json` cho 17 ngôn ngữ nhóm 1 (`language_en, register, persona, grammar[], pronunciation[], vocabulary[], teaching[], causes{}, level_examples{}`); `en` = "chưa biết L1" (không có ghi chú L1). Biến thể vùng (pt-PT…) dùng ghi chú của gốc nhưng bỏ register/persona/ví dụ; ngôn ngữ nhóm 2 → hồ sơ chung (`generic: true`), không bao giờ mượn hồ sơ `vi`. Thư mục `l1` vào `bot.zip`, không chép sang `www/i18n` (JS không dùng).

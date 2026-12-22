@@ -12,7 +12,7 @@ Thư mục `context/` chứa các tài liệu nền tảng dành cho AI coding a
 ## Cách dùng khi bắt đầu project
 
 - **Claude Code trong workspace:** mở dự án tại thư mục gốc. File `CLAUDE.md` ở root sẽ tự nạp các tài liệu trong `context/` bằng cú pháp import của Claude Code.
-- **Chat/AI không có quyền truy cập workspace:** upload bộ `context/` trước (có thể upload `English_AI_Tutor_CONTEXT_UPLOAD.zip`), sau đó chỉ upload các file source mà bản đồ chỉ định.
+- **Chat/AI không có quyền truy cập workspace:** upload bộ `context/` trước (có thể upload `Engmio_CONTEXT_UPLOAD.zip`), sau đó chỉ upload các file source mà bản đồ chỉ định.
 - **Không upload toàn bộ source code theo mặc định.** Dùng `APP_CODE_MAP.md` để chọn file theo tính năng; yêu cầu thêm dependency khi có bằng chứng cần thiết.
 
 ## Phạm vi

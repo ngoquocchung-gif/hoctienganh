@@ -1,4 +1,4 @@
-# Kiến trúc đa ngôn ngữ — English AI Tutor
+# Kiến trúc đa ngôn ngữ — Engmio
 
 Tài liệu tổng quan cho người bảo trì. Hợp đồng chi tiết từng khóa, từng file nằm ở `context/AI_CONTEXT_CORE.md` mục 4.20 và `context/APP_CODE_MAP.md`; khi hai nơi khác nhau, source code là chuẩn.
 
@@ -71,7 +71,7 @@ src/i18n.js ── chọn ngôn ngữ ── Lang.sync() ── Server.call('set
 
 1. Thêm khóa vào `bot/i18n/vi/<ns>.json` (bản gốc) và đủ 16 ngôn ngữ nhóm 1 còn lại.
 2. Giữ nguyên placeholder `{x}`, thẻ HTML, số cặp `**`, nhãn nút `[[...]]` (phải trùng nhãn giao diện của chính ngôn ngữ đó). Khóa gắn `data-i18n` là chữ thuần, không viết `&amp;`.
-3. Tên riêng giữ Latin: English AI Tutor, English Coach AI, Lily, Leo, AI Live, Speaking Coach. Câu thoại tiếng Anh giữ English.
+3. Tên riêng giữ Latin: Engmio, Lily, Leo, AI Live, Speaking Coach. Câu thoại tiếng Anh giữ English.
 4. Không gửi nội dung ra dịch vụ dịch máy bên ngoài.
 5. Python cần khóa `app` mới ngoài `PY_APP_PREFIXES` thì thêm tiền tố trong `tools/build.py`.
 6. Chạy `python3 tools/test_i18n.py` và `node tools/test_i18n.mjs`.
