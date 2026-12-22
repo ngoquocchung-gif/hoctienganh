@@ -36,6 +36,8 @@ body.searching .searchbar{display:block}
 .view.sw-back{animation:v6SwBack .26s var(--ease)}
 @keyframes v6SwFwd{from{opacity:.4;transform:translateX(36px)}to{opacity:1;transform:none}}
 @keyframes v6SwBack{from{opacity:.4;transform:translateX(-36px)}to{opacity:1;transform:none}}
+[dir=rtl] .lcard .ipa,[dir=rtl] .fc .ipa{direction:ltr}
+[dir=rtl] .lcard .ex .en{unicode-bidi:plaintext}
 [dir=rtl] .view.sw-fwd{animation-name:v6SwBack}
 [dir=rtl] .view.sw-back{animation-name:v6SwFwd}
 @media (prefers-reduced-motion: reduce){.view.sw-fwd,.view.sw-back{animation:none}}

@@ -110,6 +110,7 @@ Tóm tắt các đợt nâng cấp đã hoàn tất (chỉ giữ điều còn �
 | 22/12/2026 · Đổi tên thành Engmio | Tên hiển thị `Engmio`, tên cửa hàng `Engmio: English AI Tutor`; thay cả tên cũ English AI Tutor và English Coach AI ở giao diện, 17 ngôn ngữ, prompt giáo viên, chính sách, điều khoản, trang web, workflow, tên file sao lưu (`engmio_…`); dựng lại ảnh cửa hàng (tiếng Việt, giao diện hiện tại). Mã app, khóa lưu dữ liệu, định dạng sao lưu giữ nguyên | AI_CONTEXT_CORE 4.7d, `tools/make_store_assets.py` |
 | 22/12/2026 · Công tắc quảng cáo từ xa | Firebase Remote Config `ads_enabled` (mặc định `false`) bật/tắt toàn bộ AdMob, đổi được khi app đang mở; tắt thì không gọi plugin AdMob và không bắt xem video thưởng; bản Debug chỉ dùng mã test của Google (gồm App Open); chính sách quyền riêng tư thêm dòng Firebase. Chưa build Gradle thật | `docs/PRO_VA_QUANG_CAO.md` 2.1b, `tools/test_ads_switch.mjs` |
 | 22/12/2026 · Biểu tượng thông báo | Góc trên màn hình hiện hình cô Lily đeo tai nghe (nét trắng, nền trong theo quy định Android) thay cho bong bóng chat chung chung | `android/app/src/main/res/drawable/ic_stat_notify.xml` |
+| 22/12/2026 · Ảnh cửa hàng 17 ngôn ngữ | Banner và 6 ảnh chụp cho từng ngôn ngữ, chụp từ app thật. Sửa kèm: nhãn "Mới" tiếng Trung (trước ghi "Lỗi mới"); câu ví dụ, phiên âm và tên bài `to be` ở tiếng Ả Rập không còn đảo dấu câu | `tools/make_store_assets.py`, `tools/store_captions.json`, `docs/play/assets/` |
 
 ## 2. Đợt làm sạch mã (07/12/2026)
 

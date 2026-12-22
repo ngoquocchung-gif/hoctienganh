@@ -1107,12 +1107,10 @@ Engmio का पहला संस्करण:
 
 ## Hình ảnh (trong thư mục `docs/play/assets/`)
 
-| Ô trong Play Console | File | Yêu cầu của Google |
-|---|---|---|
-| Biểu tượng ứng dụng | `icon_512.png` | 512×512 PNG |
-| Hình ảnh nổi bật | `feature_1024x500.png` | 1024×500 PNG/JPG |
-| Ảnh chụp màn hình điện thoại | `screenshot_1.png` … `screenshot_6.png` | 2–8 ảnh, 1080×1920 |
-
-Có thể dùng chung bộ ảnh này cho mọi ngôn ngữ, hoặc tải ảnh chụp riêng cho từng bản dịch trong Play Console.
+- `icon_512.png`: biểu tượng, dùng chung mọi ngôn ngữ.
+- Tiếng Việt: `feature_1024x500.png` (banner) và `screenshot_1.png` … `screenshot_6.png` (1080×1920) nằm ngay trong `assets/`.
+- 16 ngôn ngữ còn lại: mỗi ngôn ngữ một thư mục cùng tên mã Play Console (`en-US`, `es-ES`, `ja-JP`…), đủ 7 ảnh như trên. Riêng `id`, `th`, `ar` không có mã vùng.
+- Play Console → **Trang thông tin chính trên cửa hàng** → chọn ngôn ngữ ở góc trên → tải banner và 6 ảnh của ngôn ngữ đó.
+- Tạo lại sau khi đổi giao diện: `python3 tools/build.py bot && python3 tools/make_store_assets.py [mã ngôn ngữ…]`; chữ trên ảnh ở `tools/store_captions.json`.
 
 Danh mục: **Giáo dục**. Thẻ gợi ý: Học ngôn ngữ, Từ vựng, Giáo dục.

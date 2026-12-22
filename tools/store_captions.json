@@ -1,0 +1,773 @@
+{
+ "vi-VN": {
+  "name": "Minh",
+  "tag": "English AI Tutor · Gia sư tiếng Anh AI",
+  "chips": [
+   "6.000 từ Mindmap",
+   "Luyện nói Live",
+   "Bài học mỗi ngày"
+  ],
+  "shots": [
+   [
+    "Gia sư tiếng Anh AI",
+    "Học, luyện nói, ôn từ — ngay trên điện thoại"
+   ],
+   [
+    "Giáo viên AI kèm 1–1",
+    "Nói chuyện với cô Lily, được sửa lỗi ngay"
+   ],
+   [
+    "Lộ trình 6.000 từ",
+    "20 từ mỗi ngày, A1 → C1, 300 ngày"
+   ],
+   [
+    "Ôn đúng lúc sắp quên",
+    "Lặp lại ngắt quãng, tự nhớ lại"
+   ],
+   [
+    "Luyện nói tự tin",
+    "AI nghe, chấm và chỉ rõ từng lỗi"
+   ],
+   [
+    "Ngữ pháp A1 → C2",
+    "64 chủ điểm, học từng bước ngắn"
+   ]
+  ]
+ },
+ "en-US": {
+  "name": "Alex",
+  "tag": "Your personal AI English teacher",
+  "chips": [
+   "6,000-word mind map",
+   "Live speaking",
+   "Daily lessons"
+  ],
+  "shots": [
+   [
+    "Your AI English tutor",
+    "Learn, speak and review on your phone"
+   ],
+   [
+    "1-on-1 AI teacher",
+    "Talk with Lily and get corrected right away"
+   ],
+   [
+    "6,000-word path",
+    "20 words a day, A1 → C1, 300 days"
+   ],
+   [
+    "Review before you forget",
+    "Spaced repetition and active recall"
+   ],
+   [
+    "Speak with confidence",
+    "AI listens, scores and explains mistakes"
+   ],
+   [
+    "Grammar A1 → C2",
+    "64 topics in short, clear steps"
+   ]
+  ],
+  "words": {
+   "people": [
+    "human beings in general",
+    ""
+   ],
+   "man": [
+    "an adult male person",
+    ""
+   ]
+  },
+  "topic": "Personal information"
+ },
+ "es-ES": {
+  "name": "Alex",
+  "tag": "Tu profesora de inglés con IA",
+  "chips": [
+   "6000 palabras",
+   "Conversación",
+   "Lecciones diarias"
+  ],
+  "shots": [
+   [
+    "Tu tutor de inglés con IA",
+    "Aprende, habla y repasa en tu móvil"
+   ],
+   [
+    "Profesora de IA 1 a 1",
+    "Habla con Lily y recibe correcciones al instante"
+   ],
+   [
+    "Ruta de 6000 palabras",
+    "20 palabras al día, A1 → C1, 300 días"
+   ],
+   [
+    "Repasa antes de olvidar",
+    "Repetición espaciada y memoria activa"
+   ],
+   [
+    "Habla con confianza",
+    "La IA escucha, puntúa y explica tus errores"
+   ],
+   [
+    "Gramática A1 → C2",
+    "64 temas en pasos cortos y claros"
+   ]
+  ],
+  "words": {
+   "people": [
+    "personas, gente",
+    "¿Cuántas personas?"
+   ],
+   "man": [
+    "hombre",
+    ""
+   ]
+  },
+  "topic": "Información personal"
+ },
+ "pt-BR": {
+  "name": "Alex",
+  "tag": "Sua professora de inglês com IA",
+  "chips": [
+   "Mapa de 6.000 palavras",
+   "Conversa ao vivo",
+   "Lições diárias"
+  ],
+  "shots": [
+   [
+    "Seu tutor de inglês com IA",
+    "Aprenda, fale e revise no celular"
+   ],
+   [
+    "Professora de IA 1 a 1",
+    "Fale com a Lily e seja corrigido na hora"
+   ],
+   [
+    "Trilha de 6.000 palavras",
+    "20 palavras por dia, A1 → C1, 300 dias"
+   ],
+   [
+    "Revise antes de esquecer",
+    "Repetição espaçada e memória ativa"
+   ],
+   [
+    "Fale com confiança",
+    "A IA ouve, avalia e explica seus erros"
+   ],
+   [
+    "Gramática A1 → C2",
+    "64 temas em passos curtos e claros"
+   ]
+  ],
+  "words": {
+   "people": [
+    "pessoas",
+    "Quantas pessoas?"
+   ],
+   "man": [
+    "homem",
+    ""
+   ]
+  },
+  "topic": "Informações pessoais"
+ },
+ "fr-FR": {
+  "name": "Alex",
+  "tag": "Votre professeure d’anglais IA",
+  "chips": [
+   "6 000 mots",
+   "Conversation",
+   "Leçons quotidiennes"
+  ],
+  "shots": [
+   [
+    "Votre tuteur d’anglais IA",
+    "Apprenez, parlez et révisez sur mobile"
+   ],
+   [
+    "Professeure IA en tête-à-tête",
+    "Parlez avec Lily, elle vous corrige aussitôt"
+   ],
+   [
+    "Parcours de 6 000 mots",
+    "20 mots par jour, A1 → C1, 300 jours"
+   ],
+   [
+    "Révisez avant d’oublier",
+    "Répétition espacée et rappel actif"
+   ],
+   [
+    "Parlez avec assurance",
+    "L’IA écoute, note et explique vos erreurs"
+   ],
+   [
+    "Grammaire A1 → C2",
+    "64 thèmes en étapes courtes et claires"
+   ]
+  ],
+  "words": {
+   "people": [
+    "gens, personnes",
+    "Combien de personnes ?"
+   ],
+   "man": [
+    "homme",
+    ""
+   ]
+  },
+  "topic": "Informations personnelles"
+ },
+ "de-DE": {
+  "name": "Alex",
+  "tag": "Deine KI-Englischlehrerin",
+  "chips": [
+   "6.000-Wörter-Mindmap",
+   "Live sprechen",
+   "Tägliche Lektionen"
+  ],
+  "shots": [
+   [
+    "Dein KI-Englischtutor",
+    "Lernen, sprechen und wiederholen am Handy"
+   ],
+   [
+    "KI-Lehrerin im Einzelunterricht",
+    "Sprich mit Lily und werde sofort korrigiert"
+   ],
+   [
+    "Lernpfad mit 6.000 Wörtern",
+    "20 Wörter pro Tag, A1 → C1, 300 Tage"
+   ],
+   [
+    "Wiederholen vor dem Vergessen",
+    "Verteiltes Lernen und aktives Erinnern"
+   ],
+   [
+    "Sicher Englisch sprechen",
+    "KI hört zu, bewertet und erklärt Fehler"
+   ],
+   [
+    "Grammatik A1 → C2",
+    "64 Themen in kurzen, klaren Schritten"
+   ]
+  ],
+  "words": {
+   "people": [
+    "Leute, Menschen",
+    "Wie viele Leute?"
+   ],
+   "man": [
+    "Mann",
+    ""
+   ]
+  },
+  "topic": "Persönliche Angaben"
+ },
+ "it-IT": {
+  "name": "Alex",
+  "tag": "La tua insegnante di inglese IA",
+  "chips": [
+   "6.000 parole",
+   "Conversazione",
+   "Lezioni quotidiane"
+  ],
+  "shots": [
+   [
+    "Il tuo tutor di inglese IA",
+    "Impara, parla e ripassa sul telefono"
+   ],
+   [
+    "Insegnante IA individuale",
+    "Parla con Lily e ricevi subito le correzioni"
+   ],
+   [
+    "Percorso di 6.000 parole",
+    "20 parole al giorno, A1 → C1, 300 giorni"
+   ],
+   [
+    "Ripassa prima di dimenticare",
+    "Ripetizione dilazionata e richiamo attivo"
+   ],
+   [
+    "Parla con sicurezza",
+    "L’IA ascolta, valuta e spiega gli errori"
+   ],
+   [
+    "Grammatica A1 → C2",
+    "64 argomenti in passi brevi e chiari"
+   ]
+  ],
+  "words": {
+   "people": [
+    "persone, gente",
+    "Quante persone?"
+   ],
+   "man": [
+    "uomo",
+    ""
+   ]
+  },
+  "topic": "Informazioni personali"
+ },
+ "ja-JP": {
+  "name": "Yuki",
+  "tag": "あなた専属のAI英語教師",
+  "chips": [
+   "6,000語マインドマップ",
+   "ライブ会話",
+   "毎日のレッスン"
+  ],
+  "shots": [
+   [
+    "AI英語チューター",
+    "学習・会話・復習をスマホひとつで"
+   ],
+   [
+    "AI先生とマンツーマン",
+    "リリー先生と話して、その場で添削"
+   ],
+   [
+    "6,000語の学習ルート",
+    "1日20語、A1 → C1、300日"
+   ],
+   [
+    "忘れる前に復習",
+    "間隔反復と思い出す練習"
+   ],
+   [
+    "自信を持って話せる",
+    "AIが聞いて採点し、間違いを解説"
+   ],
+   [
+    "文法 A1 → C2",
+    "64テーマを短いステップで"
+   ]
+  ],
+  "words": {
+   "people": [
+    "人々",
+    "何人ですか？"
+   ],
+   "man": [
+    "男の人",
+    ""
+   ]
+  },
+  "topic": "個人情報"
+ },
+ "ko-KR": {
+  "name": "Minji",
+  "tag": "나만의 AI 영어 선생님",
+  "chips": [
+   "6,000단어 마인드맵",
+   "라이브 회화",
+   "매일 레슨"
+  ],
+  "shots": [
+   [
+    "AI 영어 튜터",
+    "학습, 회화, 복습을 휴대폰 하나로"
+   ],
+   [
+    "AI 선생님과 1:1 수업",
+    "릴리 선생님과 대화하고 바로 교정받기"
+   ],
+   [
+    "6,000단어 학습 코스",
+    "하루 20단어, A1 → C1, 300일"
+   ],
+   [
+    "잊기 전에 복습",
+    "간격 반복과 능동적 회상"
+   ],
+   [
+    "자신 있게 말하기",
+    "AI가 듣고 채점하고 실수를 설명"
+   ],
+   [
+    "문법 A1 → C2",
+    "64개 주제를 짧은 단계로"
+   ]
+  ],
+  "words": {
+   "people": [
+    "사람들",
+    "몇 명이에요?"
+   ],
+   "man": [
+    "남자",
+    ""
+   ]
+  },
+  "topic": "개인 정보"
+ },
+ "zh-CN": {
+  "name": "Alex",
+  "tag": "你的专属 AI 英语老师",
+  "chips": [
+   "6000 词思维导图",
+   "实时口语",
+   "每日课程"
+  ],
+  "shots": [
+   [
+    "AI 英语私教",
+    "学习、口语、复习，一部手机搞定"
+   ],
+   [
+    "AI 老师一对一",
+    "与 Lily 老师对话，即时纠错"
+   ],
+   [
+    "6000 词学习路线",
+    "每天 20 词，A1 → C1，300 天"
+   ],
+   [
+    "在遗忘之前复习",
+    "间隔重复，主动回忆"
+   ],
+   [
+    "自信开口说英语",
+    "AI 聆听、评分并讲解错误"
+   ],
+   [
+    "语法 A1 → C2",
+    "64 个主题，分步轻松学"
+   ]
+  ],
+  "words": {
+   "people": [
+    "人们，人",
+    "多少人？"
+   ],
+   "man": [
+    "男人",
+    ""
+   ]
+  },
+  "topic": "个人信息"
+ },
+ "zh-TW": {
+  "name": "Alex",
+  "tag": "你的專屬 AI 英語老師",
+  "chips": [
+   "6000 字心智圖",
+   "即時口說",
+   "每日課程"
+  ],
+  "shots": [
+   [
+    "AI 英語家教",
+    "學習、口說、複習，一支手機搞定"
+   ],
+   [
+    "AI 老師一對一",
+    "與 Lily 老師對話，即時糾正"
+   ],
+   [
+    "6000 字學習路線",
+    "每天 20 字，A1 → C1，300 天"
+   ],
+   [
+    "在忘記之前複習",
+    "間隔重複，主動回想"
+   ],
+   [
+    "自信開口說英語",
+    "AI 聆聽、評分並講解錯誤"
+   ],
+   [
+    "文法 A1 → C2",
+    "64 個主題，分步輕鬆學"
+   ]
+  ],
+  "words": {
+   "people": [
+    "人們，人",
+    "多少人？"
+   ],
+   "man": [
+    "男人",
+    ""
+   ]
+  },
+  "topic": "個人資訊"
+ },
+ "id": {
+  "name": "Alex",
+  "tag": "Guru bahasa Inggris AI pribadimu",
+  "chips": [
+   "Peta 6.000 kata",
+   "Percakapan langsung",
+   "Pelajaran harian"
+  ],
+  "shots": [
+   [
+    "Tutor bahasa Inggris AI",
+    "Belajar, berbicara, dan mengulang di ponsel"
+   ],
+   [
+    "Guru AI privat 1–1",
+    "Bicara dengan Lily dan langsung dikoreksi"
+   ],
+   [
+    "Jalur 6.000 kata",
+    "20 kata per hari, A1 → C1, 300 hari"
+   ],
+   [
+    "Ulangi sebelum lupa",
+    "Pengulangan berjarak dan mengingat aktif"
+   ],
+   [
+    "Berbicara dengan percaya diri",
+    "AI menyimak, menilai, dan menjelaskan kesalahan"
+   ],
+   [
+    "Tata bahasa A1 → C2",
+    "64 topik dalam langkah singkat dan jelas"
+   ]
+  ],
+  "words": {
+   "people": [
+    "orang-orang",
+    "Berapa orang?"
+   ],
+   "man": [
+    "laki-laki",
+    ""
+   ]
+  },
+  "topic": "Informasi pribadi"
+ },
+ "th": {
+  "name": "Alex",
+  "tag": "ครูสอนภาษาอังกฤษ AI ส่วนตัวของคุณ",
+  "chips": [
+   "ผังความคิด 6,000 คำ",
+   "ฝึกพูดสด",
+   "บทเรียนทุกวัน"
+  ],
+  "shots": [
+   [
+    "ติวเตอร์ภาษาอังกฤษ AI",
+    "เรียน พูด และทบทวนบนมือถือ"
+   ],
+   [
+    "ครู AI ตัวต่อตัว",
+    "คุยกับครูลิลี่ แก้ข้อผิดพลาดให้ทันที"
+   ],
+   [
+    "เส้นทาง 6,000 คำ",
+    "วันละ 20 คำ A1 → C1 ใน 300 วัน"
+   ],
+   [
+    "ทบทวนก่อนลืม",
+    "ทบทวนแบบเว้นระยะและฝึกนึกเอง"
+   ],
+   [
+    "พูดได้อย่างมั่นใจ",
+    "AI ฟัง ให้คะแนน และอธิบายข้อผิดพลาด"
+   ],
+   [
+    "ไวยากรณ์ A1 → C2",
+    "64 หัวข้อ เรียนทีละขั้นสั้น ๆ"
+   ]
+  ],
+  "words": {
+   "people": [
+    "ผู้คน, คน",
+    "กี่คน"
+   ],
+   "man": [
+    "ผู้ชาย",
+    ""
+   ]
+  },
+  "topic": "ข้อมูลส่วนตัว"
+ },
+ "tr-TR": {
+  "name": "Alex",
+  "tag": "Kişisel yapay zekâ İngilizce öğretmenin",
+  "chips": [
+   "6.000 kelimelik harita",
+   "Canlı konuşma",
+   "Günlük dersler"
+  ],
+  "shots": [
+   [
+    "Yapay zekâ İngilizce öğretmenin",
+    "Telefonunda öğren, konuş ve tekrar et"
+   ],
+   [
+    "Yapay zekâ ile birebir ders",
+    "Lily ile konuş, hataların anında düzeltilsin"
+   ],
+   [
+    "6.000 kelimelik yol",
+    "Günde 20 kelime, A1 → C1, 300 gün"
+   ],
+   [
+    "Unutmadan önce tekrar et",
+    "Aralıklı tekrar ve aktif hatırlama"
+   ],
+   [
+    "Güvenle konuş",
+    "Yapay zekâ dinler, puanlar, hataları açıklar"
+   ],
+   [
+    "Dil bilgisi A1 → C2",
+    "Kısa ve net adımlarla 64 konu"
+   ]
+  ],
+  "words": {
+   "people": [
+    "insanlar",
+    "Kaç kişi?"
+   ],
+   "man": [
+    "adam, erkek",
+    ""
+   ]
+  },
+  "topic": "Kişisel bilgiler"
+ },
+ "ru-RU": {
+  "name": "Alex",
+  "tag": "Ваш личный ИИ-учитель английского",
+  "chips": [
+   "Карта 6000 слов",
+   "Живой разговор",
+   "Уроки каждый день"
+  ],
+  "shots": [
+   [
+    "ИИ-репетитор английского",
+    "Учитесь, говорите и повторяйте на телефоне"
+   ],
+   [
+    "ИИ-учитель один на один",
+    "Говорите с Лили — она сразу исправит ошибки"
+   ],
+   [
+    "Маршрут на 6000 слов",
+    "20 слов в день, A1 → C1, 300 дней"
+   ],
+   [
+    "Повторяйте, пока не забыли",
+    "Интервальные повторения и активное вспоминание"
+   ],
+   [
+    "Говорите уверенно",
+    "ИИ слушает, оценивает и объясняет ошибки"
+   ],
+   [
+    "Грамматика A1 → C2",
+    "64 темы короткими понятными шагами"
+   ]
+  ],
+  "words": {
+   "people": [
+    "люди",
+    "Сколько людей?"
+   ],
+   "man": [
+    "мужчина",
+    ""
+   ]
+  },
+  "topic": "Личная информация"
+ },
+ "ar": {
+  "name": "Alex",
+  "tag": "معلّمتك الشخصية للإنجليزية بالذكاء الاصطناعي",
+  "chips": [
+   "خريطة 6000 كلمة",
+   "محادثة مباشرة",
+   "دروس يومية"
+  ],
+  "shots": [
+   [
+    "معلّم الإنجليزية بالذكاء الاصطناعي",
+    "تعلّم وتحدّث وراجع من هاتفك"
+   ],
+   [
+    "معلّمة ذكية وجهًا لوجه",
+    "تحدّث مع ليلي واحصل على تصحيح فوري"
+   ],
+   [
+    "مسار 6000 كلمة",
+    "20 كلمة يوميًا خلال 300 يوم"
+   ],
+   [
+    "راجع قبل أن تنسى",
+    "تكرار متباعد واسترجاع نشط"
+   ],
+   [
+    "تحدّث بثقة",
+    "يستمع الذكاء الاصطناعي ويقيّم ويشرح أخطاءك"
+   ],
+   [
+    "القواعد لكل المستويات",
+    "64 موضوعًا بخطوات قصيرة وواضحة"
+   ]
+  ],
+  "words": {
+   "people": [
+    "ناس، أشخاص",
+    "كم عدد الأشخاص؟"
+   ],
+   "man": [
+    "رجل",
+    ""
+   ]
+  },
+  "topic": "المعلومات الشخصية"
+ },
+ "hi-IN": {
+  "name": "Alex",
+  "tag": "आपकी अपनी AI अंग्रेज़ी टीचर",
+  "chips": [
+   "6,000 शब्दों का माइंड मैप",
+   "लाइव बातचीत",
+   "रोज़ाना पाठ"
+  ],
+  "shots": [
+   [
+    "आपका AI अंग्रेज़ी ट्यूटर",
+    "फ़ोन पर सीखें, बोलें और दोहराएँ"
+   ],
+   [
+    "AI टीचर के साथ 1-1 क्लास",
+    "लिली से बात करें, गलतियाँ तुरंत सुधारें"
+   ],
+   [
+    "6,000 शब्दों का रास्ता",
+    "रोज़ 20 शब्द, A1 → C1, 300 दिन"
+   ],
+   [
+    "भूलने से पहले दोहराएँ",
+    "अंतराल पर दोहराव और खुद याद करना"
+   ],
+   [
+    "आत्मविश्वास से बोलें",
+    "AI सुनता है, अंक देता है, गलतियाँ समझाता है"
+   ],
+   [
+    "व्याकरण A1 → C2",
+    "64 विषय, छोटे और आसान चरणों में"
+   ]
+  ],
+  "words": {
+   "people": [
+    "लोग",
+    "कितने लोग?"
+   ],
+   "man": [
+    "आदमी, पुरुष",
+    ""
+   ]
+  },
+  "topic": "व्यक्तिगत जानकारी"
+ }
+}
