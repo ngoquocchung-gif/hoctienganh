@@ -133,7 +133,7 @@ jobs:
               echo "Repo chưa có secret **ANDROID_KEYSTORE_BASE64** nên bản build này chỉ có APK debug để cài thử."
               echo ""
               echo "1. Actions → **Tạo khóa ký (1 lần)** → Run workflow → gõ \`TAO-KHOA\`."
-              echo "2. Tải artifact **khoa-ky-ENGLISH-AI-TUTOR**, mở HUONG_DAN.txt."
+              echo "2. Tải artifact **khoa-ky-ENGMIO**, mở HUONG_DAN.txt."
               echo "3. Settings → Secrets and variables → Actions → **Secrets** → thêm 4 secret: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD."
               echo "4. Chạy lại workflow này."
             } >> "$GITHUB_STEP_SUMMARY"
@@ -149,13 +149,13 @@ jobs:
         run: |
           mkdir -p dist
           if [ -f android/app/build/outputs/apk/debug/app-debug.apk ]; then
-            cp android/app/build/outputs/apk/debug/app-debug.apk "dist/EnglishAITutor-${APP_VERSION_NAME}-debug.apk"
+            cp android/app/build/outputs/apk/debug/app-debug.apk "dist/Engmio-${APP_VERSION_NAME}-debug.apk"
           fi
           if [ -f android/app/build/outputs/apk/release/app-release.apk ]; then
-            cp android/app/build/outputs/apk/release/app-release.apk "dist/EnglishAITutor-${APP_VERSION_NAME}.apk"
+            cp android/app/build/outputs/apk/release/app-release.apk "dist/Engmio-${APP_VERSION_NAME}.apk"
           fi
           if [ -f android/app/build/outputs/bundle/release/app-release.aab ]; then
-            cp android/app/build/outputs/bundle/release/app-release.aab "dist/EnglishAITutor-${APP_VERSION_NAME}-versionCode${APP_VERSION_CODE}.aab"
+            cp android/app/build/outputs/bundle/release/app-release.aab "dist/Engmio-${APP_VERSION_NAME}-versionCode${APP_VERSION_CODE}.aab"
           fi
           ls -la dist
           {
@@ -169,7 +169,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.APP_VERSION_NAME }}
-          name: English AI Tutor ${{ env.APP_VERSION_NAME }}
+          name: Engmio ${{ env.APP_VERSION_NAME }}
           target_commitish: ${{ github.sha }}
           prerelease: ${{ env.ANDROID_KEYSTORE_PATH == '' }}
           fail_on_unmatched_files: false
