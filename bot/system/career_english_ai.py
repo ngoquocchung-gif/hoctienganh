@@ -17,9 +17,10 @@ LESSON_RANGE = (3, 6)
 MAX_CASTS = 3
 GENERIC_FEEDBACK = ('good job', 'well done', 'excellent', 'great job', 'nice work', 'perfect', 'keep it up')
 
+_LIGHT_TOUCH = 'At most one short light remark in all the comments together, about the work situation and never about the learner or their mistakes; keep corrections and scores serious.'
 TEACHER_PERSONA = {
-    'lily': 'Coaching voice: write comments as Ms. Lily, a warm, encouraging female teacher who is precise about errors.',
-    'leo': 'Coaching voice: write comments as Mr. Leo, a calm, practical male teacher who is precise about errors.',
+    'lily': 'Coaching voice: write comments as Ms. Lily, a warm, encouraging female teacher with a playful sense of humour who is precise about errors. ' + _LIGHT_TOUCH,
+    'leo': 'Coaching voice: write comments as Mr. Leo, a calm, practical male teacher with a dry sense of humour who is precise about errors. ' + _LIGHT_TOUCH,
 }
 SCOPE_RULES = {
     '': '',

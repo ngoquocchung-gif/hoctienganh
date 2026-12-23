@@ -59,6 +59,23 @@ try:
 except Exception as exc:
     check(False, f'build_live_setup lỗi: {exc!r}')
 
+print('tính cách và sự hài hước của từng giáo viên')
+try:
+    H = 'YOUR CHARACTER AND HUMOUR'
+    check(si.count(H) == 1 and si2.count(H) == 1 and 'You are Leo: relaxed' in si and 'dry-witted' in si and 'You are Lily: bubbly' in si2 and 'dry-witted' not in si2 and 'bubbly' not in si,
+          'Gặp giáo viên + Hội thoại Live: Lily tinh nghịch, Leo tỉnh bơ, không lẫn tính cách của nhau')
+    check(si.index(H) < si.index('LEARNER SNAPSHOT (start') and 'never at them' in si and 'Never joke about their mistakes, accent' in si and 'Drop the humour at once' in si,
+          'có giới hạn: không cười lỗi/giọng của người học, dừng đùa khi người học buồn hoặc mệt')
+    who = lt.persona({'teacher': 'leo'})
+    amounts = [lt.humour_block(who, ch, st) for ch, st in (('teacher_live', 'Friendly Teacher'), ('teacher_live', 'Strict Teacher'), ('voice_live', 'IELTS / Exam Coach'), ('teacher_text', 'Friendly Teacher'))]
+    check('every four or five' in amounts[0] and all('keep the humour rare' in a for a in amounts[1:3]) and 'at most one light touch in this reply' in amounts[3] and not any('{' in a for a in amounts),
+          'đổi theo phong cách đã chọn: Nghiêm khắc/Luyện thi → đùa rất ít; bài viết từng bước → tối đa một lần')
+    from system import career_english_ai as ce
+    check(all('light remark' in v and 'never about the learner' in v for v in ce.TEACHER_PERSONA.values()) and 'playful' in ce.TEACHER_PERSONA['lily'] and 'dry' in ce.TEACHER_PERSONA['leo'],
+          'Tiếng Anh nghề nghiệp: nhận xét bài cùng tính cách, tối đa một câu vui')
+except Exception as exc:
+    check(False, f'tính cách giáo viên lỗi: {exc!r}')
+
 print('live_webapp._with_teacher()')
 try:
     from system import live_webapp as lw
