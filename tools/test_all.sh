@@ -62,6 +62,7 @@ step "test_pro_billing (RevenueCat: 3/12 tháng, hết hạn, hoàn tiền, khô
 step "test_commercial_config (hạn mức Free, quảng cáo, CI, Worker, trình độ A1–C2 đồng bộ)"; run python3 tools/test_commercial_config.py
 step "test_rewarded_sessions (video thưởng → 1 buổi Gặp giáo viên / Hội thoại Live, ticket, chống cấp trùng, bỏ thưởng 2 giờ)"; run node tools/test_rewarded_sessions.mjs
 step "test_ads_switch (công tắc ads_enabled: tắt thì không gọi AdMob, bật/tắt từ xa, bản Debug chỉ dùng mã test)"; run node tools/test_ads_switch.mjs
+step "test_keys (chỉ dùng một API key đang chọn, không tự đổi key, không mất key cũ)"; run node tools/test_keys.mjs
 step "test_analytics (Firebase Analytics: không gửi nội dung học, tắt được, châu Âu mặc định tắt)"; run node tools/test_analytics.mjs
 step "test_live_wakelock (buổi Live giữ màn hình sáng)"; run node tools/test_live_wakelock.mjs
 step "test_learning_hub (AI Learning Brain: event, ôn tập tổng hợp, kế hoạch hôm nay)"; run python3 tools/test_learning_hub.py
@@ -83,6 +84,7 @@ if [ "${RUN_E2E:-0}" = "1" ]; then
   step "e2e_lang_scan (fr/es/ja/ar: mọi màn, bảng, chính sách và 14 WebApp không lẫn tiếng Việt, có dữ liệu học mẫu)"; run python3 tools/e2e_lang_scan.py
   step "e2e_exam_audio (audio chữa bài IELTS/SAT, Listening, Giáo viên: không đọc lời chỉ dẫn)"; run python3 tools/e2e_exam_audio.py
   step "e2e_thpt (THPT: tạo đề, phòng thi, nộp bài, chữa bài, luyện tập, ẩn theo ngôn ngữ sử dụng)"; run python3 tools/e2e_thpt.py
+  step "e2e_one_key (key hết lượt: vỏ app, trang học và Python không tự chuyển sang key khác)"; run python3 tools/e2e_one_key.py
   step "e2e_v6_list_audio (audio 200 từ/chủ đề: máy A tạo + gửi lên kho chung, máy B vào mục từ vựng là tải về dùng ngay)"; run python3 tools/e2e_v6_list_audio.py
 fi
 if [ "${RUN_PYODIDE_TESTS:-1}" != "0" ]; then

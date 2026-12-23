@@ -50,7 +50,8 @@ def main():
 
         kind = lambda: page.evaluate("document.getElementById('sheet').hidden ? '' : document.getElementById('sheetCard').dataset.kind")
         wa_open = lambda: page.evaluate("!document.getElementById('webapp').hidden")
-        nkeys = lambda: page.evaluate("JSON.parse(localStorage.getItem('english_coach_gemini_keys') || '[]').length")
+        nkeys = lambda: page.evaluate('AppKeys.saved().length')
+        active = lambda: page.evaluate("JSON.parse(localStorage.getItem('english_coach_gemini_keys') || '[]')")
         msg = lambda: (page.inner_text('#sheetCard .ks-msg') if page.query_selector('#sheetCard .ks-msg') else '')
 
         def wait_msg(cls, timeout=15000):
@@ -101,17 +102,17 @@ def main():
         check('Xác nhận → key bị xóa', nkeys() == 0)
         page.fill('#ksInput', ' '.join([K(1), K(2), K(3)])); page.press('#ksInput', 'Enter')
         wait_msg('ok')
-        check('Dán 3 key một lần → lưu đủ, ô nhập vẫn còn để thêm key', nkeys() == 3 and page.is_visible('#sheetCard .ks-form #ksInput'))
+        check('Dán 3 key một lần → lưu đủ, chỉ 1 key được dùng', nkeys() == 3 and active() == [K(1)] and page.is_visible('#sheetCard .ks-form #ksInput'))
+        check('Bảng ghi rõ key đang dùng và không tự đổi key', page.locator('#sheetCard .ks-key.on').count() == 1 and page.locator('#sheetCard [data-k="use"]').count() == 2 and 'không tự đổi' in page.inner_text('#sheetCard'))
+        page.click('#sheetCard .ks-key:nth-child(2) [data-k="use"]'); wait_msg('ok')
+        check('Bấm "Dùng key này" → chỉ key đó được dùng, các key kia vẫn giữ', active() == [K(2)] and nkeys() == 3 and 'Đang dùng' in page.inner_text('#sheetCard .ks-key:nth-child(2)'))
         page.wait_for_timeout(400); page.screenshot(path=str(e2e.SHOTS / 'sheet_keys_full.png'))
-        page.evaluate("localStorage.setItem('english_coach_gemini_keys', JSON.stringify(JSON.parse(localStorage.getItem('english_coach_gemini_keys')).concat(['" + K(4) + "'])))")
-        page.click('#sheetCard [data-k="check"]')
-        wait_msg('ok')
-        check('Không giới hạn số key: key thứ 4 vẫn được dùng', 'Đã nạp 4 key' in page.inner_text('#sheetCard .ks-bar') and 'Key 4' in page.inner_text('#sheetCard .ks-list'))
-        page.click('#sheetCard .ks-key:nth-child(4) [data-k="del"]'); page.click('#sheetCard [data-k="del-yes"]'); page.wait_for_timeout(150)
+        page.click('#sheetCard .ks-key:nth-child(2) [data-k="del"]'); page.click('#sheetCard [data-k="del-yes"]'); page.wait_for_timeout(200)
+        check('Xóa key đang dùng → key còn lại được chọn và hiện rõ', active() == [K(1)] and nkeys() == 2 and page.locator('#sheetCard .ks-key.on').count() == 1)
         r = page.evaluate('window.__appHardwareBack()')
         check('Nút Back của Android đóng bảng API key', r == 'sheet' and kind() == '')
         page.wait_for_timeout(300)
-        check('Đóng bảng → mục Dịch vụ AI cập nhật "Đang dùng 3 API key"', 'Đang dùng 3 API key' in page.inner_text('#vSettings .ai-status'))
+        check('Đóng bảng → mục Dịch vụ AI hiện key đang dùng', 'Đang dùng key ••••' in page.inner_text('#vSettings .ai-status'))
 
         page.click('#fPolicy')
         e2e.wait_js(page, "document.querySelectorAll('#pvBody h2').length >= 3", 10000)
@@ -178,7 +179,7 @@ def main():
         page.click('#waClose'); page.wait_for_timeout(500)
         check('Nút ‹ trên thanh: màn con → danh sách Ngữ pháp → về lại màn của app', step and not wa_open() and page.is_visible('#vSettings'))
 
-        page.evaluate("localStorage.setItem('english_coach_gemini_keys', '[]')")
+        page.evaluate('AppKeys.clear()')
         page.evaluate("AppPro.devGrant(1)")
         open_webapp('/webapp/exam')
         end = time.time() + 20

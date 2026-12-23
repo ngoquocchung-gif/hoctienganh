@@ -94,7 +94,7 @@ nav.onLine = true;
 console.log('vỏ app');
 check(/dialog: \{\s*alert:[^\n]*\n\s*confirm:[^\n]*\n\s*popup:/.test(APP) && /\n\s*friendlyGeminiError,\n\s*\};/.test(APP), 'AppHost có dialog.{alert,confirm,popup} + friendlyGeminiError');
 const settings = block(APP, 'function renderSettings');
-check(/id="fKeyCheck"/.test(APP) && /on\('fKeyCheck'/.test(settings) && /checkGeminiKey\(k\)/.test(settings), 'Cài đặt có nút "Kiểm tra key" gọi checkGeminiKey cho từng key');
+check(/id="fKeyCheck"/.test(APP) && /on\('fKeyCheck'/.test(settings) && /checkGeminiKey\(keys\[0\]\)/.test(settings), 'Cài đặt có nút "Kiểm tra key" gọi checkGeminiKey cho key đang dùng');
 check(/pickProfile\('level'/.test(settings) && /Prof\.set\(/.test(APP) && !/Chat\.tile\('menu:settings'\)/.test(settings), 'Cá nhân: đổi hồ sơ ngay trong tab (set_profile), không mở màn chat "Hồ sơ & cài đặt"');
 check(!/fModelsBox|Model AI đang dùng/.test(APP), 'Cá nhân không còn hiện tên model Gemini cho người dùng');
 check(/target_level', tgRaw, \{ level: lvRaw \}/.test(settings), 'Trình độ mục tiêu: bảng chọn biết trình độ hiện tại (chỉ hiện bậc cao hơn)');

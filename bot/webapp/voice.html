@@ -89,7 +89,7 @@ const Lx=(k,v)=>window.AppI18n.t(k,v);
 const errText=e=>window.AppWebView&&AppWebView.errorText?AppWebView.errorText(e):Lx('wp.error');
 const $=id=>document.getElementById(id), status=$('status'), start=$('start'), stop=$('stop'), review=$('review'), pauseBtn=$('pause'), orb=$('orb'), notice=$('notice'), transcript=$('transcript');
 const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-let liveKeys=[];try{const saved=JSON.parse(localStorage.getItem('english_coach_gemini_keys')||'[]');if(Array.isArray(saved))liveKeys=[...new Set(saved.map(x=>String(x).trim()).filter(Boolean))]}catch(e){}
+let liveKeys=[];try{const saved=JSON.parse(localStorage.getItem('english_coach_gemini_keys')||'[]');if(Array.isArray(saved))liveKeys=saved.map(x=>String(x).trim()).filter(Boolean).slice(0,1)}catch(e){}
 let lastEndInfo=null,client=null,userBubble=null,aiBubble=null,summaryShown=false,fixes=[],words=[],turns=0,timer=null,startedAt=0,speakingNow=false,pausedNow=false,stateNow='idle',transcriber=null;
 const STATE_LABEL={connecting:'vl.st_connecting',reconnecting:'vl.st_reconnecting',live:'vl.st_live',ending:'vl.st_ending',ended:'vl.st_ended'};
 const SKILL_KEY={listening:'vl.skill_listening',speaking_fluency:'vl.skill_speaking_fluency',grammar_accuracy:'vl.skill_grammar_accuracy',vocabulary_knowledge:'vl.skill_vocabulary_knowledge',active_vocabulary:'vl.skill_active_vocabulary',pronunciation:'vl.skill_pronunciation',reading:'vl.skill_reading',writing:'vl.skill_writing',naturalness:'vl.skill_naturalness',conversational_confidence:'vl.skill_conversational_confidence'};

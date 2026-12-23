@@ -8,7 +8,7 @@
   const enc = new TextEncoder();
   const dec = new TextDecoder();
 
-  const SECRET_KEYS = new Set(['english_coach_gemini_key', 'english_coach_gemini_keys', 'app_groq_keys', 'app_cloudflare']);
+  const SECRET_KEYS = new Set(['english_coach_gemini_key', 'english_coach_gemini_keys', 'english_coach_gemini_keys_saved', 'app_groq_keys', 'app_cloudflare']);
   const SECRET_RE = /key|token|secret|password|passwd|credential/i;
   function isSecretKey(k) { return SECRET_KEYS.has(String(k)) || SECRET_RE.test(String(k)) || /^app_(pro|cl)_/.test(String(k)); }
   function filterLocalStorage(storage) {

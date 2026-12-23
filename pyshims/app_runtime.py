@@ -973,7 +973,7 @@ def set_keys(payload_json):
         return _json({'pending': True})
     from system import config
     gem = [k.strip() for k in d.get('gemini') or [] if isinstance(k, str) and len(k.strip()) >= 20]
-    new_keys = list(dict.fromkeys(gem))
+    new_keys = gem[:1]
     if new_keys != list(config.GEMINI_KEYS):
         STATE['models_keys_changed'] = bool(new_keys)
     config.GEMINI_KEYS[:] = new_keys

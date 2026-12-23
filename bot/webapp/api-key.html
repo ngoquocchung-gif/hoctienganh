@@ -77,24 +77,25 @@ details li{margin:6px 0;line-height:1.5}
   <h2 data-i18n="app.key_sheet.key_dang_luu_tren_may">Key đang lưu trên máy</h2>
   <div class="muted" data-i18n="app.key_sheet.key_chi_nam_tren_dien_thoai">Key chỉ nằm trên điện thoại này và được gửi thẳng tới Google.</div>
   <div id="keyList"></div>
+  <div class="muted" id="oneKey" data-i18n="app.key_sheet.chi_dung_mot_key" hidden>App chỉ dùng key bạn chọn và không tự đổi sang key khác.</div>
   <div id="listStatus" class="res" hidden></div>
   <div class="row2"><button class="back" id="check" data-i18n="app.key_sheet.kiem_tra_key">🩺 Kiểm tra key</button></div>
   <button class="danger wide" id="clear" data-i18n="ak.clear_all">🗑️ Xóa tất cả key</button>
 </section>
 
 <button class="primary wide" id="back">Xong</button>
-</main><script>
+</main><script src="../keys.js"></script><script>
 const tg=window.AppWebView;if(tg){tg.ready();tg.expand()}
 const $=id=>document.getElementById(id);
 const Lx=(k,v)=>window.AppI18n.t(k,v),Kx=(k,v)=>Lx('app.key_sheet.'+k,v);
 const AISTUDIO='https://aistudio.google.com/apikey';
 const KEY_RE=/(AIza[0-9A-Za-z_\-]{30,}|AQ\.[0-9A-Za-z_\-.]{20,})/g;
-let keys=[];try{const x=JSON.parse(localStorage.getItem('english_coach_gemini_keys')||'[]');if(Array.isArray(x))keys=[...new Set(x.map(v=>String(v).trim()).filter(Boolean))]}catch(e){}
+const AK=window.AppKeys;let keys=AK.saved();
 const verdicts={};
 function mask(k){k=String(k);return (k.length>10?k.slice(0,4)+'…'+k.slice(-4):'••••').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}
 function plain(k){k=String(k);return k.length>10?k.slice(0,4)+'…'+k.slice(-4):'••••'}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}
-function save(){localStorage.setItem('english_coach_gemini_keys',JSON.stringify(keys));render()}
+function reload(){keys=AK.saved();render()}
 function status(cls,text){const inSteps=!$('stepsCard').hidden;['status','listStatus'].forEach(id=>{const s=$(id);const on=!!text&&(id==='status')===inSteps;s.hidden=!on;s.className='res '+cls;s.textContent=on?text:''})}
 function step(n){[1,2,3].forEach(i=>{const li=$('st'+i);li.classList.toggle('now',i===n);li.classList.toggle('done',i<n)})}
 function render(){
@@ -107,8 +108,10 @@ function render(){
   $('stepsSub').textContent=Lx('ak.repeat');
   $('listCard').hidden=!n;
   $('kbCount').innerHTML=Kx('da_nap_key',{n});
-  $('keyList').innerHTML=keys.map((k,i)=>{const v=verdicts[k];return '<div class="key"><span class="kt"><code dir="ltr">🔑 '+(i+1)+'. '+mask(k)+'</code>'+(v?'<small>'+esc(v)+'</small>':'')+'</span><button class="back" data-i="'+i+'">'+esc(Kx('xoa'))+'</button></div>'}).join('');
-  document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const k=keys[Number(b.dataset.i)];const go=()=>{keys=keys.filter(x=>x!==k);save()};if(tg&&tg.showConfirm)tg.showConfirm(Lx('ak.del_one',{k:plain(k)}),ok=>{if(ok)go()});else go()});
+  $('keyList').innerHTML=keys.map((k,i)=>{const v=verdicts[k];return '<div class="key"><span class="kt"><code dir="ltr">🔑 '+mask(k)+'</code>'+(k===AK.active()?'<small>'+esc(Kx('dang_dung'))+'</small>':'')+(v?'<small>'+esc(v)+'</small>':'')+'</span>'+(k===AK.active()?'':'<button class="back" data-use="'+i+'">'+esc(Kx('dung_key_nay'))+'</button>')+'<button class="back" data-i="'+i+'">'+esc(Kx('xoa'))+'</button></div>'}).join('');
+  document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const k=keys[Number(b.dataset.i)];const go=()=>{AK.remove(k);reload()};if(tg&&tg.showConfirm)tg.showConfirm(Lx('ak.del_one',{k:plain(k)}),ok=>{if(ok)go()});else go()});
+  document.querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>{AK.use(keys[Number(b.dataset.use)]);reload();checkKey()});
+  $('oneKey').hidden=n<2;
 }
 function extract(text){const t=String(text||'').replace(/\s+/g,' ');const m=t.match(KEY_RE);if(m)return [...new Set(m)];return t.split(/[ ,;]+/).map(x=>x.trim().replace(/^["'`]+|["'`]+$/g,'')).filter(x=>x.length>=30&&/^[0-9A-Za-z_\-.]+$/.test(x))}
 async function check(k){
@@ -126,11 +129,11 @@ async function addFrom(text){
   if(busy)return;const found=extract(text);
   if(!found.length){status('no',Kx('chua_thay_api_key_key_la'));return}
   const fresh=found.filter(k=>!keys.includes(k));$('keys').value='';
-  if(!fresh.length){status('ok',Kx('key_nay_da_co_trong_app'));return}
+  if(!fresh.length){if(found[0]!==AK.active()){AK.use(found[0]);reload();checkKey()}else status('ok',Kx('key_nay_da_co_trong_app'));return}
   busy=true;status('wait',Kx('dang_kiem_tra_key_voi_google'));
   const res=await Promise.all(fresh.map(check));const added=[],bad=[];
   fresh.forEach((k,i)=>{verdicts[k]=res[i].msg;if(res[i].ok===false)bad.push(plain(k)+': '+res[i].msg);else added.push(k)});
-  if(added.length){keys=[...keys.filter(k=>!added.includes(k)),...added];save();step(4)}
+  if(added.length){AK.add(added,fresh.find((k,i)=>res[i].ok===true)||AK.active()||added[0]);reload();step(4)}
   busy=false;
   if(added.length&&!bad.length){const r0=res[fresh.indexOf(added[0])];status(r0.ok?'ok':'hint',r0.ok?Kx('xong_key_dung_duoc_va_da'):Kx('da_luu_key_ban_van_co',{msg:r0.msg}));saved=true;paintBack();$('back').classList.add('pulse');if(tg&&tg.HapticFeedback)tg.HapticFeedback.notificationOccurred('success')}
   else if(added.length)status('hint',Kx('da_luu_key_co_key_khong',{added:added.length,n:'\n'+bad.join('\n')}));
@@ -148,16 +151,16 @@ function cameBack(){let away=false;try{away=sessionStorage.getItem('kp_away')===
   step(3);$('st3').scrollIntoView({behavior:'smooth',block:'center'});const p=$('paste');p.classList.add('pulse');setTimeout(()=>p.classList.remove('pulse'),3600);status('hint',Kx('da_sao_chep_key_bam_dan'))}
 document.addEventListener('visibilitychange',cameBack);window.addEventListener('focus',()=>setTimeout(cameBack,150));
 $('fullGuide').onclick=()=>{try{parent.AppGuide('key')}catch(e){if(tg&&tg.openLink)tg.openLink(AISTUDIO)}};
-async function checkKeys(){
-  if(!keys.length)return;
+async function checkKey(){
+  const key=AK.active();if(!key)return;
   if(navigator.onLine===false){status('no',Kx('ban_dang_offline_bat_wi_fi'));return}
   $('check').disabled=true;$('check').textContent=Kx('dang_kiem_tra_key');
-  const r=await Promise.all(keys.map(check));keys.forEach((k,i)=>verdicts[k]=r[i].msg);render();
-  status(r.every(x=>x.ok)?'ok':'hint',keys.map((k,i)=>'🔑 '+(i+1)+'. '+plain(k)+': '+r[i].msg).join('\n'));
+  const r=await check(key);verdicts[key]=r.msg;render();
+  status(r.ok?'ok':'hint','🔑 '+plain(key)+': '+r.msg);
   $('check').disabled=false;$('check').textContent=Kx('kiem_tra_key');
 }
-$('check').onclick=checkKeys;
-$('clear').onclick=()=>{const go=()=>{keys=[];save();step(1);status('','')};if(tg&&tg.showConfirm)tg.showConfirm(Kx('xoa_toan_bo_api_key_khoi'),ok=>{if(ok)go()});else go()};
+$('check').onclick=checkKey;
+$('clear').onclick=()=>{const go=()=>{AK.clear();reload();step(1);status('','')};if(tg&&tg.showConfirm)tg.showConfirm(Kx('xoa_toan_bo_api_key_khoi'),ok=>{if(ok)go()});else go()};
 const BACKS={taobai:['/webapp/taobai',()=>Lx('ak.make_lesson')],'hoc-homnay':['/webapp/hoc-homnay',()=>Lx('app.usage_label.bai_hoc_ai')],vip:['/webapp/vip',()=>'VIP']};
 const qs=new URLSearchParams(location.search),rawBack=qs.get('back')||'';
 const fromName=(qs.get('from')||'').replace(/[\u0000-\u001f<>]/g,'').slice(0,40).trim();

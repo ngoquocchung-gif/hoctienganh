@@ -81,7 +81,7 @@ const tg = window.AppWebView;const APP_SESSION=(window.AppWebView&&window.AppWeb
 const $ = id => document.getElementById(id);
 const Lx = (k, v) => window.AppI18n.t(k, v);
 const statusEl = $('status'), bar = $('bar'), startBtn = $('start'), topicEl = $('topic'), actionsEl = $('actions');
-const LS_KEYS = 'english_coach_gemini_keys', LS_KEY_LEGACY = 'english_coach_gemini_key';
+const LS_KEYS = 'english_coach_gemini_keys';
 const LS_LAST = 'english_coach_vip_last_job', LS_ACTIVE = 'english_coach_vip_active_job', LS_DRAFT = 'english_coach_vip_draft_';
 const geminiState = {};
 let busy = false, shownJob = '';
@@ -96,13 +96,7 @@ function ls(fn, fallback) { try { return fn(); } catch (e) { return fallback; } 
 function setStatus(text, cls = 'muted') { statusEl.removeAttribute('data-i18n'); statusEl.className = 'status ' + cls; statusEl.textContent = text; }
 function log(...a) { try { console.log('[VIP TAOBAI]', ...a.map(x => Core.redact(typeof x === 'string' ? x : (x?.message || JSON.stringify(x))))); } catch (e) {} }
 
-function readKeys() {
-  const out = [];
-  const add = k => { k = String(k || '').trim(); if (k && !out.includes(k)) out.push(k); };
-  ls(() => { const saved = JSON.parse(localStorage.getItem(LS_KEYS) || '[]'); if (Array.isArray(saved)) saved.forEach(add); });
-  ls(() => add(localStorage.getItem(LS_KEY_LEGACY)));
-  return out;
-}
+function readKeys() { const out = []; ls(() => { const v = JSON.parse(localStorage.getItem(LS_KEYS) || '[]'); if (Array.isArray(v)) out.push(...v.map(k => String(k || '').trim()).filter(Boolean)); }); return out.slice(0, 1); }
 
 const urls = {};
 function setUrl(slot, blob) { if (urls[slot]) { try { URL.revokeObjectURL(urls[slot]); } catch (e) {} delete urls[slot]; } if (blob instanceof Blob) urls[slot] = URL.createObjectURL(blob); return urls[slot] || ''; }

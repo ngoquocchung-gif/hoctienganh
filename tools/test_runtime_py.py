@@ -84,5 +84,15 @@ finally:
         if v is not None:
             os.environ[k] = v
 
+from system import config as bot_config
+rt.STATE['ready'] = True
+KEYS = ['AIzaKEY_ONE_000000000000', 'AIzaKEY_TWO_000000000000']
+rt.set_keys(rt._json({'gemini': KEYS}))
+check(bot_config.GEMINI_KEYS == KEYS[:1], 'set_keys: nhận nhiều key vẫn chỉ dùng 1 key')
+rt.set_keys(rt._json({'gemini': KEYS[1:]}))
+check(bot_config.GEMINI_KEYS == KEYS[1:] and rt.STATE.get('models_keys_changed') is True, 'set_keys: đổi key đang dùng → thay hẳn key cũ, làm mới danh sách model')
+rt.set_keys(rt._json({'gemini': []}))
+check(bot_config.GEMINI_KEYS == [], 'set_keys: xóa hết key → không còn key nào')
+
 print(f'\n{sum(results)}/{len(results)} kiểm tra đạt')
 sys.exit(0 if all(results) else 1)

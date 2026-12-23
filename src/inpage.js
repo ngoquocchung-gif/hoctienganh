@@ -105,10 +105,7 @@
   window.AppWebView.keys = {
     count() {
       try { if (host && host.keyCount) return Number(host.keyCount()) || 0; } catch (_) {}
-      const set = new Set();
-      try { const a = JSON.parse(localStorage.getItem('english_coach_gemini_keys') || '[]'); if (Array.isArray(a)) a.forEach((k) => { k = String(k || '').trim(); if (k) set.add(k); }); } catch (_) {}
-      try { const one = (localStorage.getItem('english_coach_gemini_key') || '').trim(); if (one) set.add(one); } catch (_) {}
-      return set.size;
+      try { const a = JSON.parse(localStorage.getItem('english_coach_gemini_keys') || '[]'); return Array.isArray(a) && String(a[0] || '').trim() ? 1 : 0; } catch (_) { return 0; }
     },
     has() { return this.count() > 0; },
   };

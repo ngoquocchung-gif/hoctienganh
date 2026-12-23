@@ -185,7 +185,7 @@ svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;strok
 const tg=window.AppWebView;const APP_SESSION=(window.AppWebView&&window.AppWebView.initData)||'app-local';if(tg){try{tg.ready();tg.expand()}catch(e){}}
 const $=id=>document.getElementById(id);
 const LVI=window.LiveVoiceInterpreter;
-function loadKeys(){try{const a=JSON.parse(localStorage.getItem('english_coach_gemini_keys')||'[]');return Array.isArray(a)?[...new Set(a.map(x=>String(x).trim()).filter(Boolean))]:[]}catch(e){return[]}}
+function loadKeys(){try{const a=JSON.parse(localStorage.getItem('english_coach_gemini_keys')||'[]');return Array.isArray(a)?a.map(x=>String(x).trim()).filter(Boolean).slice(0,1):[]}catch(e){return[]}}
 let keys=loadKeys();
 const PREF_KEY='v13_interpreter_prefs';
 const SUPPORT=(()=>{const I=window.AppI18n;const c=(I&&I.support&&I.support())||'vi';return c==='en'?'vi':(window.LiveVoiceInterpreter&&LiveVoiceInterpreter.normLang(c))||'vi'})();
