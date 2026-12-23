@@ -139,11 +139,33 @@ Test: `node tools/test_rewarded_sessions.mjs` (trong `npm test`: video thưởng
 - Bản Debug luôn thay mọi ad unit bằng mã test của Google, bật `isTesting`, và dùng App ID mẫu. Bản phát hành dùng mã thật.
 
 **Thiết lập một lần:**
-1. console.firebase.google.com → tạo dự án → **Thêm ứng dụng Android**, tên gói `vn.englishcoach.aitutor` → tải `google-services.json`. Không cần Google Analytics.
+1. console.firebase.google.com → tạo dự án → **Thêm ứng dụng Android**, tên gói `vn.englishcoach.aitutor` → tải `google-services.json`. Bật **Google Analytics** cho dự án (Cài đặt dự án → Tích hợp → Google Analytics) để dùng thống kê ở mục 2.1c; nếu bật sau khi đã tải file thì tải lại file và cập nhật secret ở bước 2.
 2. GitHub → **Settings → Secrets and variables → Actions → Secrets** → tạo secret `GOOGLE_SERVICES_JSON`, dán nguyên nội dung file. Build trên máy thì đặt file vào `android/app/` và không đưa lên repo.
 3. Firebase → **Remote Config** → tạo tham số `ads_enabled`, kiểu Boolean, giá trị `false` → **Xuất bản**.
 4. Google Cloud Console của dự án đó → bật **Firebase Remote Config Realtime API** nếu chưa bật.
 5. Khi muốn có quảng cáo: đổi `ads_enabled` thành `true` → **Xuất bản**.
+
+### 2.1c Thống kê sử dụng (Firebase Analytics)
+
+- Đường đi: `src/analytics.js` (`window.AppAnalytics`) → plugin gốc `UsageAnalytics` (`UsageAnalyticsPlugin.java`) → Firebase. Dùng chung `google-services.json` với công tắc quảng cáo; thiếu file thì app chạy bình thường và không gửi gì.
+- Người dùng bật/tắt ở Cá nhân → Dữ liệu → **Gửi thống kê sử dụng** (`app_analytics_on`; dòng này chỉ hiện khi Firebase đã cấu hình). Mặc định **bật**; múi giờ châu Âu (gồm Anh) mặc định **tắt** cho tới khi người dùng tự bật. Tắt = ngừng gửi và xóa mã thống kê trên máy.
+- Không thu thập Advertising ID cho Analytics. Tham số chỉ nhận mã ngắn không dấu cách hoặc số; chữ tự do, email, nội dung học bị loại trước khi gửi.
+- Thuộc tính người dùng: `plan` (`free`/`pro`), `app_language`.
+
+| Sự kiện | Khi nào | Tham số |
+|---|---|---|
+| `screen_view` | Mở một màn của app hoặc một trang WebApp (`web_…`) | `screen_name` |
+| `onboarding_complete` | Xong màn chào lần đầu | – |
+| `api_key_added` | Nhập Gemini key đầu tiên trong bảng API key | – |
+| `activity_complete` | Xong một hoạt động do trang WebApp ghi vào Learning Hub | `module`, `activity`, `skill`, `outcome` |
+| `live_session_start` | Bắt đầu Gặp giáo viên / Hội thoại Live / Phiên dịch Live | `feature`, `plan` |
+| `paywall_view` | Mở trang PRO | `feature`, `source`, `reason` |
+| `pro_purchase_start` / `_success` / `_cancel` / `_error` | Các bước mua PRO | `plan` (`m3`/`m12`) |
+| `reward_video_result` | Kết quả video thưởng | `feature`, `status` |
+
+Firebase tự ghi thêm `first_open`, `session_start`, `user_engagement`. Muốn lọc theo tham số trong báo cáo: Analytics → Quản trị → Định nghĩa tùy chỉnh → tạo thứ nguyên cho `feature`, `module`, `activity`, `status`.
+
+**Kiểm tra:** cài bản có `google-services.json`, chạy `adb shell setprop debug.firebase.analytics.app vn.englishcoach.aitutor`, mở app rồi xem Firebase → Analytics → **DebugView**. Báo cáo thường có sau khoảng 24 giờ. Test: `node tools/test_analytics.mjs`.
 
 ### 2.2 Thiết lập để có thu nhập
 

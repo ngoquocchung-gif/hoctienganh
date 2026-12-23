@@ -360,7 +360,7 @@ def main():
     write_ads_config()
     app_cfg = write_app_config(build)
     build_i18n()
-    for f in ('index.html', 'tokens.css', 'app.css', 'app.js', 'pretty.js', 'guide.js', 'ads.js', 'worker.js', 'inpage.js', 'backup_pack.js', 'persist.js', 'premium.js', 'community.js', 'word_audio.js', 'theme.js', 'i18n.js'):
+    for f in ('index.html', 'tokens.css', 'app.css', 'app.js', 'pretty.js', 'guide.js', 'ads.js', 'analytics.js', 'worker.js', 'inpage.js', 'backup_pack.js', 'persist.js', 'premium.js', 'community.js', 'word_audio.js', 'theme.js', 'i18n.js'):
         t = (APP / 'src' / f).read_text(encoding='utf-8').replace('__BUILD__', build)
         if f == 'index.html':
             t = csp_allow_quota(t, (app_cfg.get('pro') or {}).get('quotaUrl', ''))

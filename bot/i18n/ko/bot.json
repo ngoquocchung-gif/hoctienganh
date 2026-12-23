@@ -308,7 +308,7 @@
 "bot.listening.start.co_loi_khi_chuan_bi_bai": "연습을 준비하는 중에 문제가 생겼어요.",
 "bot.listening.start.dang_chuan_bi_bai_nghe_ai": "🎧 <b>듣기 연습 준비 중...</b>",
 "bot.listening.start.dang_tao_bai_nghe": "🎧 듣기 연습을 만드는 중...",
-"bot.listening.tts_reason.api_key_da_het_luot_tao": "API key의 오늘 음성 합성 한도를 다 썼어요. 몇 분 뒤나 내일 다시 시도하거나, 설정에서 다른 API key를 추가하세요.",
+"bot.listening.tts_reason.api_key_da_het_luot_tao": "API key의 오늘 음성 합성 한도를 다 썼어요. 몇 분 뒤나 내일 다시 시도해 주세요.",
 "bot.listening.tts_reason.api_key_khong_co_quyen_dung": "이 API key는 AI 음성을 쓸 권한이 없어요. 설정에서 키를 확인하세요.",
 "bot.listening.tts_reason.chua_tao_duoc_giong_doc_cho": "이 듣기 연습의 음성을 만들지 못했어요.",
 "bot.listening.tts_reason.khong_ket_noi_duoc_toi_may": "AI 서버에 연결할 수 없어요. 네트워크를 확인해 주세요.",

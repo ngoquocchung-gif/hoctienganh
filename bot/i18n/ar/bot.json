@@ -308,7 +308,7 @@
 "bot.listening.start.co_loi_khi_chuan_bi_bai": "حدث خطأ أثناء تحضير التمرين.",
 "bot.listening.start.dang_chuan_bi_bai_nghe_ai": "🎧 <b>جارٍ تحضير تمرين الاستماع...</b>",
 "bot.listening.start.dang_tao_bai_nghe": "🎧 جارٍ إنشاء تمرين استماع...",
-"bot.listening.tts_reason.api_key_da_het_luot_tao": "استنفد API key الخاص بك حصة تحويل النص إلى كلام لهذا اليوم. حاول بعد بضع دقائق أو غدًا، أو أضف API key آخر من الإعدادات.",
+"bot.listening.tts_reason.api_key_da_het_luot_tao": "استنفد API key الخاص بك حصة تحويل النص إلى كلام لهذا اليوم. حاول بعد بضع دقائق أو غدًا.",
 "bot.listening.tts_reason.api_key_khong_co_quyen_dung": "لا يُسمح لـ API key الخاص بك باستخدام أصوات الذكاء الاصطناعي. تحقّق من المفتاح في الإعدادات.",
 "bot.listening.tts_reason.chua_tao_duoc_giong_doc_cho": "تعذّر إنشاء الصوت لتمرين الاستماع هذا.",
 "bot.listening.tts_reason.khong_ket_noi_duoc_toi_may": "تعذّر الاتصال بخادم الذكاء الاصطناعي. تحقّق من الشبكة.",

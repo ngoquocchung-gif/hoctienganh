@@ -308,7 +308,7 @@
 "bot.listening.start.co_loi_khi_chuan_bi_bai": "Something went wrong while preparing the exercise.",
 "bot.listening.start.dang_chuan_bi_bai_nghe_ai": "🎧 <b>Preparing your listening exercise...</b>",
 "bot.listening.start.dang_tao_bai_nghe": "🎧 Creating a listening exercise...",
-"bot.listening.tts_reason.api_key_da_het_luot_tao": "Your API key has used up today's text-to-speech quota. Try again in a few minutes, tomorrow, or add another API key in Settings.",
+"bot.listening.tts_reason.api_key_da_het_luot_tao": "Your API key has used up today's text-to-speech quota. Try again in a few minutes or tomorrow.",
 "bot.listening.tts_reason.api_key_khong_co_quyen_dung": "Your API key isn't allowed to use AI voices. Check the key in Settings.",
 "bot.listening.tts_reason.chua_tao_duoc_giong_doc_cho": "Couldn't create the voice for this listening exercise.",
 "bot.listening.tts_reason.khong_ket_noi_duoc_toi_may": "Couldn't reach the AI server. Check your connection.",

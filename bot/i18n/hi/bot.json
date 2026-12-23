@@ -308,7 +308,7 @@
 "bot.listening.start.co_loi_khi_chuan_bi_bai": "अभ्यास तैयार करते समय कुछ गड़बड़ हो गई।",
 "bot.listening.start.dang_chuan_bi_bai_nghe_ai": "🎧 <b>आपका सुनने का अभ्यास तैयार हो रहा है...</b>",
 "bot.listening.start.dang_tao_bai_nghe": "🎧 सुनने का अभ्यास बन रहा है...",
-"bot.listening.tts_reason.api_key_da_het_luot_tao": "आपकी API key का आज का टेक्स्ट-टू-स्पीच कोटा खत्म हो गया है। कुछ मिनट बाद या कल फिर से कोशिश करें, या सेटिंग्स में दूसरी API key जोड़ें।",
+"bot.listening.tts_reason.api_key_da_het_luot_tao": "आपकी API key का आज का टेक्स्ट-टू-स्पीच कोटा खत्म हो गया है। कुछ मिनट बाद या कल फिर से कोशिश करें।",
 "bot.listening.tts_reason.api_key_khong_co_quyen_dung": "आपकी API key को AI आवाज़ें इस्तेमाल करने की अनुमति नहीं है। सेटिंग्स में key जाँचें।",
 "bot.listening.tts_reason.chua_tao_duoc_giong_doc_cho": "इस सुनने के अभ्यास की आवाज़ नहीं बन सकी।",
 "bot.listening.tts_reason.khong_ket_noi_duoc_toi_may": "AI सर्वर से जुड़ नहीं पाए। नेटवर्क जाँचें।",

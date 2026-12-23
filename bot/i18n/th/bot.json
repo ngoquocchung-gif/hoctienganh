@@ -308,7 +308,7 @@
 "bot.listening.start.co_loi_khi_chuan_bi_bai": "เกิดข้อผิดพลาดระหว่างเตรียมแบบฝึก",
 "bot.listening.start.dang_chuan_bi_bai_nghe_ai": "🎧 <b>กำลังเตรียมแบบฝึกฟังของคุณ...</b>",
 "bot.listening.start.dang_tao_bai_nghe": "🎧 กำลังสร้างแบบฝึกฟัง...",
-"bot.listening.tts_reason.api_key_da_het_luot_tao": "API key ของคุณใช้โควตาแปลงข้อความเป็นเสียง ของวันนี้หมดแล้ว ลองใหม่ในอีกไม่กี่นาที พรุ่งนี้ หรือเพิ่ม API key อื่นในการตั้งค่า",
+"bot.listening.tts_reason.api_key_da_het_luot_tao": "API key ของคุณใช้โควตาแปลงข้อความเป็นเสียง ของวันนี้หมดแล้ว ลองใหม่ในอีกไม่กี่นาทีหรือพรุ่งนี้",
 "bot.listening.tts_reason.api_key_khong_co_quyen_dung": "API key ของคุณไม่มีสิทธิ์ใช้เสียง AI ตรวจสอบคีย์ในการตั้งค่า",
 "bot.listening.tts_reason.chua_tao_duoc_giong_doc_cho": "สร้างเสียงสำหรับแบบฝึกฟังนี้ไม่ได้",
 "bot.listening.tts_reason.khong_ket_noi_duoc_toi_may": "เชื่อมต่อเซิร์ฟเวอร์ AI ไม่ได้ โปรดตรวจสอบอินเทอร์เน็ต",

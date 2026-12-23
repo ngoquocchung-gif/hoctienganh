@@ -121,8 +121,13 @@ Loại dữ liệu khai báo:
 | Hoạt động trong ứng dụng → Nội dung khác do người dùng tạo (bài học/bài luyện do AI tạo gửi lên thư viện cộng đồng, kèm ngôn ngữ giải thích) | Có | Không² | Bắt buộc (không tắt được) | Chức năng ứng dụng |
 | Mã thiết bị hoặc mã khác → mã cài đặt ngẫu nhiên của thư viện cộng đồng (Worker lưu SHA-256 có muối) | Có | Không | Bắt buộc | Chức năng ứng dụng, Chống gian lận |
 | Mã thiết bị hoặc mã khác → mã cài đặt Firebase (Remote Config) | Có | Không | Bắt buộc | Chức năng ứng dụng |
+| Mã thiết bị hoặc mã khác → mã phiên bản ứng dụng của Firebase Analytics | Có | Không | Không bắt buộc (tắt được trong app) | Phân tích |
+| Hoạt động trong ứng dụng → Lượt tương tác với ứng dụng (Firebase Analytics: màn hình đã mở, loại hoạt động đã xong) | Có | Không | Không bắt buộc (tắt được trong app) | Phân tích |
+| Vị trí → Vị trí gần đúng (Firebase Analytics suy ra từ IP) | Có | Không | Không bắt buộc (tắt được trong app) | Phân tích |
 
 ¹ Giọng nói và nội dung gửi thẳng tới Google Gemini **theo thao tác của người dùng, bằng key của chính họ**. Google coi đây là "xử lý thay mặt" chứ không phải chia sẻ. Nếu muốn thận trọng hơn, có thể đánh dấu "Chia sẻ" cho các dòng có dấu ¹, không bị phạt.
+
+Play Console gộp theo loại dữ liệu: loại nào AdMob cũng thu thập (tương tác, vị trí gần đúng, mã thiết bị) thì khai một lần, chọn "Bắt buộc" và đánh dấu đủ mọi mục đích.
 
 ² Chỉ áp dụng khi build có `COMMUNITY_LIBRARY_URL`. Nội dung lưu trên máy chủ Cloudflare của chính nhà phát triển và hiện cho người học khác cùng ngôn ngữ trong app, không chuyển cho bên thứ ba. Từ 15/12/2026 app luôn gửi nội dung AI (không còn công tắc), nên phải khai "Bắt buộc"; nếu muốn thận trọng hơn có thể đánh dấu "Chia sẻ".
 

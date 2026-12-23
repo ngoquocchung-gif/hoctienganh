@@ -308,7 +308,7 @@
 "bot.listening.start.co_loi_khi_chuan_bi_bai": "Qualcosa è andato storto durante la preparazione dell'esercizio.",
 "bot.listening.start.dang_chuan_bi_bai_nghe_ai": "🎧 <b>Preparo il tuo esercizio di ascolto...</b>",
 "bot.listening.start.dang_tao_bai_nghe": "🎧 Sto creando un esercizio di ascolto...",
-"bot.listening.tts_reason.api_key_da_het_luot_tao": "La tua API key ha esaurito la quota di sintesi vocale di oggi. Riprova tra qualche minuto, domani, o aggiungi un'altra API key nelle Impostazioni.",
+"bot.listening.tts_reason.api_key_da_het_luot_tao": "La tua API key ha esaurito la quota di sintesi vocale di oggi. Riprova tra qualche minuto o domani.",
 "bot.listening.tts_reason.api_key_khong_co_quyen_dung": "La tua API key non è autorizzata a usare le voci IA. Controlla la chiave nelle Impostazioni.",
 "bot.listening.tts_reason.chua_tao_duoc_giong_doc_cho": "Impossibile creare la voce per questo esercizio di ascolto.",
 "bot.listening.tts_reason.khong_ket_noi_duoc_toi_may": "Impossibile raggiungere il server IA. Controlla la connessione.",

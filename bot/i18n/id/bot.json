@@ -308,7 +308,7 @@
 "bot.listening.start.co_loi_khi_chuan_bi_bai": "Terjadi kesalahan saat menyiapkan latihan.",
 "bot.listening.start.dang_chuan_bi_bai_nghe_ai": "🎧 <b>Menyiapkan latihan mendengarkanmu...</b>",
 "bot.listening.start.dang_tao_bai_nghe": "🎧 Membuat latihan mendengarkan...",
-"bot.listening.tts_reason.api_key_da_het_luot_tao": "API key-mu sudah menghabiskan kuota text-to-speech hari ini. Coba lagi beberapa menit lagi, besok, atau tambahkan API key lain di Pengaturan.",
+"bot.listening.tts_reason.api_key_da_het_luot_tao": "API key-mu sudah menghabiskan kuota text-to-speech hari ini. Coba lagi beberapa menit lagi atau besok.",
 "bot.listening.tts_reason.api_key_khong_co_quyen_dung": "API key-mu tidak diizinkan memakai suara AI. Cek kuncinya di Pengaturan.",
 "bot.listening.tts_reason.chua_tao_duoc_giong_doc_cho": "Tidak bisa membuat suara untuk latihan mendengarkan ini.",
 "bot.listening.tts_reason.khong_ket_noi_duoc_toi_may": "Tidak bisa terhubung ke server AI. Periksa koneksimu.",

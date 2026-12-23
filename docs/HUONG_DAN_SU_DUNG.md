@@ -34,7 +34,7 @@ _Bắt buộc để gia sư hoạt động · khoảng 3 phút_
 4. **Sao chép key** – Bấm biểu tượng ⧉ cạnh key. Key bắt đầu bằng **AQ.** hoặc **AIza**.
 5. **Dán key vào app** – Quay lại app, bấm **📋 Dán key vừa sao chép**. Thấy **🎉 Xong! Key dùng được** là hoàn tất.
 
-> 💡 Một key là đã dùng được. Bạn có thể thêm key của nhiều Gmail khác nhau, app tự luân phiên nên ít phải chờ hơn.
+> 💡 Một key là đã dùng được.
 
 > ⚠️ Giữ key như mật khẩu, đừng gửi cho ai. App gửi key tới Google; nếu điện thoại bật sao lưu Google, một bản được lưu trong tài khoản của bạn. Lỡ lộ thì xóa key trong AI Studio và tạo key mới.
 
@@ -43,7 +43,7 @@ _Bắt buộc để gia sư hoạt động · khoảng 3 phút_
 - **Kiểm tra key báo "❌ không hợp lệ hoặc bị khóa"**  
   Thường do sao chép thiếu ký tự hoặc thừa dấu cách. Xóa key đó trong app, sao chép lại toàn bộ key rồi dán. Nếu vẫn lỗi, tạo key mới ở một dự án mới.
 - **Báo “hết lượt” hoặc thẻ lỗi nói AI đang quá tải**  
-  Đợi vài phút hoặc nạp thêm key. Lượt theo ngày được làm mới lúc nửa đêm giờ Thái Bình Dương (Mỹ).
+  Đợi ít phút rồi thử lại. Lượt theo ngày được làm mới lúc nửa đêm giờ Thái Bình Dương (Mỹ).
 
 <a id="2-image"></a>
 ## 2. 🖼️ Ảnh minh họa cho bài tự tạo

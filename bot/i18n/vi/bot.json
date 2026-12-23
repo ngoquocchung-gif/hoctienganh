@@ -308,7 +308,7 @@
  "bot.listening.start.co_loi_khi_chuan_bi_bai": "Có lỗi khi chuẩn bị bài.",
  "bot.listening.start.dang_chuan_bi_bai_nghe_ai": "🎧 <b>Đang chuẩn bị bài nghe...</b>",
  "bot.listening.start.dang_tao_bai_nghe": "🎧 Đang tạo bài nghe...",
- "bot.listening.tts_reason.api_key_da_het_luot_tao": "API key đã hết lượt tạo giọng đọc trong hôm nay. Hãy thử lại sau ít phút, ngày mai, hoặc thêm một API key khác trong Cài đặt.",
+ "bot.listening.tts_reason.api_key_da_het_luot_tao": "API key đã hết lượt tạo giọng đọc trong hôm nay. Hãy thử lại sau ít phút hoặc ngày mai.",
  "bot.listening.tts_reason.api_key_khong_co_quyen_dung": "API key không có quyền dùng giọng đọc AI. Hãy kiểm tra key trong Cài đặt.",
  "bot.listening.tts_reason.chua_tao_duoc_giong_doc_cho": "Chưa tạo được giọng đọc cho bài nghe.",
  "bot.listening.tts_reason.khong_ket_noi_duoc_toi_may": "Không kết nối được tới máy chủ AI. Hãy kiểm tra mạng.",

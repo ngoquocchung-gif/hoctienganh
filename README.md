@@ -60,7 +60,7 @@ pyshims/
   aiohttp/web.py         Đủ API aiohttp.web để handler WebApp chạy không cần máy chủ
   dotenv/, imageio_ffmpeg/   Bản thay thế nhỏ cho thư viện không chạy được trong Pyodide
 src/                     Giao diện app: index.html, tokens.css, app.css, app.js, worker.js, inpage.js, i18n.js,
-                         premium.js, ads.js, guide.js, pretty.js, theme.js, backup_pack.js, privacy.html
+                         premium.js, ads.js, analytics.js, guide.js, pretty.js, theme.js, backup_pack.js, privacy.html
 vendor/pyodide/          Runtime Pyodide 0.29.5 + sqlite3, requests, pillow
 tools/                   build.py, test_*, e2e_*, make_icons.py, make_store_assets.py, gen_guide.mjs, pro-quota-worker/
 android/                 Dự án Android (Capacitor 8)

@@ -308,7 +308,7 @@
 "bot.listening.start.co_loi_khi_chuan_bi_bai": "Что-то пошло не так при подготовке упражнения.",
 "bot.listening.start.dang_chuan_bi_bai_nghe_ai": "🎧 <b>Готовлю упражнение на аудирование...</b>",
 "bot.listening.start.dang_tao_bai_nghe": "🎧 Создаю упражнение на аудирование...",
-"bot.listening.tts_reason.api_key_da_het_luot_tao": "Твой API key исчерпал сегодняшнюю квоту синтеза речи. Попробуй через несколько минут, завтра или добавь другой API key в Настройках.",
+"bot.listening.tts_reason.api_key_da_het_luot_tao": "Твой API key исчерпал сегодняшнюю квоту синтеза речи. Попробуй через несколько минут или завтра.",
 "bot.listening.tts_reason.api_key_khong_co_quyen_dung": "Твоему API key не разрешено использовать голоса ИИ. Проверь ключ в Настройках.",
 "bot.listening.tts_reason.chua_tao_duoc_giong_doc_cho": "Не удалось создать озвучку для этого упражнения.",
 "bot.listening.tts_reason.khong_ket_noi_duoc_toi_may": "Не удалось подключиться к серверу ИИ. Проверь интернет.",

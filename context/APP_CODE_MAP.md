@@ -64,6 +64,7 @@ ANDROID APP (Capacitor)
     ├── src/pretty.js               Render message/keyboard thành UI bài học
     ├── src/guide.js                Nội dung hướng dẫn
     ├── src/ads.js                  AdMob và quy tắc chặn quảng cáo
+    ├── src/analytics.js            Firebase Analytics: lọc và gửi sự kiện sử dụng
     ├── src/inpage.js               Bridge cho WebApp iframe: window.AppWebView
     ├── src/backup_pack.js          Sao lưu đầy đủ .eatbackup (ZIP), đo/dọn IndexedDB (EatBackup)
     ├── src/persist.js              Giữ key, nội dung học dạng chữ, bộ đếm lượt qua lần gỡ/cài lại app (AppPersist, thư mục eat_persist)
@@ -186,6 +187,7 @@ src/app.js WebApp.open(url)
 | `src/pretty.js` | Chuyển message/HTML/Markdown + inline keyboard thành thẻ bài học và hành động | Sửa cách hiển thị phản hồi gia sư, nút, audio/image/lesson card |
 | `src/guide.js` | Nội dung hướng dẫn app | Sửa nội dung trợ giúp/hướng dẫn |
 | `src/ads.js` | AdMob: banner, interstitial, rewarded, app-open/native slot, block theo trạng thái. Vòng đời: `start` → `boot` (khởi tạo một lần) → `activate` (chuẩn bị mọi định dạng); `setPremium(true)` → `teardown`; banner chạy tuần tự qua `bannerOp`; khóa toàn màn hình chung `fsBusy()`/`lastFsAt()` (`ads_last_fs_end`); Native chiếm Trang chủ thì ẩn banner (`nativeOwnsHome`); video thưởng `showRewarded(purpose)` → `{status, token}` (chỉ `rewarded` khi có xác nhận phần thưởng + quảng cáo đã đóng; không tải được video → mã `nv_…` cho vào học), `redeem(token)` một lần, `rewardSupported()`; không còn "tắt quảng cáo 2 giờ" (`adFree()` = PRO, dọn `ads_free_until` cũ) | Sửa quảng cáo hoặc xung đột quảng cáo với thao tác |
+| `src/analytics.js` | `window.AppAnalytics`: hàng chờ, lọc tham số, bật/tắt theo người dùng, gọi plugin gốc `UsageAnalytics`. Nơi gọi: `UI.paint`, `WebApp.onLoad/close`, `AppHost.apiFetch`, `SessionGate.ensure`, `KeySheet.store`, `onboarding`, `renderSettings` (`#fAnalytics`), `src/premium.js` (`track`) |
 | `src/inpage.js` | Bridge và fetch API cho WebApp iframe, `window.AppWebView` (gồm `models`, `usage`, `friendlyError`, `showAlert/showConfirm/showPopup` dùng sheet của app qua `AppHost.dialog`, `session.status/ensure(feature)` → `AppHost.sessionStatus/ensureSession` (video thưởng), `openKeyVideo()` → `AppHost.openKeyVideo`); shim `speechSynthesis` → plugin `TextToSpeech`, tiếng Anh chọn giọng nữ/nam theo `utterance.gender`, không có thì luân phiên | Sửa WebApp API, session/headers, fetch, file/blob/audio bridge, giọng đọc máy |
 | `src/persist.js` | `window.AppPersist` (key/bộ đếm ghi thêm vào Block Store qua plugin `PersistStore`, đăng ký ở `MainActivity`; repo GitHub phải có `PersistStorePlugin.java`, thiếu thì build lỗi): ghi/đọc `eat_persist/{keys.json,quota.json,content.eatbackup}` bằng `Filesystem` (ghi file tạm rồi đổi tên), chỉ ghi sau `arm()` (chờ bước khôi phục xong để không đè bản cũ bằng dữ liệu rỗng), chặn gói > 18 MB, tối thiểu 20 phút/lần; chỉ chạy trong app Android | Sửa việc giữ dữ liệu sau gỡ/cài lại, thêm dữ liệu cần giữ |
 | `src/backup_pack.js` | `window.EatBackup`: ZIP/CRC32 thuần JS, `pack/unpack` `.eatbackup`, `dumpDb/restoreDb` IndexedDB, lọc key bí mật; `idbUsage`, `previewPruneAudio`, `pruneAudio` (chỉ store `audio`) | Sửa sao lưu/khôi phục, đo dung lượng, dọn audio bài cũ |
@@ -873,6 +875,7 @@ Kiểm tra lẫn giọng bài đã lưu: `vip_lesson_core.js` `checkLessonVoices
 **Bắt buộc:**
 - `src/ads.js`
 - Công tắc từ xa `ads_enabled`: `android/app/src/main/java/vn/englishcoach/aitutor/AdsSwitchPlugin.java`, `android/app/src/main/res/xml/remote_config_defaults.xml`, `android/app/build.gradle` (Firebase, App ID Debug), test `tools/test_ads_switch.mjs`
+- Thống kê Firebase Analytics: `src/analytics.js`, `android/app/src/main/java/vn/englishcoach/aitutor/UsageAnalyticsPlugin.java`, `MainActivity.java`, `AndroidManifest.xml` (3 cờ thu thập), `android/app/build.gradle`, khóa `app.analytics.*` + `priv.fa_*`, `src/privacy.html`, test `tools/test_analytics.mjs`
 - `src/app.js` (các điểm gọi `Ads.block`, `onView`, `onWebApp`, `beforeAction`; `AppHost.lessonBreak(ms)`)
 - `bot/i18n/*/app.json` (`ads.defaults.*`: câu dò điểm dừng, phải khớp `bot.json` cùng ngôn ngữ)
 - `bot/webapp/hoc_homnay.html` (`#readerBack`: rời bài sau ≥ `webappMinSec` → `AppHost.lessonBreak` → `Ads.lessonBreak`, xen kẽ dùng chung bộ giới hạn; không đặt quảng cáo lúc mở bài hay trong lúc học)

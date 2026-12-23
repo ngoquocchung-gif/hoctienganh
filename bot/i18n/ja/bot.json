@@ -308,7 +308,7 @@
 "bot.listening.start.co_loi_khi_chuan_bi_bai": "問題の準備中にエラーが発生しました。",
 "bot.listening.start.dang_chuan_bi_bai_nghe_ai": "🎧 <b>リスニング問題を準備中...</b>",
 "bot.listening.start.dang_tao_bai_nghe": "🎧 リスニング問題を作成中...",
-"bot.listening.tts_reason.api_key_da_het_luot_tao": "API keyの今日の音声合成の上限に達しました。数分後か明日にもう一度試すか、設定で別のAPI keyを追加してください。",
+"bot.listening.tts_reason.api_key_da_het_luot_tao": "API keyの今日の音声合成の上限に達しました。数分後か明日にもう一度お試しください。",
 "bot.listening.tts_reason.api_key_khong_co_quyen_dung": "このAPI keyではAI音声を使えません。設定でキーを確認してください。",
 "bot.listening.tts_reason.chua_tao_duoc_giong_doc_cho": "このリスニング問題の音声を作成できませんでした。",
 "bot.listening.tts_reason.khong_ket_noi_duoc_toi_may": "AIサーバーに接続できません。ネットワークを確認してください。",

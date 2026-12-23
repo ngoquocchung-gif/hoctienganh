@@ -117,6 +117,7 @@
   function daysLeft(ts) { return ts ? Math.max(1, Math.ceil((ts - clock()) / DAY)) : 0; }
   function resetText(q) { return q.resetAt ? Lx('premium.reset_text.lam_moi_sau_ngay', { reset_at: daysLeft(q.resetAt) }) : (Number(CFG.cycleDays) === 30 ? Lx('premium.reset_text.lam_moi_moi_thang') : Lx('premium.reset_text.lam_moi_moi_ngay', { cycle_days: CFG.cycleDays })); }
   function isLocked(feature) { return ((feature === 'exam' && !!CFG.lockExam) || feature === CAREER) && !isPro(); }
+  function track(name, params) { if (window.AppAnalytics) window.AppAnalytics.log(name, params); }
   function emit() {
     try { if (window.Ads && window.Ads.setPremium && window.Ads.premium !== isPro()) window.Ads.setPremium(isPro()); } catch (_) {}
     scheduleExpiry();
@@ -472,6 +473,7 @@
     consume(ctx.proFeature, d.session_id);
     if (!unlimited(ctx.proFeature)) Quota.send({ action: 'consume', feature: ctx.proFeature, session: String(d.session_id) });
     SessionTimer.start(d.session_id, ctx.proFeature);
+    track('live_session_start', { feature: ctx.proFeature, plan: isPro() ? 'pro' : 'free' });
   }
 
   function badgeText(feature) {
@@ -543,6 +545,7 @@
       this.sel = this.isThpt() ? 'm3' : 'm12';
       try { if (window.Ads) window.Ads.block('paywall', true); } catch (_) {}
       this.render(); this.el.querySelector('.pw-scroll').scrollTop = 0;
+      track('paywall_view', { feature: this.ctx.feature, source: this.ctx.source, reason: this.ctx.reason });
       Billing.init().then(() => { if (Billing.ready && !Billing.offeringsLoaded) Billing.loadOfferings(); });
     },
     close() {
@@ -652,8 +655,9 @@
         await Billing.init();
         if (!Billing.ready) { notReady(); return; }
         this.busy = true; this.render();
-        try { await Billing.buy(p); if (isPro()) { this.busy = false; this.render(); return; } }
-        catch (err) { if (!isCancel(err)) toast(Lx('premium.wall.chua_hoan_tat_thanh_toan', { err: buyError(err) }), 4200); }
+        track('pro_purchase_start', { plan: p.id });
+        try { await Billing.buy(p); if (isPro()) { track('pro_purchase_success', { plan: p.id }); this.busy = false; this.render(); return; } }
+        catch (err) { track(isCancel(err) ? 'pro_purchase_cancel' : 'pro_purchase_error', { plan: p.id }); if (!isCancel(err)) toast(Lx('premium.wall.chua_hoan_tat_thanh_toan', { err: buyError(err) }), 4200); }
         this.busy = false; this.render();
       }
     },

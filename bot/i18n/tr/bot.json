@@ -308,7 +308,7 @@
 "bot.listening.start.co_loi_khi_chuan_bi_bai": "Alıştırma hazırlanırken bir sorun oluştu.",
 "bot.listening.start.dang_chuan_bi_bai_nghe_ai": "🎧 <b>Dinleme alıştırman hazırlanıyor...</b>",
 "bot.listening.start.dang_tao_bai_nghe": "🎧 Dinleme alıştırması oluşturuluyor...",
-"bot.listening.tts_reason.api_key_da_het_luot_tao": "API key’in bugünkü metinden sese kotasını doldurdu. Birkaç dakika sonra ya da yarın tekrar dene veya Ayarlar’dan başka bir API key ekle.",
+"bot.listening.tts_reason.api_key_da_het_luot_tao": "API key’in bugünkü metinden sese kotasını doldurdu. Birkaç dakika sonra ya da yarın tekrar dene.",
 "bot.listening.tts_reason.api_key_khong_co_quyen_dung": "API key’inin yapay zekâ seslerini kullanma izni yok. Anahtarı Ayarlar’dan kontrol et.",
 "bot.listening.tts_reason.chua_tao_duoc_giong_doc_cho": "Bu dinleme alıştırmasının sesi oluşturulamadı.",
 "bot.listening.tts_reason.khong_ket_noi_duoc_toi_may": "Yapay zekâ sunucusuna bağlanılamadı. İnternetini kontrol et.",

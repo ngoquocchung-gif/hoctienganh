@@ -62,6 +62,7 @@ step "test_pro_billing (RevenueCat: 3/12 tháng, hết hạn, hoàn tiền, khô
 step "test_commercial_config (hạn mức Free, quảng cáo, CI, Worker, trình độ A1–C2 đồng bộ)"; run python3 tools/test_commercial_config.py
 step "test_rewarded_sessions (video thưởng → 1 buổi Gặp giáo viên / Hội thoại Live, ticket, chống cấp trùng, bỏ thưởng 2 giờ)"; run node tools/test_rewarded_sessions.mjs
 step "test_ads_switch (công tắc ads_enabled: tắt thì không gọi AdMob, bật/tắt từ xa, bản Debug chỉ dùng mã test)"; run node tools/test_ads_switch.mjs
+step "test_analytics (Firebase Analytics: không gửi nội dung học, tắt được, châu Âu mặc định tắt)"; run node tools/test_analytics.mjs
 step "test_live_wakelock (buổi Live giữ màn hình sáng)"; run node tools/test_live_wakelock.mjs
 step "test_learning_hub (AI Learning Brain: event, ôn tập tổng hợp, kế hoạch hôm nay)"; run python3 tools/test_learning_hub.py
 step "test_teacher_persona (Cô Lily / Thầy Leo + giọng đọc Live)"; run python3 tools/test_teacher_persona.py

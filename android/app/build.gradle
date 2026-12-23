@@ -65,6 +65,7 @@ dependencies {
     implementation "com.google.android.gms:play-services-auth-blockstore:$playServicesBlockstoreVersion"
     implementation platform("com.google.firebase:firebase-bom:$firebaseBomVersion")
     implementation "com.google.firebase:firebase-config"
+    implementation "com.google.firebase:firebase-analytics"
     implementation project(':capacitor-android')
     implementation project(':capacitor-cordova-android-plugins')
 }
@@ -74,5 +75,5 @@ apply from: 'capacitor.build.gradle'
 if (file('google-services.json').exists()) {
     apply plugin: 'com.google.gms.google-services'
 } else {
-    logger.warn('google-services.json not found: Firebase is off, ads_enabled stays false')
+    logger.warn('google-services.json not found: Firebase is off, ads_enabled stays false, no analytics')
 }

@@ -409,7 +409,7 @@
   TH.friendly = function (e) {
     const m = String((e && e.message) || e || '');
     if (/no key/i.test(m)) return 'Chưa có API key. Hãy thêm API key để AI tạo đề.';
-    if (/429|quota|rate.?limit|resource_exhausted/i.test(m)) return 'API key đang tạm hết lượt sử dụng. Hãy đợi một lúc rồi thử lại hoặc thêm API key khác.';
+    if (/429|quota|rate.?limit|resource_exhausted/i.test(m)) return 'API key đang tạm hết lượt sử dụng. Hãy đợi một lúc rồi thử lại.';
     if (/401|403|api.?key|permission/i.test(m)) return 'API key không hợp lệ hoặc đã hết hiệu lực. Hãy kiểm tra lại API key.';
     if (/Failed to fetch|NetworkError|network|offline/i.test(m)) return 'Mất kết nối mạng. Hãy kiểm tra Internet rồi thử lại.';
     if (/503|overloaded|unavailable/i.test(m)) return 'Máy chủ AI đang quá tải. Hãy thử lại sau ít phút.';

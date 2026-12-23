@@ -308,7 +308,7 @@
 "bot.listening.start.co_loi_khi_chuan_bi_bai": "準備練習時發生錯誤。",
 "bot.listening.start.dang_chuan_bi_bai_nghe_ai": "🎧 <b>正在準備你的聽力練習...</b>",
 "bot.listening.start.dang_tao_bai_nghe": "🎧 正在產生聽力練習...",
-"bot.listening.tts_reason.api_key_da_het_luot_tao": "你的 API key 今天的語音合成額度已用完。請幾分鐘後或明天再試，或在設定中新增另一組 API key。",
+"bot.listening.tts_reason.api_key_da_het_luot_tao": "你的 API key 今天的語音合成額度已用完。請幾分鐘後或明天再試。",
 "bot.listening.tts_reason.api_key_khong_co_quyen_dung": "你的 API key 沒有使用 AI 語音的權限。請在設定中檢查金鑰。",
 "bot.listening.tts_reason.chua_tao_duoc_giong_doc_cho": "無法為這題聽力練習產生語音。",
 "bot.listening.tts_reason.khong_ket_noi_duoc_toi_may": "無法連線到 AI 伺服器。請檢查網路。",

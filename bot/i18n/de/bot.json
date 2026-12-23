@@ -308,7 +308,7 @@
 "bot.listening.start.co_loi_khi_chuan_bi_bai": "Beim Vorbereiten der Übung ist etwas schiefgelaufen.",
 "bot.listening.start.dang_chuan_bi_bai_nghe_ai": "🎧 <b>Deine Hörübung wird vorbereitet...</b>",
 "bot.listening.start.dang_tao_bai_nghe": "🎧 Hörübung wird erstellt...",
-"bot.listening.tts_reason.api_key_da_het_luot_tao": "Dein API key hat das heutige Kontingent für Sprachausgabe aufgebraucht. Versuche es in ein paar Minuten oder morgen noch einmal, oder füge in den Einstellungen einen weiteren API key hinzu.",
+"bot.listening.tts_reason.api_key_da_het_luot_tao": "Dein API key hat das heutige Kontingent für Sprachausgabe aufgebraucht. Versuche es in ein paar Minuten oder morgen noch einmal.",
 "bot.listening.tts_reason.api_key_khong_co_quyen_dung": "Dein API key darf keine KI-Stimmen verwenden. Prüfe den Schlüssel in den Einstellungen.",
 "bot.listening.tts_reason.chua_tao_duoc_giong_doc_cho": "Die Stimme für diese Hörübung konnte nicht erstellt werden.",
 "bot.listening.tts_reason.khong_ket_noi_duoc_toi_may": "Der KI-Server ist nicht erreichbar. Prüfe deine Verbindung.",

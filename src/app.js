@@ -1295,6 +1295,7 @@
       if (view === 'settings') { renderSettings(); if (changed && Prof.data) Prof.load().then((ch) => { if (ch && UI.view === 'settings') renderSettings(); }); }
       if (view === 'guide' && !(again && $('guideBody').firstChild)) renderGuide();
       if (ads() && ads().onView) ads().onView(view);
+      if (window.AppAnalytics) window.AppAnalytics.screen(view);
     },
     status(t) { $('status').textContent = t || ''; },
     flash(t) { const s = $('status'); s.textContent = t; s.classList.add('flash'); clearTimeout(this._ft); this._ft = setTimeout(() => { if (s.textContent === t) s.textContent = Chat.jobs.length ? Lx('app.ui.gia_su_dang_soan_bai') : ''; s.classList.remove('flash'); }, 2800); },
@@ -1596,6 +1597,7 @@
           toast(Lx('rw.loading'), 15000);
           const r = window.Ads ? await window.Ads.showRewarded(feature) : { status: 'unavailable' };
           $('toast').hidden = true;
+          if (window.AppAnalytics) window.AppAnalytics.log('reward_video_result', { feature, status: r.status });
           if (r.status === 'premium') return true;
           if (r.token && P.tickets.grant(feature, r.token)) { toast(Lx('rw.unlocked_' + feature), 3200); return true; }
           if (r.status === 'busy') return false;
@@ -1644,6 +1646,7 @@
       if (!href || href === 'about:blank') return;
       let path = ''; try { path = new URL(href).pathname; } catch (_) {}
       if (careerBlocked(path)) { this.exit(); return; }
+      if (window.AppAnalytics) window.AppAnalytics.page(path);
       const H = this.hist, top = H[H.length - 1], k = frameKey(href);
       const title = this.pendingTitle || frameTitle(href) || (top && top.title) || $('waTitle').textContent || 'WebApp';
       if (this.goingBack && top) { top.href = href; this.setTitle(top.title); }
@@ -1680,6 +1683,7 @@
       $('webapp').hidden = true; $('waFrame').src = 'about:blank'; this.hist = []; this.goingBack = false; this.pendingTitle = ''; this.onExit = null; this.pendingExit = null;
       pushKeys();
       if (ads()) ads().onWebApp(false);
+      if (window.AppAnalytics) window.AppAnalytics.screen(UI.view);
       if (UI.view === 'home') Home.refresh();
       if (UI.view === 'learn') Hubs.refreshLearn();
       if (UI.view === 'progress') Progress.render();
@@ -1748,6 +1752,7 @@
         } else if (req.bodyBytes) body = new Uint8Array(req.bodyBytes);
         const res = await Server.http({ method: req.method || 'GET', url: req.url, headers: req.headers || {} }, body);
         out = { status: res.meta.status, headers: res.meta.headers || {}, body: res.body };
+        if (out.status === 200 && window.AppAnalytics && String(req.url || '').split('?')[0].endsWith('/api/learning/activity')) window.AppAnalytics.activity(req.bodyText);
       } finally {
         if (proCtx.proFeature && window.AppPro) { try { window.AppPro.afterApi(req, out, proCtx); } catch (_) {} }
       }
@@ -2104,6 +2109,7 @@
         <input type="file" id="fFile" hidden>
         ${setRow('fReport', 'i-flag', 'var(--c-warning)', Lx('app.render_settings.bao_cao_noi_dung_ai'), Lx('app.render_settings.gap_noi_dung_khong_phu_hop', { list: Report.list().length ? ` ${Lx('app.render_settings.da_gui', { list: Report.list().length })}` : '' }))}
         <div class="set-row"><span class="ri" style="--k:var(--k-ai)">${ico('i-globe')}</span><span class="rt"><b>${Lx('cl.share_title')}</b><small>${Lx(window.AppCommunity && window.AppCommunity.enabled() ? 'cl.share_sub_on' : 'cl.share_sub_na')}</small></span></div>
+        ${window.AppAnalytics && window.AppAnalytics.available() ? swRow('fAnalytics', 'i-progress', 'var(--c-info)', Lx('app.analytics.title'), Lx('app.analytics.sub'), window.AppAnalytics.enabled()) : ''}
         ${setRow('fPolicy', 'i-lock', 'var(--c-muted)', Lx('app.render_settings.chinh_sach_quyen_rieng_tu'), Lx('app.render_settings.du_lieu_hoc_nam_tren_may'))}
         ${setRow('fTerms', 'i-info', 'var(--c-muted)', Lx('terms.title'), Lx('terms.sub'))}
         ${setRow('fClearChat', 'i-trash', 'var(--c-danger)', Lx('app.render_settings.xoa_kho_bai_da_luu'), Lx('app.render_settings.khong_xoa_tien_do_tu_vung'), ' danger')}
@@ -2158,6 +2164,8 @@
     sw('fReviewRemind', 'notifications', Lx('app.render_settings.da_bat_nhac_on_tap'), Lx('app.render_settings.da_tat_nhac_on_tap'), () => Notify.refresh());
     sw('fAutoAudio', 'auto_play_audio', Lx('app.render_settings.da_bat_tu_phat_audio'), Lx('app.render_settings.da_tat_tu_phat_audio'));
     sw('fShowTrans', 'show_translation', Lx('app.render_settings.se_hien_ban_dich_tieng_viet'), Lx('app.render_settings.da_an_ban_dich_tieng_viet'));
+    const an = c.querySelector('#fAnalytics');
+    if (an) an.onchange = () => { window.AppAnalytics.set(an.checked); toast(Lx(an.checked ? 'app.analytics.on' : 'app.analytics.off')); };
     on('fV6Set', () => V6Sheet.open());
     on('fRemind', () => RemindSheet.open());
     const saveCf = () => { const t = c.querySelector('#fCfTok').value.trim(), a = c.querySelector('#fCfAcc').value.trim(); LS.set('app_cloudflare', t && a ? [{ token: t, account: a }] : []); };
@@ -2250,7 +2258,7 @@
       let x = []; try { x = JSON.parse(localStorage.getItem('english_coach_gemini_keys') || '[]'); } catch (_) { x = []; }
       return Array.isArray(x) ? [...new Set(x.map((v) => String(v).trim()).filter(Boolean))] : [];
     },
-    store(keys) { try { localStorage.setItem('english_coach_gemini_keys', JSON.stringify(keys)); } catch (_) {} this.changed = true; pushKeys(true); },
+    store(keys) { if (window.AppAnalytics && keys.length && !this.list().length) window.AppAnalytics.log('api_key_added'); try { localStorage.setItem('english_coach_gemini_keys', JSON.stringify(keys)); } catch (_) {} this.changed = true; pushKeys(true); },
     isOpen() { return !$('sheet').hidden && $('sheetCard').dataset.kind === 'keys'; },
     open(opts) {
       this.opts = opts || {}; this.changed = false; this.busy = false; this.msg = null; this.confirm = '';
@@ -2303,7 +2311,7 @@
         </div>
         ${n ? `<div class="vh-cap">${Lx('app.key_sheet.key_dang_luu_tren_may')}</div>
         <div class="ks-list">${keys.map(keyRow).join('')}</div>
-        <div class="btn2"><button class="btn" type="button" data-k="check"${this.busy ? ' disabled' : ''}>${Lx('app.key_sheet.kiem_tra_key')}</button>${Lx('app.key_sheet.them_key_tu_gmail_khac')}</div>
+        <div class="btn2"><button class="btn" type="button" data-k="check"${this.busy ? ' disabled' : ''}>${Lx('app.key_sheet.kiem_tra_key')}</button></div>
         ${this.confirm === '*' ? `<div class="ks-confirm"><span>${Lx('app.key_sheet.xoa_toan_bo_api_key_khoi')}</span><div class="btnrow"><button class="btn" type="button" data-k="clear-no">${Lx('app.key_sheet.giu_lai')}</button><button class="btn danger" type="button" data-k="clear-yes">${Lx('app.key_sheet.xoa_tat_ca')}</button></div></div>`
           : Lx('app.key_sheet.xoa_tat_ca_key')}
         <div class="small muted ks-note">${Lx('app.key_sheet.key_chi_nam_tren_dien_thoai')}</div>` : ''}
@@ -2327,7 +2335,6 @@
       }
       else if (k === 'add') { const i = $('ksInput'); this.addFrom(i ? i.value : ''); }
       else if (k === 'check') this.checkAll();
-      else if (k === 'more') { this.msg = null; this.render(); const i = $('ksInput'); if (i) { i.scrollIntoView({ behavior: 'smooth', block: 'center' }); i.focus(); } }
       else if (k === 'del') { this.confirm = keys[Number(b.dataset.i)] || ''; this.render(); }
       else if (k === 'del-yes') { const x = keys[Number(b.dataset.i)]; this.confirm = ''; this.msg = null; this.store(keys.filter((y) => y !== x)); this.render(); toast(Lx('app.key_sheet.da_xoa_key')); }
       else if (k === 'del-no' || k === 'clear-no') { this.confirm = ''; this.render(); }
@@ -2346,11 +2353,10 @@
       const added = [], bad = [];
       fresh.forEach((k, i) => { this.verdicts[k] = res[i].msg; if (res[i].ok === false) bad.push(maskKey(k) + ': ' + res[i].msg); else added.push(k); });
       if (added.length) { const cur = this.list(); this.store([...cur.filter((k) => !added.includes(k)), ...added]); }
-      const nextTip = '\n' + Lx('app.key_sheet.goi_y_them_key');
       if (added.length && !bad.length) {
         const r0 = res[fresh.indexOf(added[0])];
-        this.say(r0.ok ? 'ok' : 'hint', (r0.ok ? Lx('app.key_sheet.xong_key_dung_duoc_va_da') : Lx('app.key_sheet.da_luu_key_ban_van_co', { msg: r0.msg })) + nextTip);
-      } else if (added.length) this.say('hint', Lx('app.key_sheet.da_luu_key_co_key_khong', { added: added.length, n: bad.join('\n'), next_tip: nextTip }));
+        this.say(r0.ok ? 'ok' : 'hint', r0.ok ? Lx('app.key_sheet.xong_key_dung_duoc_va_da') : Lx('app.key_sheet.da_luu_key_ban_van_co', { msg: r0.msg }));
+      } else if (added.length) this.say('hint', Lx('app.key_sheet.da_luu_key_co_key_khong', { added: added.length, n: bad.join('\n') }));
       else this.say('no', Lx('app.key_sheet.key_chua_duoc_luu_sao_chep', { n: bad.join('\n') }));
     },
     async checkAll() {
@@ -2886,6 +2892,7 @@
         I.markSeen();
         const name = c.querySelector('#oName').value.trim(); if (name) LS.set('app_name', name);
         LS.set('app_onboarded', true); pushKeys(true); closeSheet();
+        if (window.AppAnalytics) window.AppAnalytics.log('onboarding_complete');
         Notify.refresh();
         Server.update({ kind: 'message', text: '/start' }).then(() => Home.refresh()).catch(() => {});
         Home.refresh();
@@ -2954,6 +2961,7 @@
   async function main() {
     try { await window.AppI18n.ready; } catch (e) { console.warn('[i18n]', e); }
     window.AppI18n.onChange(() => Lang.changed());
+    if (window.AppAnalytics) { window.AppAnalytics.screen(UI.view); window.AppAnalytics.start(); }
     setupNav(); setupComposer(); Library.setup();
     const LN = plugin('LocalNotifications');
     if (isNative && LN && LN.addListener) {

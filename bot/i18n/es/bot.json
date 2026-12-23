@@ -308,7 +308,7 @@
 "bot.listening.start.co_loi_khi_chuan_bi_bai": "Algo salió mal al preparar el ejercicio.",
 "bot.listening.start.dang_chuan_bi_bai_nghe_ai": "🎧 <b>Preparando tu ejercicio de escucha...</b>",
 "bot.listening.start.dang_tao_bai_nghe": "🎧 Creando un ejercicio de escucha...",
-"bot.listening.tts_reason.api_key_da_het_luot_tao": "Tu API key ha agotado la cuota de texto a voz de hoy. Inténtalo de nuevo en unos minutos, mañana, o añade otra API key en Ajustes.",
+"bot.listening.tts_reason.api_key_da_het_luot_tao": "Tu API key ha agotado la cuota de texto a voz de hoy. Inténtalo de nuevo en unos minutos o mañana.",
 "bot.listening.tts_reason.api_key_khong_co_quyen_dung": "Tu API key no tiene permiso para usar voces de IA. Revisa la clave en Ajustes.",
 "bot.listening.tts_reason.chua_tao_duoc_giong_doc_cho": "No se pudo crear la voz para este ejercicio de escucha.",
 "bot.listening.tts_reason.khong_ket_noi_duoc_toi_may": "No se pudo conectar con el servidor de IA. Revisa tu conexión.",
