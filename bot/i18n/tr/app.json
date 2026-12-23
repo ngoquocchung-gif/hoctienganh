@@ -3580,6 +3580,8 @@
 "rm.you_are": "🙋 Sen",
 "rm.goals": "🎯 Çalışacakların",
 "rm.good_phrases": "💬 Kullanışlı cümleler",
+"rm.dialogue": "🎭 Örnek diyalog",
+"rm.resume_at": "▶️ {n}/{total} bölümünden devam et",
 "rm.talk_tip": "💡 Doğal konuş, hata sorun değil – {t} ipucu verir ve nazikçe düzeltir. İstediğin zaman daha yavaş konuşmasını ya da {support_lang} açıklama isteyebilirsin.",
 "rm.g_title": "📘 Dil bilgisi A1 → C2",
 "rm.g_counts": "{n} konu · {t} ayrıntılı anlatır ve seninle konuşma çalışır",

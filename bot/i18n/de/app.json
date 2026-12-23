@@ -3586,6 +3586,8 @@
 "rm.you_are": "🙋 Du bist",
 "rm.goals": "🎯 Das übst du",
 "rm.good_phrases": "💬 Nützliche Sätze",
+"rm.dialogue": "🎭 Beispieldialog",
+"rm.resume_at": "▶️ Weiter ab Teil {n}/{total}",
 "rm.talk_tip": "💡 Sprich ganz natürlich, Fehler sind okay – {t} gibt Hinweise und korrigiert behutsam. Du kannst jederzeit um langsameres Sprechen oder eine Erklärung auf {support_lang} bitten.",
 "rm.g_title": "📘 Grammatik A1 → C2",
 "rm.g_counts": "{n} Grammatikpunkte · {t} erklärt ausführlich und übt mit dir sprechen",

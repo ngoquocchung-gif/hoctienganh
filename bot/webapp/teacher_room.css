@@ -149,6 +149,8 @@
 .tr-phrase b{font-size:14px}
 .tr-phrase small{font-size:12px;font-weight:500;color:var(--muted)}
 .tr-phrase i{font-style:normal;opacity:.85}
+.tr-phrase.me{margin-inline-start:28px;width:calc(100% - 28px)}
+.tr-d-resume{margin:10px 0 0;font-size:13px;font-weight:700}
 .tr-phrase.said{background:rgba(139,92,246,.25)!important}
 .tr-d-tip{margin-top:12px;font-size:12.5px;line-height:1.5;color:var(--c-secondary)}
 .tr-start{width:100%;min-height:54px;margin-top:14px;font-size:16px;border-radius:18px!important;color:#fff!important;background:linear-gradient(135deg,#22c55e,#059669)!important;box-shadow:0 12px 26px rgba(5,150,105,.38)}

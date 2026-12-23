@@ -556,13 +556,15 @@
       + '<button class="tr-fav" id="trFavBtn" aria-label="' + esc(Lx('rm.fav_aria')) + '">' + (isFav(t.id) ? '★' : '☆') + '</button></div>'
       + '<div class="tr-d-cat" style="color:' + esc(c.color || '#a78bfa') + '">' + esc((c.i || '') + ' ' + (c.vi || '')) + '</div>'
       + '<h3>' + esc(t.vi) + '</h3><div class="tr-d-en">' + esc(t.en) + '</div>'
-      + '<div class="tr-badges"><em class="lv-' + esc(t.lv) + '">' + esc(t.lv + ' · ' + lv.vi) + '</em><em>' + (role ? Lx('rm.kind_role') : Lx('rm.kind_talk')) + '</em><em>' + Lx('rm.minutes', { n: '5–15' }) + '</em></div>'
+      + '<div class="tr-badges"><em class="lv-' + esc(t.lv) + '">' + esc(t.lv + ' · ' + lv.vi) + '</em><em>' + (role ? Lx('rm.kind_role') : Lx('rm.kind_talk')) + '</em><em>' + Lx('rm.minutes', { n: '15–20' }) + '</em></div>'
+      + resumeHtml(t)
       + '<p class="tr-d-desc">' + esc(t.d) + '</p>'
       + (role ? '<div class="tr-d-role"><div><small>' + (PERSONA.id === 'leo' ? '👨‍🏫' : '👩‍🏫') + ' ' + esc(Lx('rm.plays', { t: TEACHER })) + '</small><b>' + esc(role.t) + '</b></div><div><small>' + Lx('rm.you_are') + '</small><b>' + esc(role.l) + '</b></div></div>' : '')
       + ((t.g || []).length ? '<div class="tr-d-sec">' + Lx('rm.goals') + '</div><ul class="tr-d-goals">' + t.g.map(function (g) { return '<li>' + esc(g) + '</li>'; }).join('') + '</ul>' : '')
       + ((t.p || []).length ? '<div class="tr-d-sec">' + Lx('rm.good_phrases') + ' <small>· ' + Lx('rm.tap_hear') + '</small></div>' + t.p.map(function (p, i) {
         return '<button class="tr-phrase" data-say="' + i + '"><span><b>' + esc(p[0]) + '</b><small>' + esc(p[1]) + '</small></span><i>🔊</i></button>';
       }).join('') : '')
+      + moreHtml(t)
       + '<div class="tr-d-tip">' + esc(Lx('rm.talk_tip', { t: TEACHER })) + '</div>'
       + '<div class="tr-lvl-mini"></div>'
       + '<button class="tr-start" id="trDetailStart">' + esc(Lx('rm.start_call', { t: TEACHER })) + '</button>';
@@ -570,6 +572,7 @@
     renderLevels();
     $('trDetailIn').querySelectorAll('[data-say]').forEach(function (b) { b.onclick = function () { speak(t.p[+b.dataset.say][0]); b.classList.add('said'); setTimeout(function () { b.classList.remove('said'); }, 900); }; });
     $('trFavBtn').onclick = function () { var on = toggleFav(t.id); this.textContent = on ? '★' : '☆'; this.classList.toggle('on', on); if (!$('trPicker').hidden) renderList(); renderHome(); };
+    bindMore();
     $('trDetailStart').onclick = function () { startCall(t); };
     openSheet('trDetail');
     $('trDetailIn').scrollTop = 0;
@@ -667,13 +670,15 @@
       + '<div class="tr-d-hero" style="' + colorVars(t) + '"><span class="tr-d-ico">' + esc(t.i) + '</span></div>'
       + '<div class="tr-d-cat" style="color:' + esc(t.color) + '">' + Lx('rm.g_badge') + ' · ' + esc(t.lv + ' ' + (l.vi || '')) + '</div>'
       + '<h3>' + esc(t.vi) + '</h3><div class="tr-d-en">' + esc(t.en) + '</div>'
-      + '<div class="tr-badges"><em class="lv-' + esc(t.lv) + '">' + esc(t.lv + ' · ' + (l.vi || '')) + '</em><em>' + Lx('rm.g_teach') + '</em><em>' + Lx('rm.minutes', { n: '10–20' }) + '</em></div>'
+      + '<div class="tr-badges"><em class="lv-' + esc(t.lv) + '">' + esc(t.lv + ' · ' + (l.vi || '')) + '</em><em>' + Lx('rm.g_teach') + '</em><em>' + Lx('rm.minutes', { n: '15–20' }) + '</em></div>'
+      + resumeHtml(t)
       + '<p class="tr-d-desc">' + esc(t.d) + '</p>'
       + (t.f ? '<div class="tr-d-sec">' + Lx('rm.g_form') + '</div><div class="tr-g-form">' + String(t.f).split('\n').map(esc).join('<br>') + '</div>' : '')
       + ((t.g || []).length ? '<div class="tr-d-sec">' + Lx('rm.goals') + '</div><ul class="tr-d-goals">' + t.g.map(function (g) { return '<li>' + esc(g) + '</li>'; }).join('') + '</ul>' : '')
       + ((t.p || []).length ? '<div class="tr-d-sec">' + Lx('rm.g_examples') + ' <small>· ' + Lx('rm.tap_hear') + '</small></div>' + t.p.map(function (p, i) {
         return '<button class="tr-phrase" data-say="' + i + '"><span><b>' + esc(p[0]) + '</b><small>' + esc(p[1]) + '</small></span><i>🔊</i></button>';
       }).join('') : '')
+      + moreHtml(t)
       + ((t.m || []).length ? '<div class="tr-d-sec">' + Lx('rm.g_mistakes') + '</div><ul class="tr-g-mis">' + t.m.map(function (m) {
         return '<li><s>' + esc(m[0]) + '</s><b>✓ ' + esc(m[1]) + '</b></li>';
       }).join('') + '</ul>' : '')
@@ -683,6 +688,7 @@
     $('trDetailIn').innerHTML = h;
     renderLevels();
     $('trDetailIn').querySelectorAll('[data-say]').forEach(function (b) { b.onclick = function () { speak(t.p[+b.dataset.say][0]); b.classList.add('said'); setTimeout(function () { b.classList.remove('said'); }, 900); }; });
+    bindMore();
     $('trDetailStart').onclick = function () { startCall(t); };
     openSheet('trDetail');
     $('trDetailIn').scrollTop = 0;
@@ -709,6 +715,40 @@
       level: t.lv || '', category: c.en || '', custom: !!t.custom
     };
   }
+  function contentOf(t) {
+    var C = window.TEACHER_CONTENT || {};
+    return (t && ((t.gram ? C.grammar : C.topics) || {})[t.id]) || {};
+  }
+  function lessonResume(t) {
+    var L = window.LiveTeacherClient;
+    return t && !t.custom && !t.special && L && L.lessonResume ? L.lessonResume(t.id) : null;
+  }
+  function lessonPayload(t) {
+    var p = payload(t);
+    if (!p) return null;
+    var c = contentOf(t), r = lessonResume(t);
+    p.material = {
+      phrases: p.phrases.concat((t.gram ? c.x : c.p) || []), dialogue: c.d || [], questions: c.q || [], situations: c.s || [],
+      drills: (c.e || []).map(function (x) { return x[0] + ' -> ' + x[1]; })
+    };
+    if (r) p.resume_step = r.step;
+    return p;
+  }
+  function moreHtml(t) {
+    var c = contentOf(t), say = function (x, cls) {
+      return '<button class="tr-phrase' + (cls || '') + '" data-sayen="' + esc(x) + '"><span><b>' + esc(x) + '</b></span><i>🔊</i></button>';
+    };
+    return ((t.gram ? c.x : c.p) || []).map(function (x) { return say(x); }).join('')
+      + ((c.d || []).length ? '<div class="tr-d-sec">' + Lx('rm.dialogue') + ' <small>· ' + Lx('rm.tap_hear') + '</small></div>'
+        + c.d.map(function (x, i) { return say(x, i % 2 ? ' me' : ''); }).join('') : '');
+  }
+  function bindMore() {
+    $('trDetailIn').querySelectorAll('[data-sayen]').forEach(function (b) { b.onclick = function () { speak(b.dataset.sayen); b.classList.add('said'); setTimeout(function () { b.classList.remove('said'); }, 900); }; });
+  }
+  function resumeHtml(t) {
+    var r = lessonResume(t);
+    return r ? '<div class="tr-d-resume">' + esc(Lx('rm.resume_at', { n: r.step, total: r.total })) + '</div>' : '';
+  }
   function topicLabel(t) {
     if (!t) return Lx('rm.by_lesson');
     return (t.i || '💬') + ' ' + t.vi;
@@ -722,7 +762,7 @@
     $('trCallTopic').textContent = topicLabel(current);
     $('trTimer').textContent = '00:00';
     var fb = $('teacherFeedback'); if (fb) fb.innerHTML = '';
-    var ph = current && !current.special && (current.p || []);
+    var ph = current && !current.special && (current.p || []).concat(((current.gram ? contentOf(current).x : contentOf(current).p) || []).map(function (x) { return [x, '']; }));
     $('trCallPhrasesWrap').classList.toggle('hide', !(ph && ph.length));
     $('trCallPhrases').innerHTML = (ph || []).map(function (p, i) { return '<button data-say="' + i + '" title="' + esc(p[1]) + '">' + esc(p[0]) + '</button>'; }).join('');
     $('trCallPhrases').querySelectorAll('[data-say]').forEach(function (b) { b.onclick = function () { speak(ph[+b.dataset.say][0]); }; });
@@ -834,9 +874,12 @@
   function onTurn(user, teacher) {
     user = clean(user); teacher = clean(teacher);
     if (!user && !teacher) return;
-    turns.push({ u: user, t: teacher }); turns = turns.slice(-40);
+    turns.push({ u: user, t: teacher }); turns = turns.slice(-80);
     partialYou = ''; partialTeacher = '';
     renderTranscript();
+  }
+  function onLesson(x) {
+    if (x && $('trCallTopic')) $('trCallTopic').textContent = topicLabel(current) + ' · ' + x.step + '/' + x.total;
   }
   function onEnded() {  }
   function msg(cls, who, text) { return '<div class="tr-msg ' + cls + '"><small>' + who + '</small>' + esc(text) + '</div>'; }
@@ -904,10 +947,11 @@
   }
 
   window.TeacherRoom = {
-    liveTopic: function () { return payload(pendingTopic); },
+    liveTopic: function () { return lessonPayload(pendingTopic); },
+    lessonId: function () { return pendingTopic && !pendingTopic.custom ? pendingTopic.id : ''; },
     liveFocus: function () { return pendingFocus; },
     onButtons: onButtons, onStatus: onStatus, onReady: onReady, onSpeaking: onSpeaking, onLevel: onLevel, onPaused: onPaused,
-    onSubtitle: onSubtitle, onTurn: onTurn, onEnded: onEnded, onContext: onContext, onLessonStep: onLessonStep,
+    onSubtitle: onSubtitle, onTurn: onTurn, onLesson: onLesson, onEnded: onEnded, onContext: onContext, onLessonStep: onLessonStep,
     onLessonData: onLessonData, onLessonError: onLessonError,
     back: back, renderLevels: renderLevels, open: openPicker, openTopic: openDetail, openGrammar: openGrammar, openGrammarTopic: openGrammarDetail, show: show, avatarSvg: avatarSvg
   };

@@ -179,6 +179,109 @@
   };
 
 
+  var STEP_TOOL = 'next_lesson_step';
+  var FINISH_TOOL = 'complete_learning_session';
+  var LESSON_KEY = 'english_coach_lesson_progress_v1';
+  var LESSON_KEEP_MS = 14 * 86400000;
+  var LESSON_KEEP_MAX = 30;
+  var STEP_DONE_SHARE = 0.6;
+  var STEP_MAX_HOLDS = 2;
+  var MAX_KEEP_GOING = 4;
+  var CLOSING_RE = /that'?s (all|it) for today|(end|finish) (of )?(our|the|this|today'?s) (lesson|session|class)|see you (next time|again soon|in (the|our) next)|until next time|hẹn gặp lại|kết thúc (buổi|bài|tiết) học|(buổi|bài) học (hôm nay|của (chúng ta|mình)).{0,30}(đến đây|kết thúc)|dừng (lại )?(ở|tại) đây/i;
+  var STOP_RE = /\b(bye|goodbye|stop|have to go|gotta go|finish|enough)\b|tạm biệt|dừng|kết thúc|nghỉ|thôi|bận|để (hôm|lúc|khi) khác/i;
+  var KEEP_GOING_TEXT = '[APP] LESSON NOT FINISHED - the learner did not ask to stop and there is time left. Do not say goodbye. Continue the LESSON PLAN now with one new example or question.';
+
+  function lessonStore() {
+    try { var d = JSON.parse(global.localStorage.getItem(LESSON_KEY) || '{}'); return d && typeof d === 'object' && !Array.isArray(d) ? d : {}; } catch (e) { return {}; }
+  }
+  function lessonResume(id) {
+    var x = id && lessonStore()[id];
+    return x && x.s > 1 && Date.now() - x.t < LESSON_KEEP_MS ? { step: x.s, total: x.n } : null;
+  }
+  function lessonRemember(id, step, total) {
+    if (!id) return;
+    var d = lessonStore();
+    if (step > 1 && step <= total) d[id] = { s: step, n: total, t: Date.now() };
+    else delete d[id];
+    Object.keys(d).sort(function (a, b) { return d[b].t - d[a].t; }).slice(LESSON_KEEP_MAX).forEach(function (k) { delete d[k]; });
+    try { global.localStorage.setItem(LESSON_KEY, JSON.stringify(d)); } catch (e) {}
+  }
+
+  function LessonPacer(plan) {
+    this.plan = plan;
+    this.index = plan.start || 0;
+    this.elapsedMs = 0;
+    this.runningAt = 0;
+    this.stepAt = 0;
+    this.holds = 0;
+    this.extras = 0;
+    this.wrapped = false;
+    this.closings = 0;
+    this.stopped = false;
+  }
+  LessonPacer.prototype.run = function (on) {
+    var now = Date.now();
+    if (this.runningAt) this.elapsedMs += now - this.runningAt;
+    this.runningAt = on ? now : 0;
+  };
+  LessonPacer.prototype.elapsed = function () {
+    return (this.elapsedMs + (this.runningAt ? Date.now() - this.runningAt : 0)) / 1000;
+  };
+  LessonPacer.prototype.total = function () { return this.plan.steps.length; };
+  LessonPacer.prototype.finished = function () { return this.index >= this.total(); };
+  LessonPacer.prototype.info = function (status, extra) {
+    return Object.assign({ status: status, minutes_passed: Math.round(this.elapsed() / 6) / 10,
+      lesson_minutes: Math.round(this.plan.min_sec / 60) + '-' + Math.round(this.plan.max_sec / 60) }, extra);
+  };
+  LessonPacer.prototype.current = function () {
+    if (this.finished()) return { step: 'extra', title: this.extra().title };
+    return { step: this.index + 1, title: this.plan.steps[this.index].title };
+  };
+  LessonPacer.prototype.extra = function () {
+    var list = this.plan.extras;
+    return list[Math.max(0, this.extras - 1) % list.length];
+  };
+  LessonPacer.prototype.wrap = function () {
+    this.wrapped = true;
+    return this.info('wrap_up', { instruction: 'The lesson time is complete. Let the learner recall two or three things from today, then call '
+      + FINISH_TOOL + ', say one specific thing they did well and the next objective, and say goodbye. If the learner wants to continue, continue.' });
+  };
+  LessonPacer.prototype.next = function (args) {
+    var elapsed = this.elapsed(), spent = elapsed - this.stepAt, extra = this.finished();
+    if (this.wrapped || elapsed >= this.plan.max_sec) return this.wrap();
+    var need = extra ? (this.extras ? this.plan.extra_sec : 0) : this.plan.steps[this.index].min_sec;
+    if (!(args && args.learner_asked_to_skip === true) && spent < need && this.holds < STEP_MAX_HOLDS) {
+      this.holds++;
+      return this.info('stay', Object.assign(this.current(), { minutes_left_in_step: Math.max(0.5, Math.round((need - spent) / 30) / 2),
+        instruction: 'Too early to move on. Continue this step without mentioning it: use the materials you have not used yet, then add at least '
+          + 'four new examples or lines of your own at the same level and let the learner produce something new with each one. Then call ' + STEP_TOOL + ' again.' }));
+    }
+    this.stepAt = elapsed;
+    this.holds = 0;
+    if (extra) this.extras++; else this.index++;
+    if (!this.finished()) {
+      var step = this.plan.steps[this.index];
+      return this.info('next_step', { step: this.index + 1, title: step.title, at_least_learner_answers: step.answers,
+        instruction: step.instruction, materials: step.material });
+    }
+    if (elapsed >= this.plan.min_sec) return this.wrap();
+    if (!extra) this.extras++;
+    var more = this.extra();
+    return this.info('next_step', { step: 'extra', title: more.title, at_least_learner_answers: 5, instruction: more.instruction });
+  };
+  LessonPacer.prototype.refuseFinish = function (args) {
+    if (args && args.learner_asked_to_stop === true) this.stopped = true;
+    if (this.wrapped || this.stopped || this.elapsed() >= this.plan.min_sec) return null;
+    return this.info('lesson_not_finished', Object.assign({ saved: false }, this.current(), {
+      instruction: 'The lesson is not finished and nothing was saved. Do not say goodbye and do not mention this. Continue the current step with new '
+        + 'examples and questions, and call ' + STEP_TOOL + ' when the learner has finished it.' }));
+  };
+  LessonPacer.prototype.resumeStep = function () {
+    if (this.finished()) return 0;
+    var done = this.elapsed() - this.stepAt >= this.plan.steps[this.index].min_sec * STEP_DONE_SHARE;
+    return this.index + (done ? 2 : 1);
+  };
+
   function LiveTeacherClient(opts) {
     this.opts = opts || {};
     this.channel = this.opts.channel || 'teacher_live';
@@ -201,8 +304,37 @@
 
   LiveTeacherClient.prototype.setState = function (state, text) {
     this.state = state;
+    this.syncPacer();
     syncWakeLock();
     this.emit('status', state, text || '');
+  };
+
+  LiveTeacherClient.prototype.syncPacer = function () {
+    if (this.pacer) this.pacer.run(this.state === 'live' && !this.paused);
+  };
+
+  LiveTeacherClient.prototype.lessonProgress = function () {
+    var p = this.pacer;
+    return p ? { step: Math.min(p.index + 1, p.total()), total: p.total() } : null;
+  };
+
+  LiveTeacherClient.prototype.keepGoing = function (user, teacher) {
+    if (user) this.lastUserText = user;
+    var p = this.pacer;
+    if (!p || this.ending || this.state !== 'live' || p.closings >= MAX_KEEP_GOING || !CLOSING_RE.test(teacher) || STOP_RE.test(this.lastUserText || '')) return;
+    if (!p.refuseFinish({})) return;
+    p.closings++;
+    this.sendText(KEEP_GOING_TEXT);
+  };
+
+  LiveTeacherClient.prototype.lessonTool = function (name, args) {
+    if (!this.pacer) return null;
+    if (name === STEP_TOOL) {
+      var result = this.ending ? this.pacer.wrap() : this.pacer.next(args);
+      this.emit('lesson', this.lessonProgress());
+      return result;
+    }
+    return name === FINISH_TOOL && !this.ending ? this.pacer.refuseFinish(args) : null;
   };
 
   LiveTeacherClient.prototype.api = function (path, body, keepalive, timeoutMs) {
@@ -255,6 +387,8 @@
     this.paused = false;
     this.lastLevelAt = 0;
     this.saved = { ok: 0, failed: 0, mistakes: 0, vocabulary: 0, events: 0 };
+    this.pacer = null;
+    this.lastUserText = '';
     this.transcript = [];
     this.transcriptChars = 0;
     clearTimeout(this.analysisTimer);
@@ -284,6 +418,8 @@
       this.learner = d.learner || {};
       this.focus = d.focus || '';
       this.emit('ready', this.learner, this.focus);
+      this.lessonId = this.opts.lessonId ? this.opts.lessonId() : '';
+      this.pacer = d.lesson_plan ? new LessonPacer(d.lesson_plan) : null;
       if (this.userStopped) return;
       await this.openAudio();
       if (this.userStopped) return;
@@ -349,6 +485,7 @@
   LiveTeacherClient.prototype.pause = function () {
     if (this.state !== 'live' || this.paused) return false;
     this.paused = true;
+    this.syncPacer();
     var ws = this.ws;
     try { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } })); } catch (e) {}
     this.emit('paused', true);
@@ -358,6 +495,7 @@
   LiveTeacherClient.prototype.resumeMic = function () {
     if (!this.paused) return false;
     this.paused = false;
+    this.syncPacer();
     try { this.ctx && this.ctx.resume(); } catch (e) {}
     this.emit('paused', false);
     return true;
@@ -447,6 +585,7 @@
       console.info('[LiveTeacher] connected model:', this.activeModel || 'unknown');
       if (this._resolveSetup) this._resolveSetup();
       if (this.state !== 'ending') this.setState('live', first ? Lx('lt.ready') : Lx('lt.resumed'));
+      if (first && this.pacer) this.emit('lesson', this.lessonProgress());
       if (first) this.sendText(this.openingText);
       return;
     }
@@ -515,6 +654,7 @@
     this.teacherText = '';
     this.lastTurnCompleteAt = Date.now();
     if (user || teacher) this.emit('turn', { user: user, teacher: teacher });
+    this.keepGoing(user, teacher);
     if (this.pendingReconnect) this.doReconnect();
   };
 
@@ -526,10 +666,11 @@
       var canonical = (self.toolAliases && self.toolAliases[fc.name]) || fc.name;
       var policy = self.toolPolicy[canonical] || { blocking: true, scheduling: null };
       var args = fc.args || {};
-      var result;
-      self.toolsInFlight++;
+      var result = self.lessonTool(canonical, args);
+      var local = !!result;
       self.stats.toolCalls++;
-      try {
+      if (!local) self.toolsInFlight++;
+      if (!local) try {
         var d = await self.api('/api/vip/teacher/tool', { name: fc.name, args: args, session_id: self.sessionId, call_id: fc.id || '' }, false, TOOL_TIMEOUT_MS);
         result = d.result || {};
       } catch (e) {
@@ -537,7 +678,7 @@
       } finally {
         self.toolsInFlight--;
       }
-      if (policy.kind !== 'read' && !result.duplicate) {
+      if (!local && policy.kind !== 'read' && !result.duplicate) {
         if (result.saved) {
           self.saved.ok++;
           if (canonical === 'log_mistake') self.saved.mistakes++;
@@ -656,6 +797,7 @@
     try { ws && ws.close(1000, 'session end'); } catch (e) {}
     this.teardownAudio();
     this.paused = false;
+    if (this.pacer && this.everLive) lessonRemember(this.lessonId, this.pacer.resumeStep(), this.pacer.total());
     this.setState('ended', reason === 'error' ? '' : Lx('lt.stopped'));
     this.reportEnd(reason || 'user');
   };
@@ -729,6 +871,8 @@
   LiveTeacherClient._wakeLockInternals = { sync: syncWakeLock, held: function () { return !!wakeLock; }, clients: LIVE_CLIENTS };
 
   LiveTeacherClient.Player = Player;
+  LiveTeacherClient.LessonPacer = LessonPacer;
+  LiveTeacherClient.lessonResume = lessonResume;
   LiveTeacherClient.version = 'V11_PERSONAL_TEACHER_20261103';
   global.LiveTeacherClient = LiveTeacherClient;
 

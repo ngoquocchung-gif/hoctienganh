@@ -3580,6 +3580,8 @@
 "rm.you_are": "🙋 你是",
 "rm.goals": "🎯 你将练习",
 "rm.good_phrases": "💬 实用句型",
+"rm.dialogue": "🎭 示例对话",
+"rm.resume_at": "▶️ 从第 {n}/{total} 部分继续",
 "rm.talk_tip": "💡 自然地说就好，错了没关系，{t}会提示并温和纠正。随时可以请对方说慢一点或用{support_lang}解释。",
 "rm.g_title": "📘 语法 A1 → C2",
 "rm.g_counts": "{n} 个语法点 · {t}详细讲解并陪你开口练习",

@@ -50,6 +50,8 @@ step "test_security (GĐ8)";        run node tools/test_security.mjs
 step "test_ux (GĐ9)";              run node tools/test_ux.mjs
 step "test_packaging (GĐ10)";      run python3 tools/test_packaging.py
 step "test_teacher_grammar (ngữ pháp A1–C2 + trình độ Live)"; run python3 tools/test_teacher_grammar.py
+step "test_live_lesson_plan (nội dung + giáo án 15–20 phút của Gặp giáo viên)"; run python3 tools/test_live_lesson_plan.py
+step "test_live_lesson_pace (giữ nhịp buổi học, chặn kết thúc sớm, học tiếp)"; run node tools/test_live_lesson_pace.mjs
 step "test_live_interpreter (Phiên dịch Live: model, chống vọng)"; run node tools/test_live_interpreter.mjs
 step "test_pro_worker (máy chủ đếm lượt PRO, chống lách)"; run node --no-warnings tools/test_pro_worker.mjs
 step "test_community_worker (thư viện cộng đồng theo ngôn ngữ: R2 + D1, ngăn dung lượng, đặt chỗ, ảnh, audio, random, migration, kiểm duyệt)"; run node --no-warnings tools/test_community_worker.mjs

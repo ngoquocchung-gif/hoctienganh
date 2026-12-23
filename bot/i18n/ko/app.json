@@ -3580,6 +3580,8 @@
 "rm.you_are": "🙋 나의 역할",
 "rm.goals": "🎯 연습할 내용",
 "rm.good_phrases": "💬 유용한 표현",
+"rm.dialogue": "🎭 예시 대화",
+"rm.resume_at": "▶️ {n}/{total} 부분부터 이어서 하기",
 "rm.talk_tip": "💡 편하게 말하세요. 틀려도 괜찮아요. {t}가 힌트를 주고 부드럽게 고쳐 줘요. 천천히 말해 달라거나 {support_lang}로 설명해 달라고 언제든 요청할 수 있어요.",
 "rm.g_title": "📘 문법 A1 → C2",
 "rm.g_counts": "문법 {n}개 · {t}가 자세히 설명하고 함께 말하기를 연습해요",

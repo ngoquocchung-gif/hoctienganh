@@ -175,6 +175,14 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 - Chỉ đổi trình bày phía WebApp (`vip.html` markup + `teacher_room.js/css`); logic học `teacherRun()`/`teacherStart()`/`teacherUpgrade()` trong `vip.html`, API `/api/vip/teacher/*`, `teacherState` (localStorage `english_vip_teacher_v3`) và SQLite **không đổi**.
 - Ranh giới: `vip.html` tạo dữ liệu bước học rồi gọi `TeacherRoom.onLessonData(d, kind, input)` / `TeacherRoom.onLessonError(kind, e)`; `teacher_room.js` chịu trách nhiệm bố cục (nhận xét → bài học → nhiệm vụ). Ô trả lời `#trTaskBox` do `teacher_room.js` mở, nên `teacher_room.js` (và `teacher_topics.js` nó cần) phải nạp được. Chi tiết DOM: `context/APP_CODE_MAP.md` Mục 5.2.
 
+### 4.6e Giáo án và nhịp buổi học Gặp giáo viên (15–20 phút)
+
+- Chỉ áp dụng kênh `teacher_live`; Hội thoại Live (`voice_live`) không đổi.
+- `live_lesson_plan.build_plan()` tạo giáo án 6–8 phần theo loại buổi (`talk`, `roleplay`, `grammar`, `review`, `free`); `prompt_block()` đặt ngay trước khối LEVEL AND LANGUAGE. `/api/vip/teacher/live/setup` trả thêm `lesson_plan` (`min_sec` 900, `max_sec` 1200, `start`, `steps[]`, `extras[]`).
+- `client_context.conversation_topic` nhận thêm `material` (`phrases`, `dialogue`, `questions`, `situations`, `drills`) và `resume_step`; dữ liệu luôn qua `_q()` (ngoặc kép, cắt theo `MATERIAL_LIMITS`).
+- AI không có đồng hồ. Công cụ `next_lesson_step` và việc chặn `complete_learning_session` trước `min_sec` được xử lý **trong trình duyệt** (`LessonPacer`, `lessonTool()` ở `live_teacher.js`), không gửi `/api/vip/teacher/tool`. Được kết thúc sớm khi `learner_asked_to_stop: true`, khi bấm Kết thúc hoặc khi hết giờ cuộc gọi (`ending`). `keepGoing()` nhắc AI dạy tiếp (tối đa 4 lần) nếu AI tự chào kết thúc sớm.
+- Thời gian tắt mic / mất kết nối không tính. Phần đang học lưu ở localStorage `english_coach_lesson_progress_v1` (theo id chủ đề, 14 ngày, tối đa 30 mục) để cuộc gọi sau học tiếp – cần cho cuộc gọi miễn phí 4 phút. Chủ đề tự nhập không lưu.
+
 ### 4.7 Model Gemini / TTS
 
 - **Model được chọn tự động** bởi `bot/system/model_registry.py` (xem 4.10). `bot/models.json` là hạt giống/dự phòng offline (seeds, family_rank, routed, deprecated, `legacy_until`, `features` → hồ sơ newest/lite, `thinking`, voices); `bot/env.example` chỉ còn là gợi ý.

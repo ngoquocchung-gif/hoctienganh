@@ -3580,6 +3580,8 @@
 "rm.you_are": "🙋 Kamu adalah",
 "rm.goals": "🎯 Kamu akan berlatih",
 "rm.good_phrases": "💬 Kalimat berguna",
+"rm.dialogue": "🎭 Contoh dialog",
+"rm.resume_at": "▶️ Lanjutkan dari bagian {n}/{total}",
 "rm.talk_tip": "💡 Bicara santai saja, salah tidak apa-apa – {t} akan memberi petunjuk dan mengoreksi dengan lembut. Kapan saja kamu bisa minta bicara lebih pelan atau penjelasan dalam {support_lang}.",
 "rm.g_title": "📘 Tata bahasa A1 → C2",
 "rm.g_counts": "{n} materi · {t} menjelaskan rinci dan berlatih bicara bersamamu",

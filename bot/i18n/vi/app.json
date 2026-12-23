@@ -3580,6 +3580,8 @@
 "rm.you_are": "🙋 Bạn là",
 "rm.goals": "🎯 Bạn sẽ luyện",
 "rm.good_phrases": "💬 Mẫu câu hay",
+"rm.dialogue": "🎭 Hội thoại mẫu",
+"rm.resume_at": "▶️ Học tiếp từ phần {n}/{total}",
 "rm.talk_tip": "💡 Cứ nói tự nhiên, sai cũng không sao – {t} sẽ gợi ý và sửa nhẹ nhàng. Bạn có thể xin nói chậm hơn hoặc giải thích bằng {support_lang} bất cứ lúc nào.",
 "rm.g_title": "📘 Ngữ pháp A1 → C2",
 "rm.g_counts": "{n} chủ điểm · {t} giảng chi tiết và luyện nói cùng bạn",

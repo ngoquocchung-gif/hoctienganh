@@ -7,7 +7,7 @@ from collections import OrderedDict, defaultdict, deque
 from datetime import datetime
 from pathlib import Path
 
-from system import config, i18n, language, learner, teacher, teacher_memory as tm
+from system import config, i18n, language, learner, live_lesson_plan as lesson_plan, teacher, teacher_memory as tm
 from system.live_model_registry import discover_live_models
 
 PROMPT_PATH = Path(os.getenv('LIVE_TEACHER_PROMPT_FILE', '').strip() or (config.ROOT / 'system' / 'prompts' / 'live_teacher_master.txt'))
@@ -533,8 +533,8 @@ def topic_rule(client_context: dict | None) -> str:
             '- Corrections during the scene: prefer natural in-character recasts. For an important or recurring mistake, '
             'step out briefly ("Quick tip: ..."), let them say the line again, then continue in character.',
             '- When the scene reaches a natural end, step out of the role: one thing they did well, the one or two most '
-            'useful improvements with better phrases they could have used, then offer to replay it with a twist or a '
-            'harder version.',
+            'useful improvements with better phrases they could have used, then replay it with a twist or a '
+            'harder version. The end of a scene is not the end of the lesson.',
         ]
     elif kind == 'grammar':
         structure = tm._clip(t.get('structure'), TOPIC_MAX_STRUCTURE)
@@ -559,7 +559,7 @@ def topic_rule(client_context: dict | None) -> str:
             + ("typical learner mistakes, explaining WHY each one is wrong (diagnose from what this learner actually says - their first language is unknown)."
                if eng else f'typical mistakes of {language.l1_name(ctx)} speakers, explaining WHY each one is wrong ('
                + '; '.join(x for x in (language.cause(k, ctx) for k in ('tense', 'article', 'interference')) if x) + '...).'),
-            '  5. Controlled practice, one item at a time (6-10 items, getting harder): transform a sentence, complete a gap, '
+            '  5. Controlled practice, one item at a time (8-12 items, getting harder): transform a sentence, complete a gap, '
             + ('rephrase a sentence' if eng else f'translate a short {sup} sentence') + ', make a question. Confirm right answers briefly; for a wrong answer give the '
             'correct form and a one-line reason, then let the learner say it again.',
             '  6. Freer practice: personal questions or a short role-play in which the learner must use the structure '
@@ -615,7 +615,8 @@ def topic_rule(client_context: dict | None) -> str:
 
 _CHANNEL_RULES = {
     'teacher_live': """CHANNEL - Teacher Live (1-to-1 lesson), opened from the teacher screen of the Engmio app on the learner's phone.
-- You lead the lesson: choose ONE small objective from the CURRENT PRIORITIES (due reviews and the last session's next objective first) unless the learner asks for something else. Prefer a personalised micro-lesson (section 11).
+- You lead the lesson: choose ONE small objective from the CURRENT PRIORITIES (due reviews and the last session's next objective first) unless the learner asks for something else, and build one complete lesson around it.
+- Follow the LESSON PLAN below for the steps and the length of the lesson.
 - If there is no history, discover the learner's level and needs naturally through conversation in the first minutes (section 2), without announcing a test.
 - When you receive "[APP] SESSION START", greet the learner (by name if known) in one or two short sentences at their level, then start with ONE question or ONE small activity.
 {focus}{ending}
@@ -638,7 +639,7 @@ _CHANNEL_RULES = {
 
 
 def build_system_instruction(chat_id: int, channel: str, *, first_name: str = '', client_context: dict | None = None,
-                             session_id=None, snapshot: dict | None = None, focus: str = '') -> str:
+                             session_id=None, snapshot: dict | None = None, focus: str = '', plan: dict | None = None) -> str:
     channel = channel if channel in CHANNELS else 'teacher_live'
     snap = snapshot if snapshot is not None else tm.learner_snapshot(chat_id, first_name, exclude_session_id=session_id)
     try:
@@ -673,6 +674,9 @@ def build_system_instruction(chat_id: int, channel: str, *, first_name: str = ''
     if topic:
         focus_rule = topic + '\n'
     channel_rules = _CHANNEL_RULES[channel].replace('{focus}', focus_rule).replace('{ending}', _ENDING_RULE)
+    if channel == 'teacher_live':
+        plan = plan or lesson_plan.build_plan(client_context, focus)
+        level_block = '\n' + lesson_plan.prompt_block(plan) + '\n' + level_block
     medium = ('The conversation is real-time voice. The learner can see live subtitles of what both of you say.' if tools
               else 'This channel is described in CHANNEL below.')
     who = persona(client_context)
@@ -889,6 +893,18 @@ def tool_policy(model: str | None = None, mode: str | None = None) -> dict:
     return policy
 
 
+def _with_lesson_plan(declarations: list, policy: dict, model: str) -> tuple[list, dict]:
+    caps = model_caps(model)
+    background = _is_background('read', caps)
+    step = lesson_plan.step_declaration()
+    if caps['behavior']:
+        step['behavior'] = 'NON_BLOCKING' if background else 'BLOCKING'
+    for decl in declarations:
+        if decl['name'] == 'complete_learning_session':
+            decl['parameters']['properties']['learner_asked_to_stop'] = lesson_plan.stop_property()
+    return declarations + [step], {**policy, step['name']: {'kind': 'read', 'blocking': not background, 'scheduling': None}}
+
+
 def vad_config(level: str) -> dict:
     lv = str(level or 'A1').upper()
     silence = 1200 if lv in {'A1', 'A2'} else 1000 if lv == 'B1' else 800
@@ -929,18 +945,23 @@ def build_live_setup(chat_id: int, channel: str, *, first_name: str = '', client
     snap = tm.learner_snapshot(chat_id, first_name, exclude_session_id=session_id)
     if not chosen_live_level(client_context):
         client_context = {**(client_context or {}), 'live_level': profile_live_level(snap)}
+    plan = lesson_plan.build_plan(client_context, focus) if channel == 'teacher_live' else None
     instruction = build_system_instruction(chat_id, channel, first_name=first_name, client_context=client_context,
-                                           session_id=session_id, snapshot=snap, focus=focus)
+                                           session_id=session_id, snapshot=snap, focus=focus, plan=plan)
     generation = {'responseModalities': ['AUDIO']}
     who = persona(client_context)
     if who['voice']:
         generation['speechConfig'] = {'voiceConfig': {'prebuiltVoiceConfig': {'voiceName': who['voice']}}}
     selected_model = model_candidates[0]
+    declarations = tool_declarations(selected_model)
+    policy = tool_policy(selected_model)
+    if plan:
+        declarations, policy = _with_lesson_plan(declarations, policy, selected_model)
     setup = {
         'model': f'models/{selected_model}',
         'generationConfig': generation,
         'systemInstruction': {'parts': [{'text': instruction}]},
-        'tools': [{'functionDeclarations': tool_declarations(selected_model)}],
+        'tools': [{'functionDeclarations': declarations}],
         'realtimeInputConfig': vad_config(chosen_live_level(client_context) or _speaking_level(snap)),
         'inputAudioTranscription': {},
         'outputAudioTranscription': {},
@@ -960,10 +981,11 @@ def build_live_setup(chat_id: int, channel: str, *, first_name: str = '', client
         'model_candidates': model_candidates,
         'teacher': who['key'], 'voice': who['voice'],
         'setup': setup,
-        'tool_policy': tool_policy(selected_model),
+        'tool_policy': policy,
         'tool_aliases': dict(ALIASES),
         'scheduling_field': SCHEDULING_FIELD,
-        'opening_text': opening_text(chosen_live_level(client_context)),
+        'opening_text': opening_text(chosen_live_level(client_context)) + (lesson_plan.opening_hint(plan) if plan else ''),
+        'lesson_plan': plan,
         'ending_text': ENDING_TEXT,
         'learner': {'first_name': snap.get('first_name') or '', 'level': (snap.get('profile') or {}).get('level'),
                     'live_level': chosen_live_level(client_context),

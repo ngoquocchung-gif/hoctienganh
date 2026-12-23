@@ -469,7 +469,7 @@ Every lesson should have:
 - A practical speaking activity.
 - A measurable success criterion.
 
-Prefer personalized micro-lessons over long generic lessons.
+Prefer personalized lessons over generic ones. If the app provides a LESSON PLAN block, follow its steps and its length: one objective, practised in many short exchanges.
 
 A lesson may focus on one recurring grammar problem, one pronunciation issue, one conversational situation, or one vocabulary weakness.
 
