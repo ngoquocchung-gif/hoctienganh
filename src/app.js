@@ -1786,7 +1786,7 @@
       popup: (p) => dialog(p),
     },
     community: {
-      state: () => (window.AppCommunity ? window.AppCommunity.state() : { enabled: false, consent: 'granted' }),
+      state: () => (window.AppCommunity ? Object.assign(window.AppCommunity.state(), { filling: !!window.AppLessonStock && window.AppLessonStock.filling() }) : { enabled: false, consent: 'granted' }),
       call(name, ...args) {
         const A = window.AppCommunity && window.AppCommunity.api;
         if (!A || !Object.prototype.hasOwnProperty.call(A, name) || typeof A[name] !== 'function') return Promise.resolve({ ok: false, error: 'disabled' });
@@ -2783,13 +2783,17 @@
       await saveBackupFile(`engmio_${new Date().toISOString().slice(0, 10)}.db`, bytes, Lx('app.export_db_only.sao_luu_english_ai_tutor'));
     } catch (e) { toast(Lx('app.export_db_only.khong_xuat_duoc', { message: errText(e) })); }
   }
-  async function buildFullPack(includeAudio) {
+  function withoutSharedPicture(row) {
+    if (!row || !row.imageBlob || !/^cl_master_/.test(row.jobId || '')) return row;
+    return Object.assign({}, row, { imageBlob: null, lesson: Object.assign({}, row.lesson, { community: Object.assign({}, row.lesson.community, { asset_manifest_version: 0 }) }) });
+  }
+  async function buildFullPack(includeAudio, slim) {
     const EB = window.EatBackup;
     await Server.call('flush').catch(() => {});
     const { bytes } = await Server.call('export_db');
     const idb = [];
     for (const d of BACKUP_IDB) {
-      try { idb.push(await EB.dumpDb(d.name, { skipStores: d.audioStore && !includeAudio ? [d.audioStore] : [] })); }
+      try { idb.push(await EB.dumpDb(d.name, { skipStores: d.audioStore && !includeAudio ? [d.audioStore] : [], map: slim && d.audioStore ? withoutSharedPicture : null })); }
       catch (e) { console.warn('backup idb', d.name, e); }
     }
     return EB.pack({ db: bytes, idb, localStorage: EB.filterLocalStorage(localStorage), build: BUILD, includeAudio });
@@ -2834,7 +2838,7 @@
     if (persisting || !P || !P.ready() || !window.EatBackup || !Server.ready || !LS.get('app_onboarded', false)) return;
     if (!force && !P.due()) return;
     persisting = true;
-    try { const r = await P.saveContent(await buildFullPack(false)); if (!r.ok) console.warn('[persist] content', r.reason, r.size || ''); }
+    try { const r = await P.saveContent(await buildFullPack(false, true)); if (!r.ok) console.warn('[persist] content', r.reason, r.size || ''); }
     catch (e) { console.warn('[persist] content', e); }
     finally { persisting = false; }
   }
@@ -2897,6 +2901,7 @@
         I.markSeen();
         const name = c.querySelector('#oName').value.trim(); if (name) LS.set('app_name', name);
         LS.set('app_onboarded', true); pushKeys(true); closeSheet();
+        if (window.AppLessonStock) window.AppLessonStock.kick(1000);
         if (window.AppAnalytics) window.AppAnalytics.log('onboarding_complete');
         Notify.refresh();
         Server.update({ kind: 'message', text: '/start' }).then(() => Home.refresh()).catch(() => {});
@@ -2913,6 +2918,7 @@
       document.querySelectorAll('[data-keyban]').forEach((el) => { delete el.dataset.kbDone; });
       Object.assign(LearnHub, { plan: null, review: null, overview: null, explain: {} });
       this.sync(); $('guideBody').innerHTML = '';
+      if (window.AppLessonStock) window.AppLessonStock.kick(5000);
       UI.show(UI.view);
       if (LS.get('app_onboarded', false)) Notify.refresh();
     },
@@ -2934,6 +2940,13 @@
     const api = (method, url, body) => LearnHub.api(method, url, body);
     if (window.AppWordAudio) window.AppWordAudio.attach({ http: api, makePart: makeWordAudioPart, hasKey: () => appKeys().gemini.length > 0 });
     if (window.AppCommunity) window.AppCommunity.attach(api);
+    if (window.AppLessonStock) window.AppLessonStock.attach({
+      http: api,
+      allowed: () => !!LS.get('app_onboarded', false),
+      locale: () => window.AppI18n.support(),
+      async level() { await Prof.load(); const lv = String((Prof.data && Prof.data.profile && Prof.data.profile.level) || '').toUpperCase().slice(0, 2); return /^[ABC][12]$/.test(lv) ? lv : 'A1'; },
+      changed() { try { $('waFrame').contentWindow.dispatchEvent(new Event('lesson-stock')); } catch (_) {} },
+    });
     setTimeout(() => Report.retry().catch(() => {}), 8000);
     if (await restorePersisted().catch(() => false)) { toast(Lx('app.import_full.da_khoi_phuc_ung_dung_se')); setTimeout(() => location.reload(), 1200); return; }
     if (window.AppPersist) { window.AppPersist.arm(); pushKeys(true); window.AppPersist.saveQuota(); }

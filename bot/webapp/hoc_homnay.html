@@ -369,7 +369,7 @@ async function renderMine() {
   const rows = mineRows.filter(r => match({ ...(r.lesson || {}), title: r.title, level: r.level }, q, lv)), pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   minePage = Math.min(Math.max(1, minePage), pages);
   const slice = rows.slice((minePage - 1) * PAGE_SIZE, minePage * PAGE_SIZE);
-  $('mineMeta').textContent = mineRows.length ? Lx('hh.saved_count', { n: rows.length }) : '';
+  $('mineMeta').textContent = mineRows.length ? Lx('hh.saved_count', { n: rows.length }) : window.CommunityLib && CommunityLib.state().filling ? Lx('cl.downloading') : '';
   $('minePageInfo').textContent = minePage + ' / ' + pages; $('minePrev').disabled = minePage <= 1; $('mineNext').disabled = minePage >= pages;
   $('minePrev').parentElement.classList.toggle('hide', pages <= 1);
   Object.keys(urls).filter(k => k.startsWith('thumb-')).forEach(k => setUrl(k, null));
@@ -576,6 +576,7 @@ function applyLang() {
   if (currentView === 'community' && Comm) Comm.reload();
 }
 window.addEventListener('app-lang', applyLang);
+window.addEventListener('lesson-stock', () => { if (currentView === 'mine' && $('lessonCard').classList.contains('hide') && !document.querySelector('[data-del][data-armed="1"]')) renderMine(); });
 
 function previewCommunity(lesson, manifest, note, imageFn, audioFn) {
   shownJob = ''; openKey = 'cl:' + ((lesson.community || {}).master_lesson_id || '');

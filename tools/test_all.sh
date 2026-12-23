@@ -56,6 +56,7 @@ step "test_live_interpreter (Phiên dịch Live: model, chống vọng)"; run no
 step "test_pro_worker (máy chủ đếm lượt PRO, chống lách)"; run node --no-warnings tools/test_pro_worker.mjs
 step "test_community_worker (thư viện cộng đồng theo ngôn ngữ: R2 + D1, ngăn dung lượng, đặt chỗ, ảnh, audio, random, migration, kiểm duyệt)"; run node --no-warnings tools/test_community_worker.mjs
 step "test_community_client (app ↔ Worker thư viện cộng đồng: luôn chia sẻ, đồng bộ, audio, luyện nghe)"; run node --no-warnings tools/test_community_client.mjs
+step "test_lesson_stock (bài cộng đồng tự tải về Bài học của tôi: đủ 10 bài, đúng trình độ, Wi-Fi, bài đã xóa)"; run node --no-warnings tools/test_lesson_stock.mjs
 step "test_community_library (Python: lọc riêng tư, hàng chờ local-first, luyện nghe + audio)"; run python3 tools/test_community_library.py
 step "test_v6_list_audio (một file audio 200 từ cho mỗi chủ đề: căn từng từ, giọng Anh-Mỹ/Anh-Anh, 20 từ hằng ngày dùng lại)"; run python3 tools/test_v6_list_audio.py
 step "test_pro_billing (RevenueCat: 3/12 tháng, hết hạn, hoàn tiền, khôi phục, Paywall)"; run node tools/test_pro_billing.mjs
@@ -85,6 +86,7 @@ if [ "${RUN_E2E:-0}" = "1" ]; then
   step "e2e_exam_audio (audio chữa bài IELTS/SAT, Listening, Giáo viên: không đọc lời chỉ dẫn)"; run python3 tools/e2e_exam_audio.py
   step "e2e_thpt (THPT: tạo đề, phòng thi, nộp bài, chữa bài, luyện tập, ẩn theo ngôn ngữ sử dụng)"; run python3 tools/e2e_thpt.py
   step "e2e_one_key (key hết lượt: vỏ app, trang học và Python không tự chuyển sang key khác)"; run python3 tools/e2e_one_key.py
+  step "e2e_lesson_stock (cài mới tự có bài học; cần build với COMMUNITY_LIBRARY_URL=https://lib.e2e.workers.dev)"; run python3 tools/e2e_lesson_stock.py
   step "e2e_v6_list_audio (audio 200 từ/chủ đề: máy A tạo + gửi lên kho chung, máy B vào mục từ vựng là tải về dùng ngay)"; run python3 tools/e2e_v6_list_audio.py
 fi
 if [ "${RUN_PYODIDE_TESTS:-1}" != "0" ]; then

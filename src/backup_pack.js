@@ -164,7 +164,7 @@
           const [keys, vals] = await Promise.all([req2p(st.getAllKeys()), req2p(st.getAll())]);
           for (let i = 0; i < vals.length; i++) {
             const addBin = (u8) => { const p = `blobs/${name}/${sn}/${bins.length}.bin`; bins.push({ name: p, data: u8 }); return p; };
-            const rec = { v: await encodeValue(vals[i], addBin) };
+            const rec = { v: await encodeValue(opts.map ? opts.map(vals[i]) : vals[i], addBin) };
             if (st.keyPath == null) rec.k = await encodeValue(keys[i], addBin);
             meta.records.push(rec);
           }
