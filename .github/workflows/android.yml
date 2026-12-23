@@ -148,7 +148,7 @@ jobs:
             python3 -c "import json; d = json.load(open('android/app/google-services.json')); assert any(c['client_info']['android_client_info']['package_name'] == 'vn.englishcoach.aitutor' for c in d['client'])" \
               || { echo "::error::Secret GOOGLE_SERVICES_JSON sai: cần dán nguyên nội dung google-services.json của app vn.englishcoach.aitutor."; exit 1; }
           elif [ ! -f android/app/google-services.json ]; then
-            echo "::warning::Chưa có secret GOOGLE_SERVICES_JSON → Firebase tắt, công tắc ads_enabled luôn là false và bản này không hiện quảng cáo."
+            echo "::warning::Chưa có secret GOOGLE_SERVICES_JSON → Firebase tắt: công tắc ads_enabled luôn là false (bản này không hiện quảng cáo) và không có thống kê Analytics."
           fi
 
       - name: Gradle build
