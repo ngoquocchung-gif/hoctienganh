@@ -1411,8 +1411,6 @@ def insights():
     from system import learner
     uid = LOCAL_USER_ID
     out = {'profile': {}, 'week': {}, 'weak': {}, 'today_lesson': None}
-    week = 7 * 86400
-    now = time.time()
     try:
         s = learner.get_student(uid) or {}
         out['profile'] = {k: s.get(k) for k in ('level', 'target_level', 'goal', 'teacher_style', 'correction_mode',
@@ -1429,23 +1427,6 @@ def insights():
     with learner.LOCK:
         c = learner.db()
         try:
-            sources = {
-                'vocabulary': ('vocab_events', 'created_at', ''),
-                'grammar': ('grammar_events', 'created_at', ''),
-                'listening': ('listening_attempts', 'completed_at', ''),
-                'speaking': ('speaking_turns', 'created_at', ''),
-                'writing': ('writing_attempts', 'submitted_at', ''),
-                'lessons': ('lesson_history', 'created_at', ''),
-                'mistakes': ('mistakes', 'created_at', ''),
-            }
-            acts, days = {}, set()
-            for key, (table, col, _) in sources.items():
-                rows = q(c, f'SELECT {col} AS t FROM {table} WHERE chat_id=? AND {col} IS NOT NULL AND {col}>=?', (uid, now - 2 * week))
-                cur = sum(1 for r in rows if r['t'] >= now - week)
-                acts[key] = {'this': cur, 'last': len(rows) - cur}
-                if key != 'mistakes':
-                    days.update(time.strftime('%Y-%m-%d', time.localtime(r['t'])) for r in rows if r['t'] >= now - week)
-            out['week'] = {'activity': acts, 'active_days': len(days)}
             out['weak']['vocab'] = [dict(r) for r in q(c, "SELECT word, meaning, wrong, correct FROM vocab WHERE chat_id=? AND (status='weak' OR wrong>correct) ORDER BY wrong DESC LIMIT 6", (uid,))]
             out['weak']['grammar'] = [dict(r) for r in q(c, "SELECT title, wrong, correct FROM grammar_topics WHERE chat_id=? AND (status='weak' OR wrong>correct) ORDER BY wrong DESC LIMIT 5", (uid,))]
             out['weak']['patterns'] = [dict(r) for r in q(c, "SELECT label, skill, error_type, occurrences, example_wrong, example_correct FROM mistake_patterns WHERE chat_id=? AND status NOT IN ('merged','mastered') ORDER BY occurrences DESC, last_seen_at DESC LIMIT 8", (uid,))]
@@ -1456,6 +1437,7 @@ def insights():
             c.close()
     try:
         from system import learning_hub
+        out['week'] = learning_hub.week_overview(uid)
         out['learning'] = learning_hub.dashboard_summary(uid)
     except Exception as exc:
         out['learning'] = {'error': str(exc)[:200]}

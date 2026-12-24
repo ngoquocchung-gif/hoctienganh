@@ -365,7 +365,7 @@
   }
   window.addEventListener('hashchange', route);
   if (window.AppWebView && AppWebView.onBack) AppWebView.onBack(() => {
-    if (EX.backSheet() || Chat.close()) return true;
+    if (EX.backSheet() || Chat.back()) return true;
     if (document.querySelector('.ex-busy')) return true;
     EX.stopSpeak(); return nav.back();
   });

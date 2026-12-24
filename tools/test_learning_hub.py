@@ -396,7 +396,28 @@ for e in evs:
 check(raw('SELECT COUNT(*) n FROM learning_activity_events WHERE chat_id=?', (U4,))[0]['n'] == 7, 'ghi 8 lần (1 lần lặp) → 7 bản ghi, không trùng')
 ov4 = hub.get_overview(U4)
 check(ov4['activity']['by_skill'].get('math') == 2 and not ov4['skills'], 'Math chỉ đếm hoạt động, KHÔNG thành điểm kỹ năng tiếng Anh; điểm thi không đổi thành skill score')
-for page in ('grammar.html', 'exam.html'):
+U5 = 1000005
+learner.get_student(U5)
+noon = hub.day_start(hub.local_date(time.time())) - hub.DAY / 2
+check(hub.study_streak(U5, noon) == 0, 'chưa học gì → chuỗi ngày = 0')
+for i, back in enumerate((1, 2, 3, 5, 9)):
+    hub.record_activity(U5, {'event_id': f'ai_lesson:streak{i}', 'source_module': 'ai_lesson' if back != 9 else 'grammar', 'activity_type': 'lesson_complete' if back != 9 else 'topic_practice_complete',
+                             'skill': 'general' if back != 9 else 'grammar', 'occurred_at': noon - back * hub.DAY})
+check(hub.study_streak(U5, noon) == 3, 'học 3 ngày liền tới hôm qua, hôm nay chưa học → vẫn giữ chuỗi 3')
+plan5 = hub.build_daily_plan(U5, now=noon)
+with hub._conn() as c5:
+    c5.execute("INSERT INTO learning_plan_tasks(plan_id,task_key,source_module,activity_type,skill,title,estimated_minutes,priority,deep_link,target_json,status,created_at,updated_at) "
+               "SELECT ?,'new:lesson','lesson','lesson_complete','general','x',10,1,'tile:menu:lesson','{}','pending',?,? WHERE NOT EXISTS (SELECT 1 FROM learning_plan_tasks WHERE plan_id=? AND task_key='new:lesson')",
+               (plan5['plan']['id'], noon, noon, plan5['plan']['id']))
+hub.record_activity(U5, {'event_id': 'ai_lesson:streak-today', 'source_module': 'ai_lesson', 'activity_type': 'lesson_complete', 'skill': 'general', 'occurred_at': noon})
+check(hub.study_streak(U5, noon + 60) == 4, 'học thêm hôm nay → chuỗi 4')
+check(raw("SELECT status FROM learning_plan_tasks WHERE plan_id=? AND task_key='new:lesson'", (plan5['plan']['id'],))[0]['status'] == 'completed',
+      'học xong một Bài học AI → hoạt động "Bài học theo trình độ" trong kế hoạch tự hoàn thành')
+wk5 = hub.week_overview(U5, noon + 60)
+check(wk5['streak'] == 4 and wk5['active_days'] == 5 and wk5['modules'] == [{'id': 'ai_lesson', 'this': 5, 'last': 0}, {'id': 'grammar', 'this': 0, 'last': 1}],
+      '7 ngày qua: đếm theo phần học, so với 7 ngày trước đó')
+check(learner.progress(U5)['streak'] == hub.study_streak(U5), 'learner.progress lấy chuỗi ngày từ hoạt động thật')
+for page in ('grammar.html', 'exam.html', 'hoc_homnay.html'):
     h = (APP / 'bot' / 'webapp' / page).read_text(encoding='utf-8')
     check('<script src="learning_events.js"></script>' in h, f'{page} nạp learning_events.js')
 

@@ -212,9 +212,12 @@ vip = (APP / 'bot' / 'webapp' / 'vip.html').read_text(encoding='utf-8')
 teach = vip[vip.index('function teacherSystem(){'):vip.index('function renderTeacherChoices(')]
 check('const SUP=()=>' in vip and '${p.language_block||' in teach and 'support_lang(string' in teach and 'Vietnam' not in teach and not VI_CHARS.search(teach),
       'vip.html: prompt Buổi học 1–1 viết bằng tiếng Anh, theo ngôn ngữ giải thích, trả support_lang')
-for fn in ('function tutorPrompt(', "$('chatSend').onclick", "$('speakNew').onclick", 'function levelTeachingGuide(', 'function levelCreationGuide('):
-    seg = vip[vip.index(fn):vip.index('\n', vip.index(fn))]
-    check('Vietnam' not in seg and 'SL()' in seg, f'vip.html {fn.strip("$(").split("(")[0] or fn}: không gắn cứng tiếng Việt')
+tchat = (APP / 'bot' / 'webapp' / 'teacher_chat.js').read_text(encoding='utf-8')
+marks = ('function base()', 'function talk()', 'function pron()', 'function role(t)', 'const FORMAT')
+for a, b in zip(marks, marks[1:]):
+    seg = tchat[tchat.index(a):tchat.index(b)]
+    check('Vietnam' not in seg and not VI_CHARS.search(seg) and 'L.en' in seg, f'teacher_chat.js {a}: không gắn cứng tiếng Việt')
+check('EX.langNote()' in tchat, 'teacher_chat.js: mọi cuộc trò chuyện kèm khối ngôn ngữ giải thích')
 
 i18n.STATE.clear()
 i18n.STATE.update(STATE)

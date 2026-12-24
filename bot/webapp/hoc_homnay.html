@@ -81,7 +81,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .mk-hero::before{width:170px;height:170px;inset-inline-end:-50px;top:-60px}
 .mk-hero::after{width:110px;height:110px;inset-inline-end:40px;bottom:-60px;background:#ffffff14}
 .mk-spark{position:relative;display:inline-grid;place-items:center;width:54px;height:54px;border-radius:16px;background:#ffffff2e;font-size:30px;margin-bottom:10px;box-shadow:inset 0 0 0 1px #ffffff40}
-.mk-hero h2{position:relative;margin:0 0 6px;font-size:24px;line-height:1.2;color:#fff}
+.mk-hero h2{position:relative;margin:0 0 6px;font-size:24px;line-height:1.2;color:#fff!important}
 .mk-hero p{position:relative;margin:0;font-size:14.5px;line-height:1.5;color:#ffffffeb}
 .mk-feats{position:relative;display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
 .mk-feats>span{padding:5px 11px;border-radius:999px;background:#ffffff2e;font-size:12.5px;font-weight:700;box-shadow:inset 0 0 0 1px #ffffff33}
@@ -208,6 +208,7 @@ button.cl-badge{border:0;cursor:pointer;font-family:inherit;min-height:0;width:a
 <script src="/webapp/vip-lesson-core.js"></script>
 <script src="/webapp/lesson-view.js"></script>
 <script src="community_lib.js"></script>
+<script src="learning_events.js"></script>
 <script>
 'use strict';
 const Core = window.VipLessonCore, View = window.LessonView;
@@ -228,7 +229,11 @@ function esc(v) { return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&
 function ls(fn, fb) { try { return fn(); } catch (e) { return fb; } }
 function setStatus(text, cls = 'muted') { statusEl.removeAttribute('data-i18n'); statusEl.className = 'status ' + cls; statusEl.textContent = text; if (busy || cls !== 'muted') readerStatus(cls === 'ok' ? '' : text); }
 function readerStatus(text) { $('readerStatus').textContent = text || ''; try { View.setStatus(text || ''); } catch (e) {} }
-function readerOpts(o) { return Object.assign({ back: Lx('hh.back_list'), onBack: () => $('readerBack').click() }, o); }
+function noteLessonDone(key, done, total) {
+  if (!key || !window.LearningEvents || Object.keys(done).length < total) return;
+  window.LearningEvents.record({ event_id: 'ai_lesson:' + key, source_module: 'ai_lesson', source_ref: key, activity_type: 'lesson_complete', skill: 'general', outcome: 'completed' });
+}
+function readerOpts(o) { return Object.assign({ back: Lx('hh.back_list'), onBack: () => $('readerBack').click(), onProgress: (done, total) => noteLessonDone(o.key, done, total) }, o); }
 function log(...a) { try { console.log('[BAI HOC AI]', ...a.map(x => Core.redact(typeof x === 'string' ? x : (x?.message || JSON.stringify(x))))); } catch (e) {} }
 function setUrl(slot, blob) { if (urls[slot]) { try { URL.revokeObjectURL(urls[slot]); } catch (e) {} delete urls[slot]; } if (blob instanceof Blob) urls[slot] = URL.createObjectURL(blob); return urls[slot] || ''; }
 function readKeys() { const out = []; ls(() => { const v = JSON.parse(localStorage.getItem(LS_KEYS) || '[]'); if (Array.isArray(v)) out.push(...v.map(k => String(k || '').trim()).filter(Boolean)); }); return out.slice(0, 1); }

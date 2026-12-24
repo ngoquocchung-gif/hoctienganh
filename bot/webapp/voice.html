@@ -48,7 +48,7 @@ h1{font-size:23px;margin:0 0 6px}.hint{color:var(--muted);font-size:14px;line-he
 <h1 id="title" data-i18n="vl.title">Hội thoại AI Live</h1>
 <div id="phase" class="phase"></div>
 <div id="hint" class="hint" data-i18n="vl.intro">Nói chuyện tự nhiên với giáo viên AI. Giáo viên nhớ lỗi bạn hay gặp, từ bạn đã học và mục tiêu của cuộc gọi trước.</div>
-<div id="meter" class="meter" aria-label="Mức micro" data-i18n-attr="aria-label:vl.mic_level"><div id="meterFill"></div></div>
+<div id="meter" class="meter hide" aria-label="Mức micro" data-i18n-attr="aria-label:vl.mic_level"><div id="meterFill"></div></div>
 <div id="focus" class="focus"></div>
 <div class="lvl" id="lvlBox"><div class="lvl-h" data-i18n="vl.level_head">🎯 Lựa chọn trình độ khi nói chuyện</div><div class="lvl-seg" id="lvlSeg" role="radiogroup" aria-label="Trình độ khi nói chuyện" data-i18n-attr="aria-label:vl.level_aria"></div><div class="lvl-bar hide" id="lvlBar" aria-hidden="true"><span class="vi"></span><span class="en"></span></div><div id="lvlMix" class="lvl-mix"></div></div>
 <div class="tch-box" id="tchBox" data-no-swap><div class="lvl-h" data-i18n="vl.teacher_head">🎓 Giáo viên &amp; giọng đọc</div><button type="button" class="tch" id="tchRow" aria-haspopup="dialog"></button><div id="tchQ" class="tch-q" hidden></div></div>
@@ -56,7 +56,7 @@ h1{font-size:23px;margin:0 0 6px}.hint{color:var(--muted);font-size:14px;line-he
 <button id="start" class="primary" data-i18n="vl.btn_start">🎙️ Bắt đầu hội thoại</button>
 <button id="review" data-i18n="vl.btn_review">🔁 Luyện lại lỗi cũ</button>
 <button id="pause" class="hide" data-i18n="vl.btn_pause">⏸️ Tạm dừng</button>
-<button id="stop" class="danger" disabled data-i18n="vl.btn_stop">⏹️ Kết thúc</button>
+<button id="stop" class="danger hide" disabled data-i18n="vl.btn_stop">⏹️ Kết thúc</button>
 <button id="translateToggle" class="hide" data-i18n="vl.btn_sub_on">🌐 Bật phụ đề Anh ⇄ Việt</button>
 </div>
 <div id="stats" class="stats hide"><span id="statTime">⏱️ 00:00</span><span id="statTurns">🗣️ 0 lượt</span><span id="statFix">✏️ 0 lỗi</span><span id="statWords">📘 0 từ</span><span id="saved" class="saved">💾 Chưa có gì cần lưu</span></div>
@@ -119,7 +119,7 @@ if(window.AppWebView&&AppWebView.pro&&AppWebView.pro.onChange)AppWebView.pro.onC
 (async()=>{try{const r=await fetch('/api/vip/access',{headers:{'X-App-Session':APP_SESSION,'Accept':'application/json'}});const d=await r.json().catch(()=>({}));if(d&&d.profile&&d.profile.level&&window.LiveLevel){LiveLevel.setUser(d.profile.level);renderLevel()}}catch(e){}})();
 if(window.AppWebView&&AppWebView.onBack)AppWebView.onBack(()=>{if(stateNow==='ending')return true;if(['connecting','live','reconnecting'].includes(stateNow)&&$('stop')&&!$('stop').disabled){AppWebView.showConfirm(Lx('vl.confirm_end'),ok=>{if(ok)$('stop').click()});return true}return false});
 $('lvlSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-lv]');if(!b||b.disabled||!window.LiveLevel)return;LiveLevel.set(b.dataset.lv);renderLevel()});
-function buttons(state){stateNow=state;renderLevel();renderTeacher();const live=['connecting','live','reconnecting'].includes(state),ending=state==='ending';start.disabled=live||ending;review.disabled=live||ending;stop.disabled=!(live||ending);stop.textContent=ending?Lx('vl.btn_exit_now'):Lx('vl.btn_stop');pauseBtn.classList.toggle('hide',state!=='live');orb.classList.toggle('live',state==='live'||ending);orb.classList.toggle('connecting',state==='connecting'||state==='reconnecting');if(!live&&!ending){orb.classList.remove('speaking');orb.classList.remove('paused');$('meter').classList.remove('on');$('meterFill').style.width='0'}phase()}
+function buttons(state){stateNow=state;renderLevel();renderTeacher();const live=['connecting','live','reconnecting'].includes(state),ending=state==='ending';start.disabled=live||ending;review.disabled=live||ending;stop.disabled=!(live||ending);stop.classList.toggle('hide',stop.disabled);start.classList.toggle('hide',!stop.disabled);review.classList.toggle('hide',!stop.disabled);$('meter').classList.toggle('hide',stop.disabled);stop.textContent=ending?Lx('vl.btn_exit_now'):Lx('vl.btn_stop');pauseBtn.classList.toggle('hide',state!=='live');orb.classList.toggle('live',state==='live'||ending);orb.classList.toggle('connecting',state==='connecting'||state==='reconnecting');if(!live&&!ending){orb.classList.remove('speaking');orb.classList.remove('paused');$('meter').classList.remove('on');$('meterFill').style.width='0'}phase()}
 function tick(){if(!startedAt)return;const s=Math.round((Date.now()-startedAt)/1000);$('statTime').textContent='⏱️ '+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function counters(){$('statTurns').textContent=Lx('vl.stat_turns',{n:turns});$('statFix').textContent=Lx('vl.stat_fix',{n:fixes.length});$('statWords').textContent=Lx('vl.stat_words',{n:words.length});$('tabFix').textContent=Lx('vl.tab_fix')+(fixes.length?' ('+fixes.length+')':'');$('tabWords').textContent=Lx('vl.tab_words')+(words.length?' ('+words.length+')':'')}
 function savedLabel(c){const el=$('saved');if(!c||(!c.ok&&!c.failed)){el.textContent=Lx('vl.saved_none');el.className='saved';return}el.textContent=c.failed?Lx('vl.saved_partial',{ok:c.ok,failed:c.failed}):Lx('vl.saved_ok',{n:c.ok});el.className='saved'+(c.failed?' bad':'')}

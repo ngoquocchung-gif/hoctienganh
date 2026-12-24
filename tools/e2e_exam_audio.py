@@ -87,14 +87,8 @@ def run(model, reject_meta=False):
         seen.clear()
         page.evaluate("() => EX.ttsDialogue('[S1]: Good morning, how can I help?\\n[S2]: I would like a library card.\\n[S1]: Sure, fill in this form.', [{ tag: 'S1', gender: 'male' }, { tag: 'S2', gender: 'female' }]).then(() => 1)")
         dia = [x for x in seen]
-        seen.clear()
-        vip = (WEB / 'vip.html').read_text(encoding='utf-8')
-        fn = re.search(r"function ttsRich\(m\)\{.*?\n.*?\nasync function tts\(text.*?\n", vip, re.S).group(0)
-        page.evaluate("(src) => { window.ttsOrder = () => ['" + model + "']; window.keyOrder = () => ['AIzaTESTKEY000000000000000000000000']; window.VOICES = ['Kore']; window.appUsage = () => {}; window.tg = null; window.keys = ['k']; window.uiError = (t) => new Error(t); window.Lx = (k) => k; window.pcmToWav = (b) => new Blob([b]); (0, eval)(src); }", fn)
-        page.evaluate("() => tts('**Câu 1.** Đáp án B.', 'vi-VN', null, 'warm, friendly teacher; calm, clear, unhurried')")
-        vipc = [x for x in seen]
         b.close()
-    return ielts, sat, dia, vipc, errors
+    return ielts, sat, dia, errors
 
 
 def verify(tag, model, reqs, rich, want_text=None):
@@ -116,14 +110,13 @@ def verify(tag, model, reqs, rich, want_text=None):
 def main():
     for model, rich, reject in (('gemini-3.8-flash-lite-tts', True, False), ('gemini-2.5-flash-preview-tts', False, False), ('gemini-3.8-flash-tts', False, True)):
         tag = ' (model từ chối speech_metadata)' if reject else ''
-        ielts, sat, dia, vipc, errors = run(model, reject)
+        ielts, sat, dia, errors = run(model, reject)
         check(f'Không lỗi JS [{model}]{tag}', not errors, errors)
         t = verify('IELTS chữa bài' + tag, model, ielts, rich, 'Đáp án đúng là B')
         check(f'IELTS chữa bài [{model}]{tag}: bỏ ký hiệu markdown', not any('*' in x for x in t), t)
         t = verify('SAT chữa bài' + tag, model, sat, rich, '3/4x = 9/4')
         check(f'SAT chữa bài [{model}]{tag}: công thức đọc được (x², ≤)', any('x² ≤ 9' in x for x in t), t)
         verify('IELTS Listening' + tag, model, dia, rich, 'library card')
-        verify('Giáo viên (vip.html)' + tag, model, vipc, rich, 'Câu 1. Đáp án B.')
         if reject:
             check(f'Model từ chối speech_metadata → thử lại không có phong cách [{model}]', any('speech_metadata' in json.dumps(r['body']) for r in ielts) and 'speech_metadata' not in json.dumps(ielts[-1]['body']), [r['body'] for r in ielts])
         if rich and not reject:

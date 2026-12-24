@@ -69,35 +69,6 @@ JS_PATCHES = {
 THEMED = {'vip.html': 'live', 'voice.html': 'live', 'translator.html': 'live', 'taobai.html': 'light', 'hoc_homnay.html': 'light', 'api-key.html': 'light'}
 
 
-def _models_json():
-    import json
-    for p in (SRC / 'models.json', APP / 'bot' / 'models.json'):
-        try:
-            if p.exists():
-                return json.loads(p.read_text(encoding='utf-8'))
-        except Exception:
-            pass
-    return {}
-
-
-def app_tts_order_js():
-    import json
-    leg = (_models_json().get('legacy_until') or {}) or {'gemini-3.1-flash-tts-preview': '2026-12-18', 'gemini-2.5-flash-preview-tts': '2026-12-18'}
-    return ("function appTtsOrder(list){const LEG=" + json.dumps(leg, separators=(',', ':')) + ";"
-            "const today=new Date().toISOString().slice(0,10);const modern=shuffle(list.filter(m=>!LEG[m]));"
-            "const legacy=list.filter(m=>LEG[m]&&today<LEG[m]);return modern.length?modern.concat(legacy):legacy}\n")
-
-
-APP_TTS_ORDER_JS = app_tts_order_js()
-
-HTML_PATCHES = {
-    'vip.html': [
-        ("async function tts(text,lang='en-US',", APP_TTS_ORDER_JS + "async function tts(text,lang='en-US',"),
-        ("return l||shuffle(TTS_MODELS)}", "return l||appTtsOrder(TTS_MODELS)}"),
-    ],
-}
-
-
 def strict_patches():
     env = os.environ.get
     return env('STRICT_PATCHES', '').strip().lower() in ('1', 'true', 'yes', 'on') or env('CI', '').strip().lower() == 'true'
@@ -123,7 +94,6 @@ def apply_patches(text, patches, rel_name):
 
 
 def add_theme(text, rel):
-    text = apply_patches(text, HTML_PATCHES.get(rel.as_posix(), []), rel.as_posix())
     kind = THEMED.get(rel.as_posix())
     up = '../' * (len(rel.parts) - 1)
     link = ''

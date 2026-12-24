@@ -925,7 +925,10 @@ def mistake_count(chat_id):
 
 def progress(chat_id):
     with LOCK:
-        c=db(); s=dict(c.execute('SELECT * FROM students WHERE chat_id=?',(chat_id,)).fetchone()); v=c.execute('SELECT COUNT(*) n FROM vocab WHERE chat_id=?',(chat_id,)).fetchone()['n']; m=c.execute('SELECT COUNT(*) n FROM mistakes WHERE chat_id=?',(chat_id,)).fetchone()['n']; c.close(); s.update(vocab_count=v,mistakes=m); return s
+        c=db(); s=dict(c.execute('SELECT * FROM students WHERE chat_id=?',(chat_id,)).fetchone()); v=c.execute('SELECT COUNT(*) n FROM vocab WHERE chat_id=?',(chat_id,)).fetchone()['n']; m=c.execute('SELECT COUNT(*) n FROM mistakes WHERE chat_id=?',(chat_id,)).fetchone()['n']; c.close()
+    from system import learning_hub
+    s.update(vocab_count=v,mistakes=m,streak=learning_hub.study_streak(chat_id))
+    return s
 
 
 

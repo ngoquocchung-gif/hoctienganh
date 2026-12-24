@@ -9,7 +9,7 @@ Chi tiết DOM từng màn: `context/APP_CODE_MAP.md` Mục 3 và 5. Tài liệu
 | 🏠 Trang chủ | `home` | `#vHome` | Hôm nay cần làm gì: chào, Bắt đầu học / Học theo kế hoạch, Luyện nhanh, giáo viên |
 | 📘 Học tập | `learn` | `#vLearn` | Luyện kỹ năng, Bài học AI, Kho bài |
 | 💬 Gia sư AI | `tutor` | `#vTutor` | Gặp giáo viên, Hội thoại Live, Phiên dịch Live, Luyện thi |
-| 📈 Tiến độ | `progress` | `#vProgress` | Tổng quan, năng lực theo kỹ năng, 7 ngày qua, Kế hoạch / Ôn tập / Hồ sơ năng lực |
+| 📈 Tiến độ | `progress` | `#vProgress` | Tổng quan, Kế hoạch hôm nay, Ôn tập, Năng lực theo kỹ năng, Điểm cần cải thiện, 7 ngày qua, 6000 từ |
 | 👤 Cá nhân | `settings` | `#vSettings` | 6 trang vuốt ngang: Hồ sơ, Học tập & nhắc học, Giao diện, Dịch vụ AI (kèm quảng cáo), Dữ liệu, Trợ giúp |
 
 Màn con (không có tab, nút ← và Back Android quay về tab đã mở nó): `lesson` (`#vLesson`), `library` (`#vLibrary`), `guide` (`#vGuide`).

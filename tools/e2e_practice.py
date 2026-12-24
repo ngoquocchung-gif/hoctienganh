@@ -300,12 +300,14 @@ def main():
         page.evaluate("""() => { const b = document.createElement('button'); b.dataset.tile = 'menu:chat'; b.innerHTML = '<b>x</b>';
           document.getElementById('vHome').appendChild(b); b.click(); b.remove(); }""")
         page.wait_for_selector('#webapp:not([hidden])', timeout=10000); fr = wait_frame("!!window.TeacherRoom")
-        check('Lối cũ menu:chat → Gặp giáo viên, tab Chat', 'Gặp giáo viên' in title() and fr.evaluate("document.querySelector('#teacherNav button.active').dataset.tab") == 'chat')
+        fr.wait_for_selector('.gc-form textarea', timeout=10000)
+        check('Lối cũ menu:chat → Gặp giáo viên, mở sẵn khung trò chuyện', 'Gặp giáo viên' in title())
         back(); back()
         page.evaluate("AppHost.openTile('menu:roleplay')")
         page.wait_for_selector('#webapp:not([hidden])', timeout=10000); fr = wait_frame("!!window.TeacherRoom")
-        check('Lối cũ menu:roleplay → Gặp giáo viên, tab Tình huống', fr.evaluate("document.querySelector('#teacherNav button.active').dataset.tab") == 'roleplay')
-        back(); back()
+        fr.wait_for_selector('.gc-row', timeout=10000)
+        check('Lối cũ menu:roleplay → Gặp giáo viên, mở bảng chọn tình huống', fr.locator('.gc-row').count() >= 40)
+        back(); back(); back()
         check('Đóng hết → không còn WebApp mở', not is_open())
 
         page.set_viewport_size({'width': 360, 'height': 740})

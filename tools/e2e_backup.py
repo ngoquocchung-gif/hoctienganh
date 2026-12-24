@@ -158,6 +158,7 @@ def main():
             B.click('#fImport')
         with B.expect_navigation(timeout=60000):
             fc.value.set_files(str(full))
+            B.click('#sheetCard .btn.pri')
         B.wait_for_selector('#boot', state='hidden', timeout=120000)
         B.wait_for_timeout(2500)
         after = B.evaluate(COUNT_IDB)
@@ -175,6 +176,7 @@ def main():
             C.click('#fImport')
         with C.expect_navigation(timeout=60000):
             fc.value.set_files(str(dbfile))
+            C.click('#sheetCard .btn.pri')
         C.wait_for_selector('#boot', state='hidden', timeout=120000)
         C.wait_for_timeout(2000)
         c_after = C.evaluate(COUNT_IDB)
@@ -238,6 +240,7 @@ def main():
             K.click('#fImport')
         with K.expect_navigation(timeout=60000):
             fc.value.set_files(str(fr_file))
+            K.click('#sheetCard .btn.pri')
         K.wait_for_selector('#boot', state='hidden', timeout=120000)
         K.wait_for_timeout(2500)
         st = K.evaluate("() => ({ ui: AppI18n.ui(), support: AppI18n.support(), pref: AppI18n.pref(), lang: document.documentElement.lang })")

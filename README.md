@@ -86,7 +86,7 @@ python3 tools/build.py bot
 npx cap sync android
 cd android && ./gradlew assembleDebug
 ```
-`CI=true` bật chế độ vá chuỗi nghiêm ngặt (`JS_PATCHES`/`HTML_PATCHES` thiếu đoạn gốc → lỗi).
+`CI=true` bật chế độ vá chuỗi nghiêm ngặt (`JS_PATCHES` thiếu đoạn gốc → lỗi).
 
 ## 4. Thêm tính năng / sửa mã gia sư
 

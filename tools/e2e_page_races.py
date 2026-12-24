@@ -100,7 +100,7 @@ def main():
         fr.click('#recCancel')
         page.wait_for_timeout(300)
         fr.click('#mic')
-        fr.click('#exBack')
+        page.click('#waClose')
         page.wait_for_timeout(1800)
         check('Luyện nói: bấm Quay lại khi đang xin quyền → micro không bật ngầm', fr.evaluate(LIVE) == 0 and not fr.evaluate("!!document.getElementById('recDone')"), fr.evaluate(LIVE))
         page.click('#waClose')

@@ -626,6 +626,28 @@ def activity_summary(chat_id, days=7, now=None) -> dict:
             'tracked_minutes': round(secs / 60) if secs else 0, 'tracked_minutes_sources': sorted(sec_sources)}
 
 
+def study_streak(chat_id, now=None) -> int:
+    now = time.time() if now is None else now
+    active = {day or local_date(t) for t, day, *_ in _activity_rows(chat_id, now - 400 * DAY, now + 1)}
+    at = day_start(local_date(now)) + DAY / 2
+    if local_date(at) not in active:
+        at -= DAY
+    n = 0
+    while local_date(at) in active:
+        n += 1
+        at -= DAY
+    return n
+
+
+def week_overview(chat_id, now=None) -> dict:
+    now = time.time() if now is None else now
+    cur = activity_summary(chat_id, 7, now)
+    before = activity_summary(chat_id, 7, now - 7 * DAY)
+    keys = sorted(set(cur['by_module']) | set(before['by_module']), key=lambda k: -cur['by_module'].get(k, 0))
+    return {'streak': study_streak(chat_id, now), 'active_days': cur['active_days'], 'minutes': cur['tracked_minutes'],
+            'modules': [{'id': k, 'this': cur['by_module'].get(k, 0), 'last': before['by_module'].get(k, 0)} for k in keys]}
+
+
 def _item(item_id, module, skill, category, title, reason, priority, deep_link, *, subtitle='', count=None, due_at=None,
           minutes=None, target=None, group_link='') -> dict:
     return {'item_id': item_id, 'source_module': module, 'skill': skill, 'category': category, 'title': title,
@@ -1265,6 +1287,8 @@ def _task_matches(task, ev):
             return False
         topic = t.get('topic_id')
         return not topic or topic == ev['target_key']
+    if task['source_module'] == 'lesson':
+        return m == 'ai_lesson'
     if task['source_module'] == 'exam_ielts':
         return m in ('exam_ielts', 'exam_sat') and (task['skill'] not in ENGLISH_SKILLS or ev['skill'] == task['skill'])
     return task['source_module'] == m and m not in ('review', 'vocab6000', 'lesson', 'speaking', 'listening', 'writing', 'vocabulary')

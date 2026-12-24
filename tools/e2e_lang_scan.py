@@ -149,10 +149,10 @@ def main():
                 view(v)
                 check(f'{loc} màn {v}', leaks(p.main_frame))
             view('progress')
-            p.wait_for_selector('#pgHub .lp-skill', timeout=30000)
+            p.wait_for_selector('#pgHub [data-lp=plan]', timeout=30000)
             for hub in ('plan', 'review', 'report'):
                 view('progress')
-                p.click(f'#pgHub [data-lp={hub}]'); p.wait_for_timeout(2500)
+                p.click(f'#progressBody [data-lp={hub}]'); p.wait_for_timeout(2500)
                 p.evaluate("document.querySelectorAll('#sheetCard details').forEach(d => d.open = true)")
                 check(f'{loc} bảng {hub}', leaks(p.main_frame))
                 back()

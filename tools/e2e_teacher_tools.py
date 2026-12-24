@@ -11,18 +11,11 @@ from playwright.sync_api import sync_playwright
 
 e2e.PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8797
 
-SPEAK = {'transcript': 'I go to school yesterday.', 'pronunciation_feedback': 'Âm cuối rõ.', 'grammar_feedback': 'Dùng quá khứ.', 'vocabulary_feedback': 'Tốt.',
-         'corrected_version': 'I went to school yesterday.', 'natural_version': 'I was at school yesterday.', 'score_0_10': 7}
-TASK = {'title': 'My day', 'prompt_en': 'Talk about your day.', 'prompt_vi': 'Hãy kể về ngày của bạn.', 'followups': 'Why?', 'grammar_focus': 'Past simple'}
 STATE = {'mode': 'ok', 'answers': 0}
 _base = e2e.fake_gemini
 
 
 def fake(prompt):
-    if 'speaking coach' in prompt:
-        return e2e.text_reply(SPEAK)
-    if 'speaking challenge' in prompt:
-        return e2e.text_reply(TASK)
     if 'Request type: answer' in prompt:
         STATE['answers'] += 1
     return _base(prompt)
@@ -62,8 +55,8 @@ def main():
         print(('✅' if ok else '❌'), name, detail)
 
     with sync_playwright() as pw:
-        b = pw.chromium.launch(args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'])
-        ctx = b.new_context(viewport={'width': 400, 'height': 860}, locale='fr-FR', permissions=['microphone'])
+        b = pw.chromium.launch()
+        ctx = b.new_context(viewport={'width': 400, 'height': 860}, locale='fr-FR')
         ctx.route(re.compile(r'https://generativelanguage\.googleapis\.com/.*'), route)
         page = ctx.new_page()
         errs = []
@@ -95,28 +88,15 @@ def main():
         check('Bài chọn đáp án: bấm B là gửi câu trả lời cho giáo viên chấm', STATE['answers'] == n + 1 and "I'm Chung." in fr.evaluate("teacherState.history.slice(-1)[0].learner"), str((n, STATE['answers'])))
         fr.click('[data-tr-home]')
 
-        fr.click('#teacherNav [data-tab="speaking"]')
-        fr.click('#speakNew')
-        lesson.wait_js(fr, "document.getElementById('speakPrompt').textContent.includes('My day')")
-        t = fr.inner_text('#speakPrompt')
-        check('Nói: đề bài đủ dòng, không cờ Việt Nam khi dùng tiếng Pháp, không chữ lỗi', '🇻🇳' not in t and 'Why?' in t and not RAW.search(t), json.dumps(t, ensure_ascii=False))
-        fr.click('#record')
-        page.wait_for_timeout(1500)
-        fr.click('#stopRecord')
-        lesson.wait_js(fr, "document.getElementById('speakResult').textContent.includes('7/10') || document.getElementById('speakResult').textContent.includes('⚠️')")
-        t = fr.inner_text('#speakResult')
-        check('Nói: kết quả chấm hiện đủ câu đã nói, câu sửa, nhận xét', 'I went to school' in t and 'I go to school' in t and 'quá khứ' in t and not RAW.search(t), json.dumps(t, ensure_ascii=False)[:200])
-
         STATE['mode'] = 'offline'
-        for tab, box, btn, out in (('pronunciation', '#pronText', '#pronAnalyze', '#pronResult'), ('chat', '#chatInput', '#chatSend', '#chatBox'),
-                                   ('roleplay', '#roleInput', '#roleSend', '#roleResult'), ('tutor', '#tutorInput', '#tutorAsk', '#tutorResult'), ('personal', '', '#personalPlan', '#personalResult')):
-            fr.click(f'#teacherNav [data-tab="{tab}"]')
-            if box:
-                fr.fill(box, 'Hello there')
+        for room, btn in (('trò chuyện', '#tmTalk'), ('phát âm', '#tmPron')):
             fr.click(btn)
-            lesson.wait_js(fr, f"document.querySelector('{out}').textContent.includes('⚠️') || document.querySelector('{out}').textContent.includes('🌐')")
-            t = fr.inner_text(out)
-            check(f'Mất mạng ở tab {tab}: báo dễ hiểu, không lộ lỗi kỹ thuật, nút dùng lại được', not RAW.search(t) and not fr.is_disabled(btn), json.dumps(t, ensure_ascii=False)[:140])
+            fr.fill('#gChat textarea', 'Hello there')
+            fr.click('#gChat .gc-send')
+            fr.wait_for_selector('#gChat .gc-err', timeout=60000)
+            t = fr.inner_text('#gChat .gc-err')
+            check(f'Mất mạng ở khung {room}: báo dễ hiểu, không lộ lỗi kỹ thuật, có nút thử lại', not RAW.search(t) and fr.is_visible('#gChat .gc-err [data-a=retry]'), json.dumps(t, ensure_ascii=False)[:140])
+            fr.click('#gChat [data-a=close]')
         STATE['mode'] = 'ok'
         page.evaluate('AppHost.closeWebApp()')
 

@@ -8,6 +8,7 @@ body>main>.top>.brand,
 .page-head h1,
 main>.card>h1:first-child{display:none!important}
 .page-head h1+p{margin-top:0}
+.ex-back{display:none!important}
 #exBack[hidden]+.ex-app-t>b,#gBack[hidden]+.ex-app-t>b{display:none}
 .top>button[hidden]+h1{visibility:hidden}
 @keyframes appSheetUp{from{transform:translateY(28px);opacity:.4}to{transform:none;opacity:1}}

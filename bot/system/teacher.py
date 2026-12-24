@@ -461,6 +461,7 @@ def build_context(student: dict[str, Any], learning: dict[str, Any] | None = Non
                 'mastered': len(snap.get('recently_mastered') or []),
                 'due': sum((snap.get('due_counts') or {}).values()),
             }
+            out['mistakes'] = [{'wrong': p['wrong'], 'correct': p['correct']} for p in (snap.get('recurring_mistakes') or []) if p.get('wrong') and p.get('correct')][:6]
         except Exception:
             pass
     return out
