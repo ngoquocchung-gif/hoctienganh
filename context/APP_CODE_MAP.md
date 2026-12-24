@@ -635,8 +635,8 @@ File chính:
 - `dialogues/topic-01.json` … `topic-30.json`: dữ liệu hội thoại.
 - `expressions/topic-01.json` … `topic-30.json`: cụm/tổ hợp diễn đạt.
 - `quizzes/topic-01.json` … `topic-30.json`: câu hỏi/quiz theo topic.
-- `smart/contrast.json`, `pron.json`, `relations.json`, `visuals.json`, `smart_report.json`: dữ liệu hỗ trợ smart/phoneme/semantic/visual.
-- `build_report.json`, `packs_report.json`: báo cáo build/dataset.
+- `smart/contrast.json`, `pron.json`, `relations.json`, `visuals.json`: dữ liệu hỗ trợ smart/phoneme/semantic/visual.
+- `build_report.json`: báo cáo dataset (mục Giấy phép trong Cài đặt 6000 từ đọc file này).
 
 Khi sửa nội dung từ hoặc dữ liệu: yêu cầu các JSON topic cụ thể liên quan và `index.json`/`topics.json` khi cần; không cần upload toàn bộ 120 file data. Khi sửa engine, ưu tiên module JS/Python/API, không yêu cầu data hàng loạt.
 
