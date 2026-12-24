@@ -86,6 +86,7 @@ if [ "${RUN_E2E:-0}" = "1" ]; then
   step "e2e_exam_audio (audio chữa bài IELTS/SAT, Listening, Giáo viên: không đọc lời chỉ dẫn)"; run python3 tools/e2e_exam_audio.py
   step "e2e_thpt (THPT: tạo đề, phòng thi, nộp bài, chữa bài, luyện tập, ẩn theo ngôn ngữ sử dụng)"; run python3 tools/e2e_thpt.py
   step "e2e_one_key (key hết lượt: vỏ app, trang học và Python không tự chuyển sang key khác)"; run python3 tools/e2e_one_key.py
+  step "e2e_grammar_chat (Ngữ pháp → Hỏi gia sư: nhiều lượt, mỗi chủ điểm một cuộc, dừng/thử lại, Back)"; run python3 tools/e2e_grammar_chat.py
   step "e2e_lesson_stock (cài mới tự có bài học; cần build với COMMUNITY_LIBRARY_URL=https://lib.e2e.workers.dev)"; run python3 tools/e2e_lesson_stock.py
   step "e2e_v6_list_audio (audio 200 từ/chủ đề: máy A tạo + gửi lên kho chung, máy B vào mục từ vựng là tải về dùng ngay)"; run python3 tools/e2e_v6_list_audio.py
 fi

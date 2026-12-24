@@ -119,11 +119,11 @@
           try {
             const parts = [{ text: String(prompt) }];
             (opt.audio || []).forEach((a) => { if (a && a.data) { if (a.label) parts.push({ text: a.label }); parts.push({ inline_data: { mime_type: a.mime, data: a.data } }); } });
-            const body = { contents: [{ role: 'user', parts }], generationConfig: { temperature: opt.temperature != null ? opt.temperature : (opt.json ? 0.4 : 0.7), maxOutputTokens: opt.maxTokens || (opt.json ? 16384 : 4096) } };
+            const body = { contents: (opt.history || []).map((h) => ({ role: h.role, parts: [{ text: String(h.text) }] })).concat({ role: 'user', parts }), generationConfig: { temperature: opt.temperature != null ? opt.temperature : (opt.json ? 0.4 : 0.7), maxOutputTokens: opt.maxTokens || (opt.json ? 16384 : 4096) } };
             if (opt.json) body.generationConfig.responseMimeType = 'application/json';
             if (opt.system) body.systemInstruction = { parts: [{ text: String(opt.system) }] };
             const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
-              method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body),
+              method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body), signal: opt.signal,
             });
             const d = await r.json().catch(() => ({}));
             usage('webapp_text', model, r.ok);
@@ -136,6 +136,7 @@
             return j;
           } catch (e) {
             last = e;
+            if (opt.signal && opt.signal.aborted) throw e;
             if (!RETRY_RX.test(String(e.message)) && !(e && e.invalid)) throw e;
           }
         }

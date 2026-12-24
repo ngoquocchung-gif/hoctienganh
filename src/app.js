@@ -450,7 +450,7 @@
   const openWordAudio = () => { if (window.AppWordAudio) waitReady().then(() => window.AppWordAudio.open()); };
 
   const LESSON_URL = '/webapp/hoc-homnay?tab=mine';
-  const SKILL_PAGES = Lx.map({ 'menu:speaking': ['/webapp/speaking', '@@app.skill_pages.luyen_noi'], 'menu:listening': ['/webapp/listening', '@@app.skill_pages.luyen_nghe'],
+  const SKILL_PAGES = Lx.map({ 'menu:grammar': ['/webapp/grammar', '@@app.skill_vi.ngu_phap'], 'menu:speaking': ['/webapp/speaking', '@@app.skill_pages.luyen_noi'], 'menu:listening': ['/webapp/listening', '@@app.skill_pages.luyen_nghe'],
     'menu:writing': ['/webapp/writing', '@@app.skill_pages.luyen_viet'], 'menu:quiz': ['/webapp/quiz', '@@app.skill_pages.kiem_tra'],
     'menu:chat': ['/webapp/vip?teacher=1&tab=chat', '@@app.skill_pages.gap_giao_vien'], 'menu:roleplay': ['/webapp/vip?teacher=1&tab=roleplay', '@@app.skill_pages.gap_giao_vien'] });
   const IN_ACTIVITY = /^(quizanswer:|listening:(ans|question|replay|transcript):|rv:(show|ok|hint|no):|vocab:(answer|audio):|grammar:(answer|audio):|v6:(g|show|audio|listaudio|pt|pc)\b|speak:(retry|voicehelp)|chat:tts)/;

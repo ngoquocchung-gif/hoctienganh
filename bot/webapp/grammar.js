@@ -7,6 +7,8 @@
   const LV = G.levels.map((l) => l.code);
   const view = $('gView');
   const byId = {}; G.topics.forEach((t) => (byId[t.id] = t));
+  const Chat = window.GrammarChat;
+  const teacher = Chat.teacher;
 
   const PKEY = 'grammar_progress_v1', CKEY = 'grammar_cfg_v1';
   const DAYS = [1, 3, 7, 14, 30, 60];
@@ -90,12 +92,12 @@
       (c.level ? '<span class="gh-lv">' + T('gr.h.lv') + ' <b>' + esc(c.level) + '</b></span>' : '') + '</div></section>' +
       '<div class="g-cta">' +
       (nx ? '<button class="g-next" data-open="' + nx.id + '"><span class="gn-ico">' + nx.i + '</span><span class="gn-t"><small>' + T('gr.next') + ' ' + nx.lv + '</small><b>' + esc(nx.vi) + '</b></span><span class="gn-go">▶</span></button>' : '<div class="tipcard ok"><b>🏆 ' + T('gr.alldone') + '</b><p>' + T('gr.alldone2') + '</p></div>') +
+      '<button class="g-ask" data-chat><img src="' + esc(teacher().img.still) + '" alt=""><span><b>' + esc(T('gr.chat', { t: teacher().lower })) + '</b><small>' + esc(T('gr.c.note')) + '</small></span><i aria-hidden="true">💬</i></button>' +
       '<div class="g-two"><button class="g-mini' + (due.length ? ' due' : '') + '" data-go="#/review"><span>🔁</span><b>' + T('gr.review') + (due.length ? ' (' + due.length + ')' : '') + '</b><small>' + (due.length ? T('gr.due') : T('gr.nodue')) + '</small></button>' +
       '<button class="g-mini" data-go="#/placement"><span>🧭</span><b>' + (c.placed ? T('gr.placeagain') : T('gr.place')) + '</b><small>' + T('gr.place12') + '</small></button></div></div>' +
       '<div class="g-search"><input id="gQ" type="search" placeholder="🔎 ' + esc(T('gr.search')) + '" value="' + esc(query) + '" autocomplete="off"></div>' +
       '<div class="g-tabs" id="gTabs">' + LV.map((l) => { const n = G.topics.filter((t) => t.lv === l).length, d = G.topics.filter((t) => t.lv === l && status(t.id, P).k === 'done').length; return '<button data-lv="' + l + '"' + (l === tabLv ? ' class="on"' : '') + ' style="--lc:' + lvInfo(l).color + '"><b>' + l + '</b><small>' + d + '/' + n + '</small></button>'; }).join('') + '</div>' +
-      '<div id="gList"></div>' +
-      '<button class="g-chat" data-chat>💬 ' + T('gr.chat') + '</button>';
+      '<div id="gList"></div>';
     const list = () => {
       const q = fold(query.trim());
       const items = q ? G.topics.filter((t) => fold(t.vi + ' ' + t.en + ' ' + t.d + ' ' + t.f).includes(q)) : G.topics.filter((t) => t.lv === tabLv);
@@ -106,7 +108,7 @@
     list();
     $('gTabs').onclick = (e) => { const b = e.target.closest('[data-lv]'); if (!b) return; tabLv = b.dataset.lv; query = ''; $('gQ').value = ''; EX.qsa('#gTabs button').forEach((x) => x.classList.toggle('on', x === b)); list(); };
     $('gQ').oninput = () => { query = $('gQ').value; list(); };
-    view.querySelector('[data-chat]').onclick = () => { try { window.parent.AppHost.openTile('menu:grammar'); } catch (_) { EX.toast(T('gr.chathint')); } };
+    view.querySelector('[data-chat]').onclick = () => Chat.open();
     EX.qsa('[data-go]', view).forEach((b) => (b.onclick = () => { location.hash = b.dataset.go; }));
     view.onclick = null;
     view.addEventListener('click', openHandler);
@@ -126,6 +128,10 @@
   }
   const simple = (s) => String(s || '').toLowerCase().replace(/[.,!?;:"“”]/g, '').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
 
+  function whyQuestion(it, given) {
+    const right = it.choices ? it.choices[it.answer] : it.answer;
+    return it.sentence ? T('gr.c.q_in', { s: it.sentence.replace(/_{3,}/g, '___'), w: given, r: right }) : T('gr.c.q_why', { w: given, r: right });
+  }
   function runItems(host, items, opts, done) {
     let i = 0; const res = [];
     const draw = () => {
@@ -146,8 +152,9 @@
         EX.qsa('button.it-ch, .tok, [data-check]', host).forEach((b) => (b.disabled = true));
         const inp = $('itIn'); if (inp) inp.disabled = true;
         fb.className = 'it-fb ' + (ok ? 'ok' : 'bad');
-        fb.innerHTML = '<b>' + (ok ? EX.pick(['✓ ' + T('gr.ok1'), '✓ ' + T('gr.ok2'), '✓ ' + T('gr.ok3')]) : '✗ ' + T('gr.bad')) + '</b>' + (extra || '') + (it.why ? '<p>' + esc(it.why) + '</p>' : '') + (it.explain ? '<p>' + esc(it.explain) + '</p>' : '') + '<button class="ex-btn ' + (ok ? 'ok' : 'pri') + ' wide" data-next>' + (i + 1 < items.length ? T('gr.nextq') : T('gr.result')) + '</button>';
+        fb.innerHTML = '<b>' + (ok ? EX.pick(['✓ ' + T('gr.ok1'), '✓ ' + T('gr.ok2'), '✓ ' + T('gr.ok3')]) : '✗ ' + T('gr.bad')) + '</b>' + (extra || '') + (it.why ? '<p>' + esc(it.why) + '</p>' : '') + (it.explain ? '<p>' + esc(it.explain) + '</p>' : '') + (!ok && !opts.noAsk ? '<button class="ex-btn ghost wide" data-askwhy>💬 ' + esc(T('gr.c.why')) + '</button>' : '') + '<button class="ex-btn ' + (ok ? 'ok' : 'pri') + ' wide" data-next>' + (i + 1 < items.length ? T('gr.nextq') : T('gr.result')) + '</button>';
         fb.querySelector('[data-next]').onclick = () => { i++; draw(); };
+        const ask = fb.querySelector('[data-askwhy]'); if (ask) ask.onclick = () => { ask.remove(); Chat.open(it.topic, whyQuestion(it, given)); };
         fb.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         if (ok) EX.haptic('success');
       };
@@ -187,10 +194,11 @@
     document.body.classList.add('in-test');
     const li = lvInfo(t.lv);
     let step = 0; const warm = [];
-    view.innerHTML = '<div class="ls"><header class="ls-bar"><button class="tst-x" data-x aria-label="' + esc(T('gr.close')) + '">✕</button><div class="ls-t"><b>' + t.i + ' ' + esc(t.vi) + '</b><small>' + esc(t.en) + '</small></div><span class="lv-b" style="--lc:' + li.color + '">' + t.lv + '</span></header>' +
+    view.innerHTML = '<div class="ls"><header class="ls-bar"><button class="tst-x" data-x aria-label="' + esc(T('gr.close')) + '">✕</button><div class="ls-t"><b>' + t.i + ' ' + esc(t.vi) + '</b><small>' + esc(t.en) + '</small></div><button class="ls-ask" data-chat aria-label="' + esc(T('gr.c.topic')) + '">💬 ' + esc(T('gr.c.ask')) + '</button><span class="lv-b" style="--lc:' + li.color + '">' + t.lv + '</span></header>' +
       '<div class="ls-steps" id="lsSteps">' + STEPS.map((s, i) => '<span data-i="' + i + '"><i></i><small>' + s + '</small></span>').join('') + '</div><div class="ls-body" id="lsBody"></div>' +
       '<nav class="ls-nav" id="lsNav"><button class="ex-btn ghost" data-prev>‹</button><button class="ex-btn pri" data-next>' + T('gr.cont') + '</button></nav></div>';
     view.querySelector('[data-x]').onclick = () => { EX.stopSpeak(); location.hash = '#/'; };
+    view.querySelector('[data-chat]').onclick = () => Chat.open(t.id);
     const body = $('lsBody'), nav = $('lsNav');
     const go = (n) => { step = Math.max(0, Math.min(STEPS.length - 1, n)); draw(); };
     nav.querySelector('[data-prev]').onclick = () => go(step - 1);
@@ -249,6 +257,7 @@
         '<div class="more"><h3>' + T('gr.deeper') + '</h3>' +
         '<button class="more-i" data-ai><span>🤖</span><b>' + T('gr.ai.t') + '</b><small>' + T('gr.ai.d') + '</small></button>' +
         '<button class="more-i" data-write><span>✍️</span><b>' + T('gr.wr.t') + '</b><small>' + T('gr.wr.d') + '</small></button>' +
+        '<button class="more-i" data-ask><span>💬</span><b>' + esc(T('gr.c.topic')) + '</b><small>' + esc(T('gr.c.note')) + '</small></button>' +
         '<button class="more-i" data-teacher><span>👩‍🏫</span><b>' + T('gr.te.t') + '</b><small>' + T('gr.te.d') + '</small></button>' +
         '<button class="more-i" data-again><span>↻</span><b>' + T('gr.ag.t') + '</b><small>' + T('gr.ag.d') + '</small></button></div>' +
         '<div class="rv-act"><button class="ex-btn ghost" data-home>' + T('gr.home') + '</button>' + (nx ? '<button class="ex-btn pri" data-nx>' + T('gr.nxt') + '</button>' : '') + '</div>';
@@ -256,6 +265,7 @@
       const nb = body.querySelector('[data-nx]'); nb && (nb.onclick = () => { location.hash = '#/t/' + nx.id; });
       body.querySelector('[data-again]').onclick = () => go(5);
       body.querySelector('[data-teacher]').onclick = () => { location.href = '/webapp/vip?teacher=1&grammar=' + encodeURIComponent(t.id); };
+      body.querySelector('[data-ask]').onclick = () => Chat.open(t.id);
       body.querySelector('[data-ai]').onclick = () => aiPractice();
       body.querySelector('[data-write]').onclick = () => writePractice();
       try { window.scrollTo(0, 0); } catch (_) {}
@@ -328,7 +338,7 @@
     body.querySelector('[data-s]').onclick = () => {
       const items = LV.flatMap((lv) => EX.shuffle(G.topics.filter((t) => t.lv === lv)).slice(0, 2).map((t) => Object.assign(chooseItem(t, Math.floor(Math.random() * 2)), { lv, why: '' })));
       body.innerHTML = '<div class="card-s" id="plBox"></div>';
-      runItems($('plBox'), items, { tag: () => '' }, (res) => {
+      runItems($('plBox'), items, { tag: () => '', noAsk: true }, (res) => {
         const per = {}; res.forEach((r) => { const p = per[r.item.lv] = per[r.item.lv] || 0; per[r.item.lv] = p + (r.ok ? 1 : 0); });
         let rec = 'A1'; for (const lv of LV) { if ((per[lv] || 0) === 2) rec = LV[Math.min(LV.length - 1, LV.indexOf(lv) + 1)]; else break; }
         if ((per.C2 || 0) === 2 && LV.every((lv) => per[lv] === 2)) rec = 'C2';
@@ -344,7 +354,7 @@
   }
 
   function route() {
-    EX.closeSheet(); EX.cleanup();
+    EX.closeSheet(); Chat.close(); EX.cleanup();
     view.removeEventListener('click', openHandler);
     const h = location.hash.replace(/^#\/?/, ''); const [p, arg] = h.split('/');
     try { window.scrollTo(0, 0); } catch (_) {}
@@ -355,7 +365,7 @@
   }
   window.addEventListener('hashchange', route);
   if (window.AppWebView && AppWebView.onBack) AppWebView.onBack(() => {
-    if (EX.backSheet()) return true;
+    if (EX.backSheet() || Chat.close()) return true;
     if (document.querySelector('.ex-busy')) return true;
     EX.stopSpeak(); return nav.back();
   });
