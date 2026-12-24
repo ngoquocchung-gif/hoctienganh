@@ -42,16 +42,10 @@ def main():
 
             page.click('#tabbar [data-view=learn]')
             page.wait_for_timeout(600)
-            groups = page.evaluate("[...document.querySelectorAll('#learnPager > .hpage')].map(b => b.id)")
-            slides = page.evaluate("[...document.querySelectorAll('#learnTabs [data-slide]')].map(b => b.dataset.slide)")
-            check(f'[{scheme}] Học tập: 2 trang vuốt ngang Kỹ năng / Bài học AI, tab khớp, không còn Kho bài', groups == ['lSkills', 'lAi'] and slides == ['lSkills', 'lAi'] and page.locator('#lLib').count() == 0, f'{groups} | {slides}')
-            page.click('#learnTabs [data-slide=lAi]')
-            page.wait_for_timeout(900)
-            moved = page.evaluate("document.getElementById('learnPager').scrollLeft")
-            ai_tiles = page.evaluate("[...document.querySelectorAll('#lAi .ai-grid > *')].map(b => b.getAttribute('data-webapp') || '')")
-            check(f'[{scheme}] Học tập: bấm tab Bài học AI cuộn ngang sang trang 2, chỉ còn Bài học của tôi + Tạo bài học mới', moved > 0 and len(ai_tiles) == 2 and ai_tiles == ['/webapp/hoc-homnay?tab=mine', '/webapp/hoc-homnay?tab=create'], f'{moved} | {ai_tiles}')
-            page.click('#learnTabs [data-slide=lSkills]')
-            page.wait_for_timeout(900)
+            heads = page.locator('#vLearn .sec').count()
+            tiles = page.evaluate("[...document.querySelectorAll('#vLearn .ai-grid > *')].map(b => b.getAttribute('data-webapp') || '')")
+            check(f'[{scheme}] Học tập: một trang gồm Luyện kỹ năng, Bài học AI, Sự nghiệp; không còn tab con và Kho bài', heads == 3 and page.locator('#learnTabs, #learnPager, #lLib').count() == 0
+                  and tiles == ['/webapp/hoc-homnay?tab=mine', '/webapp/hoc-homnay?tab=create'], f'{heads} | {tiles}')
             check(f'[{scheme}] Học tập: không còn Lộ trình mỗi ngày / Kế hoạch / Ôn tập / Từ vựng mỗi ngày',
                   page.locator('#lPath, #lPlan, #lReview, #lVocab, .lp-duo, .vocab-card').count() == 0
                   and 'Lộ trình mỗi ngày' not in page.inner_text('#vLearn'))

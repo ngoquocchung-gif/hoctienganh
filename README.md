@@ -13,7 +13,7 @@ Toàn bộ mã gia sư viết bằng Python (`bot/system`, `bot/commands`) chạ
 ```
 ┌──────────────── Ứng dụng Android (Capacitor WebView) ─────────────────┐
 │ index.html + app.js  — 5 khu vực: Trang chủ · Học tập · Gia sư AI ·     │
-│                        Tiến độ · Cá nhân (+ màn Bài học, Kho bài)      │
+│                        Tiến độ · Cá nhân (+ màn Bài học)               │
 │ tokens.css + app.css — Design System chung (sáng/tối)                  │
 │   • hiển thị tin của gia sư (chữ định dạng, nút bấm, voice, audio, ảnh)│
 │   • lưu lịch sử bài (IndexedDB)                                        │
@@ -117,7 +117,7 @@ Gồm: cú pháp toàn bộ Python/JS, runtime Python thật trong Pyodide (Node
 
 | Lệnh | Nội dung |
 |---|---|
-| `python3 tools/e2e.py` | Luồng học chính: khởi động, onboarding, từ vựng + TTS, ngữ pháp, quiz, viết, nghe, 6000 từ, Mindmap, VIP, voice, kho bài, CSDL bền vững, hướng dẫn, điều hướng, Tiến độ, nút Back |
+| `python3 tools/e2e.py` | Luồng học chính: khởi động, onboarding, từ vựng + TTS, ngữ pháp, quiz, viết, nghe, 6000 từ, Mindmap, VIP, voice, tự dọn tin cũ, CSDL bền vững, hướng dẫn, điều hướng, Tiến độ, nút Back |
 | `python3 tools/webcheck.py` | Mọi trang WebApp và các màn 6000 từ |
 | `e2e_lesson.py`, `e2e_image.py` | Học hôm nay, tạo bài + ảnh Cloudflare |
 | `e2e_play.py` | Yêu cầu CH Play (build với `CONTACT_EMAIL`, `REPORT_FORM_ID`, `REPORT_FORM_ENTRY`) |

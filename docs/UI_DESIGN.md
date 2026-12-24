@@ -7,15 +7,15 @@ Chi tiết DOM từng màn: `context/APP_CODE_MAP.md` Mục 3 và 5. Tài liệu
 | Tab | `data-view` | View | Vai trò |
 |---|---|---|---|
 | 🏠 Trang chủ | `home` | `#vHome` | Hôm nay cần làm gì: chào, Bắt đầu học / Học theo kế hoạch, Luyện nhanh, giáo viên |
-| 📘 Học tập | `learn` | `#vLearn` | Luyện kỹ năng, Bài học AI, Kho bài |
+| 📘 Học tập | `learn` | `#vLearn` | Luyện kỹ năng, Bài học AI, Nghề nghiệp |
 | 💬 Gia sư AI | `tutor` | `#vTutor` | Gặp giáo viên, Hội thoại Live, Phiên dịch Live, Luyện thi |
 | 📈 Tiến độ | `progress` | `#vProgress` | Tổng quan, Kế hoạch hôm nay, Ôn tập, Năng lực theo kỹ năng, Điểm cần cải thiện, 7 ngày qua, 6000 từ |
 | 👤 Cá nhân | `settings` | `#vSettings` | 6 trang vuốt ngang: Hồ sơ, Học tập & nhắc học, Giao diện, Dịch vụ AI (kèm quảng cáo), Dữ liệu, Trợ giúp |
 
-Màn con (không có tab, nút ← và Back Android quay về tab đã mở nó): `lesson` (`#vLesson`), `library` (`#vLibrary`), `guide` (`#vGuide`).
+Màn con (không có tab, nút ← và Back Android quay về tab đã mở nó): `lesson` (`#vLesson`), `guide` (`#vGuide`).
 
 - Một hệ thống điều hướng duy nhất: `UI.show(view)` / `UI.back()` trong `src/app.js`, mở cho test và WebApp qua `window.AppNav = {show, back, view}`.
-- Vuốt ngang chuyển giữa 5 tab theo thứ tự trên (`setupSwipeNav()`); trang ngang bên trong (Học tập, Cá nhân) được ưu tiên, chỉ khi tới đầu/cuối mới sang tab kề. Màn con không vuốt, thanh tab dưới vẫn dùng bình thường.
+- Vuốt ngang chuyển giữa 5 tab theo thứ tự trên (`setupSwipeNav()`); trang ngang bên trong (Cá nhân) được ưu tiên, chỉ khi tới đầu/cuối mới sang tab kề. Màn con không vuốt, thanh tab dưới vẫn dùng bình thường.
 - Trang Bài học AI (WebApp) cũng vuốt ngang giữa Bài học của tôi → Tạo bài học mới → Cộng đồng; bấm tab ở đầu trang vẫn dùng được.
 - Một event delegation trên `#views` cho `data-tile`, `data-cmd`, `data-webapp`, `data-guide`, `data-view` (nội dung bài học `#screen` được bỏ qua).
 - Bảng trượt của app thay trang web ở Cá nhân: `KeySheet` (API key), `PrivacySheet`, bảng 6000 từ, Giờ nhận từ.

@@ -78,7 +78,7 @@ _Những việc nên làm ngay lần đầu_
 _Bản đồ nhanh của app_
 
 - 🏠 **Trang chủ**: mục cần ôn và 4 ô luyện nhanh.
-- 📘 **Học tập**: luyện kỹ năng và **Bài học AI** (vuốt ngang để chuyển).
+- 📘 **Học tập**: luyện kỹ năng và **Bài học AI**.
 - 💬 **Gia sư AI**: giáo viên, Hội thoại Live, Phiên dịch và Luyện thi.
 - 📈 **Tiến độ**: chuỗi ngày, điểm từng kỹ năng, lỗi hay lặp và báo cáo tuần.
 - 👤 **Cá nhân**: hồ sơ, nhắc học, giao diện, ngôn ngữ, API key và sao lưu.
@@ -190,7 +190,7 @@ _Đừng để mất tiến độ_
 
 > ⚠️ Tiến độ học nằm trên điện thoại. Nếu máy bật sao lưu Google, cài lại app **có thể** tự khôi phục API key và dữ liệu học (không gồm audio), nhưng không đảm bảo. Hãy **sao lưu định kỳ**, nhất là trước khi gỡ app hoặc đổi máy.
 
-1. **Sao lưu** – Tab **Cá nhân** → **Xuất bản sao lưu** → **Sao lưu đầy đủ** (có thể tick "kèm audio bài học") → chọn nơi lưu tệp `engmio_….eatbackup`: Google Drive, Gmail, hoặc Zalo "Cloud của tôi". Tệp không chứa API key.
+1. **Sao lưu** – Tab **Cá nhân** → **Xuất bản sao lưu** → **Sao lưu đầy đủ** (có thể tick "kèm audio bài học") → chọn nơi lưu tệp `english_ai_tutor_….eatbackup`: Google Drive, Gmail, hoặc Zalo "Cloud của tôi". Tệp không chứa API key.
 2. **Khôi phục trên máy mới** – Cài app → tab **Cá nhân** → **Khôi phục dữ liệu** → chọn tệp .eatbackup (hoặc .db kiểu cũ) đã lưu. App khởi động lại với tiến độ cũ; nhớ dán lại API key.
 
 <a id="13-privacy"></a>

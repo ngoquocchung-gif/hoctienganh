@@ -349,7 +349,6 @@
     return esc(text).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
   }
   const timeOf = (d) => window.AppI18n.fmt.time(d || Date.now() / 1000);
-  const dayOf = (d) => window.AppI18n.fmt.date(d || Date.now() / 1000, { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
 
   let currentAudio = null;
   function player(blob, opts = {}) {
@@ -478,21 +477,20 @@
 
   const newPage = (key, items) => ({ key: key || '', items: items || [], error: null });
   const Chat = {
-    msgs: [], byId: new Map(), page: newPage(), jobs: [], cbWait: new Map(), unseen: [], edited: new Set(), seq: 0, flow: Promise.resolve(),
+    byId: new Map(), page: newPage(), jobs: [], cbWait: new Map(), unseen: [], edited: new Set(), seq: 0, flow: Promise.resolve(),
     get awaiting() { return this.jobs.filter((j) => j.page === this.page).length; },
     noteError(text) {
       const job = this.jobs[this.jobs.length - 1]; if (!job) return;
       job.errs.push(String(text).replace(/^\[[^\]]+\]\s*/, '').replace(/^[\w -]*(callback )?failed[^:]*:\s*/i, ''));
     },
     async load() {
-      this.msgs = await Store.all();
-      this.msgs.sort((a, b) => (a.date - b.date) || (String(a.id) < String(b.id) ? -1 : 1));
-      for (const m of this.msgs) this.byId.set(m.id, m);
-      this.page.items = LS.get('app_screen', []).map((id) => this.byId.get(id)).filter(Boolean);
+      const screen = LS.get('app_screen', []), keep = new Set(screen.concat(LS.get('app_unseen', [])));
+      for (const m of await Store.all()) { if (keep.has(m.id)) this.byId.set(m.id, m); else Store.del(m.id); }
+      this.page.items = screen.map((id) => this.byId.get(id)).filter(Boolean);
       this.unseen = LS.get('app_unseen', []).filter((id) => this.byId.has(id));
     },
     save() { LS.set('app_screen', this.page.items.slice(-40).map((m) => m.id)); LS.set('app_unseen', this.unseen.slice(-10)); },
-    async add(m) { this.msgs.push(m); this.byId.set(m.id, m); await Store.put(m); },
+    async add(m) { this.byId.set(m.id, m); await Store.put(m); },
     put(page, msg) {
       const i = page.items.findIndex((x) => x.id === msg.id);
       if (i >= 0) page.items[i] = msg; else page.items.push(msg);
@@ -523,14 +521,14 @@
         const old = this.byId.get(ev.msg.id) || {};
         const msg = { ...old, ...ev.msg, from: 'bot', blob: old.blob, run: job ? job.run : old.run };
         this.edited.add(msg.id);
-        this.byId.set(msg.id, msg); const i = this.msgs.findIndex((x) => x.id === msg.id); if (i >= 0) this.msgs[i] = msg;
+        this.byId.set(msg.id, msg);
         await Store.put(msg);
         if (ads()) ads().observe(msg);
         if (isMainMenu(msg)) { page.items = page.items.filter((x) => x.id !== msg.id); this.save(); this.toHome(job); return; }
         if (!job && page.items.some((x) => x.id === msg.id)) { this.put(page, msg); Lesson.render(msg.id); }
         else this.place(msg, job);
       } else if (ev.op === 'delete') {
-        this.byId.delete(ev.id); this.msgs = this.msgs.filter((x) => x.id !== ev.id); await Store.del(ev.id);
+        this.byId.delete(ev.id); await Store.del(ev.id);
         page.items = page.items.filter((x) => x.id !== ev.id); this.unseen = this.unseen.filter((x) => x !== ev.id); this.save();
         const el = page === this.page && document.querySelector(`[data-id="${ev.id}"]`); if (el) el.remove();
       } else if (ev.op === 'cb_answer') {
@@ -1129,72 +1127,11 @@
     if (k === 'plan') LearnHub.planSheet(); else if (k === 'review') LearnHub.reviewSheet(); else if (k === 'report') LearnHub.reportSheet(7);
   }, true);
 
-  const CHIPS = Lx.map([
-    ['all', '@@app.chips.tat_ca', null], ['v6', '@@app.chips.6000_tu', /#tu6000|6000 tu|tu vung hom nay|mindmap/], ['vocab', '@@app.chips.tu_vung', /tu vung|tu moi|vocabulary/],
-    ['grammar', '@@app.chips.ngu_phap', /ngu phap|grammar/], ['listen', '@@app.chips.nghe', /\bnghe\b|listening/], ['speak', '@@app.chips.noi', /speaking|luyen noi|phat am/],
-    ['write', '@@app.chips.viet', /bai viet|luyen viet|writing/], ['review', '@@app.chips.on_tap', /on tap|review/], ['quiz', '📝 Quiz', /quiz/], ['lesson', '@@app.chips.bai_hoc', /hoc hom nay|bai hoc/],
-  ]);
-  const DAYS = Lx.map([['all', '@@app.days.moi_luc', 0], ['today', '@@app.days.hom_nay', 1], ['7', '@@app.days.7_ngay', 7], ['30', '@@app.days.30_ngay', 30]]);
-  const Library = {
-    chip: 'all', days: 'all',
-    setup() {
-      const box = $('libChips');
-      box.innerHTML = CHIPS.map(([k, label]) => `<button data-k="${k}" class="${k === 'all' ? 'on' : ''}" aria-pressed="${k === 'all'}">${esc(label)}</button>`).join('');
-      box.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; this.chip = b.dataset.k; box.querySelectorAll('button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); this.render(); };
-      const dbox = $('libDays');
-      dbox.innerHTML = DAYS.map(([k, label]) => `<button data-k="${k}" class="${k === 'all' ? 'on' : ''}" aria-pressed="${k === 'all'}">${esc(label)}</button>`).join('');
-      dbox.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; this.days = b.dataset.k; dbox.querySelectorAll('button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); this.render(); };
-      let t = null; $('libSearch').oninput = () => { clearTimeout(t); t = setTimeout(() => this.render(), 160); };
-    },
-    items({ q = '', chip = 'all', days = 'all', limit = 300 } = {}) {
-      const rx = (CHIPS.find((c) => c[0] === chip) || [])[2];
-      const nDays = (DAYS.find((d) => d[0] === days) || [])[2] || 0;
-      const since = nDays ? (new Date().setHours(0, 0, 0, 0) - (nDays - 1) * 86400000) / 1000 : 0;
-      const out = [];
-      for (let i = Chat.msgs.length - 1; i >= 0 && out.length < limit; i--) {
-        const m = Chat.msgs[i];
-        if (m.from === 'me' || isMainMenu(m)) continue;
-        if (since && (m.date || 0) < since) continue;
-        const plain = plainText(m); const f = fold(plain);
-        if (!m.blob && plain.trim().length < 30) continue;
-        if (rx && !rx.test(f)) continue;
-        if (q && !f.includes(q)) continue;
-        out.push({ m, plain, f });
-      }
-      return out;
-    },
-    row({ m, plain, f }, q = '') {
-      const cat = CHIPS.slice(1).find((c) => c[2].test(f));
-      const T = niceTitle(m);
-      const icon = T.emo || { audio: '🎧', voice: '🔊', photo: '🖼️', document: '📎' }[m.kind] || (cat ? cat[1].split(' ')[0] : '📄');
-      const lines = plain.split('\n').filter((x) => x.trim() && !/^[━─═—_=\-]{4,}$|^(#\S+\s*)+$/.test(x.trim())).map((x) => x.replace(/^(?:\p{Extended_Pictographic}️?\s*)+/u, '').trim());
-      let snip = lines.slice(1).join(' · ').slice(0, 220);
-      if (q) { const at = fold(snip).indexOf(q); snip = esc(snip).replace(new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'i'), '<mark>$1</mark>'); if (at < 0) snip = esc(lines.slice(1).join(' · ').slice(0, 220)); }
-      else snip = esc(snip);
-      const el = document.createElement('div'); el.className = 'li'; el.setAttribute('role', 'button'); el.tabIndex = 0;
-      el.innerHTML = `<div class="ic-b" aria-hidden="true">${icon}</div><div class="tx"><b>${esc(T.title)}</b><span>${snip}</span><small>${esc(dayShort(m.date))} · ${esc(timeOf(m.date))}</small></div>`;
-      el.onclick = () => Chat.openMessage(m.id);
-      el.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } };
-      return el;
-    },
-    render() {
-      const q = fold($('libSearch').value.trim());
-      const list = $('libList'); list.innerHTML = '';
-      const items = this.items({ q, chip: this.chip, days: this.days });
-      let lastDay = '';
-      for (const it of items) {
-        const d = dayOf(it.m.date); if (d !== lastDay) { const h = document.createElement('div'); h.className = 'day'; h.textContent = d; list.appendChild(h); lastDay = d; }
-        list.appendChild(this.row(it, q));
-      }
-      if (!items.length) list.innerHTML = `<div class="empty"><div class="empty-ico"><svg class="ic"><use href="#i-archive"/></svg></div><b>${Chat.msgs.length ? Lx('app.library.chua_co_bai_phu_hop') : Lx('app.library.kho_bai_dang_trong')}</b><div class="muted">${Chat.msgs.length ? Lx('app.library.thu_bo_bot_bo_loc_hoac') : Lx('app.library.moi_bai_gia_su_gui_deu')}</div></div>`;
-    },
-  };
-
   const TITLES = Lx.map({ home: 'Engmio', learn: '@@app.titles.hoc_tap', tutor: '@@app.titles.gia_su_ai', progress: '@@app.titles.tien_do', settings: '@@app.titles.ca_nhan',
-    lesson: '@@app.titles.bai_hoc', library: '@@app.titles.kho_bai_da_hoc', guide: '@@app.titles.huong_dan_su_dung' });
-  const VIEW_IDS = { home: 'vHome', learn: 'vLearn', tutor: 'vTutor', progress: 'vProgress', settings: 'vSettings', lesson: 'vLesson', library: 'vLibrary', guide: 'vGuide' };
+    lesson: '@@app.titles.bai_hoc', guide: '@@app.titles.huong_dan_su_dung' });
+  const VIEW_IDS = { home: 'vHome', learn: 'vLearn', tutor: 'vTutor', progress: 'vProgress', settings: 'vSettings', lesson: 'vLesson', guide: 'vGuide' };
   const ROOTS = ['home', 'learn', 'tutor', 'progress', 'settings'];
-  const SUB_OF = { lesson: 'learn', library: 'learn', guide: 'settings' };
+  const SUB_OF = { lesson: 'learn', guide: 'settings' };
   const Thpt = {
     ok() { try { const I = window.AppI18n; return !!(I && I.native && I.native() === 'vi'); } catch (_) { return false; } },
     isUrl(url) { return /[?&]exam=thpt(?:[&#]|$)|#\/(?:history\/)?thpt(?:[/?]|$)/.test(String(url || '')); },
@@ -1273,7 +1210,6 @@
       if (view === 'lesson') { const ids = Chat.page.items.map((m) => m.id); Chat.unseen = Chat.unseen.filter((id) => !ids.includes(id)); Chat.save(); $('lessonDot').hidden = !Chat.unseen.length; Lesson.render(); }
       if (view !== 'lesson') $('topProg').hidden = true;
       Answer.sync();
-      if (view === 'library') Library.render();
       if (view === 'settings') { renderSettings(); if (changed && Prof.data) Prof.load().then((ch) => { if (ch && UI.view === 'settings') renderSettings(); }); }
       if (view === 'guide' && !(again && $('guideBody').firstChild)) renderGuide();
       if (ads() && ads().onView) ads().onView(view);
@@ -1282,7 +1218,6 @@
     status(t) { $('status').textContent = t || ''; },
     flash(t) { const s = $('status'); s.textContent = t; s.classList.add('flash'); clearTimeout(this._ft); this._ft = setTimeout(() => { if (s.textContent === t) s.textContent = Chat.jobs.length ? Lx('app.ui.gia_su_dang_soan_bai') : ''; s.classList.remove('flash'); }, 2800); },
   };
-  const dayShort = (d) => window.AppI18n.fmt.date(d || Date.now() / 1000, { day: '2-digit', month: '2-digit' });
 
   function zoom(src) { const z = document.createElement('div'); z.className = 'zoom'; z.innerHTML = `<img src="${esc(src)}">`; z.onclick = () => z.remove(); document.body.appendChild(z); }
   function openExternal(url) { if (ads() && ads().noteExternal) ads().noteExternal(); try { window.open(url, '_blank'); } catch (_) { location.href = url; } }
@@ -1333,7 +1268,6 @@
       else if (el.dataset.webapp) { if (examBlocked(el.dataset.webapp)) return; (async () => { await navAd(el.dataset.webapp); WebApp.open(el.dataset.webapp, ((el.querySelector('.rt b, .t-tx b, b, span') || el).textContent || '').trim()); })(); }
       else if (el.dataset.view) UI.show(el.dataset.view);
     });
-    wirePager($('learnPager'), $('learnTabs'));
     setupSwipeNav();
   }
   function wirePager(pager, bar) {
@@ -2090,7 +2024,6 @@
         ${window.AppAnalytics && window.AppAnalytics.available() ? swRow('fAnalytics', 'i-progress', 'var(--c-info)', Lx('app.analytics.title'), Lx('app.analytics.sub'), window.AppAnalytics.enabled()) : ''}
         ${setRow('fPolicy', 'i-lock', 'var(--c-muted)', Lx('app.render_settings.chinh_sach_quyen_rieng_tu'), Lx('app.render_settings.du_lieu_hoc_nam_tren_may'))}
         ${setRow('fTerms', 'i-info', 'var(--c-muted)', Lx('terms.title'), Lx('terms.sub'))}
-        ${setRow('fClearChat', 'i-trash', 'var(--c-danger)', Lx('app.render_settings.xoa_kho_bai_da_luu'), Lx('app.render_settings.khong_xoa_tien_do_tu_vung'), ' danger')}
       </div>
 
       </section><section class="hpage spage" id="sHelp">
@@ -2178,11 +2111,6 @@
     on('fExport', () => { if (ads() && ads().noteExternal) ads().noteExternal(); exportDb(); });
     on('fImport', () => { if (ads() && ads().noteExternal) ads().noteExternal(); c.querySelector('#fFile').click(); });
     c.querySelector('#fFile').onchange = (e) => importDb(e.target.files[0]);
-    on('fClearChat', async () => {
-      if (await dialog({ message: Lx('app.render_settings.xoa_toan_bo_bai_da_luu'), buttons: [{ id: 'cancel', type: 'cancel' }, { id: 'ok', type: 'destructive' }] }) !== 'ok') return;
-      const tx = Store.db.transaction('msgs', 'readwrite'); tx.objectStore('msgs').clear();
-      tx.oncomplete = () => { Chat.msgs = []; Chat.byId.clear(); Chat.page = newPage(); Chat.unseen = []; UI.trail = UI.trail.filter((e) => e.view !== 'lesson'); Chat.save(); toast(Lx('app.render_settings.da_xoa_kho_bai')); persistContent(true); };
-    });
     const LN = plugin('LocalNotifications');
     if (isNative && LN && LN.checkPermissions) LN.checkPermissions().then((pm) => {
       const ok = pm.display === 'granted'; const el = c.querySelector('#fNotif'); if (!el) return;
@@ -2658,10 +2586,6 @@
           ${item(Lx('app.v6_sheet.giong_mac_dinh'), '', segs('accent', [['us', Lx('app.v6_sheet.anh_my_us')], ['uk', Lx('v6.app.anh_anh_uk')]], set.accent === 'uk' ? 'uk' : 'us'))}
           ${item(Lx('app.v6_sheet.toc_do_doc'), '', segs('rate', [0.75, 1, 1.25, 1.5].map((r) => [r, r + '×']), Number(pr.rate || 1)))}
         </div>
-        <div class="vh-cap">${Lx('app.v6_sheet.on_tap_thong_minh')}</div>
-        <div class="sh-group">
-          ${item(Lx('app.v6_sheet.thuat_toan_on'), Lx('app.v6_sheet.sm_2_co_dien_fsrs_thich'), segs('algorithm', [['sm2', 'SM-2'], ['fsrs', 'FSRS-4.5']], sm.algorithm === 'fsrs' ? 'fsrs' : 'sm2'))}
-        </div>
         <div class="sh-group sh-links">
           ${link('remind', 'i-clock', 'var(--c-warning)', Lx('app.v6_sheet.gio_nhan_tu_moi_moi_ngay'), esc(RemindSheet.label()))}
           ${link('more', 'i-sliders', 'var(--k-v6)', Lx('app.v6_sheet.cai_dat_nang_cao'), Lx('app.v6_sheet.giong_doc_tren_may_do_kho'))}
@@ -2676,8 +2600,8 @@
       b.querySelectorAll('[data-v6]').forEach((x) => { x.onclick = async () => {
         if (x.classList.contains('on')) return;
         const key = x.dataset.v6, raw = x.dataset.val;
-        const val = key === 'accent' || key === 'algorithm' ? raw : Number(raw);
-        const part = key === 'rate' ? 'prefs' : key === 'algorithm' || key === 'session_minutes' ? 'smart' : 'settings';
+        const val = key === 'accent' ? raw : Number(raw);
+        const part = key === 'rate' ? 'prefs' : key === 'session_minutes' ? 'smart' : 'settings';
         const grp = x.parentElement; grp.querySelectorAll('.seg').forEach((s) => { s.classList.toggle('on', s === x); s.setAttribute('aria-checked', String(s === x)); });
         x.classList.add('busy');
         try { await this.save(part, { [key]: val }); toast(Lx('app.v6_sheet.da_luu')); }
@@ -2688,7 +2612,7 @@
   };
 
   const BACKUP_IDB = [
-    { name: 'english_ai_tutor_chat', label: 'app.render_storage_box.kho_bai_tro_chuyen' },
+    { name: 'english_ai_tutor_chat', label: 'app.titles.bai_hoc' },
     { name: 'english_coach_vip_audio', audioStore: 'audio', label: 'app.render_storage_box.noi_dung_bai_hoc_ai' },
     { name: 'vocab6000', label: 'app.render_storage_box.du_lieu_6000_tu_tren_may' },
     { name: 'english_coach_exam', label: 'app.html.tutor.luyen_thi' },
@@ -2714,10 +2638,10 @@
   async function renderStorageBox() {
     const box = $('fStorage'); if (!box) return;
     box.textContent = Lx('app.render_storage_box.dang_do');
-    const [est, py, vip, chat, v6, words] = await Promise.all([
+    const [est, py, vip, v6, words] = await Promise.all([
       navigator.storage && navigator.storage.estimate ? navigator.storage.estimate().catch(() => null) : null,
       Server.ready ? Server.call('storage_info', null, {}).then((r) => r.result).catch(() => null) : null,
-      EatBackup.idbUsage(VIP_IDB).catch(() => null), EatBackup.idbUsage('english_ai_tutor_chat').catch(() => null), EatBackup.idbUsage('vocab6000').catch(() => null), EatBackup.idbUsage('app_word_audio').catch(() => null)]);
+      EatBackup.idbUsage(VIP_IDB).catch(() => null), EatBackup.idbUsage('vocab6000').catch(() => null), EatBackup.idbUsage('app_word_audio').catch(() => null)]);
     const st = (u, sn) => (u && u.stores && u.stores[sn]) || { count: 0, bytes: 0 };
     const row = (label, val, sub) => `<div class="weak-item"><b>${esc(label)}</b><span class="tagx">${esc(val)}</span>${sub ? `<small class="muted" style="display:block">${esc(sub)}</small>` : ''}</div>`;
     const rows = [];
@@ -2731,7 +2655,6 @@
     const au = st(vip, 'audio'), le = st(vip, 'lessons');
     rows.push(row(Lx('app.render_storage_box.audio_bai_hoc_ai'), fmtBytes(au.bytes), Lx('app.render_storage_box.bai_co_audio', { count: au.count })));
     rows.push(row(Lx('app.render_storage_box.noi_dung_bai_hoc_ai'), fmtBytes(le.bytes), Lx('app.render_storage_box.bai_kem_anh', { count: le.count })));
-    rows.push(row(Lx('app.render_storage_box.kho_bai_tro_chuyen'), fmtBytes(chat ? chat.bytes : 0), Lx('app.render_storage_box.so_tin', { count: st(chat, 'msgs').count })));
     rows.push(row(Lx('app.render_storage_box.du_lieu_6000_tu_tren_may'), fmtBytes((v6 ? v6.bytes : 0) + (words ? words.bytes : 0))));
     box.innerHTML = rows.join('') + `<div class="btnrow" style="margin-top:10px;align-items:center"><label class="small">${Lx('app.render_storage_box.don_audio_bai_cu_hon')} <select id="fPruneDays">${[30, 60, 90, 180].map((d) => `<option value="${d}"${d === pruneDays ? ' selected' : ''}>${d}</option>`).join('')}</select> ${Lx('app.render_storage_box.ngay')}</label></div>
       <div class="btnrow"><button class="btn" id="fPrune">${Lx('app.render_storage_box.don_audio_bai_cu')}</button><button class="btn pri" id="fFullBackup">${Lx('app.render_storage_box.xuat_sao_luu_day_du')}</button></div>
@@ -2936,7 +2859,6 @@
     setTimeout(() => persistContent(false), 120000);
     const fresh = onboarding();
     if (!fresh) LangSheet.upgradeNotice();
-    if (!fresh && !Chat.msgs.length) Server.update({ kind: 'message', text: '/start' }).then(() => Home.refresh()).catch(() => {});
     if (window.Ads) window.Ads.start({ toast }).catch((e) => console.warn('ads', e));
     const App = plugin('App');
     const hardwareBack = () => {
@@ -2963,7 +2885,7 @@
     try { await window.AppI18n.ready; } catch (e) { console.warn('[i18n]', e); }
     window.AppI18n.onChange(() => Lang.changed());
     if (window.AppAnalytics) { window.AppAnalytics.screen(UI.view); window.AppAnalytics.start(); }
-    setupNav(); setupComposer(); Library.setup();
+    setupNav(); setupComposer();
     const LN = plugin('LocalNotifications');
     if (isNative && LN && LN.addListener) {
       LN.addListener('localNotificationActionPerformed', (a) => {

@@ -127,14 +127,13 @@ def main():
         check('Lộ trình 6000 từ mở bảng trượt (không tải trang 6000 từ)', kind() == 'v6set' and not wa_open())
         page.wait_for_timeout(400); page.screenshot(path=str(e2e.SHOTS / 'sheet_v6.png'))
         page.click('#v6sBody [data-v6="daily_goal"][data-val="15"]'); page.wait_for_timeout(700)
-        page.click('#v6sBody [data-v6="algorithm"][data-val="fsrs"]'); page.wait_for_timeout(700)
         page.click('#v6sBody [data-v6="rate"][data-val="1.25"]'); page.wait_for_timeout(300)
         page.click('#v6sBody [data-v6="accent"][data-val="uk"]'); page.wait_for_timeout(700)
         page.click('#sheetCard .sh-x'); page.wait_for_timeout(200)
         page.click('#fV6Set'); page.wait_for_selector('#v6sBody [data-v6="daily_goal"]', timeout=30000)
         on = lambda key: page.evaluate(f"(document.querySelector('#v6sBody [data-v6=\"{key}\"].on') || {{}}).dataset?.val")
-        check('Mở lại: 15 từ/ngày, FSRS, giọng UK vẫn được chọn (đã lưu qua /api/v6/*)', on('daily_goal') == '15' and on('algorithm') == 'fsrs' and on('accent') == 'uk',
-              f"{on('daily_goal')} {on('algorithm')} {on('accent')}")
+        check('Mở lại: 15 từ/ngày, giọng UK vẫn được chọn (đã lưu qua /api/v6/*)', on('daily_goal') == '15' and page.locator('#v6sBody [data-v6="algorithm"]').count() == 0 and on('accent') == 'uk',
+              f"{on('daily_goal')} {on('accent')}")
         check('Tốc độ đọc 1.25× lưu đúng localStorage v6_prefs của trang 6000 từ', page.evaluate("JSON.parse(localStorage.getItem('v6_prefs')||'{}').rate") == 1.25 and on('rate') == '1.25')
         api = page.evaluate("""async () => { const r = await AppHost.apiFetch({ method: 'GET', url: '/api/v6/settings' });
           return JSON.parse(new TextDecoder().decode(r.body instanceof ArrayBuffer ? new Uint8Array(r.body) : r.body)); }""")

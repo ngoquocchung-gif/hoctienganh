@@ -506,7 +506,6 @@ async function renderSettings() {
       setRow('⏱️', Lx('v6.app.thoi_luong_buoi_hoc'), Lx('v6.app.dung_cho_buoi_hoc_tron_goi'), seg([30, 45, 60].map((m) => [m, Lx('v6.app.phut', { m })]), sessMin, async (v) => { await Store.setSmart({ session_minutes: Number(v) }); saved(); }, Lx('v6.app.thoi_luong_buoi_hoc')), { stack: true }),
       pushRow(s)),
     setGroup(Lx('v6.app.on_tap_thong_minh'), 'var(--k-listen)',
-      setRow('🧠', Lx('v6.app.thuat_toan_on'), Lx('v6.app.sm_2_co_dien_fsrs_thich'), seg([['sm2', 'SM-2'], ['fsrs', 'FSRS-4.5']], smart.algorithm === 'fsrs' ? 'fsrs' : 'sm2', async (v) => { await Store.setSmart({ algorithm: v }); toast(v === 'fsrs' ? Lx('v6.app.da_chuyen_sang_fsrs_lich_on') : Lx('v6.app.da_chuyen_sang_sm_2')); }, Lx('v6.app.thuat_toan_on')), { stack: true }),
       setRow('📶', Lx('v6.app.do_kho_bai_tap'), null, h('select', { 'aria-label': Lx('v6.app.do_kho_bai_tap'), onchange: async (e) => { await Store.setSmart({ difficulty: e.target.value }); saved(); } },
         ...[['auto', Lx('v6.app.tu_dong_theo_ket_qua_cua')], ['1', Lx('v6.app.muc_1_nhan_biet_trac_nghiem')], ['2', Lx('v6.app.muc_2_tu_nho_go_tu')], ['3', Lx('v6.app.muc_3_van_dung_dat_cau')]].map(([v, l]) => h('option', { value: v, selected: String(smart.difficulty || 'auto') === v }, l))), { stack: true }),
       setRow('🧪', Lx('v6.app.kiem_tra_dau_vao'), pl ? Lx('v6.app.bo_qua_tu_da_biet', { skip_levels: (pl.skip_levels || []).join(', ') || Lx('v6.app.khong'), estimated_known: pl.estimated_known }) : Lx('v6.app.bo_qua_phan_da_biet_hoc'),

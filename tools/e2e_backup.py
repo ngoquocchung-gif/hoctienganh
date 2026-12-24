@@ -164,7 +164,7 @@ def main():
         after = B.evaluate(COUNT_IDB)
         print('   máy B sau nhập:', json.dumps(after, ensure_ascii=False))
         check('SQLite về đủ (5 từ yêu thích)', after['favorites'] == 5)
-        check('IndexedDB gộp đủ: tin chat ≥ máy A, 6000 từ, bài VIP, audio', after['english_ai_tutor_chat/msgs'] >= before['english_ai_tutor_chat/msgs'] and after['vocab6000/kv'] >= 3
+        check('IndexedDB gộp đủ: 6000 từ, bài VIP, audio', after['vocab6000/kv'] >= 3
               and after['english_coach_vip_audio/audio'] == 2 and after['english_coach_vip_audio/lessons'] == 2)
         check('Audio Blob khôi phục đúng kích thước, kiểu, nội dung', after['audio_job1'] == before['audio_job1'], f"{after['audio_job1']}")
         check('localStorage khôi phục, API key KHÔNG bị chép sang máy mới', after['test_marker'] == '42' and not after['has_key'])

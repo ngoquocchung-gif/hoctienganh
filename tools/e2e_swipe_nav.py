@@ -41,12 +41,6 @@ def run(page, cdp, check, rtl):
     check(tag + 'Trang chủ: vuốt lùi không đi đâu và không kẹt transform', view() == 'home' and page.evaluate("document.getElementById('vHome').style.transform") == '')
 
     for want in ROOTS[1:]:
-        if want == 'tutor':
-            swipe(cdp, *fwd)
-            page.wait_for_timeout(700)
-            check(tag + 'Học tập trang 1: vuốt tiếp chỉ sang trang Bài học AI, chưa rời tab', view() == 'learn' and abs(page.evaluate("document.getElementById('learnPager').scrollLeft")) > 300)
-            on = page.evaluate("[...document.querySelectorAll('#learnTabs [data-slide]')].map(b => b.classList.contains('on'))")
-            check(tag + 'Học tập: tab con sáng đúng trang 2', on == [False, True], on)
         swipe(cdp, *fwd)
         page.wait_for_timeout(500)
         tab = page.evaluate("document.querySelector('#tabbar button.on').dataset.view")

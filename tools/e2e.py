@@ -29,10 +29,6 @@ def pick_language(page):
         page.click('#lgGo')
 
 
-def open_library(page):
-    page.evaluate("(() => { let b = document.getElementById('tmpOpenLibrary'); if (!b) { b = document.createElement('button'); b.id = 'tmpOpenLibrary'; b.dataset.view = 'library'; document.getElementById('vLearn').appendChild(b); } b.click(); })()")
-
-
 def serve():
     class H(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a):
@@ -301,19 +297,11 @@ def main():
         page.wait_for_selector('#boot', state='hidden', timeout=120000)
         wait_js(page, "document.getElementById('hello').textContent.trim() !== ''", timeout=60000)
         page.screenshot(path=str(SHOTS / '06_home_after.png'))
-        page.click('#tabbar [data-view=learn]')
-        open_library(page)
-        page.wait_for_timeout(500)
-        n_items = page.locator('#libList .li').count()
-        check('Kho bài: bài cũ còn nguyên sau khi mở lại app', n_items >= 5, f'{n_items} bài')
-        page.fill('#libSearch', 'reservation'); page.wait_for_timeout(500)
-        check('Kho bài: tìm lại bài cũ', page.locator('#libList .li').count() >= 1)
-        page.fill('#libSearch', '')
-        page.locator('#libChips button', has_text='Nghe').click(); page.wait_for_timeout(300)
-        check('Kho bài: lọc theo kỹ năng', page.locator('#libList .li').count() >= 1)
-        page.screenshot(path=str(SHOTS / '07_library.png'))
-        page.locator('#libList .li').first.click(); page.wait_for_timeout(500)
-        check('Mở lại bài cũ từ kho', page.locator('#vLesson:not([hidden]) .pscreen').count() == 1)
+        kept = page.evaluate("""async () => { const db = await new Promise((r) => { const q = indexedDB.open('english_ai_tutor_chat'); q.onsuccess = () => r(q.result); });
+          const n = await new Promise((r) => { const q = db.transaction('msgs').objectStore('msgs').count(); q.onsuccess = () => r(q.result); }); db.close();
+          return [n, new Set(JSON.parse(localStorage.app_screen || '[]').concat(JSON.parse(localStorage.app_unseen || '[]'))).size]; }""")
+        check('Mở lại app: chỉ giữ tin của màn bài cuối và tin chưa xem, tin cũ tự dọn', kept[0] == kept[1] and kept[0] <= 50, str(kept))
+        check('Không còn màn Kho bài', page.locator('#vLibrary').count() == 0)
         tile('Từ vựng', 'Học từ mới')
         tap('📊 Kho từ vựng', 'KHO TỪ VỰNG CÁ NHÂN')
         txt = page.locator('#screen .pscreen').last.inner_text()
@@ -345,10 +333,6 @@ def main():
             page.click(f'#tabbar [data-view={v}]'); page.wait_for_timeout(400)
             shown.append(page.is_visible(f'#{vid}') and page.locator(f'#tabbar [data-view={v}]').get_attribute('aria-current') == 'page')
         check('Thanh điều hướng 5 khu vực, mỗi tab mở đúng màn', tabs == ['home', 'learn', 'tutor', 'progress', 'settings'] and all(shown), f'{tabs} {shown}')
-        page.click('#tabbar [data-view=learn]'); open_library(page); page.wait_for_timeout(300)
-        on_learn = page.locator('#tabbar [data-view=learn]').get_attribute('aria-current') == 'page'
-        page.click('#btnBack'); page.wait_for_timeout(300)
-        check('Màn con (Kho bài) giữ tab Học tập sáng và nút ← quay về Học tập', on_learn and page.is_visible('#vLearn'))
         page.click('#tabbar [data-view=settings]'); page.click('#fGuide'); page.wait_for_timeout(300)
         page.evaluate("window.AppNav.back()"); page.wait_for_timeout(300)
         g_back = page.is_visible('#vSettings')
@@ -359,11 +343,6 @@ def main():
         ptxt = page.inner_text('#progressBody')
         check('Tiến độ: dữ liệu thật từ CSDL (tổng quan, 7 ngày qua, 6000 từ), không có NaN/undefined',
               'Tổng quan' in ptxt and '7 ngày qua' in ptxt and 'Lộ trình 6000 từ' in ptxt and not re.search(r'NaN|undefined|null', ptxt), ptxt[:80].replace('\n', ' '))
-        page.click('#tabbar [data-view=learn]'); open_library(page); page.wait_for_timeout(300)
-        n_all = page.locator('#libList .li').count()
-        page.locator('#libDays button', has_text='Hôm nay').click(); page.wait_for_timeout(300)
-        n_today = page.locator('#libList .li').count()
-        check('Kho bài: lọc theo ngày (Hôm nay)', n_today >= 1 and n_today <= n_all, f'{n_today}/{n_all}')
         page.click('#tabbar [data-view=learn]')
         page.locator('#vLearn [data-webapp="/webapp/hoc-homnay?tab=mine"]').click(); page.wait_for_timeout(4000)
         hf = next((f for f in page.frames if 'hoc_homnay' in f.url), None)

@@ -35,7 +35,7 @@ Gói 1 tháng (79.000đ, `$rc_monthly`) và 6 tháng (349.000đ, `$rc_six_month`
 - `Ads.setPremium(false)` khởi tạo AdMob nếu chưa khởi tạo (một lần, `boot()` có khóa), rồi `activate()`: chuẩn bị xen kẽ, video thưởng, App Open (sau 15 giây), tạo lại Native, banner sau `bannerDelaySec`. `setPremium(true)` → `teardown()`: `removeBanner` và đặt `bannerShown=false` (lần sau dùng `showBanner`, không `resumeBanner` trên banner đã xóa), hủy Native. Mọi thao tác banner chạy tuần tự (không hai instance); listener AdMob và `appStateChange` chỉ đăng ký một lần.
 - Không còn chế độ "xem video → tắt quảng cáo 2 giờ": `Ads.adFree()` chỉ phản ánh PRO; khóa `ads_free_until` của bản cũ bị xóa khi `Ads.start()` (người dùng cũ không còn được miễn quảng cáo theo giờ).
 
-Nguyên tắc khóa: khóa thứ tạo "khoảnh khắc wow" và tốn nhiều lượt (giọng nói thời gian thực, luyện thi), mở miễn phí thứ tạo thói quen (6000 từ, bài theo trình độ, luyện kỹ năng, Kho bài, sao lưu, Xưởng tạo bài, Bài học AI). Chỉnh hạn mức bằng biến CI mà không sửa mã.
+Nguyên tắc khóa: khóa thứ tạo "khoảnh khắc wow" và tốn nhiều lượt (giọng nói thời gian thực, luyện thi), mở miễn phí thứ tạo thói quen (6000 từ, bài theo trình độ, luyện kỹ năng, sao lưu, Xưởng tạo bài, Bài học AI). Chỉnh hạn mức bằng biến CI mà không sửa mã.
 
 ### 1.1b Video thưởng → 1 cuộc gọi Gặp giáo viên / 1 cuộc gọi Hội thoại Live / 1 lượt Phiên dịch Live
 

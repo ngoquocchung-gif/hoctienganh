@@ -73,7 +73,7 @@ vi_app = load('vi', 'app')
 for code in partial:
     cat = load(code, 'app') or {}
     bad = [k for k, v in cat.items() if k not in vi_app or shape(v) != shape(vi_app[k])]
-    check(len(cat) >= 40 and not bad, f'{code}: {len(cat)} chuỗi lõi, đều có trong catalog gốc và giữ placeholder', bad[:3])
+    check(len(cat) >= 30 and not bad, f'{code}: {len(cat)} chuỗi lõi, đều có trong catalog gốc và giữ placeholder', bad[:3])
     check(i18n.chain(code)[-1] == 'en', f'{code}: fallback kết thúc ở English', i18n.chain(code))
 
 print('Python: nhận diện mã ngôn ngữ')

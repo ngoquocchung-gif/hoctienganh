@@ -145,7 +145,7 @@ def main():
                 p.wait_for_timeout(500); end -= 1
             check(f'{loc} tạo dữ liệu học để quét', [] if end else ['không tạo được: ' + ' '.join(logs[-3:])[-300:]])
 
-            for v in ('home', 'learn', 'tutor', 'progress', 'settings', 'library'):
+            for v in ('home', 'learn', 'tutor', 'progress', 'settings'):
                 view(v)
                 check(f'{loc} màn {v}', leaks(p.main_frame))
             view('progress')
