@@ -176,6 +176,7 @@ src/app.js WebApp.open(url)
 | `android/` | Android native/Gradle/resources/manifest | Chỉ mở khi lỗi hoặc yêu cầu liên quan native/plugin/permission/build Android |
 | `.github/workflows/` | CI build Android, signing workflow | Chỉ mở khi sửa pipeline hoặc phát hành |
 | `vendor/pyodide/` | Runtime Pyodide + wheel WASM | Không đọc mặc định; mở khi lỗi runtime/dependency |
+| `.claude/skills/ui-ux-pro-max/` | Skill tra cứu UI/UX cho Claude Code, chép nguyên bản từ `nextlevelbuilder/ui-ux-pro-max-skill` (MIT, `LICENSE` đi kèm); không vào APK, không ảnh hưởng build | Không đọc mặc định; tra bằng `python3 .claude/skills/ui-ux-pro-max/scripts/search.py "<từ khóa>" --domain ux`. Không sửa tay, cập nhật bằng cách chép lại từ repo gốc. Quy tắc giao diện của dự án (`src/tokens.css`, `docs/UI_DESIGN.md`) luôn được ưu tiên hơn gợi ý của skill |
 | `docs/` | README, hướng dẫn, audit, báo cáo UI, Play Store, chính sách | Dùng làm tài liệu bổ trợ; source code thực tế vẫn là căn cứ cuối cùng |
 
 ### 2.2. File app shell chính
