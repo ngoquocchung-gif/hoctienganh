@@ -39,7 +39,7 @@
     title: 'Luyện thi tốt nghiệp THPT',
     sub: 'Tiếng Anh · cấu trúc đề mới',
     label: 'Đề luyện tập mô phỏng cấu trúc đề thi tốt nghiệp THPT môn Tiếng Anh của Việt Nam. Nội dung do AI tạo, không phải đề thi chính thức của Bộ GD&ĐT.',
-    needKey: 'Hãy thêm API key trước khi tạo đề.',
+    needKey: 'Hãy thêm chìa khóa trước khi tạo đề.',
     saved: 'Đã lưu bài làm. Bạn có thể làm tiếp bất cứ lúc nào.',
     ready: 'Đề THPT đã sẵn sàng. Mở mục Luyện thi để bắt đầu.',
     preparing: 'Đang chuẩn bị đề…',
@@ -408,9 +408,9 @@
 
   TH.friendly = function (e) {
     const m = String((e && e.message) || e || '');
-    if (/no key/i.test(m)) return 'Chưa có API key. Hãy thêm API key để AI tạo đề.';
-    if (/429|quota|rate.?limit|resource_exhausted/i.test(m)) return 'API key đang tạm hết lượt sử dụng. Hãy đợi một lúc rồi thử lại.';
-    if (/401|403|api.?key|permission/i.test(m)) return 'API key không hợp lệ hoặc đã hết hiệu lực. Hãy kiểm tra lại API key.';
+    if (/no key/i.test(m)) return 'Chưa có chìa khóa. Hãy thêm chìa khóa để AI tạo đề.';
+    if (/429|quota|rate.?limit|resource_exhausted/i.test(m)) return 'Chìa khóa đang tạm hết lượt sử dụng. Hãy đợi một lúc rồi thử lại.';
+    if (/401|403|api.?key|permission/i.test(m)) return 'Chìa khóa không hợp lệ hoặc đã hết hiệu lực. Hãy kiểm tra lại chìa khóa.';
     if (/Failed to fetch|NetworkError|network|offline/i.test(m)) return 'Mất kết nối mạng. Hãy kiểm tra Internet rồi thử lại.';
     if (/503|overloaded|unavailable/i.test(m)) return 'Máy chủ AI đang quá tải. Hãy thử lại sau ít phút.';
     if (/404|not.?found|not.?supported/i.test(m)) return 'Model AI hiện chưa hỗ trợ yêu cầu này. Khi thử lại, ứng dụng sẽ tự dùng model khác.';
@@ -870,7 +870,7 @@
   function histList(items, empty) { return items.length ? '<div class="hist">' + items.map(histItem).join('') + '</div>' : '<p class="muted center small">' + empty + '</p>'; }
   function bindHist(root) { EX.qsa('[data-rev]', root).forEach((b) => (b.onclick = () => { location.hash = '#/review/' + b.dataset.rev; })); }
   function keyWarn() {
-    return EX.keys().length ? '' : '<div class="ex-warn"><b>Chưa có API key</b><span>AI cần API key Gemini của bạn để tạo đề và lời giải.</span><button class="ex-btn pri sm" data-keys>Thêm API key</button></div>';
+    return EX.keys().length ? '' : '<div class="ex-warn"><b>Chưa có chìa khóa</b><span>AI cần chìa khóa của bạn để tạo đề và lời giải.</span><button class="ex-btn pri sm" data-keys>Thêm chìa khóa</button></div>';
   }
   function resumeThpt() {
     const a = EX.active.get();

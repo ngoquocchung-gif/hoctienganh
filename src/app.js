@@ -129,7 +129,7 @@
   function keyBannerHtml() {
     return `<button class="kb-head" type="button" data-kb="toggle" aria-expanded="false"><span class="kb-ico"><svg class="ic"><use href="#i-key"/></svg></span>
       <span class="kb-tx">${Lx('app.key_banner_html.chua_co_api_key')}</span><svg class="ic sm kb-chev"><use href="#i-chev"/></svg></button>
-      <div class="kb-body"><small>${Lx('app.key_banner_html.why')}</small><div class="kb-act"><button class="btn btn-primary btn-sm kb-get" type="button" data-kb="studio"><svg class="ic sm"><use href="#i-key"/></svg><span>${Lx('app.key_sheet.get')}</span></button><button class="btn btn-sm kb-video" type="button" data-kb="video">${esc(Lx('kv.btn'))}</button></div></div>`;
+      <div class="kb-body"><div class="kb-act"><button class="btn btn-primary btn-sm kb-get" type="button" data-kb="studio"><svg class="ic sm"><use href="#i-key"/></svg><span>${Lx('app.key_sheet.get')}</span></button><small class="kb-n">${esc(Lx('app.key_sheet.get_note'))}</small><button class="btn btn-sm kb-video" type="button" data-kb="video">${esc(Lx('kv.btn'))}</button></div></div>`;
   }
   const KEYBAN_OPEN = 'app_keyban_open';
   function renderKeyBanners() {
@@ -1437,7 +1437,7 @@
   };
 
   const ROUTES = Lx.map([
-    [/^\/webapp\/api-key\/?$/, '/webapp/api-key.html', '🔑 API Key'],
+    [/^\/webapp\/api-key\/?$/, '/webapp/api-key.html', '@@app.render_settings.quan_ly_api_key'],
     [/^\/webapp\/voice\/?$/, '/webapp/voice.html', '@@app.routes.hoi_thoai_ai_live'],
     [/^\/webapp\/translator\/?$/, '/webapp/translator.html', '@@app.routes.phien_dich_giong_noi_live'],
     [/^\/webapp\/taobai\/?$/, '/webapp/taobai.html', '@@app.routes.xuong_tao_bai_tung_buoc'],
@@ -2063,7 +2063,7 @@
       if (blockOffline(Lx('app.render_settings.kiem_tra_key'))) return;
       b.disabled = true; b.textContent = Lx('app.render_settings.dang_kiem_tra'); out.innerHTML = '';
       const r = await checkGeminiKey(keys[0]);
-      out.innerHTML = Lx('app.render_settings.chi_hoi_danh_sach_model_1', { div: `<div class="cfres ${r.ok ? 'ok' : 'no'}">${r.ok ? '✅' : '❌'} Key ${esc(maskKey(keys[0]))}: ${esc(r.message)}</div>` });
+      out.innerHTML = Lx('app.render_settings.chi_hoi_danh_sach_model_1', { div: `<div class="cfres ${r.ok ? 'ok' : 'no'}">${r.ok ? '✅' : '❌'} ${esc(maskKey(keys[0]))}: ${esc(r.message)}</div>` });
       b.disabled = false; b.textContent = Lx('app.render_settings.kiem_tra_key_2');
     });
     on('fKeys', () => KeySheet.open());
@@ -2258,7 +2258,7 @@
         <button class="btn pri wide ks-done-btn" type="button" data-sheet-close>${done}</button>` : `${sheetHead('i-key', n ? 'var(--c-success)' : 'var(--c-warning)', n ? Lx('app.key_sheet.da_co_api_key', { n: n }) : Lx('app.key_sheet.chua_co_api_key'),
           !n ? '' : Lx('app.key_sheet.gia_su_ai_da_chay_duoc'))}
         ${n ? `<div class="ks-bar" aria-live="polite"><div class="ks-top">${Lx('app.key_sheet.da_nap_key', { n: n })}</div>
-          <small>${Lx('app.key_sheet.goi_y_nhieu_key')}</small></div>` : `<button class="btn pri wide ks-get" type="button" data-k="get">${ico('i-key')}<span>${esc(Lx('app.key_sheet.get'))}</span></button>
+          <small>${Lx('app.key_sheet.goi_y_nhieu_key')}</small></div>` : `<button class="btn pri wide ks-get" type="button" data-k="get">${ico('i-key')}<span>${esc(Lx('app.key_sheet.get'))}</span></button><small class="ks-note">${esc(Lx('app.key_sheet.get_note'))}</small>
         <ol class="ks-how">${['get_1', 'get_2', 'get_3'].map((x) => `<li>${esc(Lx('app.key_sheet.' + x))}</li>`).join('')}</ol>`}
         <div class="ks-form">
           ${msg}${n ? `<button class="btn wide" type="button" data-k="get">${esc(Lx('app.key_sheet.get'))}</button>` : ''}

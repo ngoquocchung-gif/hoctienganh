@@ -56,12 +56,12 @@ def main():
         check('Banner trang chính mặc định thu gọn', not p.is_visible('#keyWarn [data-kb="video"]'))
         p.click('#keyWarn .kb-head'); p.wait_for_timeout(300)
         labels = ev(order, '#keyWarn .kb-act button')
-        check('Banner trang chính: chỉ Lấy API key miễn phí · Xem video',
-              len(labels) == 2 and labels[0] == 'Lấy API key miễn phí' and 'video hướng dẫn' in labels[1], labels)
+        check('Banner trang chính: chỉ Lấy chìa khóa · Xem video',
+              len(labels) == 2 and labels[0] == 'Lấy chìa khóa' and 'video hướng dẫn' in labels[1], labels)
         low = ev("(() => { const r = (k) => document.querySelector('#keyWarn [data-kb=\"' + k + '\"]').getBoundingClientRect(); return r('video').top >= r('studio').bottom; })()")
         check('Nút xem video nằm phía dưới nút lấy key', low)
         p.click('#keyWarn [data-kb="studio"]'); p.wait_for_timeout(300)
-        check('“Lấy API key miễn phí” mở đúng trang lấy key', opened() == [STUDIO], opened())
+        check('“Lấy chìa khóa” mở đúng trang lấy key', opened() == [STUDIO], opened())
         p.click('#sheetCard .sh-x'); p.wait_for_timeout(300)
         check('Chưa bấm xem: chưa tạo iframe YouTube nào', yt_frames() == 0 and not mode['hits'])
         p.click('#keyWarn [data-kb="video"]'); p.wait_for_timeout(1200)
@@ -120,7 +120,7 @@ def main():
             if not fr.is_visible(sel):
                 fr.click('.app-keyban .kb-c' if 'app-keyban' in sel else '.ex-fold-h'); p.wait_for_timeout(300)
             box = fr.inner_text('.app-keyban' if 'app-keyban' in sel else '.ex-warn')
-            check(f'{name}: có “Lấy API key miễn phí” và “Xem video hướng dẫn”', 'Lấy API key miễn phí' in box and 'Xem video hướng dẫn' in box and not any('Cách lấy key' in b for b in fr.locator('.app-keyban button, .ex-warn button').all_inner_texts()), box.replace('\n', ' | ')[:200])
+            check(f'{name}: có “Lấy chìa khóa” và “Xem video hướng dẫn”', 'Lấy chìa khóa' in box and 'một lần duy nhất' in box and 'Xem video hướng dẫn' in box and not any('Cách lấy key' in b for b in fr.locator('.app-keyban button, .ex-warn button').all_inner_texts()), box.replace('\n', ' | ')[:200])
             before = len(opened())
             fr.click('.app-keyban [data-k="studio"]' if 'app-keyban' in sel else '.ex-warn [data-studio]'); p.wait_for_timeout(300)
             check(f'{name}: nút Studio mở trang lấy key', opened()[before:] == [STUDIO], opened()[before:])

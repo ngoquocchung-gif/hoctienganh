@@ -134,7 +134,7 @@ body.answering #vLesson{padding-bottom:180px}
 .keyban .kb-ico{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--c-warning-fill) 22%,transparent);color:var(--c-warning)}
 .keyban .kb-tx{flex:1;min-width:0}
 .keyban .kb-tx b{font-size:15.5px;line-height:1.3}
-.keyban .kb-body>small{display:block;color:var(--c-text-2);font-size:var(--fs-xs);line-height:1.4}
+.keyban .kb-n,.ks-note{display:block;flex-basis:100%;color:var(--c-text-2);font-size:var(--fs-sm);line-height:1.4;text-align:center}
 .keyban .kb-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .key-tip{margin:10px 2px 2px;line-height:1.5}
 .keyban .kb-act .btn{flex:1 1 130px;margin:0;justify-content:center}
@@ -812,6 +812,7 @@ body.typing .rec{bottom:calc(120px + env(safe-area-inset-bottom))}
 .ft-end{text-align:center;margin:10px 0 16px}
 .ft .btn.wide{width:100%;margin-top:10px}
 .ks-get{min-height:56px;font-size:17px}
+.ks-note{margin-top:8px}
 .ks-how{margin:12px 0 16px;padding-inline-start:22px;display:flex;flex-direction:column;gap:6px;color:var(--c-text-2);font-size:15px;line-height:1.45}
 .keyban .kb-act .kb-get{flex-basis:100%}
 .lg-search{display:flex;align-items:center;gap:10px;margin:4px 0 12px;padding:0 14px;min-height:50px;border:1.5px solid var(--c-border-strong);border-radius:var(--r-lg);background:var(--c-surface-2)}

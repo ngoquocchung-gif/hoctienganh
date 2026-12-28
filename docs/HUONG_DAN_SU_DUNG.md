@@ -4,7 +4,7 @@ _Engmio – gia sư tiếng Anh chạy ngay trên điện thoại của bạn. N
 
 ## Mục lục
 
-1. [🔑 Lấy API key (miễn phí)](#1-key)
+1. [🔑 Lấy chìa khóa (miễn phí)](#1-key)
 2. [🖼️ Ảnh minh họa cho bài tự tạo](#2-image)
 3. [🚀 Bắt đầu trong 5 phút](#3-start)
 4. [🏠 App có gì: 5 khu vực](#4-home)
@@ -20,28 +20,28 @@ _Engmio – gia sư tiếng Anh chạy ngay trên điện thoại của bạn. N
 14. [🛠️ Khắc phục sự cố](#14-faq)
 
 <a id="1-key"></a>
-## 1. 🔑 Lấy API key (miễn phí)
+## 1. 🔑 Lấy chìa khóa (miễn phí)
 
 _Bắt buộc để gia sư hoạt động · khoảng 3 phút_
 
-**API key** là mã khóa Google cấp miễn phí để app dùng được AI. Bạn cần một Gmail cá nhân, từ 18 tuổi trở lên và có Internet.
+**Chìa khóa** là một đoạn mã Google cấp miễn phí, dùng để mở cuộc nói chuyện với giáo viên AI. Trên trang của Google nó có tên là API key. Bạn cần một Gmail cá nhân, từ 18 tuổi trở lên và có Internet.
 
-[🌐 Mở trang lấy key](https://aistudio.google.com/apikey)
+[🌐 Mở trang lấy chìa khóa](https://aistudio.google.com/apikey)
 
-1. **Mở trang lấy key** – Bấm nút **🌐 Mở trang lấy key** ở trên. Hoặc mở trình duyệt Chrome và gõ địa chỉ `aistudio.google.com/apikey`.
+1. **Mở trang lấy chìa khóa** – Bấm nút **🌐 Mở trang lấy chìa khóa** ở trên. Hoặc mở trình duyệt Chrome và gõ địa chỉ `aistudio.google.com/apikey`.
 2. **Đăng nhập Google** – Đăng nhập Gmail cá nhân (không dùng tài khoản trường học, công ty). Lần đầu thì đồng ý điều khoản rồi bấm **Continue**.
-3. **Tạo key** – Bấm **Create API key** rồi **Create key**. Nếu Google đã tạo sẵn key thì bỏ qua bước này.
-4. **Sao chép key** – Bấm biểu tượng ⧉ cạnh key. Key bắt đầu bằng **AQ.** hoặc **AIza**.
-5. **App đã nhận được key** – Quay lại Engmio, app tự nhận key. **✓ App đã nhận được key!**
+3. **Tạo chìa khóa** – Bấm **Create API key** rồi **Create key**. Nếu Google đã tạo sẵn chìa khóa thì bỏ qua bước này.
+4. **Sao chép chìa khóa** – Bấm biểu tượng ⧉ cạnh chìa khóa. Chìa khóa bắt đầu bằng **AQ.** hoặc **AIza**.
+5. **App đã nhận được chìa khóa** – Quay lại Engmio, app tự nhận chìa khóa. **✓ App đã nhận được chìa khóa!**
 
-> 💡 Một key là đã dùng được.
+> 💡 Một chìa khóa là đã dùng được.
 
-> ⚠️ Giữ key như mật khẩu, đừng gửi cho ai. App gửi key tới Google; nếu điện thoại bật sao lưu Google, một bản được lưu trong tài khoản của bạn. Lỡ lộ thì xóa key trong AI Studio và tạo key mới.
+> ⚠️ Giữ chìa khóa như mật khẩu, đừng gửi cho ai. App gửi chìa khóa tới Google; nếu điện thoại bật sao lưu Google, một bản được lưu trong tài khoản của bạn. Lỡ lộ thì xóa chìa khóa trong AI Studio và tạo chìa khóa mới.
 
 > ℹ️ Với bản miễn phí, Google có thể dùng nội dung bạn gửi để cải thiện dịch vụ. Đừng gõ thông tin nhạy cảm (mật khẩu, số tài khoản, giấy tờ tùy thân…) vào bài học.
 
-- **Kiểm tra key báo "❌ không hợp lệ hoặc bị khóa"**  
-  Thường do sao chép thiếu ký tự hoặc thừa dấu cách. Xóa key đó trong app, sao chép lại toàn bộ key rồi dán. Nếu vẫn lỗi, tạo key mới ở một dự án mới.
+- **Kiểm tra chìa khóa báo "❌ không hợp lệ hoặc bị chặn"**  
+  Thường do sao chép thiếu ký tự hoặc thừa dấu cách. Xóa chìa khóa đó trong app, sao chép lại toàn bộ chìa khóa rồi dán. Nếu vẫn lỗi, tạo chìa khóa mới ở một dự án mới.
 - **Báo “hết lượt” hoặc thẻ lỗi nói AI đang quá tải**  
   Đợi ít phút rồi thử lại. Lượt theo ngày được làm mới lúc nửa đêm giờ Thái Bình Dương (Mỹ).
 
@@ -81,7 +81,7 @@ _Bản đồ nhanh của app_
 - 📘 **Học tập**: luyện kỹ năng và **Bài học AI**.
 - 💬 **Gia sư AI**: giáo viên, Hội thoại Live, Phiên dịch và Luyện thi.
 - 📈 **Tiến độ**: chuỗi ngày, điểm từng kỹ năng, lỗi hay lặp và báo cáo tuần.
-- 👤 **Cá nhân**: hồ sơ, nhắc học, giao diện, ngôn ngữ, API key và sao lưu.
+- 👤 **Cá nhân**: hồ sơ, nhắc học, giao diện, ngôn ngữ, chìa khóa và sao lưu.
 
 <a id="5-lesson"></a>
 ## 5. 📖 Cách học trên màn Bài học
@@ -92,7 +92,7 @@ _Trả lời, nghe, nói, xem lại_
 - **Trả lời bằng chữ**: khi gia sư cần bạn viết, bảng trả lời tự mở. Lúc khác, bấm nút tròn ✍️ ở góc dưới. Gõ xong bấm ➤.
 - **Trả lời bằng giọng nói**: giữ nút 🎙️ trong lúc nói, thả tay để gửi. Có thể bấm **Gửi** trên thanh ghi âm, hoặc **Hủy** để bỏ. Lần đầu app hỏi quyền micro → chọn **Cho phép**.
 - **Nghe**: bấm ▶ trên trình phát. Chạm vào dải sóng âm để tua, bấm **1x** để đổi tốc độ (0.75x – 1.25x – 1.5x).
-- **Khi có lỗi**: thẻ "Chưa làm được việc này" cho biết lý do (key, mạng, AI quá tải…) và có nút **↻ Thử lại**.
+- **Khi có lỗi**: thẻ "Chưa làm được việc này" cho biết lý do (chìa khóa, mạng, AI quá tải…) và có nút **↻ Thử lại**.
 
 <a id="6-today"></a>
 ## 6. 📚 Bài học AI
@@ -161,7 +161,7 @@ _Chỉ PRO · thi thử 40 câu/50 phút · luyện theo dạng · chữa bài t
 
 > 💡 Đồng hồ chạy theo giờ thật: thoát app hay tắt máy rồi mở lại vẫn tiếp tục đúng thời gian còn lại.
 
-> ℹ️ Đề do AI soạn theo cấu trúc đề tốt nghiệp mới để luyện tập, **không phải đề thi chính thức**. Cần API key Gemini như các phần AI khác.
+> ℹ️ Đề do AI soạn theo cấu trúc đề tốt nghiệp mới để luyện tập, **không phải đề thi chính thức**. Cần chìa khóa như các phần AI khác.
 
 **Gói PRO:** chưa có PRO thì bấm thẻ sẽ mở trang gói với **gói 3 tháng** chọn sẵn, vừa một đợt ôn thi.
 
@@ -181,17 +181,17 @@ Người học dùng app bằng tiếng Việt: PRO mở thêm **Luyện thi t�
 
 Không có quảng cáo khi bạn đang làm bài, đang gõ, đang ghi âm, đang dùng Giáo viên AI, Hội thoại Live hay Phiên dịch.
 
-> ℹ️ PRO không thay cho API key. Hủy gói: Google Play → **Thanh toán và gói thuê bao** → **Gói thuê bao**. Đổi máy: bấm **Khôi phục giao dịch**.
+> ℹ️ PRO không thay cho chìa khóa. Hủy gói: Google Play → **Thanh toán và gói thuê bao** → **Gói thuê bao**. Đổi máy: bấm **Khôi phục giao dịch**.
 
 <a id="12-backup"></a>
 ## 12. 💾 Sao lưu và chuyển sang máy mới
 
 _Đừng để mất tiến độ_
 
-> ⚠️ Tiến độ học nằm trên điện thoại. Nếu máy bật sao lưu Google, cài lại app **có thể** tự khôi phục API key và dữ liệu học (không gồm audio), nhưng không đảm bảo. Hãy **sao lưu định kỳ**, nhất là trước khi gỡ app hoặc đổi máy.
+> ⚠️ Tiến độ học nằm trên điện thoại. Nếu máy bật sao lưu Google, cài lại app **có thể** tự khôi phục chìa khóa và dữ liệu học (không gồm audio), nhưng không đảm bảo. Hãy **sao lưu định kỳ**, nhất là trước khi gỡ app hoặc đổi máy.
 
-1. **Sao lưu** – Tab **Cá nhân** → **Xuất bản sao lưu** → **Sao lưu đầy đủ** (có thể tick "kèm audio bài học") → chọn nơi lưu tệp `english_ai_tutor_….eatbackup`: Google Drive, Gmail, hoặc Zalo "Cloud của tôi". Tệp không chứa API key.
-2. **Khôi phục trên máy mới** – Cài app → tab **Cá nhân** → **Khôi phục dữ liệu** → chọn tệp .eatbackup (hoặc .db kiểu cũ) đã lưu. App khởi động lại với tiến độ cũ; nhớ dán lại API key.
+1. **Sao lưu** – Tab **Cá nhân** → **Xuất bản sao lưu** → **Sao lưu đầy đủ** (có thể tick "kèm audio bài học") → chọn nơi lưu tệp `english_ai_tutor_….eatbackup`: Google Drive, Gmail, hoặc Zalo "Cloud của tôi". Tệp không chứa chìa khóa.
+2. **Khôi phục trên máy mới** – Cài app → tab **Cá nhân** → **Khôi phục dữ liệu** → chọn tệp .eatbackup (hoặc .db kiểu cũ) đã lưu. App khởi động lại với tiến độ cũ; nhớ dán lại chìa khóa.
 
 <a id="13-privacy"></a>
 ## 13. 🔒 Dữ liệu và quyền riêng tư
@@ -199,7 +199,7 @@ _Đừng để mất tiến độ_
 _App lưu gì, gửi đi đâu_
 
 - Tiến độ học lưu trên điện thoại. Nếu bạn bật sao lưu của Google, một bản sao được lưu vào tài khoản Google của bạn.
-- Khi dùng AI, câu trả lời, bài viết, giọng nói và hồ sơ học (tên gọi, trình độ, mục tiêu) được gửi tới **Google Gemini** bằng key của bạn.
+- Khi dùng AI, câu trả lời, bài viết, giọng nói và hồ sơ học (tên gọi, trình độ, mục tiêu) được gửi tới **Google Gemini** bằng chìa khóa của bạn.
 - Khi thư viện cộng đồng được bật, nội dung học do AI tạo (bài học, bài luyện, ảnh, audio) được **tự động chia sẻ** lên đó, không gồm dữ liệu cá nhân. Đừng đưa thông tin riêng tư vào chủ đề bài.
 - Việc mua PRO do **Google Play** và RevenueCat xử lý; app không nhìn thấy số thẻ của bạn.
 - Quảng cáo do Google AdMob cung cấp. Nếu có nút **Quyền riêng tư quảng cáo** trong tab Cá nhân, bạn có thể đổi lựa chọn bất cứ lúc nào.
@@ -213,7 +213,7 @@ _Câu hỏi thường gặp_
 - **App đứng lâu ở màn "Đang khởi tạo"**  
   Lần đầu cần 10–40 giây (máy yếu có thể lâu hơn). Hãy để máy còn trống ít nhất 300 MB bộ nhớ và giữ app mở. Nếu quá 2 phút, đóng hẳn app rồi mở lại.
 - **Bấm vào bài mà không ra gì, hoặc hiện thẻ "Chưa làm được việc này"**  
-  Đọc dòng lý do trên thẻ: thường do chưa có key, key sai, hết lượt hoặc mất mạng. Sửa theo hướng dẫn rồi bấm **↻ Thử lại**.
+  Đọc dòng lý do trên thẻ: thường do chưa có chìa khóa, chìa khóa sai, hết lượt hoặc mất mạng. Sửa theo hướng dẫn rồi bấm **↻ Thử lại**.
 - **Không ghi âm được**  
   Cấp quyền micro: Cài đặt điện thoại → Ứng dụng → Engmio → Quyền → Micro → Cho phép. Đóng các app khác đang dùng micro (gọi điện, ghi âm).
 - **Không nghe thấy tiếng đọc**  

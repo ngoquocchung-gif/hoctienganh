@@ -50,7 +50,7 @@ body.in-test .ex-view{max-width:none;padding:0}
 .ex-warn.ex-fold{padding-block:8px}
 .ex-fold-h{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:32px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}
 .ex-fold-h i{font-style:normal;font-size:18px;transition:transform .2s}.ex-fold.open .ex-fold-h i{transform:rotate(180deg)}
-.ex-fold:not(.open)>:not(.ex-fold-h){display:none}.ex-keys .ex-btn{flex:1 1 130px}
+.ex-fold:not(.open)>:not(.ex-fold-h){display:none}.ex-keys .ex-btn{flex:1 1 130px}.ex-keys small{flex-basis:100%;text-align:center;line-height:1.4}
 .ex-resume{display:flex;align-items:center;gap:10px;padding:12px;margin:6px 0 12px;border-radius:16px;background:var(--sf);border:1.5px solid var(--pri-l);box-shadow:var(--sh)}.ex-resume>div{flex:1;min-width:0}.ex-resume b{display:block}.ex-resume small{display:block;color:var(--mu);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ex-resume-i{font-size:24px}
 .ex-err{text-align:center;padding:32px 18px}.ex-err b{font-size:17px}.ex-err p{color:var(--tx2)}.ex-err .ex-row{justify-content:center}
 .exam-hero{display:block;width:100%;text-align:start;color:#fff;border-radius:24px;padding:18px;margin:12px 0;position:relative;overflow:hidden;box-shadow:0 14px 30px rgba(55,48,163,.25)}

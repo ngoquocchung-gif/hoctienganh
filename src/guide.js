@@ -168,7 +168,7 @@
           ],
         },
         { tip: 'Đồng hồ chạy theo giờ thật: thoát app hay tắt máy rồi mở lại vẫn tiếp tục đúng thời gian còn lại.' },
-        { note: 'Đề do AI soạn theo cấu trúc đề tốt nghiệp mới để luyện tập, **không phải đề thi chính thức**. Cần API key Gemini như các phần AI khác.' },
+        { note: 'Đề do AI soạn theo cấu trúc đề tốt nghiệp mới để luyện tập, **không phải đề thi chính thức**. Cần chìa khóa như các phần AI khác.' },
         { p: '**Gói PRO:** chưa có PRO thì bấm thẻ sẽ mở trang gói với **gói 3 tháng** chọn sẵn, vừa một đợt ôn thi.' },
         { acts: [['Mở Luyện thi THPT', 'webapp:/webapp/exam?exam=thpt']] },
       ],
