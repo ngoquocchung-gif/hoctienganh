@@ -196,7 +196,7 @@
     document.body.classList.toggle('tr-in-call', v === 'call');
     document.body.classList.toggle('tr-in-lesson', v === 'lesson');
     var fb = $('teacherFeedback');
-    if (fb) { if (v === 'call') $('trCallFb').appendChild(fb); else if ($('teacherLesson')) $('teacherLesson').before(fb); }
+    if (fb) { if (v === 'call') $('trCallFb').appendChild(fb); else if ($('trLog')) $('trLog').after(fb); }
     if (v === 'home') renderHome();
     try { window.scrollTo(0, 0); } catch (e) {}
   }
@@ -260,7 +260,7 @@
     listen: [Lx('rm.t_listen'), Lx('rm.t_listen_d')]
   };
   var START_KINDS = ['start', 'review', 'reset', 'upgrade'];
-  var sess = { steps: 0, answered: 0, good: 0, sum: 0 }, lessonNow = null;
+  var sess = { steps: 0, answered: 0, good: 0, sum: 0 }, lessonNow = null, failed = false;
   function scoreCls(n) { return n >= 80 ? 'ok' : n >= 50 ? 'mid' : 'bad'; }
   function skillOf(d) { return SKILL[String((d && d.skill) || '').toLowerCase()] || ''; }
   function renderSessStats() {
@@ -271,7 +271,7 @@
       + '<div class="tr-lst ' + scoreCls(avg) + '"><b>' + avg + '</b><small>' + Lx('rm.avg') + '</small></div>'
       + '<div class="tr-lst"><b>' + sess.answered + '</b><small>' + Lx('rm.done') + '</small></div>' : '';
   }
-  function feedbackHtml(d, input) {
+  function feedbackHtml(d) {
     var c = d.correction || {};
     var score = Number(d.score);
     var hasScore = isFinite(score) && d.score !== '' && d.score != null;
@@ -282,25 +282,24 @@
     var pct = hasScore ? Math.max(0, Math.min(100, Math.round(score))) : 100;
     return '<div class="tr-fb ' + cls + '">'
       + '<div class="tr-fb-h">' + (hasScore ? '<span class="tr-score" data-p="' + pct + '"><b>' + Math.round(score) + '</b><small>/100</small></span>' : '<span class="tr-score ico" data-p="100"><b>' + (c.has_error ? '✏️' : '✓') + '</b></span>')
-      + '<span class="tr-fb-t"><b><i class="tr-n">1</i>' + Lx('rm.fb_title') + '</b><small>' + verdict + '</small></span></div>'
+      + '<span class="tr-fb-t"><b>' + Lx('rm.fb_title') + '</b><small>' + verdict + '</small></span></div>'
       + '<div class="tr-fb-body">'
-      + (input ? '<div class="tr-fb-you"><small>' + Lx('rm.you_answered') + '</small>' + esc(String(input).slice(0, 400)) + '</div>' : '')
       + (d.result ? '<p>' + esc(d.result) + '</p>' : '')
       + (c.has_error ? '<div class="tr-fix"><div class="w"><i>✗</i><span>' + esc(c.wrong || '') + '</span></div><div class="r"><i>✓</i><span>' + esc(c.correct || '') + '</span></div>' + (c.explanation ? '<p>' + esc(c.explanation) + '</p>' : '') + '</div>' : '')
       + '</div></div>';
   }
-  function lessonHtml(d, n) {
+  function lessonHtml(d) {
     var ex = d.examples || [];
     return '<div class="tr-say"><span class="tr-say-ava tr-ava" data-ava></span><div class="tr-bubble"><small>' + TEACHER + '</small>' + esc(d.teacher_message_vi || '') + '</div></div>'
-      + ((d.explanation_vi || d.english_focus || ex.length) ? '<div class="tr-blk"><div class="tr-blk-h"><i class="tr-n">' + n + '</i>' + Lx('rm.lesson') + (skillOf(d) ? '<em>' + esc(skillOf(d)) + '</em>' : '') + '</div>'
+      + ((d.explanation_vi || d.english_focus || ex.length) ? '<div class="tr-blk"><div class="tr-blk-h">' + Lx('rm.lesson') + (skillOf(d) ? '<em>' + esc(skillOf(d)) + '</em>' : '') + '</div>'
         + (d.explanation_vi ? '<p class="tr-expl">' + esc(d.explanation_vi) + '</p>' : '')
-        + (d.english_focus ? '<button class="tr-focus" data-lsay="f"><span><small>' + Lx('rm.focus') + '</small><b>' + esc(d.english_focus) + '</b></span><i class="tr-spk">🔊</i></button>' : '')
-        + (ex.length ? '<div class="tr-sub-h">' + Lx('rm.examples') + ' <small>· ' + Lx('rm.tap_hear') + '</small></div>' + ex.map(function (x, i) { return '<button class="tr-phrase" data-lsay="' + i + '"><i class="tr-spk">🔊</i><span><b>' + esc(x) + '</b></span></button>'; }).join('') : '')
+        + (d.english_focus ? '<button class="tr-focus" data-lsay><span><small>' + Lx('rm.focus') + '</small><b>' + esc(d.english_focus) + '</b></span><i class="tr-spk">🔊</i></button>' : '')
+        + (ex.length ? '<div class="tr-sub-h">' + Lx('rm.examples') + ' <small>· ' + Lx('rm.tap_hear') + '</small></div>' + ex.map(function (x) { return '<button class="tr-phrase" data-lsay><i class="tr-spk">🔊</i><span><b>' + esc(x) + '</b></span></button>'; }).join('') : '')
         + '</div>' : '');
   }
-  function taskHtml(d, n) {
+  function taskHtml(d) {
     var tt = TASK[d.task_type] || TASK.text;
-    return '<div class="tr-blk-h"><i class="tr-n">' + n + '</i>' + Lx('rm.your_task') + '<em>' + tt[0] + '</em></div>'
+    return '<div class="tr-blk-h">' + Lx('rm.your_task') + '<em>' + tt[0] + '</em></div>'
       + '<div class="tr-task-text">' + esc(d.task || '') + '</div><div class="tr-task-hint"><i>💡</i><span>' + esc(tt[1]) + '</span></div>';
   }
   function paintRings(root) {
@@ -323,16 +322,46 @@
       cont.textContent = d.finished ? Lx('tc.next_step') : Lx('rm.skip');
     }
     var ans = $('teacherAnswer'); if (ans) ans.readOnly = false;
+    syncCompose();
   }
-  function renderLesson(d, kind, input) {
-    lessonNow = d;
+  function syncCompose() {
+    var on = !$('trTaskBox').classList.contains('hide') || failed;
+    $('trCompose').classList.toggle('hide', !on || !$('trCompose').querySelector('textarea:not(.hide),button:not(.hide)'));
+    growAnswer();
+  }
+  function growAnswer() {
+    var a = $('teacherAnswer'); if (!a) return;
+    a.style.height = 'auto';
+    if (a.scrollHeight) a.style.height = Math.min(a.scrollHeight + 3, 150) + 'px';
+  }
+  function keepFeedback() {
+    var fb = $('teacherFeedback'), card = fb.querySelector('.tr-fb');
+    if (card) $('trLog').appendChild(card);
+    fb.innerHTML = '';
+  }
+  function logTurn(input) {
+    var d = lessonNow || {}, turn = document.createElement('div');
+    turn.className = 'tr-turn';
+    turn.innerHTML = '<details class="tr-old"><summary>' + Lx('rm.lesson') + (d.english_focus ? '<em>' + esc(d.english_focus) + '</em>' : '') + '</summary>' + lessonHtml(d) + '</details>'
+      + '<div class="tr-asked"><small>' + Lx('rm.your_task') + '</small>' + esc(d.task || '') + '</div>'
+      + '<div class="tr-mine"><small>' + Lx('rm.you_answered') + '</small>' + esc(String(input).slice(0, 2000)) + '</div>';
+    $('trLog').appendChild(turn);
+    paintAvatars(turn);
+  }
+  function toAnswer() {
+    var mine = $('trLog').querySelectorAll('.tr-mine'), last = mine[mine.length - 1];
+    try { (last || $('trLesson')).scrollIntoView({ block: 'start' }); } catch (e) {}
+  }
+  function renderLesson(d, kind) {
+    lessonNow = d; failed = false;
     var answered = kind === 'answer';
-    var fbHtml = answered ? feedbackHtml(d, input) : '';
+    var fbHtml = answered ? feedbackHtml(d) : '';
     if ($('teacherFeedback')) $('teacherFeedback').innerHTML = fbHtml;
     var keepAudio = $('teacherLesson').querySelector('audio');
-    $('teacherLesson').innerHTML = lessonHtml(d, fbHtml ? '2' : '1');
+    $('teacherLesson').innerHTML = lessonHtml(d);
     if (keepAudio) $('teacherLesson').appendChild(keepAudio);
-    $('trTask').innerHTML = taskHtml(d, fbHtml ? '3' : '2');
+    $('trTask').innerHTML = taskHtml(d);
+    $('teacherLesson').classList.remove('hide');
     $('trTaskBox').classList.remove('hide');
     paintAvatars($('teacherLesson'));
     paintRings($('teacherFeedback'));
@@ -341,7 +370,7 @@
     applyAnswerUi(d);
     renderSessStats();
   }
-  function onLessonData(d, kind, input) {
+  function onLessonData(d, kind) {
     if (!d) return;
     if (START_KINDS.indexOf(kind) >= 0) sess = { steps: 0, answered: 0, good: 0, sum: 0 };
     sess.steps++;
@@ -350,49 +379,68 @@
       sess.answered++; sess.sum += sc; if (!err && sc >= 60) sess.good++;
     }
     if (view !== 'lesson') show('lesson');
-    renderLesson(d, kind, input);
-    try { (kind === 'answer' && $('teacherFeedback').innerHTML ? $('teacherFeedback') : $('trLesson')).scrollIntoView({ block: 'start' }); } catch (e) {}
+    renderLesson(d, kind);
+    if (kind === 'answer') toAnswer();
+    else try { ($('trLog').children.length ? $('teacherLesson') : $('trLesson')).scrollIntoView({ block: 'start' }); } catch (e) {}
   }
-  function onLessonError(kind) {
-    if (kind === 'answer') { var a = $('teacherAnswer'); if (a) a.readOnly = false; return; }
+  function onLessonError(kind, e, again) {
+    if (kind === 'answer') {
+      failed = true;
+      var a = $('teacherAnswer'); a.readOnly = false; if (lessonNow && lessonNow.task_type !== 'choice') a.value = sent;
+      var note = $('teacherFeedback').querySelector('.tr-note');
+      if (note) { note.insertAdjacentHTML('beforeend', '<button class="tr-again">' + Lx('rm.retry') + '</button>'); note.querySelector('.tr-again').onclick = again; }
+      syncCompose(); toAnswer();
+      return;
+    }
+    $('teacherLesson').classList.remove('hide');
     $('teacherLesson').innerHTML = '<div class="tr-err"><span class="tr-err-ico">😕</span><b>' + Lx('rm.load_fail') + '</b><small>' + Lx('rm.load_hint') + '</small><button class="primary" id="trLsRetry">' + Lx('rm.retry') + '</button></div>';
     $('trLsRetry').onclick = function () { var l = null; try { l = teacherState.lesson; } catch (e) {} $(l ? 'teacherContinue' : 'teacherStart').click(); };
     if (lessonNow) $('trTaskBox').classList.add('hide');
+    syncCompose();
   }
   function resumeLesson() {
     var d = null;
     try { d = teacherState.lesson; } catch (e) {}
     show('lesson');
-    if (!d) return;
+    if (!d || (d === lessonNow && !$('trTaskBox').classList.contains('hide'))) return;
+    $('trLog').innerHTML = '';
     if (!sess.steps) sess.steps = 1;
     ['teacherAnswer', 'teacherAnswerLabel', 'teacherSubmit', 'teacherContinue'].forEach(function (id) { $(id).classList.remove('hide'); });
     $('teacherRecord').classList.toggle('hide', d.task_type !== 'speak');
     try { renderTeacherChoices(); } catch (e) {}
-    renderLesson(d, 'resume', '');
+    renderLesson(d, 'resume');
   }
   function typingHtml(title, sub, skeleton) {
     return '<div class="tr-typing"><span class="tr-mini-ava tr-ava" data-ava></span><span class="tr-typing-t"><b>' + title + '</b><small>' + sub + '</small></span><span class="tr-dots"><i></i><i></i><i></i></span></div>'
       + (skeleton ? '<div class="tr-skel"><i></i><i class="m"></i><i class="s"></i></div>' : '');
   }
-  function onLessonStep(kind) {
+  var sent = '';
+  function onLessonStep(kind, input) {
     if (view !== 'lesson') show('lesson');
     var p = $('teacherProgress'); if (p) p.innerHTML = '';
+    if (START_KINDS.indexOf(kind) >= 0) { $('trLog').innerHTML = ''; $('teacherFeedback').innerHTML = ''; }
+    if (failed) { var bad = $('trLog').lastElementChild; if (bad && bad.classList.contains('tr-turn')) bad.remove(); failed = false; }
+    keepFeedback();
     if (kind === 'answer') {
+      sent = String(input || '');
+      logTurn(sent);
+      $('teacherLesson').classList.add('hide'); $('trTaskBox').classList.add('hide');
       $('teacherFeedback').innerHTML = typingHtml(Lx('rm.grading', { t: TEACHER }), Lx('rm.wait'), false);
       paintAvatars($('teacherFeedback'));
-      var a = $('teacherAnswer'); if (a) a.readOnly = true;
-      try { $('teacherFeedback').scrollIntoView({ block: 'start' }); } catch (e) {}
+      $('teacherAnswer').value = '';
+      syncCompose(); toAnswer();
       return;
     }
-    $('teacherFeedback').innerHTML = '';
     $('trTaskBox').classList.add('hide');
+    $('teacherAnswer').value = '';
+    syncCompose();
+    $('teacherLesson').classList.remove('hide');
     $('teacherLesson').innerHTML = typingHtml(Lx('rm.composing', { t: TEACHER }), Lx('rm.composing_d'), true);
     paintAvatars($('teacherLesson'));
   }
   function lessonSay(e) {
-    var b = e.target.closest && e.target.closest('[data-lsay]'); if (!b || !lessonNow) return;
-    var k = b.dataset.lsay;
-    speak(k === 'f' ? lessonNow.english_focus : (lessonNow.examples || [])[+k]);
+    var b = e.target.closest && e.target.closest('[data-lsay]'); if (!b) return;
+    speak(b.querySelector('b').textContent);
     b.classList.add('said'); setTimeout(function () { b.classList.remove('said'); }, 900);
   }
 
@@ -926,6 +974,9 @@
     ['teacherStart', 'teacherReview', 'teacherReset', 'teacherUpgrade'].forEach(function (id) { var b = $(id); if (b) b.addEventListener('click', function () { closeSheet('trLevelSheet'); show('lesson'); }); });
     document.querySelectorAll('[data-teacher-level]').forEach(function (b) { b.addEventListener('click', function () { closeSheet('trLevelSheet'); show('lesson'); }); });
     $('teacherLesson').addEventListener('click', lessonSay);
+    $('trLog').addEventListener('click', lessonSay);
+    $('teacherAnswer').addEventListener('input', growAnswer);
+    $('teacherAnswer').addEventListener('focus', function () { setTimeout(function () { if (view === 'lesson') $('trTaskBox').scrollIntoView({ block: 'end' }); }, 350); });
     $('teacherLesson').addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#trIntroGo') && $('teacherStart')) $('teacherStart').click(); });
     $('teacherChoices').addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;

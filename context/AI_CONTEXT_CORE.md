@@ -174,7 +174,7 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 
 - Mục ① Chọn cách học = hàng ["Trò chuyện với giáo viên theo chủ đề" `#trOpenTopics` · "Học ngữ pháp với giáo viên" `#trOpenGrammar`] rồi Buổi học 1–1 `#teacherStart` bên dưới (ID không đổi).
 - Chỉ đổi trình bày phía WebApp (`vip.html` markup + `teacher_room.js/css`); logic học `teacherRun()`/`teacherStart()`/`teacherUpgrade()` trong `vip.html`, API `/api/vip/teacher/*`, `teacherState` (localStorage `english_vip_teacher_v3`) và SQLite **không đổi**.
-- Ranh giới: `vip.html` tạo dữ liệu bước học rồi gọi `TeacherRoom.onLessonData(d, kind, input)` / `TeacherRoom.onLessonError(kind, e)`; `teacher_room.js` chịu trách nhiệm bố cục (nhận xét → bài học → nhiệm vụ). Ô trả lời `#trTaskBox` do `teacher_room.js` mở, nên `teacher_room.js` (và `teacher_topics.js` nó cần) phải nạp được. Chi tiết DOM: `context/APP_CODE_MAP.md` Mục 5.2.
+- Ranh giới: `vip.html` tạo dữ liệu bước học rồi gọi `TeacherRoom.onLessonData(d, kind, input)` / `TeacherRoom.onLessonError(kind, e)`; `teacher_room.js` chịu trách nhiệm bố cục dạng trò chuyện (lượt cũ `#trLog` → nhận xét → bài học → nhiệm vụ → ô nhập `#trCompose` dính cuối màn hình). Ô trả lời `#trTaskBox` do `teacher_room.js` mở, nên `teacher_room.js` (và `teacher_topics.js` nó cần) phải nạp được. Chi tiết DOM: `context/APP_CODE_MAP.md` Mục 5.2.
 
 ### 4.6e Giáo án và nhịp buổi học Gặp giáo viên (15–20 phút)
 

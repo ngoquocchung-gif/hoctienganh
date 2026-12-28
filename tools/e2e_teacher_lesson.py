@@ -30,11 +30,17 @@ LESSON_ANSWER = {
     'score': 60, 'result': 'Bạn đã dùng đúng thứ tự câu, chỉ sai động từ "to be".', 'next_action': 'Làm câu chọn đáp án để chắc điểm này.',
     'should_repeat': True, 'finished': False,
 }
+LESSON_NEXT = dict(LESSON_START, task='Viết 2 câu về nghề nghiệp của bạn.', score=100, result='Chính xác, "I" đi với "am".', next_action='Viết 2 câu.',
+                   teacher_message_vi='Tuyệt vời! Bạn đã nắm chắc phần giới thiệu tên và quê quán. Bây giờ mình sang phần nghề nghiệp, phần này người bản xứ hỏi rất nhiều khi mới gặp nhau. ' * 2)
+PROMPTS = []
 _orig_fake = e2e.fake_gemini
 
 
 def fake(prompt):
     if 'This is a real lesson' in prompt:
+        PROMPTS.append(prompt)
+        if 'has just answered: Chọn câu đúng' in prompt:
+            return e2e.text_reply(LESSON_NEXT)
         return e2e.text_reply(LESSON_ANSWER if 'Request type: answer' in prompt else LESSON_START)
     return _orig_fake(prompt)
 
@@ -175,11 +181,11 @@ def main():
         page.wait_for_timeout(300)
         v = fr.evaluate("""(() => { const st = document.querySelector('#trLesson .t-stage'); const kids = [...st.children].filter(x => x.offsetParent !== null).map(x => x.id);
           return { order: kids, score: (document.querySelector('.tr-fb .tr-score') || {}).textContent || '',
-            fix: !!document.querySelector('.tr-fix .w') && !!document.querySelector('.tr-fix .r'), you: (document.querySelector('.tr-fb-you') || {}).textContent || '',
+            fix: !!document.querySelector('.tr-fix .w') && !!document.querySelector('.tr-fix .r'), you: (document.querySelector('#trLog .tr-mine') || {}).textContent || '',
             choices: document.querySelectorAll('#teacherChoices button').length, ta: document.getElementById('teacherAnswer').classList.contains('hide'),
             submit: document.getElementById('teacherSubmit').classList.contains('hide'), step: document.getElementById('trLsStep').textContent,
             stats: document.getElementById('trLsStats').innerText, prog: document.getElementById('teacherProgress').innerHTML.slice(0, 40) }; })()""")
-        check('Sau khi gửi: Nhận xét đứng TRƯỚC bài mới và nhiệm vụ', v['order'][:3] == ['teacherFeedback', 'teacherLesson', 'trTaskBox'], str(v['order']))
+        check('Sau khi gửi: câu trả lời → nhận xét → bài mới → nhiệm vụ', [x for x in v['order'] if x != 'teacherProgress'][:4] == ['trLog', 'teacherFeedback', 'teacherLesson', 'trTaskBox'], str(v['order']))
         check('Nhận xét có điểm 60/100, câu bạn trả lời, sai → đúng', v['score'].startswith('60') and 'I is Chung' in v['you'] and v['fix'], json.dumps(v, ensure_ascii=False)[:200])
         check('Bài chọn đáp án: chỉ hiện lựa chọn, ẩn ô viết và nút gửi', v['choices'] == 2 and v['ta'] and v['submit'])
         check('Bước 2 + số liệu buổi (Đúng 0/1, Điểm TB 60)', v['step'] == 'Bước 2' and '0/1' in v['stats'] and '60' in v['stats'], v['stats'])
@@ -190,11 +196,23 @@ def main():
         v = fr.evaluate("""(() => ({ tiles: document.querySelectorAll('#trLsStats .tr-lst').length,
           ring: getComputedStyle(document.querySelector('.tr-fb .tr-score')).getPropertyValue('--p').trim(),
           badges: [...document.querySelectorAll('#teacherChoices .tr-opt-k')].map(x => x.textContent).join(''),
-          nums: [...document.querySelectorAll('#trLesson .tr-n')].map(x => x.textContent).join(''),
           pg: document.querySelectorAll('#teacherProgress .tr-pg').length }))()""")
         check('Số liệu buổi là 3 ô; vòng điểm tô theo 60 %; đáp án có chữ A, B', v['tiles'] == 3 and v['ring'] == '60' and v['badges'] == 'AB', json.dumps(v))
-        check('Đánh số mục: 1 nhận xét → 2 bài học → 3 nhiệm vụ; ghi chú lưu hồ sơ tách từng dòng', v['nums'] == '123' and v['pg'] >= 1, json.dumps(v))
+        check('Ghi chú lưu hồ sơ tách từng dòng', v['pg'] >= 1, json.dumps(v))
 
+        fr.click('#teacherChoices button:nth-child(2)')
+        wait_js(fr, "document.querySelectorAll('#trLog .tr-mine').length === 2 && !!document.querySelector('#teacherFeedback .tr-fb')", 20000)
+        page.wait_for_timeout(300)
+        check('Prompt chấm bài có đúng nhiệm vụ vừa làm', any('has just answered: Chọn câu đúng' in p for p in PROMPTS))
+        check('Nhận xét cũ vẫn nằm lại dưới câu trả lời cũ, bài cũ thu gọn', fr.evaluate("document.querySelectorAll('#trLog > .tr-fb').length === 1 && [...document.querySelectorAll('#trLog details')].every(x => !x.open)"))
+        seen = fr.evaluate("""(() => { const h = innerHeight, box = s => document.querySelector(s).getBoundingClientRect(); const m = [...document.querySelectorAll('#trLog .tr-mine')].pop().getBoundingClientRect(), f = box('#teacherFeedback .tr-fb'), c = box('#trCompose'), b = box('#trLesson .tr-bar');
+          return { mine: m.top >= b.bottom - 1 && m.top < h / 2, fb: f.top > m.top && f.top - m.bottom < 30 && f.top < c.top, compose: c.bottom <= h + 1 && c.top < h, asked: [...document.querySelectorAll('#trLog .tr-asked')].pop().textContent, val: document.getElementById('teacherAnswer').value }; })()""")
+        check('Câu trả lời, nhận xét và chỗ nhập cùng nằm trên một màn hình; ô nhập đã trống', seen['mine'] and seen['fb'] and seen['compose'] and seen['val'] == '' and 'Chọn câu đúng' in seen['asked'], json.dumps(seen, ensure_ascii=False))
+        page.screenshot(path=str(e2e.SHOTS / 'teacher_lesson_after_send.png'))
+        fr.click('#teacherAnswer')
+        page.wait_for_timeout(600)
+        check('Bấm ô nhập: nhiệm vụ mới nằm ngay phía trên ô nhập', fr.evaluate("(() => { const t = document.querySelector('.tr-task-text').getBoundingClientRect(), c = document.getElementById('trCompose').getBoundingClientRect(); return t.top > 60 && t.bottom <= c.top; })()"))
+        page.screenshot(path=str(e2e.SHOTS / 'teacher_lesson_typing.png'))
         check('Màn buổi học tập trung: ẩn phần đầu trang, thanh buổi học dính trên cùng', not fr.is_visible('.page-head') and fr.evaluate("getComputedStyle(document.querySelector('#trLesson .tr-bar')).position") == 'sticky')
         fr.click('[data-tr-home]')
         page.wait_for_timeout(300)
@@ -202,7 +220,7 @@ def main():
         check('Về phòng giáo viên → hiện "Tiếp tục cuộc gọi đang dở" ở đầu', fr.is_visible('#trResume'))
         fr.click('#trResume')
         page.wait_for_timeout(300)
-        check('Tiếp tục → mở lại đúng nhiệm vụ đang làm', 'Chọn câu đúng' in fr.evaluate("document.getElementById('trTask').innerText") and fr.evaluate("document.querySelectorAll('#teacherChoices button').length") == 2)
+        check('Tiếp tục → mở lại đúng nhiệm vụ đang làm', 'Viết 2 câu' in fr.evaluate("document.getElementById('trTask').innerText") and fr.is_visible('#teacherAnswer'))
         fr.evaluate("TeacherRoom.onLessonStep('start')")
         page.wait_for_timeout(200)
         lay = fr.evaluate(LAYOUT_JS)
@@ -211,6 +229,11 @@ def main():
         fr.evaluate("TeacherRoom.onLessonStep('answer')")
         page.wait_for_timeout(200)
         check('Đang chấm bài: có hàng "đang chấm" với ảnh nhỏ', fr.evaluate("!!document.querySelector('#teacherFeedback .tr-typing') && document.querySelector('#teacherFeedback .tr-mini-ava').getBoundingClientRect().width <= 64"))
+        fr.evaluate("document.getElementById('teacherFeedback').innerHTML = '<div class=\"tr-note bad\">x</div>'; TeacherRoom.onLessonError('answer', null, () => { window.__again = 1; })")
+        fr.click('#teacherFeedback .tr-again')
+        check('Chấm bài lỗi: có nút Thử lại ngay dưới câu trả lời', fr.evaluate('window.__again === 1'))
+        fr.evaluate("TeacherRoom.onLessonStep('answer', 'again')")
+        check('Gửi lại sau lỗi: không lặp câu trả lời trong khung chat', fr.evaluate("document.querySelectorAll('#trLog .tr-mine').length") == 1)
         fr.evaluate("TeacherRoom.onLessonError('start')")
         page.wait_for_timeout(200)
         check('Lỗi tải bước học: thẻ lỗi có biểu tượng + nút "Thử lại" bấm được', fr.evaluate("!!document.querySelector('#teacherLesson .tr-err .tr-err-ico') && document.getElementById('trLsRetry').getBoundingClientRect().height >= 44"))

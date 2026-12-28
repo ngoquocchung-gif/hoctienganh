@@ -220,7 +220,7 @@
 [data-ava]{overflow:hidden;border-radius:50%}
 [data-ava] img{display:block;width:100%;height:100%;object-fit:cover}
 #trLesson{--tr-r:20px;--tr-pad:16px;overflow-wrap:anywhere}
-#trLesson .t-stage{display:flex;flex-direction:column;gap:14px;margin:0;padding:0;border:0;border-radius:0;background:none}
+#trLesson .t-stage{display:flex;flex-direction:column;gap:14px;margin:0;padding:0;border:0;border-radius:0;background:none!important}
 #trLesson .t-stage>*{order:0;margin:0}
 #trLesson #teacherLesson{display:flex;flex-direction:column;gap:12px;margin:0;padding:0;border:0;background:none;white-space:normal;font-size:15px}
 #trLesson #teacherFeedback{margin:0;padding:0;border:0;background:none;white-space:normal;font-size:15px}
@@ -240,7 +240,6 @@
 .tr-lst b{font-size:19px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
 .tr-lst small{font-size:11.5px;font-weight:600;color:var(--muted)}
 .tr-lst.ok b{color:var(--c-success)}.tr-lst.mid b{color:var(--c-warning)}.tr-lst.bad b{color:var(--c-danger)}
-.tr-n{flex:none;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font-style:normal;font-size:12px;font-weight:800;line-height:1;color:#fff;background:var(--c-primary-fill)}
 #trLesson .tr-blk,#trLesson .tr-taskbox,.tr-fb,.tr-note,.tr-intro,.tr-err,.tr-typing,.tr-skel{border-radius:var(--tr-r);background:var(--tr-card);border:1px solid var(--tr-line);box-shadow:var(--sh-1)}
 #trLesson .tr-blk,#trLesson .tr-taskbox{margin:0;padding:var(--tr-pad)}
 .tr-blk-h{display:flex;align-items:center;gap:9px;margin-bottom:12px;font-size:15px;font-weight:800}
@@ -266,13 +265,10 @@
 .tr-focus .tr-spk{order:2;width:40px;height:40px;font-size:17px;background:color-mix(in srgb,var(--c-warning) 22%,transparent)}
 .tr-focus.said,#trLesson .tr-phrase.said{background:var(--c-primary-soft)!important;border-color:var(--c-primary)!important}
 #trLesson .tr-taskbox{position:relative;border-color:color-mix(in srgb,var(--c-primary) 45%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--c-primary) 11%,transparent),var(--tr-card) 140px)}
+#trLesson .tr-taskbox{scroll-margin-bottom:150px}
 .tr-task-text{font-size:16.5px;font-weight:750;line-height:1.55;white-space:pre-wrap}
 .tr-task-hint{display:flex;gap:8px;align-items:flex-start;margin-top:10px;padding:9px 12px;border-radius:12px;font-size:13px;line-height:1.5;color:var(--c-text-2);background:color-mix(in srgb,var(--c-text) 5%,transparent)}
 .tr-task-hint i{font-style:normal}
-.tr-taskbox label{display:block;margin:16px 0 7px;font-size:13px;font-weight:800;color:var(--c-text)}
-.tr-taskbox textarea{display:block;width:100%;min-height:112px;margin:0;padding:13px 14px;border-radius:16px;font-size:16px;line-height:1.55;resize:vertical;
-  background:var(--c-surface)!important;color:var(--c-text)!important;border:1.5px solid var(--c-border-strong,var(--tr-line))!important}
-.tr-taskbox textarea:focus{outline:0;border-color:var(--c-primary)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--c-primary) 25%,transparent)}
 .tr-taskbox .teacher-choices{display:flex;flex-direction:column;gap:10px;margin-top:14px}
 .tr-taskbox .teacher-choices:empty{display:none}
 .tr-taskbox .teacher-choices button{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding-block:10px;padding-inline:10px 14px!important;border-radius:16px!important;text-align:start;font-size:15.5px;font-weight:650;line-height:1.4;
@@ -280,13 +276,38 @@
 .tr-taskbox .teacher-choices button:active,.tr-taskbox .teacher-choices button.picked{background:var(--c-primary-soft)!important;border-color:var(--c-primary)!important}
 .tr-opt-k{flex:none;width:32px;height:32px;display:grid;place-items:center;border-radius:10px;font-size:14px;font-weight:800;background:color-mix(in srgb,var(--c-text) 8%,transparent);color:var(--c-text-2)}
 .tr-taskbox .teacher-choices button:active .tr-opt-k,.tr-taskbox .teacher-choices button.picked .tr-opt-k{background:var(--c-primary-fill);color:#fff}
-.tr-taskbox .teacher-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.tr-taskbox .teacher-actions button{flex:1 1 140px;width:auto;min-height:50px;border-radius:16px!important;font-size:15px;font-weight:750}
-.tr-taskbox .teacher-actions .primary{flex:1 1 100%;min-height:54px;font-size:16px;box-shadow:0 10px 22px color-mix(in srgb,var(--c-primary-fill) 38%,transparent)}
-.tr-taskbox .teacher-actions #teacherStopRecord{flex:1 1 100%}
-.tr-taskbox #teacherRecord:not(.hide){background:linear-gradient(135deg,#0891b2,#2563eb)!important;color:#fff!important;border:0!important}
-.tr-taskbox .teacher-actions .tr-skip{flex:1 1 100%;min-height:44px;font-size:14px;font-weight:650;background:transparent!important;border:0!important;box-shadow:none!important;color:var(--muted)!important}
-.tr-taskbox .teacher-actions .tr-skip:active{background:color-mix(in srgb,var(--c-text) 6%,transparent)!important}
+.tr-log{display:flex;flex-direction:column;gap:14px}
+.tr-log:empty{display:none}
+.tr-turn{display:flex;flex-direction:column;gap:10px}
+.tr-asked,.tr-mine{max-width:88%;padding:10px 14px;font-size:15.5px;line-height:1.5;white-space:pre-wrap}
+.tr-asked small,.tr-mine small{display:block;margin-bottom:2px;font-size:12px;font-weight:800}
+.tr-asked{align-self:flex-start;border-radius:18px;border-end-start-radius:6px;background:var(--c-primary-soft);border:1px solid color-mix(in srgb,var(--c-primary) 22%,transparent)}
+.tr-asked small{color:var(--c-primary)}
+.tr-mine{align-self:flex-end;border-radius:18px;border-end-end-radius:6px;background:var(--c-primary-fill);color:#fff;scroll-margin-top:84px}
+.tr-old{border-radius:14px;background:color-mix(in srgb,var(--c-text) 5%,transparent)}
+.tr-old summary{padding:11px 14px;font-size:13.5px;font-weight:750;color:var(--c-text-2);cursor:pointer}
+.tr-old summary em{font-style:normal;font-weight:600;color:var(--muted)}
+.tr-old summary em::before{content:' · '}
+.tr-old[open]{padding-bottom:10px}
+.tr-old .tr-say,.tr-old .tr-blk{margin:0 10px 10px!important}
+#trLesson .t-stage>.tr-compose{position:sticky;bottom:0;z-index:4;margin:0 -16px;padding:10px 16px 12px;background:var(--c-bg);border-top:1px solid var(--tr-line)}
+.tr-compose label{display:block;margin:0 0 6px;font-size:12.5px;font-weight:800;color:var(--c-text-2)}
+.tr-in{display:flex;gap:10px;align-items:flex-end}
+.tr-in textarea{flex:1;min-width:0;height:50px;min-height:50px;max-height:150px;margin:0;padding:12px 14px;border-radius:18px;font-size:16px;line-height:1.45;resize:none;
+  background:var(--c-surface)!important;color:var(--c-text)!important;border:1.5px solid var(--c-border-strong,var(--tr-line))!important}
+.tr-in textarea:focus{outline:0;border-color:var(--c-primary)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--c-primary) 25%,transparent)}
+.tr-in #teacherSubmit{flex:none;width:50px;height:50px;min-height:50px;padding:0!important;border-radius:50%!important}
+.tr-in #teacherSubmit:not(.hide){display:grid;place-items:center}
+.tr-in svg{width:22px;height:22px;fill:currentColor}
+[dir=rtl] .tr-in svg{transform:scaleX(-1)}
+.tr-compose .teacher-actions{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+.tr-compose .teacher-actions button{flex:1 1 140px;width:auto;min-height:46px;margin-top:8px;border-radius:16px!important;font-size:15px;font-weight:750}
+.tr-compose .teacher-actions .primary{flex:1 1 100%;min-height:52px;font-size:16px}
+.tr-compose .teacher-actions #teacherStopRecord{flex:1 1 100%}
+.tr-compose #teacherRecord:not(.hide){background:linear-gradient(135deg,#0891b2,#2563eb)!important;color:#fff!important;border:0!important}
+.tr-compose .teacher-actions .tr-skip{min-height:44px;font-size:14px;font-weight:650;background:transparent!important;border:0!important;box-shadow:none!important;color:var(--muted)!important}
+.tr-compose .teacher-actions .tr-skip:active{background:color-mix(in srgb,var(--c-text) 6%,transparent)!important}
+.tr-note .tr-again{display:block;width:100%;min-height:46px;margin-top:10px;border-radius:14px!important}
 .tr-fb{overflow:hidden;--fb:var(--c-success)}
 .tr-fb.mid{--fb:var(--c-warning)}.tr-fb.bad{--fb:var(--c-danger)}
 .tr-fb-h{display:flex;align-items:center;gap:14px;padding:14px var(--tr-pad);background:color-mix(in srgb,var(--fb) 13%,transparent);border-bottom:1px solid color-mix(in srgb,var(--fb) 28%,transparent)}
@@ -302,8 +323,6 @@
 .tr-score.ico b{font-size:22px}
 .tr-fb-body{display:flex;flex-direction:column;gap:12px;padding:var(--tr-pad)}
 .tr-fb-body p{margin:0;line-height:1.6;white-space:pre-wrap}
-.tr-fb-you{padding:10px 13px;border-radius:14px;background:color-mix(in srgb,var(--c-text) 5%,transparent);font-size:14.5px;line-height:1.5}
-.tr-fb-you small{display:block;margin-bottom:2px;font-size:11.5px;font-weight:800;color:var(--muted)}
 .tr-fix{display:flex;flex-direction:column;gap:8px}
 .tr-fix .w,.tr-fix .r{display:flex;gap:10px;align-items:flex-start;padding:10px 13px;border-radius:14px;font-size:15px;line-height:1.5}
 .tr-fix i{flex:none;width:20px;height:20px;display:grid;place-items:center;margin-top:1px;border-radius:50%;font-style:normal;font-size:11px;font-weight:900;color:#fff;text-decoration:none}
@@ -358,8 +377,9 @@
 @media(max-width:360px){.tr-mode-row{grid-template-columns:1fr}.tr-mode-row .tr-mode{min-height:0}}
 .tr-in-lesson .page-head,.tr-in-lesson .footer{display:none!important}
 .tr-in-lesson .tr-room{margin-top:0}
-#trLesson,#teacherFeedback{scroll-margin-top:70px}
-@media(max-width:560px){#trLesson .tr-bar{margin:0 -9px 12px;padding:9px}}
+.tr-in-lesson #panel-teacher{background:none!important}
+#trLesson,#teacherLesson{scroll-margin-top:84px}
+@media(max-width:560px){#trLesson .tr-bar{margin:0 -9px 12px;padding:9px}#trLesson .t-stage>.tr-compose{margin:0 -9px;padding:9px 9px 11px}}
 .tr-lvl-bar{display:flex;height:8px;margin-top:10px;border-radius:8px;overflow:hidden;background:color-mix(in srgb,var(--c-text) 8%,transparent)}
 .tr-lvl-bar .vi{background:linear-gradient(90deg,#ef4444,#f59e0b)}
 .tr-lvl-bar .en{background:linear-gradient(90deg,#3b82f6,#6366f1)}
