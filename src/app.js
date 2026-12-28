@@ -1652,6 +1652,7 @@
     userName: () => appKeys().first_name || Lx('app.common.ban'),
     userId: 1000001,
     keyCount: () => appKeys().gemini.length,
+    openDoc: (kind, onClose) => DocSheet.open(kind, onClose),
     lessonBreak: (ms) => (window.Ads ? window.Ads.lessonBreak(ms) : false),
     async apiFetch(req) {
       const proCtx = {};
@@ -2506,7 +2507,7 @@
       } catch (e) {
         const body = $('pvBody'); if (!body) return;
         body.innerHTML = `<div class="cfres no">${Lx(terms ? 'terms.open_failed' : 'app.privacy_sheet.khong_mo_duoc_chinh_sach', { e: esc(errText(e)) })}</div><button class="btn wide" type="button" id="pvFrame">${Lx('app.privacy_sheet.mo_dang_trang')}</button>`;
-        body.querySelector('#pvFrame').onclick = () => { closeSheet(); WebApp.open(page, title); };
+        body.querySelector('#pvFrame').onclick = () => { sheetOnClose = null; closeSheet(); WebApp.open(page, title, { onExit: onClose }); };
       }
     },
   };

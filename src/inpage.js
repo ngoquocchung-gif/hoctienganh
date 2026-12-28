@@ -516,7 +516,7 @@
     if (!host || !host.cloudflareHelp) return;
     const RX = /Cloudflare/i, NEED = /(chưa|cần thêm|thiếu|token|Account ID)/i;
     const css = document.createElement('style');
-    css.textContent = '.app-cfhelp{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px;width:100%;box-sizing:border-box;flex:1 0 100%}.app-cfhelp button{flex:1 1 150px;min-width:0;min-height:42px;white-space:normal;line-height:1.3;border-radius:12px;border:0;font:600 14.5px system-ui,sans-serif;cursor:pointer;padding:9px 12px}.app-cfhelp .g{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff}.app-cfhelp .s{background:#eceffa;color:#1f2547}@media (prefers-color-scheme:dark){.app-cfhelp .s{background:#262b45;color:#dfe2ff}}';
+    css.textContent = '.app-cfhelp{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px;width:100%;box-sizing:border-box;flex:1 0 100%}.app-cfhelp button{flex:1 1 150px;min-width:0;min-height:42px;white-space:normal;line-height:1.3;border-radius:12px;border:0;font:600 14.5px system-ui,sans-serif;cursor:pointer;padding:9px 12px}.app-cfhelp .g{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff}.app-cfhelp .s{background:var(--c-surface-2,#f0f2f8);color:var(--c-text,#141a2e);box-shadow:inset 0 0 0 1px var(--c-border-strong,#cfd4e2)}';
     const scan = () => {
       if (!document.body) return;
       const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);

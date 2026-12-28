@@ -153,7 +153,7 @@
 .tr-d-resume{margin:10px 0 0;font-size:13px;font-weight:700}
 .tr-phrase.said{background:rgba(139,92,246,.25)!important}
 .tr-d-tip{margin-top:12px;font-size:12.5px;line-height:1.5;color:var(--c-secondary)}
-.tr-start{width:100%;min-height:54px;margin-top:14px;font-size:16px;border-radius:18px!important;color:#fff!important;background:linear-gradient(135deg,#22c55e,#059669)!important;box-shadow:0 12px 26px rgba(5,150,105,.38)}
+.tr-start{width:100%;min-height:54px;margin-top:14px;font-size:16px;border-radius:18px!important;color:var(--c-on-primary)!important;background:var(--c-primary-fill)!important;box-shadow:0 12px 26px color-mix(in srgb,var(--c-primary-fill) 38%,transparent)}
 .tr-dsheet textarea{min-height:90px}
 .tr-check{display:flex;align-items:center;gap:10px;margin:12px 0 6px;font-weight:600}
 .tr-cu-role{display:grid;gap:8px}
@@ -167,7 +167,8 @@
 @keyframes trUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){.tr-room *,.tr-sheet *{animation:none!important}}
 @media(max-width:360px){.tr-stats small{font-size:10px}.tr-hero-ava{width:76px;height:76px}.tr-hero-txt b{font-size:21px}.tr-ctl i{width:54px;height:54px}}
-.tr-dsheet .tr-start{position:sticky;bottom:0;z-index:2;box-shadow:0 -14px 18px var(--c-surface),0 12px 26px rgba(5,150,105,.38)}
+.tr-dsheet .tr-start{position:sticky;bottom:0;z-index:2;box-shadow:0 -14px 18px var(--c-surface),0 12px 26px color-mix(in srgb,var(--c-primary-fill) 38%,transparent)}
+#trCuStart,#trDetailStart{background:color-mix(in srgb,var(--c-success-fill) 80%,#000)!important;box-shadow:0 -14px 18px var(--c-surface),0 12px 26px color-mix(in srgb,var(--c-success-fill) 38%,transparent)}
 @media(max-width:560px){.tr-hscroll{margin:0 -9px;padding:2px 9px 8px}}
 .tr-lvl{margin-top:12px;padding:12px;border-radius:18px;background:var(--tr-card,var(--c-surface));border:1px solid var(--tr-line,color-mix(in srgb,var(--c-text) 8%,transparent))}
 .tr-lvl:empty{display:none}
