@@ -255,11 +255,13 @@ def main():
 
         page.evaluate("AppPro.devGrant(0)")
         page.evaluate("AppPro.openPaywall({ feature: 'exam', reason: 'locked' })")
-        page.click('[data-pw="terms"]')
-        page.wait_for_selector('#webapp:not([hidden])')
-        wait_frame('document.body.innerText.length > 100')
-        back()
-        check('Gói PRO → Điều khoản → Back → về lại bảng gói PRO', page.evaluate('AppPro.paywallOpen') and not is_open())
+        for kind, label in (('terms', 'Điều khoản'), ('privacy', 'Quyền riêng tư')):
+            page.click(f'[data-pw="{kind}"]')
+            page.wait_for_selector(f'#sheetCard[data-kind="{kind}"]')
+            e2e.wait_js(page, "(document.getElementById('pvBody') || {innerText: ''}).innerText.length > 300")
+            shown = not page.evaluate('AppPro.paywallOpen') and not is_open()
+            back()
+            check(f'Gói PRO → {label} (bảng trượt) → Back → về lại bảng gói PRO', shown and page.evaluate('AppPro.paywallOpen') and page.locator('#sheet').is_hidden())
         back()
         page.evaluate('AppPro.devGrant(1)')
 
