@@ -129,7 +129,7 @@
   function keyBannerHtml() {
     return `<button class="kb-head" type="button" data-kb="toggle" aria-expanded="false"><span class="kb-ico"><svg class="ic"><use href="#i-key"/></svg></span>
       <span class="kb-tx">${Lx('app.key_banner_html.chua_co_api_key')}</span><svg class="ic sm kb-chev"><use href="#i-chev"/></svg></button>
-      <div class="kb-body"><small>${Lx('app.key_banner_html.why')}</small><div class="kb-act"><button class="btn btn-primary btn-sm" type="button" data-kb="enter"><svg class="ic sm"><use href="#i-key"/></svg><span>${Lx('app.key_banner_html.nhap_api_key')}</span></button><button class="btn btn-soft btn-sm" type="button" data-kb="studio"><svg class="ic sm"><use href="#i-globe"/></svg><span>${Lx('app.key_sheet.mo_google_ai_studio')}</span></button><button class="btn btn-sm kb-video" type="button" data-kb="video">${esc(Lx('kv.btn'))}</button></div></div>`;
+      <div class="kb-body"><small>${Lx('app.key_banner_html.why')}</small><div class="kb-act"><button class="btn btn-primary btn-sm kb-get" type="button" data-kb="studio"><svg class="ic sm"><use href="#i-key"/></svg><span>${Lx('app.key_sheet.get')}</span></button><button class="btn btn-soft btn-sm" type="button" data-kb="enter"><span>${Lx('app.key_banner_html.nhap_api_key')}</span></button><button class="btn btn-sm kb-video" type="button" data-kb="video">${esc(Lx('kv.btn'))}</button></div></div>`;
   }
   const KEYBAN_OPEN = 'app_keyban_open';
   function renderKeyBanners() {
@@ -148,7 +148,7 @@
           const k = b.dataset.kb;
           if (k === 'toggle') { try { localStorage.setItem(KEYBAN_OPEN, el.classList.contains('open') ? '0' : '1'); } catch (_) {} renderKeyBanners(); }
           else if (k === 'enter') KeySheet.open();
-          else if (k === 'studio') openExternal(AISTUDIO_URL);
+          else if (k === 'studio') KeySheet.getKey();
           else KeyVideo.open();
         };
       });
@@ -738,7 +738,7 @@
         <div class="pe-act"><button class="pbtn primary pe-retry"><span class="bi">↻</span><span>${Lx('app.lesson.thu_lai')}</span></button>${key ? Lx('app.lesson.nhap_api_key_cach_lay_key') : ''}</div>`;
       d.querySelector('.pe-retry').onclick = () => { Chat.page.error = null; Chat.retry(err.last); };
       const k = d.querySelector('.pe-key'); if (k) k.onclick = () => KeySheet.open();
-      const s = d.querySelector('.pe-studio'); if (s) s.onclick = () => openExternal(AISTUDIO_URL);
+      const s = d.querySelector('.pe-studio'); if (s) s.onclick = () => KeySheet.getKey();
       return d;
     },
   };
@@ -1680,6 +1680,7 @@
     ensureSession: (feature) => SessionGate.ensure(String(feature || ''), { source: 'page' }),
     openKeyVideo: () => KeyVideo.open(),
     openKeys(opts) { KeySheet.open({ from: String((opts && opts.from) || '').slice(0, 40), reload: true }); return true; },
+    getKey(opts) { KeySheet.getKey({ from: String((opts && opts.from) || '').slice(0, 40), reload: true }); return true; },
     setTheme(m) { if (window.AppTheme) window.AppTheme.set(m); },
     teacherChanged() { Teacher.apply(); },
     theme: () => (window.AppTheme ? { mode: window.AppTheme.mode(), resolved: window.AppTheme.resolved() } : { mode: 'auto', resolved: 'light' }),
@@ -2054,7 +2055,7 @@
       b.disabled = false; b.textContent = Lx('app.render_settings.kiem_tra_key_2');
     });
     on('fKeys', () => KeySheet.open());
-    on('fKeyStudio', () => openExternal(AISTUDIO_URL));
+    on('fKeyStudio', () => KeySheet.getKey());
     on('fKeyGuide', () => openGuide('key'));
     on('fGuide', () => openGuide(null));
     on('fStart', () => openGuide('start'));
@@ -2172,8 +2173,40 @@
       this.opts = opts || {}; this.changed = false; this.busy = false; this.msg = null; this.confirm = '';
       sheet('<div class="ks"></div>', () => this.render(), { cls: 'tall', kind: 'keys', onClose: () => this.closed() });
     },
+    WAIT: 'app_key_wait', looking: false,
+    getKey(opts) {
+      if (!this.isOpen()) this.open(opts);
+      LS.set(this.WAIT, Date.now());
+      openExternal(AISTUDIO_URL);
+    },
+    waiting() { return Date.now() - Number(LS.get(this.WAIT, 0)) < 1800000; },
+    async clip() {
+      const P = isNative ? plugin('KeyClipboard') : null;
+      if (P) return String((await P.read()).text || '');
+      if (!navigator.clipboard || !navigator.clipboard.readText) throw new Error('no clipboard');
+      return navigator.clipboard.readText();
+    },
+    async returned() {
+      if (this.looking || this.busy || !this.isOpen() || !this.waiting()) return;
+      this.looking = true;
+      try {
+        for (let i = 0; i < 3 && this.isOpen(); i++) {
+          await new Promise((r) => setTimeout(r, 500));
+          const found = this.extract(await this.clip().catch(() => ''));
+          if (!found.length || !this.isOpen()) continue;
+          LS.set(this.WAIT, 0);
+          await this.addFrom(found.join(' '));
+          return;
+        }
+        if (this.isOpen() && !this.list().length) this.say('hint', Lx('app.key_sheet.get_none'));
+      } finally { this.looking = false; }
+    },
+    resume() {
+      if (!this.waiting() || this.list().length) return;
+      this.open(); this.returned();
+    },
     closed() {
-      this.confirm = '';
+      this.confirm = ''; LS.set(this.WAIT, 0);
       if (!this.changed) return;
       this.changed = false;
       renderKeyBanners();
@@ -2210,10 +2243,11 @@
       box.innerHTML = `${sheetHead('i-key', n ? 'var(--c-success)' : 'var(--c-warning)', n ? Lx('app.key_sheet.da_co_api_key', { n: n }) : Lx('app.key_sheet.chua_co_api_key'),
           !n ? '' : Lx('app.key_sheet.gia_su_ai_da_chay_duoc'))}
         ${from ? `<div class="ks-from">${ico('i-info', 'sm')}<span>${Lx('app.key_sheet.nap_key_xong_bam_de_ve', { xong: n && this.changed ? done : Lx('app.key_sheet.xong'), from: esc(from) })}</span></div>` : ''}
-        <div class="ks-bar" aria-live="polite"><div class="ks-top">${Lx('app.key_sheet.da_nap_key', { n: n })}</div>
-          <small>${Lx('app.key_sheet.goi_y_nhieu_key')}</small></div>
+        ${n ? `<div class="ks-bar" aria-live="polite"><div class="ks-top">${Lx('app.key_sheet.da_nap_key', { n: n })}</div>
+          <small>${Lx('app.key_sheet.goi_y_nhieu_key')}</small></div>` : `<button class="btn pri wide ks-get" type="button" data-k="get">${ico('i-key')}<span>${esc(Lx('app.key_sheet.get'))}</span></button>
+        <ol class="ks-how">${['get_1', 'get_2', 'get_3'].map((x) => `<li>${esc(Lx('app.key_sheet.' + x))}</li>`).join('')}</ol>`}
         <div class="ks-form">
-          <button class="btn pri wide" type="button" data-k="paste">${Lx('app.key_sheet.dan_key_vua_sao_chep')}</button>
+          <button class="btn${n ? ' pri' : ''} wide" type="button" data-k="paste">${Lx('app.key_sheet.dan_key_vua_sao_chep')}</button>
           <label class="field"><span>${Lx('app.key_sheet.hoac_cham_giu_o_nay_dan')}</span><input id="ksInput" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${Lx('app.key_sheet.aiza_hoac_aq')}"></label>
           <button class="btn wide" type="button" data-k="add">${Lx('app.key_sheet.luu_key')}</button>${msg}
         </div>
@@ -2235,8 +2269,9 @@
     },
     async act(k, b) {
       const keys = this.list();
-      if (k === 'paste') {
-        try { if (!navigator.clipboard || !navigator.clipboard.readText) throw new Error('no clipboard'); const t = await navigator.clipboard.readText(); if (!t || !t.trim()) throw new Error('empty'); this.addFrom(t); }
+      if (k === 'get') this.getKey();
+      else if (k === 'paste') {
+        try { const t = await this.clip(); if (!isNative && !t.trim()) throw new Error('empty'); this.addFrom(t); }
         catch (_) {
           this.say('hint', Lx('app.key_sheet.dien_thoai_chua_cho_doc_bo'));
           const i = $('ksInput'); if (i) { i.focus(); i.classList.add('pulse'); setTimeout(() => i.classList.remove('pulse'), 3600); }
@@ -2829,9 +2864,9 @@
       const key = appKeys().gemini.length > 0, box = this.box();
       box.innerHTML = `<div class="ft-end"><img class="ft-ava big" src="webapp/${Teacher.id()}_avatar.webp" alt=""><h2>${esc(Lx('app.talk.done'))}</h2><p class="ob-tag">${esc(Lx(key ? 'app.talk.done_ok' : 'app.talk.done_key'))}</p></div>
         ${key ? `<button class="btn pri wide" type="button" data-ft="call">${esc(Lx('app.html.tutor.gap_giao_vien'))}</button>`
-          : `<button class="btn pri wide" type="button" data-ft="video">${esc(Lx('kv.btn'))}</button><button class="btn wide" type="button" data-ft="key">${esc(Lx('app.key_banner_html.nhap_api_key'))}</button>`}
+          : `<button class="btn pri wide" type="button" data-ft="key">${esc(Lx('app.key_sheet.get'))}</button><button class="btn wide" type="button" data-ft="video">${esc(Lx('kv.btn'))}</button>`}
         <button class="btn wide" type="button" data-ft="home">${esc(Lx('app.html.lesson.ve_trang_chu'))}</button>`;
-      const go = { video: () => KeyVideo.open(), key: () => KeySheet.open(), home: () => closeSheet(), call: () => { closeSheet(); WebApp.open('/webapp/vip?teacher=1'); } };
+      const go = { video: () => KeyVideo.open(), key: () => KeySheet.getKey(), home: () => closeSheet(), call: () => { closeSheet(); WebApp.open('/webapp/vip?teacher=1'); } };
       box.querySelectorAll('[data-ft]').forEach((b) => { b.onclick = go[b.dataset.ft]; });
     },
   };
@@ -2913,7 +2948,8 @@
     if (window.AppPersist) { window.AppPersist.arm(); pushKeys(true); window.AppPersist.saveQuota(); }
     setTimeout(() => persistContent(false), 120000);
     const fresh = onboarding();
-    if (!fresh) LangSheet.upgradeNotice();
+    if (!fresh) { LangSheet.upgradeNotice(); KeySheet.resume(); }
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') KeySheet.returned(); });
     if (window.Ads) window.Ads.start({ toast }).catch((e) => console.warn('ads', e));
     const App = plugin('App');
     const hardwareBack = () => {
@@ -2932,7 +2968,7 @@
     if (App && App.addListener) {
       App.addListener('backButton', hardwareBack);
       App.addListener('pause', () => Server.call('flush').catch(() => {}));
-      App.addListener('resume', () => { pushKeys(); if (UI.view === 'home') Home.refresh(); else if (UI.view === 'progress') Progress.render(); });
+      App.addListener('resume', () => { pushKeys(); KeySheet.returned(); if (UI.view === 'home') Home.refresh(); else if (UI.view === 'progress') Progress.render(); });
     }
   }
 

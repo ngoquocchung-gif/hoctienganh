@@ -80,6 +80,7 @@ step "test_rtl (GĐ7: CSS logical cho ar/he – test 7)"; run python3 tools/test
 if [ "${RUN_E2E:-0}" = "1" ]; then
   step "e2e_language (một ngôn ngữ sử dụng: chọn lần đầu, Cá nhân → Giao diện, đổi cả app, WebApp, mở lại, gộp dữ liệu cũ)"; run python3 tools/e2e_language.py
   step "e2e_first_talk (hội thoại mẫu sau màn chào: sửa câu, bỏ qua, hướng dẫn API key, chỉ hiện một lần)"; run python3 tools/e2e_first_talk.py
+  step "e2e_get_key (một nút lấy API key: mở trang Google, quay lại tự dán)"; run python3 tools/e2e_get_key.py
   step "e2e_offline (GĐ8 test 8: ngoại tuyến, ngôn ngữ đã lưu, RTL)"; run python3 tools/e2e_offline.py
   step "e2e_backup (GĐ8 test 9: sao lưu/khôi phục giữ ngôn ngữ + tiến độ, không chứa API key)"; run python3 tools/e2e_backup.py
   step "e2e_contrast (tương phản, tràn ngang, RTL, font de/ru/ar/th/hi/ja/ko/zh)"; run python3 tools/e2e_contrast.py

@@ -86,6 +86,7 @@
       return m;
     },
     openLink(url) { host ? host.openExternal(url) : window.open(url, '_blank'); },
+    getKey(from) { if (host && host.getKey) host.getKey({ from: String(from || '') }); else window.open('https://aistudio.google.com/apikey', '_blank'); },
     openKeys(from) { try { if (host && host.openKeys) return host.openKeys({ from: String(from || '') }) !== false; } catch (_) {} return false; },
     openKeyVideo() { try { if (host && host.openKeyVideo) { host.openKeyVideo(); return true; } } catch (_) {} return false; },
     onBack(fn) { if (typeof fn === 'function') backHandlers.push(fn); return () => { const i = backHandlers.indexOf(fn); if (i >= 0) backHandlers.splice(i, 1); }; },
@@ -386,7 +387,6 @@
   }, true);
 
   (function keyBanner() {
-    const AISTUDIO = 'https://aistudio.google.com/apikey';
     const path = String(location.pathname || '');
     let cfg = null;
     if (/\/vip\.html$/.test(path)) {
@@ -468,7 +468,7 @@
       e.preventDefault(); e.stopPropagation();
       const k = b.dataset.k;
       if (k === 'enter') { if (!window.AppWebView.openKeys(cfg.name)) location.href = '/webapp/api-key.html?back=' + encodeURIComponent(here()) + '&from=' + encodeURIComponent(cfg.name); }
-      else if (k === 'studio') { if (host) host.openExternal(AISTUDIO); else window.open(AISTUDIO, '_blank'); }
+      else if (k === 'studio') window.AppWebView.getKey(cfg.name);
       else if (k === 'video') window.AppWebView.openKeyVideo();
       else if (k === 'guide') { try { window.parent.AppGuide('key'); } catch (_) { location.href = '/webapp/api-key.html?back=' + encodeURIComponent(here()) + '&from=' + encodeURIComponent(cfg.name); } }
       else if (k === 'reload') location.reload();

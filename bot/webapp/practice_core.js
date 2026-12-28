@@ -62,7 +62,7 @@
   PX.keyBanner = function () {
     let none = false; try { none = !!(window.AppWebView && AppWebView.keys && AppWebView.keys.count && AppWebView.keys.count() === 0); } catch (_) {}
     let open = false; try { open = localStorage.getItem('app_keyban_open') === '1'; } catch (_) {}
-    return none ? '<div class="ex-warn ex-fold' + (open ? ' open' : '') + '"><button type="button" class="ex-fold-h" data-fold aria-expanded="' + open + '"><b>' + Hx('wp.key_title') + '</b><i aria-hidden="true">▾</i></button><span>' + Hx('wp.key_text') + '</span><div class="ex-keys"><button class="ex-btn pri sm" data-keys>' + Hx('wp.key_btn') + '</button><button class="ex-btn soft sm" data-studio>🌐 ' + Hx('app.key_sheet.mo_google_ai_studio') + '</button><button class="ex-btn ghost sm" data-video>' + Hx('kv.btn') + '</button></div></div>' : '';
+    return none ? '<div class="ex-warn ex-fold' + (open ? ' open' : '') + '"><button type="button" class="ex-fold-h" data-fold aria-expanded="' + open + '"><b>' + Hx('wp.key_title') + '</b><i aria-hidden="true">▾</i></button><span>' + Hx('wp.key_text') + '</span><div class="ex-keys"><button class="ex-btn pri sm" data-studio>🔑 ' + Hx('app.key_sheet.get') + '</button><button class="ex-btn soft sm" data-keys>' + Hx('wp.key_btn') + '</button><button class="ex-btn ghost sm" data-video>' + Hx('kv.btn') + '</button></div></div>' : '';
   };
   PX.bindKeys = function (root) {
     const b = (root || PX.view).querySelector('[data-keys]'); if (!b) return;
@@ -72,7 +72,7 @@
       fold.setAttribute('aria-expanded', String(open));
       try { localStorage.setItem('app_keyban_open', open ? '1' : '0'); } catch (_) {}
     };
-    b.parentNode.querySelector('[data-studio]').onclick = () => window.AppWebView.openLink('https://aistudio.google.com/apikey');
+    b.parentNode.querySelector('[data-studio]').onclick = () => window.AppWebView.getKey(document.title.split(' · ')[0]);
     b.parentNode.querySelector('[data-video]').onclick = () => window.AppWebView.openKeyVideo();
     b.onclick = () => { try { if (window.AppWebView && AppWebView.openKeys && AppWebView.openKeys(document.title.split(' · ')[0])) return; } catch (_) {} EX.toast(Lx('wp.key_hint')); };
   };

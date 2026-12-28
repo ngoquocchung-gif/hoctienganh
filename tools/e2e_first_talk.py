@@ -56,7 +56,7 @@ def main():
         check('Chưa có key: hướng dẫn nhập API key', bool(page.query_selector('[data-ft=video]') and page.query_selector('[data-ft=key]')) and 'API key' in page.inner_text('.ft-end'))
         shot(page, 'end')
         page.click('[data-ft=key]')
-        check('Nút Nhập API key mở đúng bảng', page.get_attribute('#sheetCard', 'data-kind') == 'keys')
+        check('Nút Lấy API key miễn phí mở bảng key', page.get_attribute('#sheetCard', 'data-kind') == 'keys')
         page.reload()
         page.wait_for_selector('#boot', state='hidden', timeout=120000)
         page.wait_for_timeout(1500)

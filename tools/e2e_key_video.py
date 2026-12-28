@@ -56,12 +56,13 @@ def main():
         check('Banner trang chính mặc định thu gọn', not p.is_visible('#keyWarn [data-kb="video"]'))
         p.click('#keyWarn .kb-head'); p.wait_for_timeout(300)
         labels = ev(order, '#keyWarn .kb-act button')
-        check('Banner trang chính: Nhập API key · Mở Google AI Studio · Xem video (không còn “Cách lấy key”)',
-              len(labels) == 3 and labels[0] == 'Nhập API key' and labels[1] == 'Mở Google AI Studio' and 'video hướng dẫn' in labels[2], labels)
+        check('Banner trang chính: Lấy API key miễn phí · Nhập API key · Xem video (không còn “Cách lấy key”)',
+              len(labels) == 3 and labels[0] == 'Lấy API key miễn phí' and labels[1] == 'Nhập API key' and 'video hướng dẫn' in labels[2], labels)
         low = ev("(() => { const r = (k) => document.querySelector('#keyWarn [data-kb=\"' + k + '\"]').getBoundingClientRect(); return r('video').top >= Math.max(r('enter').bottom, r('studio').bottom); })()")
         check('Nút xem video nằm phía dưới hai nút', low)
         p.click('#keyWarn [data-kb="studio"]'); p.wait_for_timeout(300)
-        check('“Mở Google AI Studio” mở đúng trang lấy key', opened() == [STUDIO], opened())
+        check('“Lấy API key miễn phí” mở đúng trang lấy key', opened() == [STUDIO], opened())
+        p.click('#sheetCard .sh-x'); p.wait_for_timeout(300)
         check('Chưa bấm xem: chưa tạo iframe YouTube nào', yt_frames() == 0 and not mode['hits'])
         p.click('#keyWarn [data-kb="video"]'); p.wait_for_timeout(1200)
         info = ev("""(() => { const f = document.querySelector('#kvFrame iframe'), box = document.getElementById('kvFrame').getBoundingClientRect(), x = document.querySelector('#sheetCard .sh-x').getBoundingClientRect();
@@ -119,10 +120,11 @@ def main():
             if not fr.is_visible(sel):
                 fr.click('.app-keyban .kb-c' if 'app-keyban' in sel else '.ex-fold-h'); p.wait_for_timeout(300)
             box = fr.inner_text('.app-keyban' if 'app-keyban' in sel else '.ex-warn')
-            check(f'{name}: có “Mở Google AI Studio” và “Xem video hướng dẫn”', 'Mở Google AI Studio' in box and 'Xem video hướng dẫn' in box and not any('Cách lấy key' in b for b in fr.locator('.app-keyban button, .ex-warn button').all_inner_texts()), box.replace('\n', ' | ')[:200])
+            check(f'{name}: có “Lấy API key miễn phí” và “Xem video hướng dẫn”', 'Lấy API key miễn phí' in box and 'Xem video hướng dẫn' in box and not any('Cách lấy key' in b for b in fr.locator('.app-keyban button, .ex-warn button').all_inner_texts()), box.replace('\n', ' | ')[:200])
             before = len(opened())
             fr.click('.app-keyban [data-k="studio"]' if 'app-keyban' in sel else '.ex-warn [data-studio]'); p.wait_for_timeout(300)
             check(f'{name}: nút Studio mở trang lấy key', opened()[before:] == [STUDIO], opened()[before:])
+            p.click('#sheetCard .sh-x'); p.wait_for_timeout(300)
             fr.click(sel); p.wait_for_timeout(1000)
             check(f'{name}: nút video mở bảng video trên trang (không rời trang)', kind() == 'key-video' and yt_frames() == 1 and url.split('/')[-1].replace('-', '_') in fr.url.replace('-', '_'))
             p.keyboard.press('Escape'); p.wait_for_timeout(400)

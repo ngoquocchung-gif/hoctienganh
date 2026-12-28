@@ -67,8 +67,8 @@ def main():
         check('Bấm vào banner → mở rộng và nhớ lựa chọn', page.is_visible('#keyWarn [data-kb="enter"]') and page.evaluate("localStorage.getItem('app_keyban_open')") == '1')
         for view, ban in (('home', '#keyWarn'), ('learn', '#learnKeyWarn'), ('tutor', '#tutorKeyWarn')):
             page.click(f'#tabbar [data-view="{view}"]'); page.wait_for_selector(f'#v{view.capitalize()}:not([hidden]) {ban}:not([hidden])', timeout=10000)
-            check(f'Banner chưa có key ({view}): nút Nhập key, Mở Google AI Studio, Xem video; không còn các bước hướng dẫn',
-                  [b.get_attribute('data-kb') for b in page.query_selector_all(f'{ban} [data-kb]')] == ['toggle', 'enter', 'studio', 'video']
+            check(f'Banner chưa có key ({view}): nút Lấy API key miễn phí, Nhập key, Xem video; không còn các bước hướng dẫn',
+                  [b.get_attribute('data-kb') for b in page.query_selector_all(f'{ban} [data-kb]')] == ['toggle', 'studio', 'enter', 'video']
                   and not page.query_selector(f'{ban} .kb-steps'), page.inner_text(ban).replace('\n', ' | '))
         page.click('#tabbar [data-view="home"]'); page.wait_for_selector('#keyWarn:not([hidden])', timeout=10000)
         page.click('#keyWarn [data-kb="enter"]'); page.wait_for_timeout(300)
@@ -77,8 +77,9 @@ def main():
         page.click('#sheetCard .sh-x'); page.wait_for_timeout(300)
         page.evaluate("() => { window.__opened = []; window.__open = window.open; window.open = (u) => { window.__opened.push(String(u)); return null; }; }")
         page.click('#keyWarn [data-kb="studio"]'); page.wait_for_timeout(300)
-        check('Nút "Mở Google AI Studio" mở đúng trang lấy key', page.evaluate('window.__opened') == ['https://aistudio.google.com/apikey'], str(page.evaluate('window.__opened')))
+        check('Nút "Lấy API key miễn phí" mở đúng trang lấy key', page.evaluate('window.__opened') == ['https://aistudio.google.com/apikey'], str(page.evaluate('window.__opened')))
         page.evaluate('() => { window.open = window.__open; }')
+        page.click('#sheetCard .sh-x'); page.wait_for_timeout(300)
 
         settings()
         page.click('#fKeys'); page.wait_for_timeout(300)

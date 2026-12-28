@@ -812,6 +812,9 @@ body.typing .rec{bottom:calc(120px + env(safe-area-inset-bottom))}
 .ft-fb.fix{border:1.5px solid color-mix(in srgb,var(--c-success) 40%,transparent)}
 .ft-end{text-align:center;margin:10px 0 16px}
 .ft .btn.wide{width:100%;margin-top:10px}
+.ks-get{min-height:56px;font-size:17px}
+.ks-how{margin:12px 0 16px;padding-inline-start:22px;display:flex;flex-direction:column;gap:6px;color:var(--c-text-2);font-size:15px;line-height:1.45}
+.keyban .kb-act .kb-get{flex-basis:100%}
 .lg-search{display:flex;align-items:center;gap:10px;margin:4px 0 12px;padding:0 14px;min-height:50px;border:1.5px solid var(--c-border-strong);border-radius:var(--r-lg);background:var(--c-surface-2)}
 .lg-search:focus-within{border-color:var(--c-primary)}
 .lg-search .ic{flex:none;color:var(--c-muted)}
