@@ -66,6 +66,7 @@ def main():
         page.click('#lgGo')
         page.wait_for_selector('#oName')
         check('Màn chào ghi "Ngôn ngữ sử dụng: Tiếng Việt"', 'Ngôn ngữ sử dụng' in page.inner_text('#oLang') and 'Tiếng Việt' in page.inner_text('#oLang'), page.inner_text('#oLang'))
+        page.evaluate("localStorage.setItem('app_first_talk_v1', 'true')")
         page.click('#oGo')
         page.wait_for_selector('#vHome:not([hidden])')
         page.wait_for_timeout(2500)

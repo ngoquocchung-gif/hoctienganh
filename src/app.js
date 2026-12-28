@@ -2782,6 +2782,60 @@
     } catch (e) { toast(Lx('app.import_full.khong_khoi_phuc_duoc', { message: errText(e) }), 6000); }
   }
 
+  const FirstTalk = {
+    KEY: 'app_first_talk_v1', at: 0,
+    TURNS: [
+      { ask: 'Hi! How are you today?', q: '@@app.talk.q1', opts: [["I'm fine, thank you."], ['I fine, thanks.', "I'm fine, thanks.", '@@app.talk.n_be'], ["I'm good. And you?"]] },
+      { ask: 'What did you do yesterday?', q: '@@app.talk.q2', opts: [['I go to school yesterday.', 'I went to school yesterday.', '@@app.talk.n_went'], ['I watched a movie.'], ['I working yesterday.', 'I was working yesterday.', '@@app.talk.n_working']] },
+      { ask: 'Why do you want to learn English?', q: '@@app.talk.q3', opts: [['For my job.'], ['I want travel.', 'I want to travel.', '@@app.talk.n_want'], ['I like talk with people.', 'I like talking to people.', '@@app.talk.n_like']] },
+    ],
+    tr(key) { return esc(Lx(key.slice(2))); },
+    open() {
+      if (LS.get(this.KEY, false)) return;
+      LS.set(this.KEY, true); this.at = 0;
+      sheet('<div class="ft"></div>', () => this.turn(), { cls: 'tall', kind: 'first-talk', lock: true, onClose: () => WordVoice.stop() });
+    },
+    box() { return $('sheetCard').querySelector('.ft'); },
+    say(text) { WordVoice.stop(); WordVoice.device(text, 'us'); },
+    bubble(en, sub) {
+      return `<div class="ft-row"><img class="ft-ava" src="webapp/${Teacher.id()}_avatar.webp" alt=""><div class="ft-msg"><b lang="en" dir="ltr">${esc(en)}</b>${sub ? `<small>${sub}</small>` : ''}</div><button class="icon ft-spk" type="button" data-ft="say" aria-label="${esc(en)}">🔊</button></div>`;
+    },
+    turn() {
+      const t = this.TURNS[this.at], box = this.box();
+      box.innerHTML = `<div class="ft-top"><h2>${esc(Lx('app.talk.title'))}</h2><button class="btn btn-sm" type="button" data-ft="skip">${esc(Lx('app.talk.skip'))}</button></div>
+        <p class="ob-tag">${esc(Lx('app.talk.sub'))} · ${this.at + 1}/${this.TURNS.length}</p>
+        ${this.bubble(t.ask, t.ask.endsWith(Lx(t.q.slice(2))) ? '' : this.tr(t.q))}
+        <p class="ft-pick">${esc(Lx('app.talk.pick'))}</p>
+        <div class="ft-opts">${t.opts.map((o, i) => `<button class="ft-opt" type="button" lang="en" dir="ltr" data-opt="${i}">${esc(o[0])}</button>`).join('')}</div>
+        <div class="ft-res" aria-live="polite"></div>`;
+      box.querySelector('[data-ft="skip"]').onclick = () => closeSheet();
+      box.querySelector('[data-ft="say"]').onclick = () => this.say(t.ask);
+      box.querySelectorAll('[data-opt]').forEach((b) => { b.onclick = () => this.answer(Number(b.dataset.opt)); });
+      this.say(t.ask);
+    },
+    answer(i) {
+      const [said, better, note] = this.TURNS[this.at].opts[i], box = this.box(), res = box.querySelector('.ft-res');
+      box.querySelectorAll('[data-opt]').forEach((b, n) => { b.disabled = true; if (n === i) b.classList.add(better ? 'fix' : 'ok'); });
+      res.innerHTML = `<div class="ft-fb ${better ? 'fix' : 'ok'}">${better ? `<span>${esc(Lx('app.talk.fix'))}</span><b lang="en" dir="ltr">${esc(better)}</b><small>${this.tr(note).replace(/“[^”]+”/g, '<bdi>$&</bdi>')}</small>` : `<b>✅ ${esc(Lx('app.talk.good'))}</b>`}</div>
+        <button class="btn pri wide" type="button" data-ft="next">${esc(Lx('app.talk.next'))}</button>`;
+      const next = res.querySelector('[data-ft="next"]');
+      if (this.at === this.TURNS.length - 1) next.textContent = Lx('app.key_sheet.xong');
+      next.onclick = () => { this.at++; if (this.at < this.TURNS.length) this.turn(); else this.finish(); $('sheetCard').scrollTop = 0; };
+      next.scrollIntoView({ block: 'nearest' });
+      this.say(better || said);
+    },
+    finish() {
+      WordVoice.stop();
+      const key = appKeys().gemini.length > 0, box = this.box();
+      box.innerHTML = `<div class="ft-end"><img class="ft-ava big" src="webapp/${Teacher.id()}_avatar.webp" alt=""><h2>${esc(Lx('app.talk.done'))}</h2><p class="ob-tag">${esc(Lx(key ? 'app.talk.done_ok' : 'app.talk.done_key'))}</p></div>
+        ${key ? `<button class="btn pri wide" type="button" data-ft="call">${esc(Lx('app.html.tutor.gap_giao_vien'))}</button>`
+          : `<button class="btn pri wide" type="button" data-ft="video">${esc(Lx('kv.btn'))}</button><button class="btn wide" type="button" data-ft="key">${esc(Lx('app.key_banner_html.nhap_api_key'))}</button>`}
+        <button class="btn wide" type="button" data-ft="home">${esc(Lx('app.html.lesson.ve_trang_chu'))}</button>`;
+      const go = { video: () => KeyVideo.open(), key: () => KeySheet.open(), home: () => closeSheet(), call: () => { closeSheet(); WebApp.open('/webapp/vip?teacher=1'); } };
+      box.querySelectorAll('[data-ft]').forEach((b) => { b.onclick = go[b.dataset.ft]; });
+    },
+  };
+
   function onboarding(draft) {
     if (LS.get('app_onboarded', false)) return false;
     draft = draft || {};
@@ -2812,6 +2866,7 @@
         Notify.refresh();
         Server.update({ kind: 'message', text: '/start' }).then(() => Home.refresh()).catch(() => {});
         Home.refresh();
+        FirstTalk.open();
       };
     }, { kind: 'onboarding', lock: true });
     return true;

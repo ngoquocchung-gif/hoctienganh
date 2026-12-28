@@ -22,8 +22,10 @@ SHOTS.mkdir(exist_ok=True)
 CALLS = []
 
 
-def pick_language(page):
+def pick_language(page, first_talk=False):
     page.wait_for_selector('#lgGo, #oName', timeout=60000)
+    if not first_talk:
+        page.evaluate("localStorage.setItem('app_first_talk_v1', 'true')")
     if page.query_selector('#lgGo'):
         page.click('#sheetCard [data-lg="%s"]' % page.evaluate('AppI18n.device()'))
         page.click('#lgGo')
