@@ -129,8 +129,8 @@ def main():
             p.click('#keyWarn [data-kb="video"]'); p.wait_for_timeout(1000)
             check(f'{loc} bảng video hướng dẫn', leaks(p.main_frame))
             back()
-            p.click('#keyWarn [data-kb="enter"]'); p.wait_for_timeout(600)
-            check(f'{loc} bảng Nhập API key', leaks(p.main_frame))
+            p.click('#keyWarn [data-kb="studio"]'); p.wait_for_timeout(600)
+            check(f'{loc} bảng lấy API key', leaks(p.main_frame))
             back()
 
             p.evaluate("k => localStorage.setItem('english_coach_gemini_keys', JSON.stringify([k]))", KEY)

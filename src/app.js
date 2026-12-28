@@ -129,7 +129,7 @@
   function keyBannerHtml() {
     return `<button class="kb-head" type="button" data-kb="toggle" aria-expanded="false"><span class="kb-ico"><svg class="ic"><use href="#i-key"/></svg></span>
       <span class="kb-tx">${Lx('app.key_banner_html.chua_co_api_key')}</span><svg class="ic sm kb-chev"><use href="#i-chev"/></svg></button>
-      <div class="kb-body"><small>${Lx('app.key_banner_html.why')}</small><div class="kb-act"><button class="btn btn-primary btn-sm kb-get" type="button" data-kb="studio"><svg class="ic sm"><use href="#i-key"/></svg><span>${Lx('app.key_sheet.get')}</span></button><button class="btn btn-soft btn-sm" type="button" data-kb="enter"><span>${Lx('app.key_banner_html.nhap_api_key')}</span></button><button class="btn btn-sm kb-video" type="button" data-kb="video">${esc(Lx('kv.btn'))}</button></div></div>`;
+      <div class="kb-body"><small>${Lx('app.key_banner_html.why')}</small><div class="kb-act"><button class="btn btn-primary btn-sm kb-get" type="button" data-kb="studio"><svg class="ic sm"><use href="#i-key"/></svg><span>${Lx('app.key_sheet.get')}</span></button><button class="btn btn-sm kb-video" type="button" data-kb="video">${esc(Lx('kv.btn'))}</button></div></div>`;
   }
   const KEYBAN_OPEN = 'app_keyban_open';
   function renderKeyBanners() {
@@ -147,7 +147,6 @@
           e.stopPropagation();
           const k = b.dataset.kb;
           if (k === 'toggle') { try { localStorage.setItem(KEYBAN_OPEN, el.classList.contains('open') ? '0' : '1'); } catch (_) {} renderKeyBanners(); }
-          else if (k === 'enter') KeySheet.open();
           else if (k === 'studio') KeySheet.getKey();
           else KeyVideo.open();
         };
@@ -735,9 +734,8 @@
       else if (/không tìm được|no unique|unique|empty|rỗng|json|parse|trùng/i.test(t)) why = Lx('app.lesson.ai_tra_ve_noi_dung_chua');
       const d = document.createElement('div'); d.className = 'perr';
       d.innerHTML = `<div class="pe-ico">😕</div>${Lx('app.lesson.chua_lam_duoc_viec_nay')}<p>${esc(why)}</p>
-        <div class="pe-act"><button class="pbtn primary pe-retry"><span class="bi">↻</span><span>${Lx('app.lesson.thu_lai')}</span></button>${key ? Lx('app.lesson.nhap_api_key_cach_lay_key') : ''}</div>`;
+        <div class="pe-act"><button class="pbtn primary pe-retry"><span class="bi">↻</span><span>${Lx('app.lesson.thu_lai')}</span></button>${key ? `<button class="pbtn pe-studio"><span class="bi">🔑</span><span class="bl">${esc(Lx('app.key_sheet.get'))}</span></button>` : ''}</div>`;
       d.querySelector('.pe-retry').onclick = () => { Chat.page.error = null; Chat.retry(err.last); };
-      const k = d.querySelector('.pe-key'); if (k) k.onclick = () => KeySheet.open();
       const s = d.querySelector('.pe-studio'); if (s) s.onclick = () => KeySheet.getKey();
       return d;
     },
@@ -2179,12 +2177,12 @@
   };
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && KeyVideo.isOpen()) closeSheet(); });
   const KeySheet = {
-    verdicts: {}, opts: {}, changed: false, busy: false, msg: null, confirm: '',
+    verdicts: {}, opts: {}, changed: false, busy: false, msg: null, confirm: '', first: false, misses: 0,
     list: () => window.AppKeys.saved(),
     add(keys, active) { if (window.AppAnalytics && !this.list().length) window.AppAnalytics.log('api_key_added'); window.AppKeys.add(keys, active); this.changed = true; },
     isOpen() { return !$('sheet').hidden && $('sheetCard').dataset.kind === 'keys'; },
     open(opts) {
-      this.opts = opts || {}; this.changed = false; this.busy = false; this.msg = null; this.confirm = '';
+      this.opts = opts || {}; this.changed = false; this.busy = false; this.msg = null; this.confirm = ''; this.first = !this.list().length; this.misses = 0;
       sheet('<div class="ks"></div>', () => this.render(), { cls: 'tall', kind: 'keys', onClose: () => this.closed() });
     },
     WAIT: 'app_key_wait', looking: false,
@@ -2203,16 +2201,17 @@
     async returned() {
       if (this.looking || this.busy || !this.isOpen() || !this.waiting()) return;
       this.looking = true;
+      let blocked = false;
       try {
         for (let i = 0; i < 3 && this.isOpen(); i++) {
           await new Promise((r) => setTimeout(r, 500));
-          const found = this.extract(await this.clip().catch(() => ''));
+          const found = this.extract(await this.clip().catch(() => { blocked = true; return ''; }));
           if (!found.length || !this.isOpen()) continue;
           LS.set(this.WAIT, 0);
           await this.addFrom(found.join(' '));
           return;
         }
-        if (this.isOpen() && !this.list().length) this.say('hint', Lx('app.key_sheet.get_none'));
+        if (this.isOpen()) { this.misses += blocked ? 2 : 1; this.say('hint', Lx('app.key_sheet.get_none')); }
       } finally { this.looking = false; }
     },
     resume() {
@@ -2254,16 +2253,18 @@
           : `${k === active ? '' : `<button class="btn btn-sm" type="button" data-k="use" data-i="${i}"${this.busy ? ' disabled' : ''}>${Lx('app.key_sheet.dung_key_nay')}</button>`}<button class="btn btn-sm" type="button" data-k="del" data-i="${i}">${Lx('app.key_sheet.xoa')}</button>`;
         return `<div class="ks-key${k === active ? ' on' : ''}"><span class="ri" style="--k:${k === active ? 'var(--c-success)' : 'var(--c-muted)'}">${ico('i-key')}</span><span class="rt"><b>${esc(maskKey(k))}</b>${k === active ? `<small class="ks-on">${Lx('app.key_sheet.dang_dung')}</small>` : ''}${v ? `<small>${esc(v)}</small>` : ''}</span><span class="ks-act">${act}</span></div>`;
       };
-      box.innerHTML = `${sheetHead('i-key', n ? 'var(--c-success)' : 'var(--c-warning)', n ? Lx('app.key_sheet.da_co_api_key', { n: n }) : Lx('app.key_sheet.chua_co_api_key'),
+      const got = this.first && n && this.changed && !this.busy;
+      box.innerHTML = got ? `<div class="ks-got" role="status"><span class="ks-got-ico" aria-hidden="true">✓</span><h2>${esc(Lx('app.key_sheet.got'))}</h2>${this.msg && this.msg.cls !== 'ok' ? msg : ''}</div>
+        <button class="btn pri wide ks-done-btn" type="button" data-sheet-close>${done}</button>` : `${sheetHead('i-key', n ? 'var(--c-success)' : 'var(--c-warning)', n ? Lx('app.key_sheet.da_co_api_key', { n: n }) : Lx('app.key_sheet.chua_co_api_key'),
           !n ? '' : Lx('app.key_sheet.gia_su_ai_da_chay_duoc'))}
-        ${from ? `<div class="ks-from">${ico('i-info', 'sm')}<span>${Lx('app.key_sheet.nap_key_xong_bam_de_ve', { xong: n && this.changed ? done : Lx('app.key_sheet.xong'), from: esc(from) })}</span></div>` : ''}
         ${n ? `<div class="ks-bar" aria-live="polite"><div class="ks-top">${Lx('app.key_sheet.da_nap_key', { n: n })}</div>
           <small>${Lx('app.key_sheet.goi_y_nhieu_key')}</small></div>` : `<button class="btn pri wide ks-get" type="button" data-k="get">${ico('i-key')}<span>${esc(Lx('app.key_sheet.get'))}</span></button>
         <ol class="ks-how">${['get_1', 'get_2', 'get_3'].map((x) => `<li>${esc(Lx('app.key_sheet.' + x))}</li>`).join('')}</ol>`}
         <div class="ks-form">
-          <button class="btn${n ? ' pri' : ''} wide" type="button" data-k="paste">${Lx('app.key_sheet.dan_key_vua_sao_chep')}</button>
-          <label class="field"><span>${Lx('app.key_sheet.hoac_cham_giu_o_nay_dan')}</span><input id="ksInput" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${Lx('app.key_sheet.aiza_hoac_aq')}"></label>
-          <button class="btn wide" type="button" data-k="add">${Lx('app.key_sheet.luu_key')}</button>${msg}
+          ${msg}${n ? `<button class="btn wide" type="button" data-k="get">${esc(Lx('app.key_sheet.get'))}</button>` : ''}
+          ${this.misses ? `<button class="btn wide" type="button" data-k="retry">${Lx('app.lesson.thu_lai')}</button>` : ''}
+          ${this.misses > 1 ? `<label class="field"><span>${Lx('app.key_sheet.hoac_cham_giu_o_nay_dan')}</span><input id="ksInput" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${Lx('app.key_sheet.aiza_hoac_aq')}"></label>
+          <button class="btn wide" type="button" data-k="add">${Lx('app.key_sheet.luu_key')}</button>` : ''}
         </div>
         ${n ? `<div class="vh-cap">${Lx('app.key_sheet.key_dang_luu_tren_may')}</div>
         <div class="ks-list">${keys.map(keyRow).join('')}</div>
@@ -2272,7 +2273,7 @@
         ${this.confirm === '*' ? `<div class="ks-confirm"><span>${Lx('app.key_sheet.xoa_toan_bo_api_key_khoi')}</span><div class="btnrow"><button class="btn" type="button" data-k="clear-no">${Lx('app.key_sheet.giu_lai')}</button><button class="btn danger" type="button" data-k="clear-yes">${Lx('app.key_sheet.xoa_tat_ca')}</button></div></div>`
           : Lx('app.key_sheet.xoa_tat_ca_key')}
         <div class="small muted ks-note">${Lx('app.key_sheet.key_chi_nam_tren_dien_thoai')}</div>` : ''}
-        <button class="btn pri wide ks-done-btn" type="button" data-sheet-close>${done}</button>`;
+        ${n ? `<button class="btn pri wide ks-done-btn" type="button" data-sheet-close>${done}</button>` : ''}`;
       box.querySelectorAll('[data-sheet-close]').forEach((b) => { b.onclick = () => closeSheet(); });
       box.onclick = (e) => { const b = e.target.closest && e.target.closest('[data-k]'); if (b && box.contains(b)) this.act(b.dataset.k, b); };
       const inp = box.querySelector('#ksInput');
@@ -2284,13 +2285,7 @@
     async act(k, b) {
       const keys = this.list();
       if (k === 'get') this.getKey();
-      else if (k === 'paste') {
-        try { const t = await this.clip(); if (!isNative && !t.trim()) throw new Error('empty'); this.addFrom(t); }
-        catch (_) {
-          this.say('hint', Lx('app.key_sheet.dien_thoai_chua_cho_doc_bo'));
-          const i = $('ksInput'); if (i) { i.focus(); i.classList.add('pulse'); setTimeout(() => i.classList.remove('pulse'), 3600); }
-        }
-      }
+      else if (k === 'retry') { LS.set(this.WAIT, Date.now()); this.returned(); }
       else if (k === 'add') { const i = $('ksInput'); this.addFrom(i ? i.value : ''); }
       else if (k === 'check') this.checkActive();
       else if (k === 'use') this.use(keys[Number(b.dataset.i)]);

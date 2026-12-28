@@ -95,7 +95,7 @@
       if (wait) html += '<div class="gc-m gc-ai"><div class="gc-b gc-wait" role="status"><i></i><i></i><i></i><span>' + esc(T('gr.c.typing', { t: teacher().title })) + '</span></div></div>';
       else if (lastMsg && lastMsg.r === 'u') {
         const noKey = !EX.keys().length;
-        html += '<div class="gc-err" role="alert"><p>' + esc(noKey ? T('gr.c.nokey') : failed[cur] || T('gr.c.unanswered')) + '</p><button class="gc-btn" data-a="' + (noKey ? 'key' : 'retry') + '">' + esc(T(noKey ? 'wp.key_btn' : 'gr.retry')) + '</button></div>';
+        html += '<div class="gc-err" role="alert"><p>' + esc(noKey ? T('gr.c.nokey') : failed[cur] || T('gr.c.unanswered')) + '</p><button class="gc-btn" data-a="' + (noKey ? 'key' : 'retry') + '">' + esc(T(noKey ? 'app.key_sheet.get' : 'gr.retry')) + '</button></div>';
       }
       list.innerHTML = html;
       syncSend();
@@ -187,7 +187,7 @@
         else if (act === 'nopick') closeSheet();
         else if (act === 'retry') answer(cur);
         else if (act === 'begin') send(cfg.begin, true);
-        else if (act === 'key') window.AppWebView.openKeys(teacher().title);
+        else if (act === 'key') window.AppWebView.getKey(teacher().title);
         else if (act === 'fresh') { const id = cur; window.AppWebView.showConfirm(T('gr.c.fresh_q'), (ok) => { if (!ok) return; save(id, []); delete failed[id]; render(); }); }
       });
     }

@@ -447,7 +447,7 @@
     let box = null; let mode = '';
     const here = () => location.pathname + location.search + location.hash;
     function html() {
-      return Lx('inpage.html.chua_co_api_key_cach_lay', { desc: esc(cfg.desc), text: cfg.closable ? Lx('inpage.html.text') : '', open: '', name: esc(cfg.name) });
+      return Lx('inpage.html.chua_co_api_key_cach_lay', { desc: esc(cfg.desc), text: cfg.closable ? Lx('inpage.html.text') : '', open: '' });
     }
     function okHtml() {
       return Lx('inpage.ok_html.da_co_api_key_tai_lai', { name: esc(cfg.name) });
@@ -467,8 +467,7 @@
       if (!b) return;
       e.preventDefault(); e.stopPropagation();
       const k = b.dataset.k;
-      if (k === 'enter') { if (!window.AppWebView.openKeys(cfg.name)) location.href = '/webapp/api-key.html?back=' + encodeURIComponent(here()) + '&from=' + encodeURIComponent(cfg.name); }
-      else if (k === 'studio') window.AppWebView.getKey(cfg.name);
+      if (k === 'studio') window.AppWebView.getKey(cfg.name);
       else if (k === 'video') window.AppWebView.openKeyVideo();
       else if (k === 'guide') { try { window.parent.AppGuide('key'); } catch (_) { location.href = '/webapp/api-key.html?back=' + encodeURIComponent(here()) + '&from=' + encodeURIComponent(cfg.name); } }
       else if (k === 'reload') location.reload();

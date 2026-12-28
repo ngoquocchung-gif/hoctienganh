@@ -32,7 +32,7 @@ _Bắt buộc để gia sư hoạt động · khoảng 3 phút_
 2. **Đăng nhập Google** – Đăng nhập Gmail cá nhân (không dùng tài khoản trường học, công ty). Lần đầu thì đồng ý điều khoản rồi bấm **Continue**.
 3. **Tạo key** – Bấm **Create API key** rồi **Create key**. Nếu Google đã tạo sẵn key thì bỏ qua bước này.
 4. **Sao chép key** – Bấm biểu tượng ⧉ cạnh key. Key bắt đầu bằng **AQ.** hoặc **AIza**.
-5. **Dán key vào app** – Quay lại app, bấm **📋 Dán key vừa sao chép**. Thấy **🎉 Xong! Key dùng được** là hoàn tất.
+5. **App đã nhận được key** – Quay lại Engmio, app tự nhận key. **✓ App đã nhận được key!**
 
 > 💡 Một key là đã dùng được.
 

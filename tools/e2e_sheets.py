@@ -35,6 +35,7 @@ def main():
         b = pw.chromium.launch()
         ctx = b.new_context(viewport={'width': 400, 'height': 860}, locale='vi-VN')
         ctx.route(re.compile(r'https://generativelanguage\.googleapis\.com/.*'), route_models)
+        ctx.add_init_script("window.__clip = ''; Object.defineProperty(navigator, 'clipboard', { value: { readText: async () => window.__clip } });")
         page = ctx.new_page()
         errs = []
         page.on('pageerror', lambda e: errs.append(str(e)))
@@ -58,23 +59,22 @@ def main():
             page.wait_for_selector(f'#sheetCard .ks-msg.{cls}', timeout=timeout)
             return msg()
 
+        def put(text):
+            page.evaluate("(t) => { window.__clip = t; localStorage.setItem('app_key_wait', String(Date.now())); const m = document.querySelector('.ks-msg'); if (m) m.className = ''; document.dispatchEvent(new Event('visibilitychange')); }", text)
+
         def settings():
             page.click('#tabbar [data-view="settings"]'); page.wait_for_selector('#vSettings:not([hidden]) #fKeys', timeout=10000)
 
-        check('Banner chưa có key mặc định thu gọn, không che nội dung', not page.is_visible('#keyWarn [data-kb="enter"]')
+        check('Banner chưa có key mặc định thu gọn, không che nội dung', not page.is_visible('#keyWarn [data-kb="studio"]')
               and page.evaluate("document.getElementById('keyWarn').offsetHeight") < 70)
         page.click('#keyWarn .kb-head'); page.wait_for_timeout(200)
-        check('Bấm vào banner → mở rộng và nhớ lựa chọn', page.is_visible('#keyWarn [data-kb="enter"]') and page.evaluate("localStorage.getItem('app_keyban_open')") == '1')
+        check('Bấm vào banner → mở rộng và nhớ lựa chọn', page.is_visible('#keyWarn [data-kb="studio"]') and page.evaluate("localStorage.getItem('app_keyban_open')") == '1')
         for view, ban in (('home', '#keyWarn'), ('learn', '#learnKeyWarn'), ('tutor', '#tutorKeyWarn')):
             page.click(f'#tabbar [data-view="{view}"]'); page.wait_for_selector(f'#v{view.capitalize()}:not([hidden]) {ban}:not([hidden])', timeout=10000)
-            check(f'Banner chưa có key ({view}): nút Lấy API key miễn phí, Nhập key, Xem video; không còn các bước hướng dẫn',
-                  [b.get_attribute('data-kb') for b in page.query_selector_all(f'{ban} [data-kb]')] == ['toggle', 'studio', 'enter', 'video']
+            check(f'Banner chưa có key ({view}): chỉ có nút Lấy API key miễn phí và Xem video; không còn các bước hướng dẫn',
+                  [b.get_attribute('data-kb') for b in page.query_selector_all(f'{ban} [data-kb]')] == ['toggle', 'studio', 'video']
                   and not page.query_selector(f'{ban} .kb-steps'), page.inner_text(ban).replace('\n', ' | '))
         page.click('#tabbar [data-view="home"]'); page.wait_for_selector('#keyWarn:not([hidden])', timeout=10000)
-        page.click('#keyWarn [data-kb="enter"]'); page.wait_for_timeout(300)
-        check('Nút "Nhập API key" mở popup chỉ có ô nhập, không có hướng dẫn dài', kind() == 'keys' and page.is_visible('#sheetCard #ksInput')
-              and not page.query_selector('#sheetCard .ks-flow') and not page.query_selector('#sheetCard .ks-help'))
-        page.click('#sheetCard .sh-x'); page.wait_for_timeout(300)
         page.evaluate("() => { window.__opened = []; window.__open = window.open; window.open = (u) => { window.__opened.push(String(u)); return null; }; }")
         page.click('#keyWarn [data-kb="studio"]'); page.wait_for_timeout(300)
         check('Nút "Lấy API key miễn phí" mở đúng trang lấy key', page.evaluate('window.__opened') == ['https://aistudio.google.com/apikey'], str(page.evaluate('window.__opened')))
@@ -84,26 +84,31 @@ def main():
         settings()
         page.click('#fKeys'); page.wait_for_timeout(300)
         check('Cá nhân → Quản lý API key mở bảng trượt của app (không mở khung WebApp)', kind() == 'keys' and not wa_open())
-        check('Bảng có đầu bảng thống nhất (tiêu đề + nút ✕) và ô nhập key', page.is_visible('#sheetCard .sh-head .sh-x') and page.is_visible('#sheetCard #ksInput') and not page.query_selector('#sheetCard .ks-flow')
+        check('Bảng có đầu bảng thống nhất, một nút Lấy API key, không có ô dán', page.is_visible('#sheetCard .sh-head .sh-x') and page.locator('#sheetCard [data-k]').count() == 1 and page.is_visible('#sheetCard [data-k="get"]') and not page.query_selector('#sheetCard #ksInput')
               and 'Chưa có API key' in page.inner_text('#sheetCard .sh-head h2'))
         page.wait_for_timeout(400); page.screenshot(path=str(e2e.SHOTS / 'sheet_keys_empty.png'))
+        put('xin chào')
+        check('Quay lại chưa có key → báo "Chưa thấy key" và nút Thử lại, vẫn chưa có ô dán', 'Chưa thấy key' in wait_msg('hint') and nkeys() == 0 and page.is_visible('#sheetCard [data-k="retry"]') and not page.query_selector('#ksInput'))
+        page.click('#sheetCard [data-k="retry"]'); page.wait_for_selector('#ksInput', timeout=8000)
+        check('Hai lần không tự nhận được → mới hiện ô dán dự phòng', nkeys() == 0)
         page.fill('#ksInput', 'xin chào'); page.press('#ksInput', 'Enter')
-        check('Dán chữ không phải key → báo "Chưa thấy API key"', 'Chưa thấy API key' in wait_msg('no') and nkeys() == 0)
-        page.fill('#ksInput', BAD); page.press('#ksInput', 'Enter')
+        check('Ô dự phòng: chữ không phải key → báo "Chưa thấy API key"', 'Chưa thấy API key' in wait_msg('no') and nkeys() == 0)
+        put(BAD)
         m = wait_msg('no')
         check('Key bị Google từ chối (400) → không lưu, có lý do tiếng Việt', nkeys() == 0 and 'chưa được lưu' in m and 'không đúng' in m, m.replace('\n', ' ')[:90])
-        page.fill('#ksInput', K(1)); page.press('#ksInput', 'Enter')
-        m = wait_msg('ok')
-        check('Key tốt → kiểm tra với Google rồi lưu', nkeys() == 1 and 'Đã nạp 1 key' in page.inner_text('#sheetCard .ks-bar') and 'Xong' in m)
-        page.fill('#ksInput', K(1)); page.press('#ksInput', 'Enter')
-        check('Dán lại key đã có → báo "đã có trong app"', 'đã có trong app' in wait_msg('ok') and nkeys() == 1)
+        put(K(1)); page.wait_for_selector('.ks-got', timeout=10000)
+        check('Key tốt → chỉ hiện "App đã nhận được key!" và một nút', nkeys() == 1 and 'App đã nhận được key!' in page.inner_text('.ks-got') and page.locator('#sheetCard button').count() == 1, page.inner_text('#sheetCard').replace('\n', ' | '))
+        page.wait_for_timeout(300); page.screenshot(path=str(e2e.SHOTS / 'sheet_keys_got.png'))
+        page.click('.ks-done-btn'); page.wait_for_timeout(300); settings(); page.click('#fKeys'); page.wait_for_timeout(300)
+        put(K(1))
+        check('Nhận lại key đã có → báo "đã có trong app"', 'đã có trong app' in wait_msg('ok') and nkeys() == 1)
         page.click('#sheetCard [data-k="del"]'); page.wait_for_timeout(150)
         check('Xóa key: hỏi xác nhận ngay trong bảng (không mở hộp thoại khác)', kind() == 'keys' and page.is_visible('#sheetCard [data-k="del-yes"]'))
         page.click('#sheetCard [data-k="del-yes"]'); page.wait_for_timeout(200)
         check('Xác nhận → key bị xóa', nkeys() == 0)
-        page.fill('#ksInput', ' '.join([K(1), K(2), K(3)])); page.press('#ksInput', 'Enter')
+        put(' '.join([K(1), K(2), K(3)]))
         wait_msg('ok')
-        check('Dán 3 key một lần → lưu đủ, chỉ 1 key được dùng', nkeys() == 3 and active() == [K(1)] and page.is_visible('#sheetCard .ks-form #ksInput'))
+        check('Sao chép 3 key một lần → lưu đủ, chỉ 1 key được dùng', nkeys() == 3 and active() == [K(1)] and page.is_visible('#sheetCard .ks-form [data-k="get"]'))
         check('Bảng ghi rõ key đang dùng và không tự đổi key', page.locator('#sheetCard .ks-key.on').count() == 1 and page.locator('#sheetCard [data-k="use"]').count() == 2 and 'không tự đổi' in page.inner_text('#sheetCard'))
         page.click('#sheetCard .ks-key:nth-child(2) [data-k="use"]'); wait_msg('ok')
         check('Bấm "Dùng key này" → chỉ key đó được dùng, các key kia vẫn giữ', active() == [K(2)] and nkeys() == 3 and 'Đang dùng' in page.inner_text('#sheetCard .ks-key:nth-child(2)'))
@@ -187,15 +192,16 @@ def main():
         while time.time() < end:
             el = page.query_selector('#waFrame'); fr = el.content_frame() if el else None
             try:
-                if fr and fr.query_selector('.app-keyban [data-k="enter"]'):
+                if fr and fr.query_selector('.app-keyban [data-k="studio"]'):
                     break
             except Exception:
                 pass
             page.wait_for_timeout(200)
-        fr.click('.app-keyban [data-k="enter"]'); page.wait_for_timeout(300)
-        check('Luyện thi chưa có key: "Nhập API key" mở bảng API key của app trên trang (không rời trang)',
-              kind() == 'keys' and wa_open() and '/exam' in fr.url and 'Luyện thi' in page.inner_text('#sheetCard .ks-from'))
-        page.fill('#ksInput', K(5)); page.press('#ksInput', 'Enter'); wait_msg('ok')
+        page.evaluate("() => { window.open = () => null; }")
+        fr.click('.app-keyban [data-k="studio"]'); page.wait_for_timeout(300)
+        check('Luyện thi chưa có key: "Lấy API key miễn phí" mở bảng API key của app trên trang (không rời trang)',
+              kind() == 'keys' and wa_open() and '/exam' in fr.url)
+        put(K(5)); page.wait_for_selector('.ks-got', timeout=10000)
         check('Nạp key xong nút chính đổi thành "Quay lại Luyện thi"', 'Quay lại Luyện thi' in page.inner_text('#sheetCard .ks-done-btn'))
         page.click('#sheetCard .ks-done-btn'); page.wait_for_timeout(2500)
         el = page.query_selector('#waFrame'); fr = el.content_frame()

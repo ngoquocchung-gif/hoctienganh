@@ -56,10 +56,10 @@ def main():
         check('Banner trang chính mặc định thu gọn', not p.is_visible('#keyWarn [data-kb="video"]'))
         p.click('#keyWarn .kb-head'); p.wait_for_timeout(300)
         labels = ev(order, '#keyWarn .kb-act button')
-        check('Banner trang chính: Lấy API key miễn phí · Nhập API key · Xem video (không còn “Cách lấy key”)',
-              len(labels) == 3 and labels[0] == 'Lấy API key miễn phí' and labels[1] == 'Nhập API key' and 'video hướng dẫn' in labels[2], labels)
-        low = ev("(() => { const r = (k) => document.querySelector('#keyWarn [data-kb=\"' + k + '\"]').getBoundingClientRect(); return r('video').top >= Math.max(r('enter').bottom, r('studio').bottom); })()")
-        check('Nút xem video nằm phía dưới hai nút', low)
+        check('Banner trang chính: chỉ Lấy API key miễn phí · Xem video',
+              len(labels) == 2 and labels[0] == 'Lấy API key miễn phí' and 'video hướng dẫn' in labels[1], labels)
+        low = ev("(() => { const r = (k) => document.querySelector('#keyWarn [data-kb=\"' + k + '\"]').getBoundingClientRect(); return r('video').top >= r('studio').bottom; })()")
+        check('Nút xem video nằm phía dưới nút lấy key', low)
         p.click('#keyWarn [data-kb="studio"]'); p.wait_for_timeout(300)
         check('“Lấy API key miễn phí” mở đúng trang lấy key', opened() == [STUDIO], opened())
         p.click('#sheetCard .sh-x'); p.wait_for_timeout(300)
@@ -91,7 +91,7 @@ def main():
         mode['v'] = 'ready'
 
         ev("AppHost.openKeys({ from: 'test' })"); p.wait_for_timeout(500)
-        check('Bảng Nhập API key: không còn nút xem video', kind() == 'keys' and p.is_visible('#sheetCard #ksInput') and 'video' not in p.inner_text('#sheetCard').lower(), p.inner_text('#sheetCard')[:200])
+        check('Bảng API key: không còn nút xem video', kind() == 'keys' and p.is_visible('#sheetCard [data-k="get"]') and 'video' not in p.inner_text('#sheetCard').lower(), p.inner_text('#sheetCard')[:200])
         p.click('#sheetCard .sh-x'); p.wait_for_timeout(400)
 
         def frame(url, ready):
