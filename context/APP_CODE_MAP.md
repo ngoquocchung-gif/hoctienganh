@@ -890,6 +890,7 @@ Kiểm tra lẫn giọng bài đã lưu: `vip_lesson_core.js` `checkLessonVoices
 - Thống kê Firebase Analytics: `src/analytics.js`, `android/app/src/main/java/vn/englishcoach/aitutor/UsageAnalyticsPlugin.java`, `MainActivity.java`, `AndroidManifest.xml` (3 cờ thu thập), `android/app/build.gradle`, khóa `app.analytics.*` + `priv.fa_*`, `src/privacy.html`, test `tools/test_analytics.mjs`
 - `src/app.js` (các điểm gọi `Ads.block`, `onView`, `onWebApp`, `beforeAction`; `AppHost.lessonBreak(ms)`)
 - `bot/i18n/*/app.json` (`ads.defaults.*`: câu dò điểm dừng, phải khớp `bot.json` cùng ngôn ngữ)
+- `src/inpage.js` (`AppWebView.adBreak`) và nút rời màn kết quả ở `bot/webapp/{speaking,listening,writing,quiz,grammar}.js`, `vocab6000/modules/{learn,flashcards,quiz,recall}.js`; test `tools/e2e_ads_tasks.py`
 - `bot/webapp/hoc_homnay.html` (`#readerBack`: rời bài sau ≥ `webappMinSec` → `AppHost.lessonBreak` → `Ads.lessonBreak`, xen kẽ dùng chung bộ giới hạn; không đặt quảng cáo lúc mở bài hay trong lúc học)
 - `src/index.html` (slot/container)
 - `android/app/src/main/AndroidManifest.xml`

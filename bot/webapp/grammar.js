@@ -261,8 +261,8 @@
         '<button class="more-i" data-teacher><span>👩‍🏫</span><b>' + T('gr.te.t') + '</b><small>' + T('gr.te.d') + '</small></button>' +
         '<button class="more-i" data-again><span>↻</span><b>' + T('gr.ag.t') + '</b><small>' + T('gr.ag.d') + '</small></button></div>' +
         '<div class="rv-act"><button class="ex-btn ghost" data-home>' + T('gr.home') + '</button>' + (nx ? '<button class="ex-btn pri" data-nx>' + T('gr.nxt') + '</button>' : '') + '</div>';
-      body.querySelector('[data-home]').onclick = () => { location.hash = '#/'; };
-      const nb = body.querySelector('[data-nx]'); nb && (nb.onclick = () => { location.hash = '#/t/' + nx.id; });
+      body.querySelector('[data-home]').onclick = () => AppWebView.adBreak(() => { location.hash = '#/'; });
+      const nb = body.querySelector('[data-nx]'); nb && (nb.onclick = () => AppWebView.adBreak(() => { location.hash = '#/t/' + nx.id; }));
       body.querySelector('[data-again]').onclick = () => go(5);
       body.querySelector('[data-teacher]').onclick = () => { location.href = '/webapp/vip?teacher=1&grammar=' + encodeURIComponent(t.id); };
       body.querySelector('[data-ask]').onclick = () => Chat.open(t.id);
@@ -325,7 +325,7 @@
       const rows = Object.keys(per).map((id) => { const s = Math.round(per[id].ok / per[id].n * 100); const p = record(id, s, T('gr.review')); return '<div class="sumrow"><span>' + byId[id].i + ' ' + esc(byId[id].vi) + '</span>' + EX.bar(p.m / 100, p.m >= 80 ? 'ok' : p.m >= 50 ? 'mid' : 'bad') + '<b>' + p.m + '%</b></div>'; }).join('');
       const ok = res.filter((x) => x.ok).length;
       body.innerHTML = '<div class="card-s center">' + EX.ring(ok, res.length, ok + '/' + res.length, T('gr.rightq'), 120) + '<h2>' + T('gr.rv.done') + '</h2><p class="muted small">' + T('gr.rv.donep') + '</p></div><div class="card-s">' + rows + '</div><button class="ex-btn pri wide" data-h>' + T('gr.home') + '</button>';
-      body.querySelector('[data-h]').onclick = () => { location.hash = '#/'; };
+      body.querySelector('[data-h]').onclick = () => AppWebView.adBreak(() => { location.hash = '#/'; });
     });
   }
 

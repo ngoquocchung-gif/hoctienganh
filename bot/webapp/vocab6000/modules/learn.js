@@ -5,7 +5,7 @@ import { todaySession } from './statistics.js';
 import { poolFor } from './flashcards.js';
 import { getExtra } from './enrich.js';
 import { Pron, Clips } from './pronunciation.js';
-import { h, clear, cefrChip, norm, toast, pct, Lx } from './util.js';
+import { h, clear, cefrChip, norm, toast, pct, Lx, adBreak } from './util.js';
 
 const GRADES_NEW = Lx.map([['again', '@@v6.learn.chua_nho', '@@v6.learn.hoc_lai'], ['hard', '@@v6.learn.hoi_kho', '@@v6.learn.on_som'], ['good', '@@v6.learn.nho_roi', ''], ['easy', '@@v6.learn.qua_de', '@@v6.learn.on_muon']]);
 const GRADES_OLD = Lx.map([['again', '@@v6.learn.quen', '@@v6.learn.hoc_lai'], ['hard', '@@v6.learn.kho', '@@v6.learn.on_som'], ['good', '@@v6.learn.nho', ''], ['easy', '@@v6.learn.de', '@@v6.learn.on_muon']]);
@@ -127,8 +127,8 @@ export async function renderLearn(view, params = {}, go) {
       h('div', { class: 'sumrow' }, h('span', { class: 'chip' }, Lx('v6.learn.quen_2', { again: tally.again })), h('span', { class: 'chip' }, Lx('v6.learn.kho_2', { hard: tally.hard })), h('span', { class: 'chip' }, Lx('v6.learn.nho_2', { good: tally.good })), h('span', { class: 'chip' }, Lx('v6.learn.de_2', { easy: tally.easy }))),
       h('div', { class: 'col' },
         words.length >= 4 ? h('a', { class: 'btn pri big', href: `#/quiz?ids=${ids.join(',')}&n=${Math.min(10, ids.length)}&start=1` }, Lx('v6.learn.kiem_tra_nhanh_cac_tu_vua')) : null,
-        more ? h('button', { type: 'button', class: 'btn block', onclick: () => (go.replace ? go.replace : go)(`#/learn?${new URLSearchParams({ ...params, r: Date.now() })}`) }, Lx('v6.learn.hoc_tiep')) : null,
-        h('button', { type: 'button', class: 'btn block', onclick: exit }, Lx('v6.app.quay_lai')))));
+        more ? h('button', { type: 'button', class: 'btn block', onclick: () => adBreak(() => (go.replace ? go.replace : go)(`#/learn?${new URLSearchParams({ ...params, r: Date.now() })}`)) }, Lx('v6.learn.hoc_tiep')) : null,
+        h('button', { type: 'button', class: 'btn block', onclick: () => adBreak(exit) }, Lx('v6.app.quay_lai')))));
     head.querySelector('.bar i').style.width = '100%';
   }
 

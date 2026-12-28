@@ -3,7 +3,7 @@ import { Store } from './storage.js';
 import { Pron } from './pronunciation.js';
 import { masteryFrom, levelFor, STATES } from './engine.js';
 import { todaySession } from './statistics.js';
-import { h, clear, shuffle, sample, cefrChip, blankWord, norm, toast, Lx, errText } from './util.js';
+import { h, clear, shuffle, sample, cefrChip, blankWord, norm, toast, Lx, errText, adBreak } from './util.js';
 import { recognize } from './audio.js';
 import { checkSentence } from './examples.js';
 import { L10n } from './l10n.js';
@@ -115,7 +115,7 @@ export async function renderRecall(view, params = {}, go) {
   };
   const summary = () => {
     clear(stage).append(h('h3', {}, Lx('v6.recall.hoan_thanh')), h('p', {}, Lx('v6.recall.dung_2', { ok: score.ok, num: score.n })),
-      h('div', { class: 'row' }, h('button', { class: 'btn pri', onclick: () => go(`#/recall?src=${src}&n=${n}&r=${Date.now()}`) }, Lx('v6.pronlab.lam_luot_moi')), h('a', { class: 'btn', href: '#/errors' }, Lx('v6.recall.xem_loi_can_sua')), h('a', { class: 'btn', href: '#/mymap' }, Lx('v6.app.ban_do_kien_thuc'))));
+      h('div', { class: 'row' }, h('button', { class: 'btn pri', onclick: () => adBreak(() => go(`#/recall?src=${src}&n=${n}&r=${Date.now()}`)) }, Lx('v6.pronlab.lam_luot_moi')), h('a', { class: 'btn', href: '#/errors' }, Lx('v6.recall.xem_loi_can_sua')), h('a', { class: 'btn', href: '#/mymap' }, Lx('v6.app.ban_do_kien_thuc'))));
   };
   next();
 }

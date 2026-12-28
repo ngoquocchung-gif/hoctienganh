@@ -11,6 +11,9 @@ export const Lx = (k, v) => window.AppI18n.t(k, v);
 Lx.map = (o) => window.AppI18n.lazy(o);
 export const errText = (e) => (window.AppWebView && window.AppWebView.errorText ? window.AppWebView.errorText(e) : Lx('wp.error'));
 
+export const adBreak = (next) => (window.AppWebView && window.AppWebView.adBreak ? window.AppWebView.adBreak(next) : next());
+export const adLink = (hash) => ({ href: hash, onclick: (e) => { e.preventDefault(); adBreak(() => { location.hash = hash; }); } });
+
 export function h(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {

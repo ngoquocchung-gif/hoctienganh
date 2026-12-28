@@ -2,7 +2,7 @@ import { Vocab } from './vocabulary.js';
 import { L10n } from './l10n.js';
 import { Store } from './storage.js';
 import { Pron } from './pronunciation.js';
-import { h, clear, shuffle, sample, blankWord, norm, wordForms, cefrChip, pct, Lx } from './util.js';
+import { h, clear, shuffle, sample, blankWord, norm, wordForms, cefrChip, pct, Lx, adLink } from './util.js';
 
 export const TYPES = Lx.map({
   recognition: '@@v6.quiz.nhan_biet_tu_english', vi_en: '@@v6.flashcards.english_2', fill: '@@v6.quiz.dien_vao_cho_trong_go_tu', listening: '@@v6.quiz.nghe_va_chon_tu',
@@ -190,7 +190,7 @@ export async function renderQuiz(view, params, go) {
         h('div', { class: 'small' }, Lx('v6.quiz.ban_chon_dap_an', { given: a.given || '—' }), h('b', {}, a.q.answer)), h('div', { class: 'small muted' }, a.q.explanation))))),
       h('div', { class: 'row', style: { marginTop: '12px' } },
         wrongIds.length ? h('a', { class: 'btn pri', href: `#/flashcards?ids=${wrongIds.join(',')}` }, Lx('v6.quiz.on_lai_tu_sai', { wrongIds: wrongIds.length })) : null,
-        h('a', { class: 'btn', href: '#/quiz' }, Lx('v6.quiz.lam_bai_khac')), h('a', { class: 'btn', href: '#/analytics' }, Lx('v6.quiz.xem_tien_do')))));
+        h('a', { class: 'btn', ...adLink('#/quiz') }, Lx('v6.quiz.lam_bai_khac')), h('a', { class: 'btn', ...adLink('#/analytics') }, Lx('v6.quiz.xem_tien_do')))));
   };
   show();
 }

@@ -27,6 +27,7 @@
   const shown = (el) => { if (!el || el.hidden) return false; if (el.closest('[hidden], .hide')) return false; const r = el.getClientRects(); return !!(r && r.length); };
   window.AppBack = {
     handle() {
+      if (adBusy) return true;
       for (let i = backHandlers.length - 1; i >= 0; i--) { try { if (backHandlers[i]() === true) return true; } catch (e) { console.warn('[back]', e); } }
       if (tgBack.isVisible && tgBackFns.length) { tgBackFns.slice().forEach((f) => { try { f(); } catch (_) {} }); return true; }
       return false;
@@ -55,6 +56,7 @@
   window.__appApplyTheme = applyTheme;
   window.addEventListener('storage', (e) => { if (!e.key || e.key === THEME_KEY) applyTheme(); });
   if (themeMq) { const f = () => { if (themeMode() === 'auto') applyTheme(); }; if (themeMq.addEventListener) themeMq.addEventListener('change', f); else if (themeMq.addListener) themeMq.addListener(f); }
+  let adBusy = false;
   window.AppWebView = {
     initData, user,
     version: '8.0', platform: 'android', colorScheme: dark ? 'dark' : 'light', isExpanded: true,
@@ -89,6 +91,15 @@
     getKey(from) { if (host && host.getKey) host.getKey({ from: String(from || '') }); else window.open('https://aistudio.google.com/apikey', '_blank'); },
     openKeys(from) { try { if (host && host.openKeys) return host.openKeys({ from: String(from || '') }) !== false; } catch (_) {} return false; },
     openKeyVideo() { try { if (host && host.openKeyVideo) { host.openKeyVideo(); return true; } } catch (_) {} return false; },
+    adBreak(next) {
+      if (adBusy) return;
+      adBusy = true;
+      document.querySelectorAll('audio').forEach((a) => { try { a.pause(); } catch (_) {} });
+      try { speechSynthesis.cancel(); } catch (_) {}
+      let shown = false;
+      try { shown = host && host.taskBreak ? host.taskBreak() : false; } catch (_) {}
+      Promise.resolve(shown).catch(() => false).then(() => { adBusy = false; next(); });
+    },
     onBack(fn) { if (typeof fn === 'function') backHandlers.push(fn); return () => { const i = backHandlers.indexOf(fn); if (i >= 0) backHandlers.splice(i, 1); }; },
   };
 

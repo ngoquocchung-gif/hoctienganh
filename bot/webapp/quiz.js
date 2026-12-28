@@ -134,8 +134,8 @@
       (wrong.length ? '<div class="ex-row" style="justify-content:center"><button class="lnk" id="toHome">' + Hx('qz.menu') + '</button></div>' : '') +
       '<p class="ex-foot" id="saveNote">' + (Q.retry ? '' : Hx(rv ? 'qz.redo_note' : 'qz.saving')) + '</p>';
     const topic = Q.topic, retry = Q.retry;
-    EX.$('toHome').onclick = () => home();
-    EX.$('again').onclick = () => { if (rv) openItem({ id: rv.id }, 'redo'); else start(topic); };
+    EX.$('toHome').onclick = () => { if (rv) home(); else AppWebView.adBreak(home); };
+    EX.$('again').onclick = () => { if (rv) openItem({ id: rv.id }, 'redo'); else AppWebView.adBreak(() => start(topic)); };
     const rd = EX.$('redo'); if (rd) rd.onclick = () => { const w = wrong.map((x) => x.q); Q = Object.assign({}, Q, { questions: w, i: 0, picks: [], streak: 0, best: 0, t0: Date.now(), retry: true }); question(); };
     if (retry || rv) return;
     try {

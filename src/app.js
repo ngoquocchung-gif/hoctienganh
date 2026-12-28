@@ -1652,6 +1652,7 @@
     keyCount: () => appKeys().gemini.length,
     openDoc: (kind, onClose) => DocSheet.open(kind, onClose),
     lessonBreak: (ms) => (window.Ads ? window.Ads.lessonBreak(ms) : false),
+    taskBreak: () => (window.Ads ? window.Ads.taskBreak() : false),
     async apiFetch(req) {
       const proCtx = {};
       const blocked = window.AppPro ? await window.AppPro.beforeApi(req, proCtx) : (/career[-_]english/i.test(String(req.url || '')) ? { status: 402, headers: { 'content-type': 'application/json; charset=utf-8' }, body: new TextEncoder().encode(JSON.stringify({ ok: false, pro_required: true, feature: 'career_english' })) } : null);

@@ -279,8 +279,8 @@
     PX.bindSay(view);
     S.prev = score;
     EX.$('again').onclick = () => { rec = null; S.prepEnds = 0; run(); };
-    EX.$('next').onclick = () => start(S.kind);
-    EX.$('toHome').onclick = () => home();
+    EX.$('next').onclick = () => AppWebView.adBreak(() => start(S.kind));
+    EX.$('toHome').onclick = () => AppWebView.adBreak(home);
   }
 
   function leave() {

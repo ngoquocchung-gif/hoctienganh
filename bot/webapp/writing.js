@@ -204,8 +204,8 @@
         : '<p class="ex-foot">' + Hx('wr.saved', { n: j.stats ? j.stats.completed : '', avg: j.stats ? PX.num(j.stats.avg) : '' }) + '</p>');
     PX.bindSay(view);
     EX.$('redo').onclick = () => { if (rv) { openItem({ id: rv.id }, 'redo', true); return; } W.data.attempt_id = j.attempt_id; W.text = text; W.prev = j.score; run(); };
-    EX.$('next').onclick = () => start(W.data.mode);
-    EX.$('toHome').onclick = () => home();
+    EX.$('next').onclick = () => { if (rv) start(W.data.mode); else AppWebView.adBreak(() => start(W.data.mode)); };
+    EX.$('toHome').onclick = () => { if (rv) home(); else AppWebView.adBreak(home); };
   }
 
   function leave() {

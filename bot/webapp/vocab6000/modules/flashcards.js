@@ -4,7 +4,7 @@ import { Store } from './storage.js';
 import { statusOf, STATUS_LABEL } from './spaced-repetition.js';
 import { todaySession } from './statistics.js';
 import { Pron } from './pronunciation.js';
-import { h, clear, shuffle, cefrChip, blankWord, norm, fmtWhen, Lx } from './util.js';
+import { h, clear, shuffle, cefrChip, blankWord, norm, fmtWhen, Lx, adLink } from './util.js';
 import { getExtra } from './enrich.js';
 
 export const MODES = Lx.map({
@@ -69,7 +69,7 @@ export async function renderFlashcards(view, params, go) {
     clear(stage);
     if (i >= words.length) {
       stage.append(h('h3', {}, Lx('v6.flashcards.hoan_thanh_phien_hoc')), h('p', {}, Lx('v6.flashcards.da_danh_gia_the_again_hard', { done, again: results.again, hard: results.hard, good: results.good, easy: results.easy })),
-        h('div', { class: 'row' }, h('a', { class: 'btn pri', href: '#/review' }, Lx('v6.flashcards.on_tap_hom_nay')), h('a', { class: 'btn', href: `#/quiz?ids=${ids.join(',')}&n=${Math.min(20, ids.length)}` }, Lx('v6.flashcards.kiem_tra_cac_tu_vua_hoc')), h('a', { class: 'btn', href: '#/dashboard' }, Lx('v6.flashcards.dashboard'))));
+        h('div', { class: 'row' }, h('a', { class: 'btn pri', ...adLink('#/review') }, Lx('v6.flashcards.on_tap_hom_nay')), h('a', { class: 'btn', href: `#/quiz?ids=${ids.join(',')}&n=${Math.min(20, ids.length)}` }, Lx('v6.flashcards.kiem_tra_cac_tu_vua_hoc')), h('a', { class: 'btn', ...adLink('#/dashboard') }, Lx('v6.flashcards.dashboard'))));
       return;
     }
     const w = words[i];

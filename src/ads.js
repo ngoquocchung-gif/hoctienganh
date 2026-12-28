@@ -415,7 +415,10 @@
       return this.playInterstitial();
     },
     async lessonBreak(studiedMs) {
-      if (!(studiedMs >= this.cfg.webappMinSec * 1000) || !this.capsOk(true)) return false;
+      return studiedMs >= this.cfg.webappMinSec * 1000 ? this.taskBreak() : false;
+    },
+    async taskBreak() {
+      if (!this.capsOk(true)) return false;
       this.webappOpenedAt = now();
       return this.playInterstitial();
     },
