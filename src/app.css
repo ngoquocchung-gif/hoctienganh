@@ -150,9 +150,16 @@ body.answering #vLesson{padding-bottom:180px}
 .tile{--k:var(--c-primary);border:1px solid color-mix(in srgb,var(--k) 18%,var(--c-border));background:color-mix(in srgb,var(--k) 7%,var(--c-surface));border-radius:var(--card-r);padding:14px 4px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--c-text);min-height:100px}
 .tile i{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;color:var(--k);background:var(--c-surface);box-shadow:var(--sh-1)}
 .tile span{font-size:12.5px;font-weight:var(--fw-bold);text-align:center;line-height:1.25;max-width:100%;overflow-wrap:break-word;hyphens:auto}
-.teacher-card{display:flex;align-items:center;gap:14px;width:100%;margin-top:16px;border:0;border-radius:var(--r-2xl);padding:16px;text-align:start;color:#fff;background:var(--g-night);box-shadow:0 10px 28px rgba(30,27,75,.3);position:relative;overflow:hidden}
+.teacher-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:14px;row-gap:0;width:100%;margin-top:16px;border:0;border-radius:var(--r-2xl);padding:16px;text-align:start;color:#fff;background:var(--g-night);box-shadow:0 10px 28px rgba(30,27,75,.3);position:relative;overflow:hidden}
 .teacher-card::after{content:'';position:absolute;right:-40px;top:-50px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(167,139,250,.35),transparent 70%);pointer-events:none}
 .teacher-card .eyebrow{color:#c7d2fe}
+.teacher-card .t-ava{grid-column:1;grid-row:1/3}
+.teacher-card .t-tx{display:contents}
+.teacher-card .t-tx .eyebrow{grid-column:2;grid-row:1;align-self:end}
+.teacher-card .t-tx b{grid-column:2;grid-row:2;align-self:start;line-height:1.3}
+.teacher-card .t-go{grid-column:3;grid-row:1/3}
+.teacher-card .t-tx>small:not(.eyebrow){grid-column:1/-1;grid-row:3;margin-top:12px;font-size:14px}
+.teacher-card .pro-badge{grid-column:1/-1;grid-row:4;justify-self:start;font-size:12.5px}
 .t-ava{width:56px;height:56px;border-radius:50%;flex:none;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.18)}
 .t-ava.lg{width:64px;height:64px}
 .t-ava-pic{display:contents}
@@ -211,7 +218,7 @@ body.answering #vLesson{padding-bottom:180px}
 .ai-tile .ri{width:42px;height:42px;margin-bottom:6px}
 .ai-tile b{font-size:15px;line-height:1.3}.ai-tile small{font-size:12.5px;color:var(--c-muted);line-height:1.35}
 .ai-tile.accent{border-color:color-mix(in srgb,var(--k) 35%,var(--c-border));background:color-mix(in srgb,var(--k) 8%,var(--c-surface))}
-.teacher-hero{background:var(--g-night);color:#fff;border-radius:var(--r-2xl);padding:18px;margin-top:2px;position:relative;overflow:hidden;box-shadow:0 12px 30px rgba(30,27,75,.32)}
+.teacher-hero{background:var(--g-night);color:#fff;border-radius:var(--r-2xl);padding:18px;margin-top:14px;position:relative;overflow:hidden;box-shadow:0 12px 30px rgba(30,27,75,.32)}
 .teacher-hero::before{content:'';position:absolute;right:-60px;top:-70px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(167,139,250,.38),transparent 70%);pointer-events:none}
 .teacher-hero>*{position:relative}
 .teacher-hero .eyebrow{color:#c7d2fe}
@@ -805,7 +812,10 @@ body.typing .rec{bottom:calc(120px + env(safe-area-inset-bottom))}
 .ft-fb.fix{border:1.5px solid color-mix(in srgb,var(--c-success) 40%,transparent)}
 .ft-end{text-align:center;margin:10px 0 16px}
 .ft .btn.wide{width:100%;margin-top:10px}
-.lg-search{margin:4px 0 10px}
+.lg-search{display:flex;align-items:center;gap:10px;margin:4px 0 12px;padding:0 14px;min-height:50px;border:1.5px solid var(--c-border-strong);border-radius:var(--r-lg);background:var(--c-surface-2)}
+.lg-search:focus-within{border-color:var(--c-primary)}
+.lg-search .ic{flex:none;color:var(--c-muted)}
+.lg-search input{flex:1;min-width:0;height:48px;padding:0;border:0;outline:0;background:none;color:var(--c-text);font:inherit;font-size:16px;appearance:none;-webkit-appearance:none}
 .lg-list{max-height:min(56vh,460px);overflow-y:auto;overscroll-behavior:contain}
 .lg-list .choice .cl{display:flex;flex-direction:column;min-width:0}
 .lg-list .choice small{color:var(--c-muted);font-weight:400}
