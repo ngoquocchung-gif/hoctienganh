@@ -639,6 +639,12 @@ def study_streak(chat_id, now=None) -> int:
     return n
 
 
+def studied_today(chat_id, now=None) -> bool:
+    now = time.time() if now is None else now
+    today = local_date(now)
+    return any((day or local_date(t)) == today for t, day, *_ in _activity_rows(chat_id, day_start(today), now + 1))
+
+
 def week_overview(chat_id, now=None) -> dict:
     now = time.time() if now is None else now
     cur = activity_summary(chat_id, 7, now)

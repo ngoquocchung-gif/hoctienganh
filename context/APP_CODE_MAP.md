@@ -907,6 +907,8 @@ Kiểm tra lẫn giọng bài đã lưu: `vip_lesson_core.js` `checkLessonVoices
 
 ### 7.19. Nhắc học / notifications / background tasks
 
+Mã 1001: từ mới hằng ngày (lặp). Mã 1002–1015: 14 lời nhắc học một lần (`Notify.daily`), `notification_plan().review` trả thêm `streak`, `studied_today`; `Notify.refresh(true)` khi rời app không xin quyền. Test: `tools/test_notify.mjs`.
+
 **Bắt buộc:**
 - `src/app.js` (`Notify`)
 - `src/worker.js`

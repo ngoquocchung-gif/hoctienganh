@@ -1831,15 +1831,28 @@
   window.__report = Report;
 
   const Notify = {
-    async refresh() {
+    DAYS: 14,
+    daily(review, at) {
+      const t = Teacher.id() === 'leo' ? Lx('inpage.teachers.thay_leo') : Lx('inpage.teachers.co_lily');
+      const first = new Date(); first.setHours(at.hour, at.minute, 0, 0);
+      const later = review.studied_today || first <= new Date();
+      if (later) first.setDate(first.getDate() + 1);
+      const alive = review.streak >= 2 && (review.studied_today || !later);
+      return Array.from({ length: this.DAYS }, (_, i) => {
+        const when = new Date(first); when.setDate(first.getDate() + i);
+        const keep = i === 0 && alive;
+        return { id: 1002 + i, title: keep ? Lx('app.notify.streak', { n: review.streak }) : Lx('app.notify.daily', { t }), body: keep ? Lx('app.notify.streak_body', { t }) : Lx('app.notify.daily_body'), schedule: { at: when, allowWhileIdle: true }, isExactNotification: false };
+      });
+    },
+    async refresh(quiet) {
       const LN = plugin('LocalNotifications');
       if (!isNative || !LN || !Server.ready) return;
       try {
         const { result: plan } = await Server.call('notification_plan');
         if (plan && !plan.push_error) RemindSheet.cache = plan.push ? { enabled: true, time: plan.push.time } : { enabled: false, time: '20:00' };
         const perm = await LN.checkPermissions();
-        if (perm.display !== 'granted') { const p = await LN.requestPermissions(); if (p.display !== 'granted') return; }
-        await LN.cancel({ notifications: [{ id: 1001 }, { id: 1002 }] }).catch(() => {});
+        if (perm.display !== 'granted') { if (quiet) return; const p = await LN.requestPermissions(); if (p.display !== 'granted') return; }
+        await LN.cancel({ notifications: [{ id: 1001 }, ...Array.from({ length: this.DAYS + 1 }, (_, i) => ({ id: 1002 + i }))] }).catch(() => {});
         const deviceOffset = -new Date().getTimezoneOffset() / 60;
         const toLocal = (h, m, tz) => { let mins = (h * 60 + m) - Math.round((tz - deviceOffset) * 60); mins = ((mins % 1440) + 1440) % 1440; return { hour: Math.floor(mins / 60), minute: mins % 60 }; };
         const list = [];
@@ -1848,7 +1861,7 @@
           list.push({ id: 1001, title: Lx('app.notify.tu_moi_hom_nay_da_san'), body: Lx('app.notify.mo_english_ai_tutor_de_nhan'), schedule: { on: toLocal(h, mm || 0, plan.push.tz_offset ?? 7), allowWhileIdle: true }, isExactNotification: false });
         }
         if (plan && plan.review && plan.review.hour != null) {
-          list.push({ id: 1002, title: Lx('app.notify.den_gio_on_tap'), body: Lx('app.notify.cac_loi_va_tu_dang_den'), schedule: { on: toLocal(plan.review.hour, 5, plan.review.tz_offset ?? 7), allowWhileIdle: true }, isExactNotification: false });
+          list.push(...this.daily(plan.review, toLocal(plan.review.hour, 5, plan.review.tz_offset ?? 7)));
         }
         if (list.length) await LN.schedule({ notifications: list });
       } catch (e) { console.warn('notifications', e); }
@@ -2967,7 +2980,7 @@
     window.__appHardwareBack = hardwareBack;
     if (App && App.addListener) {
       App.addListener('backButton', hardwareBack);
-      App.addListener('pause', () => Server.call('flush').catch(() => {}));
+      App.addListener('pause', () => { Notify.refresh(true); Server.call('flush').catch(() => {}); });
       App.addListener('resume', () => { pushKeys(); KeySheet.returned(); if (UI.view === 'home') Home.refresh(); else if (UI.view === 'progress') Progress.render(); });
     }
   }
@@ -2981,7 +2994,7 @@
     if (isNative && LN && LN.addListener) {
       LN.addListener('localNotificationActionPerformed', (a) => {
         const id = a && a.notification && a.notification.id;
-        waitReady().then(() => { if (id === 1001) Chat.command('/tumoi'); else if (id === 1002) Chat.command('/ontap'); });
+        waitReady().then(() => { if (id === 1001) Chat.command('/tumoi'); else if (id >= 1002 && id < 1002 + Notify.DAYS) WebApp.open('/webapp/vip?teacher=1'); });
       });
     }
     try { await Store.open(); await Chat.load(); } catch (e) { console.warn('chat store', e); }

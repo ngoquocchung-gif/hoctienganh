@@ -1378,7 +1378,9 @@ def notification_plan():
         settings = learner.get_user_account(LOCAL_USER_ID) or {}
         enabled = int(settings.get('notifications_enabled') if settings.get('notifications_enabled') is not None else 1)
         if rc.enabled() and enabled:
-            out['review'] = {'hour': rc.REMINDER_HOUR, 'tz_offset': rc.TZ.utcoffset(None).total_seconds() / 3600}
+            from system import learning_hub as hub
+            out['review'] = {'hour': rc.REMINDER_HOUR, 'tz_offset': rc.TZ.utcoffset(None).total_seconds() / 3600,
+                             'streak': hub.study_streak(LOCAL_USER_ID), 'studied_today': hub.studied_today(LOCAL_USER_ID)}
     except Exception as exc:
         out['review_error'] = str(exc)
     return _json(out)
