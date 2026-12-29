@@ -1,4 +1,4 @@
-# Nội dung trang cửa hàng CH Play — Engmio: English AI Tutor
+# Nội dung trang cửa hàng CH Play — Engmio
 
 Dán từng ô vào Play Console → **Phát triển trang thông tin trên Cửa hàng → Trang thông tin chính**. Ngôn ngữ mặc định: Tiếng Việt – vi-VN. Thêm bản dịch: **Quản lý bản dịch → Thêm bản dịch của riêng bạn**, chọn đúng mã ngôn ngữ ở tiêu đề từng mục rồi dán 4 ô.
 
@@ -30,60 +30,60 @@ Giới hạn của Google: tên ≤ 30 ký tự, mô tả ngắn ≤ 80, mô t�
 **Tên ứng dụng**
 
 ```
-Engmio: English AI Tutor
+Engmio: Luyện nói tiếng Anh AI
 ```
 
 **Mô tả ngắn**
 
 ```
-Gia sư tiếng Anh AI: 6.000 từ Mindmap, luyện nói Live, bài học mỗi ngày.
+Học tiếng Anh giao tiếp: gọi cô giáo AI mỗi ngày, sai đâu cô sửa đó.
 ```
 
 **Mô tả đầy đủ**
 
 ```
-Engmio là gia sư tiếng Anh dùng trí tuệ nhân tạo, giải thích bằng tiếng Việt (hoặc ngôn ngữ bạn chọn). Học từ vựng, luyện nói, luyện nghe và ôn tập mỗi ngày ngay trên điện thoại.
+Ngại nói tiếng Anh với người thật? Hãy gọi cho cô Lily hoặc thầy Leo. Đây là giáo viên AI nói chuyện với bạn bằng giọng nói, nghe bạn nói, sửa lỗi ngay và giải thích bằng tiếng Việt.
 
-🗺️ 6.000 TỪ VỰNG THEO PHƯƠNG PHÁP MINDMAP
-• Đủ 6.000 từ thông dụng có sẵn trong ứng dụng, từ A1 đến C1
-• Sắp xếp thành bản đồ tư duy: 5 nhóm lớn → 30 chủ đề → 305 nhánh nhỏ
-• Học theo nhánh nên các từ liên quan bám vào nhau, dễ nhớ, dễ gọi ra khi nói
-• Lộ trình 300 ngày, khoảng 20 từ mỗi ngày
-• Phiên âm Anh-Anh / Anh-Mỹ, nghĩa tiếng Việt, ví dụ, từ cùng họ, từ dễ nhầm
-• Ôn tập ngắt quãng: ứng dụng tự hẹn lần ôn đúng lúc bạn sắp quên
-• Tự nhớ lại, tái tạo mindmap, thẻ từ, trắc nghiệm, luyện nghe 5 cấp độ
+📞 GỌI NÓI CHUYỆN VỚI GIÁO VIÊN AI
+• Nói chuyện như một cuộc gọi thật, giáo viên có nét mặt và cử động miệng theo lời nói
+• 116 chủ đề và tình huống: du lịch, công việc, phỏng vấn, đi ăn, kết bạn
+• Chọn trình độ từ A1 đến C2; người mới được giảng nhiều bằng tiếng Việt
+• Bản miễn phí: không giới hạn số cuộc gọi, tối đa 3 phút mỗi cuộc
+• Có phiên dịch giọng nói Anh – Việt
 
-📚 BÀI HỌC MỚI MỖI NGÀY
-• Bài học theo trình độ và mục tiêu của bạn, có hội thoại và audio giọng đọc tự nhiên
-• Hướng dẫn bằng tiếng Việt, ví dụ gần với đời sống, công việc, du lịch
-• Tự tạo bài theo chủ đề bạn muốn
+✅ BÀI HÔM NAY
+• Mỗi ngày một danh sách ngắn trộn từ vựng, ngữ pháp, nói, nghe và viết
+• Thích phần nào học phần đó, không khóa bài
+• Theo dõi tiến độ, chuỗi ngày học và nhắc học đúng giờ bạn chọn
 
-🎙️ LUYỆN NÓI VỚI GIÁO VIÊN AI
-• Hội thoại Live bằng giọng nói với Cô Lily hoặc Thầy Leo, từ A1 đến C2
-• Chấm phát âm, gợi ý sửa lỗi, nói lại cho tự nhiên hơn
-• Phiên dịch giọng nói Anh – Việt trực tiếp
-
-🌍 ĐỔI NGÔN NGỮ DỄ DÀNG
-• Giao diện có 17 ngôn ngữ, giáo viên AI giải thích được bằng 40 ngôn ngữ
-• Chọn một ngôn ngữ sử dụng, toàn bộ ứng dụng và giáo viên AI dùng ngôn ngữ đó; bài học vẫn bằng tiếng Anh tự nhiên
+🗺️ 6.000 TỪ VỰNG THEO MINDMAP
+• 6.000 từ thông dụng từ A1 đến C1, chia thành 30 chủ đề và 305 nhánh nhỏ
+• Phiên âm Anh-Anh và Anh-Mỹ, nghĩa tiếng Việt, ví dụ, từ dễ nhầm
+• Ôn tập ngắt quãng: app nhắc lại khi bạn sắp quên
 
 🎯 LUYỆN ĐỦ KỸ NĂNG
-• Từ vựng, ngữ pháp, nghe, nói, viết và kiểm tra
-• Theo dõi tiến độ, chuỗi ngày học, báo cáo tuần
-• Nhắc học hằng ngày đúng giờ bạn chọn
+• 64 chủ điểm ngữ pháp từ A1 đến C2, học từng bước ngắn
+• Luyện nói, nghe, viết và kiểm tra, có nhận xét của AI
+• Tự tạo bài học theo chủ đề bạn muốn
 
-🔒 DỮ LIỆU CỦA BẠN Ở TRÊN MÁY CỦA BẠN
-• Không cần tạo tài khoản
-• Tiến độ học lưu ngay trên điện thoại, có sao lưu và khôi phục
-• Tính năng AI chạy bằng Google Gemini API key của chính bạn
+👑 GÓI PRO (THUÊ BAO TỰ GIA HẠN)
+• Không quảng cáo, không giới hạn thời gian mỗi cuộc gọi
+• Mở Luyện thi tốt nghiệp THPT môn Tiếng Anh, IELTS & SAT và Tiếng Anh chuyên ngành
+• Gói 3 tháng và 12 tháng; giá hiển thị trước khi mua, hủy bất cứ lúc nào trong Google Play
+
+🔒 DỮ LIỆU CỦA BẠN
+• Không cần tạo tài khoản; tiến độ học lưu trên điện thoại
+• Khi dùng tính năng AI, nội dung bạn nói, viết và hồ sơ học (tên gọi, trình độ, mục tiêu) được gửi tới Google Gemini bằng API key của bạn
 
 ℹ️ CẦN BIẾT TRƯỚC KHI DÙNG
-• Các tính năng AI cần Gemini API key cá nhân. Google cấp key miễn phí tại aistudio.google.com cho người từ 18 tuổi, kèm giới hạn lượt dùng mỗi ngày. Ứng dụng có hướng dẫn lấy key từng bước (khoảng 3 phút).
-• Phần 6.000 từ vựng dùng được cả khi chưa có key và khi không có mạng.
-• Nội dung do AI tạo có thể chưa chính xác. Bạn có thể báo cáo nội dung không phù hợp bằng nút 🚩 ngay trong ứng dụng.
-• Ứng dụng có hiển thị quảng cáo. Quảng cáo không chen vào giữa bài học, phiên nói Live hay phiên dịch.
+• Tính năng AI cần Internet và Gemini API key cá nhân. Google cấp key tại Google AI Studio, kèm hạn mức mỗi ngày; app hướng dẫn lấy từng bước
+• 6.000 từ vựng học được cả khi không có mạng
+• Nội dung do AI tạo có thể chưa chính xác; hãy báo cáo bằng nút 🚩 trong app
+• Bản miễn phí có quảng cáo, không chen vào giữa bài học hay cuộc gọi
+• App dành cho người từ 18 tuổi
 
-Bắt đầu học hôm nay: mỗi ngày 10–15 phút, từ vựng tăng đều, nói tự tin hơn.
+Điều khoản sử dụng: https://ngoquocchung-gif.github.io/engmio/terms/vi/
+Chính sách quyền riêng tư: https://ngoquocchung-gif.github.io/engmio/privacy/vi/
 ```
 
 **Ghi chú phát hành (bản đầu tiên)**
@@ -103,50 +103,60 @@ Phiên bản đầu tiên của Engmio:
 **Tên ứng dụng**
 
 ```
-Engmio: English AI Tutor
+Engmio: Speak English with AI
 ```
 
 **Mô tả ngắn**
 
 ```
-AI English tutor: 6,000 words by mindmap, live speaking, a new lesson every day.
+Learn English by calling an AI teacher every day. Speak and get corrected.
 ```
 
 **Mô tả đầy đủ**
 
 ```
-Engmio is an AI-powered English tutor that explains everything in your own language. Learn vocabulary, speak, listen and review every day on your phone.
+Shy about speaking English with real people? Call Lily or Leo. They are AI teachers who talk with you by voice, listen, correct your mistakes and explain in your own language.
 
-🌍 EXPLAINS IN YOUR LANGUAGE
-• The app follows your phone language; 17 languages are fully translated and 40 languages are available
-• Pick one language and the whole app and your AI teacher use it
-• Lessons, dialogues and exercises stay in natural English
+📞 CALL AN AI TEACHER
+• It feels like a real call: your teacher has facial expressions and lips that move with the voice
+• 116 topics and situations: travel, work, interviews, eating out, making friends
+• Choose your level from A1 to C2; beginners get more help in their own language
+• Free version: unlimited calls, up to 3 minutes each
+• Voice interpreter between English and your language
+
+✅ TODAY'S LESSON
+• A short daily list that mixes words, grammar, speaking, listening and writing
+• Study any part you like; nothing is locked in order
+• Progress, study streak and reminders at the time you choose
 
 🗺️ 6,000 WORDS WITH MINDMAPS
-• 6,000 common words from A1 to C1: 5 groups → 30 topics → 305 branches
-• A 300-day path, about 20 words a day
-• UK and US IPA, examples, word families and confusing words
-• Spaced repetition reminds you right before you forget
-• Recall, mindmap rebuilding, flashcards, quizzes and 5-level listening
+• 6,000 common words from A1 to C1 in 30 topics and 305 small branches
+• UK and US pronunciation, examples and confusing words
+• Spaced repetition brings a word back just before you forget it
 
-📚 A NEW LESSON EVERY DAY
-• Lessons for your level and goal, with dialogues and natural audio
+🎯 ALL THE SKILLS
+• 64 grammar topics from A1 to C2 in short steps
+• Speaking, listening, writing and quizzes with AI feedback
 • Create your own lesson on any topic
 
-🎙️ SPEAK WITH AN AI TEACHER
-• Live voice conversations with teacher Lily or Leo, from A1 to C2
-• Pronunciation feedback and corrections in your language
-• Live voice interpreter between English and your language
+👑 PRO (AUTO-RENEWING SUBSCRIPTION)
+• No ads and no time limit on each call
+• IELTS & SAT practice and English for your job
+• 3-month and 12-month plans; the price is shown before you buy, cancel anytime in Google Play
 
-🔒 YOUR DATA STAYS ON YOUR PHONE
-• No account needed; progress is saved on the device with backup and restore
-• AI features use your own Google Gemini API key
+🔒 YOUR DATA
+• No account needed; your progress is saved on your phone
+• When you use AI features, what you say and write and your learning profile (name, level, goal) are sent to Google Gemini with your own API key
 
 ℹ️ GOOD TO KNOW
-• AI features need a personal Gemini API key. Google gives free keys at aistudio.google.com to people aged 18+, with daily limits. The app shows you how to get one in about 3 minutes.
-• Words, IPA and English examples work offline. Meanings in your language are created by AI the first time you open a word group, then saved on your phone.
-• AI content can be wrong. Report anything inappropriate with the 🚩 button.
-• The app shows ads, never in the middle of a lesson, a Live session or the interpreter.
+• AI features need the Internet and your own Gemini API key. Google issues keys in Google AI Studio, with daily limits; the app guides you step by step
+• Words and English examples work offline. Meanings in your language are created by AI the first time, then saved on your phone
+• AI content can be wrong; report it with the 🚩 button in the app
+• The free version shows ads, never in the middle of a lesson or a call
+• For people aged 18 and over
+
+Terms of use: https://ngoquocchung-gif.github.io/engmio/terms/en/
+Privacy policy: https://ngoquocchung-gif.github.io/engmio/privacy/en/
 ```
 
 **Ghi chú phát hành (bản đầu tiên)**
@@ -166,50 +176,60 @@ First release of Engmio:
 **Tên ứng dụng**
 
 ```
-Engmio: English AI Tutor
+Engmio: Habla inglés con IA
 ```
 
 **Mô tả ngắn**
 
 ```
-Tutor de inglés con IA: 6.000 palabras en mapas mentales, conversación en vivo.
+Aprende inglés hablando con una profesora de IA que corrige tus errores.
 ```
 
 **Mô tả đầy đủ**
 
 ```
-Engmio es un tutor de inglés con inteligencia artificial que te lo explica todo en tu idioma. Aprende vocabulario, habla, escucha y repasa cada día desde el móvil.
+¿Te da vergüenza hablar inglés con otras personas? Llama a Lily o a Leo. Son profesores de IA que conversan contigo por voz, te escuchan, corrigen tus errores y te los explican en tu idioma.
 
-🌍 EXPLICACIONES EN TU IDIOMA
-• La app sigue el idioma de tu teléfono: 17 idiomas traducidos por completo y 40 disponibles
-• Elige un idioma y toda la app y tu profesor de IA lo usarán
-• Las lecciones, los diálogos y los ejercicios siguen en inglés natural
+📞 LLAMA A UN PROFESOR DE IA
+• Parece una llamada de verdad: tu profesor tiene expresiones y mueve los labios al hablar
+• 116 temas y situaciones: viajes, trabajo, entrevistas, restaurantes, hacer amigos
+• Elige tu nivel, de A1 a C2; si empiezas, recibes más ayuda en tu idioma
+• Versión gratuita: llamadas ilimitadas, de hasta 3 minutos cada una
+• Intérprete de voz entre el inglés y tu idioma
 
-🗺️ 6.000 PALABRAS CON MAPAS MENTALES
-• 6.000 palabras frecuentes del A1 al C1: 5 grupos → 30 temas → 305 ramas
-• Un plan de 300 días, unas 20 palabras al día
-• Pronunciación británica y americana, ejemplos, familias de palabras y palabras que se confunden
-• Repaso espaciado justo antes de que se te olvide
-• Recuerdo activo, reconstrucción del mapa, tarjetas, tests y escucha en 5 niveles
+✅ LA LECCIÓN DE HOY
+• Una lista corta cada día con vocabulario, gramática, conversación, escucha y escritura
+• Estudia la parte que quieras; no hay un orden obligatorio
+• Progreso, racha de estudio y recordatorios a la hora que elijas
 
-📚 UNA LECCIÓN NUEVA CADA DÍA
-• Lecciones según tu nivel y tu meta, con diálogos y audio natural
-• Crea tus propias lecciones sobre el tema que quieras
+🗺️ 6000 PALABRAS CON MAPAS MENTALES
+• 6000 palabras comunes, de A1 a C1, en 30 temas y 305 ramas pequeñas
+• Pronunciación británica y estadounidense, ejemplos y palabras que se confunden
+• Repetición espaciada: repasas la palabra justo antes de olvidarla
 
-🎙️ HABLA CON UN PROFESOR DE IA
-• Conversaciones de voz en vivo con Lily o Leo, del A1 al C2
-• Corrección de pronunciación y de errores en tu idioma
-• Intérprete de voz en vivo entre el inglés y tu idioma
+🎯 TODAS LAS DESTREZAS
+• 64 temas de gramática, de A1 a C2, en pasos cortos
+• Conversación, escucha, escritura y pruebas con comentarios de la IA
+• Crea tu propia lección sobre el tema que quieras
 
-🔒 TUS DATOS SE QUEDAN EN TU TELÉFONO
-• Sin cuenta; el progreso se guarda en el dispositivo, con copia de seguridad y restauración
-• Las funciones de IA usan tu propia clave de Google Gemini API
+👑 PRO (SUSCRIPCIÓN CON RENOVACIÓN AUTOMÁTICA)
+• Sin anuncios y sin límite de tiempo por llamada
+• Preparación para IELTS y SAT, e inglés para tu profesión
+• Planes de 3 y 12 meses; el precio aparece antes de comprar y puedes cancelar cuando quieras en Google Play
+
+🔒 TUS DATOS
+• No necesitas cuenta; tu progreso se guarda en el teléfono
+• Al usar la IA, lo que dices y escribes y tu perfil de estudio (nombre, nivel, objetivo) se envían a Google Gemini con tu propia clave de API
 
 ℹ️ ANTES DE EMPEZAR
-• Las funciones de IA necesitan una clave personal de Gemini API. Google la da gratis en aistudio.google.com a mayores de 18 años, con límites diarios. La app te guía paso a paso (unos 3 minutos).
-• Las palabras, la pronunciación y los ejemplos en inglés funcionan sin conexión. Los significados en tu idioma los crea la IA la primera vez que abres un grupo de palabras y se guardan en el teléfono.
-• El contenido generado por IA puede contener errores. Puedes denunciarlo con el botón 🚩.
-• La app muestra anuncios, nunca en mitad de una lección, una sesión en vivo o el intérprete.
+• Las funciones de IA necesitan Internet y tu propia clave de API de Gemini. Google la ofrece en Google AI Studio, con límites diarios; la app te guía paso a paso
+• Las palabras y los ejemplos en inglés funcionan sin conexión. La IA crea los significados en tu idioma la primera vez y quedan guardados en el teléfono
+• La IA puede equivocarse; informa del contenido con el botón 🚩 de la app
+• La versión gratuita muestra anuncios, nunca en mitad de una lección o una llamada
+• Para mayores de 18 años
+
+Condiciones de uso: https://ngoquocchung-gif.github.io/engmio/terms/es/
+Política de privacidad: https://ngoquocchung-gif.github.io/engmio/privacy/es/
 ```
 
 **Ghi chú phát hành (bản đầu tiên)**
@@ -229,50 +249,60 @@ Primera versión de Engmio:
 **Tên ứng dụng**
 
 ```
-Engmio: English AI Tutor
+Engmio: Fale inglês com IA
 ```
 
 **Mô tả ngắn**
 
 ```
-Tutor de inglês com IA: 6.000 palavras em mapas mentais e conversa ao vivo.
+Aprenda inglês conversando com uma professora de IA que corrige seus erros.
 ```
 
 **Mô tả đầy đủ**
 
 ```
-Engmio é um tutor de inglês com inteligência artificial que explica tudo no seu idioma. Aprenda vocabulário, fale, ouça e revise todos os dias pelo celular.
+Tem vergonha de falar inglês com outras pessoas? Ligue para a Lily ou o Leo. São professores de IA que conversam com você por voz, ouvem, corrigem seus erros e explicam no seu idioma.
 
-🌍 EXPLICAÇÕES NO SEU IDIOMA
-• O app segue o idioma do celular: 17 idiomas totalmente traduzidos e 40 disponíveis
-• Escolha um idioma e todo o app e o professor de IA passam a usá-lo
-• Aulas, diálogos e exercícios continuam em inglês natural
+📞 LIGUE PARA UM PROFESSOR DE IA
+• Parece uma ligação de verdade: o professor tem expressões e mexe os lábios ao falar
+• 116 temas e situações: viagens, trabalho, entrevistas, restaurantes, fazer amigos
+• Escolha seu nível, de A1 a C2; quem está começando recebe mais ajuda no próprio idioma
+• Versão gratuita: ligações ilimitadas, de até 3 minutos cada
+• Intérprete de voz entre o inglês e o seu idioma
+
+✅ LIÇÃO DE HOJE
+• Uma lista curta por dia com vocabulário, gramática, conversação, escuta e escrita
+• Estude a parte que quiser; nada fica bloqueado
+• Progresso, sequência de estudo e lembretes no horário que você escolher
 
 🗺️ 6.000 PALAVRAS COM MAPAS MENTAIS
-• 6.000 palavras comuns do A1 ao C1: 5 grupos → 30 temas → 305 ramos
-• Um plano de 300 dias, cerca de 20 palavras por dia
-• Pronúncia britânica e americana, exemplos, famílias de palavras e palavras que confundem
-• Revisão espaçada logo antes de você esquecer
-• Lembrança ativa, reconstrução do mapa, flashcards, quizzes e escuta em 5 níveis
+• 6.000 palavras comuns, de A1 a C1, em 30 temas e 305 ramos pequenos
+• Pronúncia britânica e americana, exemplos e palavras que confundem
+• Repetição espaçada: a palavra volta pouco antes de você esquecer
 
-📚 UMA AULA NOVA POR DIA
-• Aulas para o seu nível e objetivo, com diálogos e áudio natural
-• Crie suas próprias aulas sobre qualquer tema
+🎯 TODAS AS HABILIDADES
+• 64 temas de gramática, de A1 a C2, em passos curtos
+• Conversação, escuta, escrita e testes com comentários da IA
+• Crie sua própria lição sobre qualquer tema
 
-🎙️ CONVERSE COM UM PROFESSOR DE IA
-• Conversas por voz ao vivo com Lily ou Leo, do A1 ao C2
-• Correção de pronúncia e de erros no seu idioma
-• Intérprete de voz ao vivo entre o inglês e o seu idioma
+👑 PRO (ASSINATURA COM RENOVAÇÃO AUTOMÁTICA)
+• Sem anúncios e sem limite de tempo por ligação
+• Preparação para IELTS e SAT e inglês para a sua profissão
+• Planos de 3 e 12 meses; o preço aparece antes da compra e você cancela quando quiser no Google Play
 
-🔒 SEUS DADOS FICAM NO SEU CELULAR
-• Sem conta; o progresso fica salvo no aparelho, com backup e restauração
-• Os recursos de IA usam a sua própria chave da Google Gemini API
+🔒 SEUS DADOS
+• Não precisa de conta; seu progresso fica salvo no celular
+• Ao usar a IA, o que você fala e escreve e seu perfil de estudo (nome, nível, objetivo) são enviados ao Google Gemini com a sua própria chave de API
 
 ℹ️ ANTES DE COMEÇAR
-• Os recursos de IA precisam de uma chave pessoal da Gemini API. O Google oferece a chave grátis em aistudio.google.com para maiores de 18 anos, com limites diários. O app mostra o passo a passo (cerca de 3 minutos).
-• Palavras, pronúncia e exemplos em inglês funcionam offline. Os significados no seu idioma são criados pela IA na primeira vez que você abre um grupo de palavras e ficam salvos no celular.
-• Conteúdo gerado por IA pode ter erros. Denuncie qualquer problema com o botão 🚩.
-• O app exibe anúncios, nunca no meio de uma aula, de uma sessão ao vivo ou do intérprete.
+• Os recursos de IA precisam de internet e da sua própria chave de API do Gemini. O Google fornece a chave no Google AI Studio, com limites diários; o app mostra o passo a passo
+• As palavras e os exemplos em inglês funcionam offline. A IA cria os significados no seu idioma na primeira vez e eles ficam salvos no celular
+• A IA pode errar; denuncie o conteúdo com o botão 🚩 do app
+• A versão gratuita tem anúncios, nunca no meio de uma lição ou ligação
+• Para maiores de 18 anos
+
+Termos de uso: https://ngoquocchung-gif.github.io/engmio/terms/pt/
+Política de Privacidade: https://ngoquocchung-gif.github.io/engmio/privacy/pt/
 ```
 
 **Ghi chú phát hành (bản đầu tiên)**
@@ -292,50 +322,60 @@ Primeira versão do Engmio:
 **Tên ứng dụng**
 
 ```
-Engmio: English AI Tutor
+Engmio: Parler anglais avec IA
 ```
 
 **Mô tả ngắn**
 
 ```
-Tuteur d'anglais IA : 6 000 mots en cartes mentales, conversation en direct.
+Apprenez l’anglais en appelant une prof IA qui corrige vos erreurs.
 ```
 
 **Mô tả đầy đủ**
 
 ```
-Engmio est un tuteur d'anglais basé sur l'intelligence artificielle qui vous explique tout dans votre langue. Apprenez du vocabulaire, parlez, écoutez et révisez chaque jour sur votre téléphone.
+Vous n’osez pas parler anglais avec quelqu’un ? Appelez Lily ou Leo. Ces professeurs IA discutent avec vous à voix haute, vous écoutent, corrigent vos erreurs et vous les expliquent dans votre langue.
 
-🌍 DES EXPLICATIONS DANS VOTRE LANGUE
-• L'app suit la langue du téléphone : 17 langues entièrement traduites, 40 disponibles
-• Choisissez une langue : toute l'app et le professeur IA l'utilisent
-• Les leçons, dialogues et exercices restent en anglais naturel
+📞 APPELEZ UN PROFESSEUR IA
+• Comme un vrai appel : votre professeur a des expressions et ses lèvres suivent sa voix
+• 116 sujets et situations : voyage, travail, entretien, restaurant, nouvelles rencontres
+• Choisissez votre niveau, de A1 à C2 ; les débutants sont davantage aidés dans leur langue
+• Version gratuite : appels illimités, 3 minutes maximum par appel
+• Interprète vocal entre l’anglais et votre langue
+
+✅ LA LEÇON DU JOUR
+• Chaque jour, une courte liste : vocabulaire, grammaire, oral, écoute et écriture
+• Étudiez ce que vous voulez, aucun ordre n’est imposé
+• Progrès, série de jours d’étude et rappels à l’heure de votre choix
 
 🗺️ 6 000 MOTS EN CARTES MENTALES
-• 6 000 mots courants de A1 à C1 : 5 groupes → 30 thèmes → 305 branches
-• Un parcours de 300 jours, environ 20 mots par jour
-• API britannique et américain, exemples, familles de mots et mots faciles à confondre
-• Répétition espacée juste avant que vous n'oubliiez
-• Rappel actif, reconstruction de la carte, cartes mémoire, quiz et écoute sur 5 niveaux
+• 6 000 mots courants, de A1 à C1, en 30 thèmes et 305 petites branches
+• Prononciation britannique et américaine, exemples et mots à ne pas confondre
+• Répétition espacée : le mot revient juste avant que vous l’oubliiez
 
-📚 UNE NOUVELLE LEÇON CHAQUE JOUR
-• Des leçons adaptées à votre niveau et à votre objectif, avec dialogues et audio naturel
-• Créez vos propres leçons sur le thème de votre choix
+🎯 TOUTES LES COMPÉTENCES
+• 64 points de grammaire, de A1 à C2, en étapes courtes
+• Oral, écoute, écriture et tests avec les commentaires de l’IA
+• Créez votre propre leçon sur le sujet de votre choix
 
-🎙️ PARLEZ AVEC UN PROFESSEUR IA
-• Conversations vocales en direct avec Lily ou Leo, de A1 à C2
-• Correction de la prononciation et des erreurs dans votre langue
-• Interprète vocal en direct entre l'anglais et votre langue
+👑 PRO (ABONNEMENT À RENOUVELLEMENT AUTOMATIQUE)
+• Sans publicité et sans limite de durée par appel
+• Préparation à l’IELTS et au SAT, et anglais professionnel
+• Formules de 3 et 12 mois ; prix affiché avant l’achat, résiliation à tout moment dans Google Play
 
-🔒 VOS DONNÉES RESTENT SUR VOTRE TÉLÉPHONE
-• Aucun compte ; la progression est enregistrée sur l'appareil, avec sauvegarde et restauration
-• Les fonctions IA utilisent votre propre clé Google Gemini API
+🔒 VOS DONNÉES
+• Aucun compte nécessaire ; vos progrès sont enregistrés sur le téléphone
+• Avec les fonctions IA, vos paroles, vos textes et votre profil (nom, niveau, objectif) sont envoyés à Google Gemini avec votre propre clé API
 
-ℹ️ À SAVOIR
-• Les fonctions IA nécessitent une clé Gemini API personnelle. Google la fournit gratuitement sur aistudio.google.com aux personnes de 18 ans et plus, avec des limites quotidiennes. L'app vous guide pas à pas (environ 3 minutes).
-• Les mots, la prononciation et les exemples anglais fonctionnent hors ligne. Les sens dans votre langue sont créés par l'IA la première fois que vous ouvrez un groupe de mots, puis enregistrés sur le téléphone.
-• Le contenu généré par l'IA peut être inexact. Signalez-le avec le bouton 🚩.
-• L'app affiche des publicités, jamais au milieu d'une leçon, d'une session en direct ou de l'interprète.
+ℹ️ BON À SAVOIR
+• Les fonctions IA demandent Internet et votre propre clé API Gemini. Google la fournit dans Google AI Studio, avec des limites quotidiennes ; l’application vous guide pas à pas
+• Les mots et les exemples anglais fonctionnent hors ligne. Les traductions sont créées par l’IA la première fois, puis enregistrées sur le téléphone
+• L’IA peut se tromper ; signalez un contenu avec le bouton 🚩 de l’application
+• La version gratuite affiche des publicités, jamais au milieu d’une leçon ou d’un appel
+• Réservé aux personnes de 18 ans et plus
+
+Conditions d’utilisation: https://ngoquocchung-gif.github.io/engmio/terms/fr/
+Politique de confidentialité: https://ngoquocchung-gif.github.io/engmio/privacy/fr/
 ```
 
 **Ghi chú phát hành (bản đầu tiên)**
@@ -355,50 +395,60 @@ Première version d'Engmio :
 **Tên ứng dụng**
 
 ```
-Engmio: English AI Tutor
+Engmio: Englisch lernen mit KI
 ```
 
 **Mô tả ngắn**
 
 ```
-KI-Englischtutor: 6.000 Wörter als Mindmap, Live-Sprechen, tägliche Lektionen.
+Englisch sprechen lernen: Ruf deine KI-Lehrerin an, sie korrigiert dich.
 ```
 
 **Mô tả đầy đủ**
 
 ```
-Engmio ist ein KI-Englischtutor, der dir alles in deiner Sprache erklärt. Lerne Wortschatz, sprich, hör zu und wiederhole jeden Tag auf deinem Handy.
+Du traust dich nicht, mit anderen Englisch zu sprechen? Ruf Lily oder Leo an. Die KI-Lehrkräfte unterhalten sich mit dir, hören zu, korrigieren deine Fehler und erklären sie in deiner Sprache.
 
-🌍 ERKLÄRUNGEN IN DEINER SPRACHE
-• Die App folgt der Sprache deines Handys: 17 Sprachen vollständig übersetzt, 40 verfügbar
-• Eine Sprache wählen – die ganze App und die KI-Lehrkraft nutzen sie
-• Lektionen, Dialoge und Übungen bleiben in natürlichem Englisch
+📞 RUF EINE KI-LEHRKRAFT AN
+• Wie ein echter Anruf: mit Mimik und Lippen, die sich zur Stimme bewegen
+• 116 Themen und Situationen: Reisen, Arbeit, Vorstellungsgespräch, Restaurant, Freunde finden
+• Wähle dein Niveau von A1 bis C2; Anfänger bekommen mehr Hilfe in ihrer Sprache
+• Kostenlose Version: unbegrenzt viele Anrufe, je bis zu 3 Minuten
+• Sprachdolmetscher zwischen Englisch und deiner Sprache
 
-🗺️ 6.000 WÖRTER ALS MINDMAP
-• 6.000 häufige Wörter von A1 bis C1: 5 Gruppen → 30 Themen → 305 Zweige
-• Ein Lernweg über 300 Tage, etwa 20 Wörter pro Tag
-• Britische und amerikanische Lautschrift, Beispiele, Wortfamilien und leicht verwechselbare Wörter
-• Verteilte Wiederholung kurz bevor du vergisst
-• Aktives Erinnern, Mindmap-Nachbau, Karteikarten, Quiz und Hörtraining in 5 Stufen
+✅ HEUTIGE LEKTION
+• Jeden Tag eine kurze Liste mit Wortschatz, Grammatik, Sprechen, Hören und Schreiben
+• Lerne, was du möchtest; keine Reihenfolge ist vorgeschrieben
+• Fortschritt, Lernserie und Erinnerungen zu deiner Wunschzeit
 
-📚 JEDEN TAG EINE NEUE LEKTION
-• Lektionen passend zu Niveau und Ziel, mit Dialogen und natürlichem Audio
-• Eigene Lektionen zu jedem Thema erstellen
+🗺️ 6.000 WÖRTER MIT MINDMAPS
+• 6.000 häufige Wörter von A1 bis C1 in 30 Themen und 305 kleinen Zweigen
+• Britische und amerikanische Aussprache, Beispiele und leicht verwechselte Wörter
+• Wiederholung mit Abstand: Das Wort kommt zurück, kurz bevor du es vergisst
 
-🎙️ SPRICH MIT EINER KI-LEHRKRAFT
-• Live-Gespräche per Sprache mit Lily oder Leo, von A1 bis C2
-• Feedback zu Aussprache und Fehlern in deiner Sprache
-• Live-Sprachdolmetscher zwischen Englisch und deiner Sprache
+🎯 ALLE FERTIGKEITEN
+• 64 Grammatikthemen von A1 bis C2 in kurzen Schritten
+• Sprechen, Hören, Schreiben und Tests mit KI-Feedback
+• Erstelle eigene Lektionen zu jedem Thema
 
-🔒 DEINE DATEN BLEIBEN AUF DEINEM HANDY
-• Kein Konto nötig; der Fortschritt wird auf dem Gerät gespeichert, mit Sicherung und Wiederherstellung
-• KI-Funktionen nutzen deinen eigenen Google-Gemini-API-Schlüssel
+👑 PRO (ABO MIT AUTOMATISCHER VERLÄNGERUNG)
+• Keine Werbung und kein Zeitlimit pro Anruf
+• IELTS- und SAT-Training sowie Englisch für deinen Beruf
+• 3 oder 12 Monate; der Preis wird vor dem Kauf angezeigt, jederzeit in Google Play kündbar
+
+🔒 DEINE DATEN
+• Kein Konto nötig; dein Fortschritt wird auf dem Handy gespeichert
+• Bei KI-Funktionen werden deine gesprochenen und geschriebenen Inhalte und dein Lernprofil (Name, Niveau, Ziel) mit deinem eigenen API-Schlüssel an Google Gemini gesendet
 
 ℹ️ GUT ZU WISSEN
-• Für KI-Funktionen brauchst du einen persönlichen Gemini-API-Schlüssel. Google stellt ihn unter aistudio.google.com kostenlos für Personen ab 18 Jahren bereit, mit Tageslimits. Die App erklärt es Schritt für Schritt (etwa 3 Minuten).
-• Wörter, Lautschrift und englische Beispiele funktionieren offline. Bedeutungen in deiner Sprache erstellt die KI beim ersten Öffnen einer Wortgruppe und speichert sie auf dem Handy.
-• KI-Inhalte können Fehler enthalten. Melde Unpassendes mit der Schaltfläche 🚩.
-• Die App zeigt Werbung, aber nie mitten in einer Lektion, einem Live-Gespräch oder beim Dolmetschen.
+• KI-Funktionen brauchen Internet und deinen eigenen Gemini-API-Schlüssel. Google stellt ihn in Google AI Studio mit Tageslimits bereit; die App führt dich Schritt für Schritt
+• Wörter und englische Beispiele funktionieren offline. Die Bedeutungen in deiner Sprache erstellt die KI beim ersten Mal, danach sind sie auf dem Handy gespeichert
+• KI-Inhalte können falsch sein; melde sie mit der 🚩-Taste in der App
+• Die kostenlose Version zeigt Werbung, nie mitten in einer Lektion oder einem Anruf
+• Für Personen ab 18 Jahren
+
+Nutzungsbedingungen: https://ngoquocchung-gif.github.io/engmio/terms/de/
+Datenschutzerklärung: https://ngoquocchung-gif.github.io/engmio/privacy/de/
 ```
 
 **Ghi chú phát hành (bản đầu tiên)**
@@ -418,50 +468,60 @@ Erste Version von Engmio:
 **Tên ứng dụng**
 
 ```
-Engmio: English AI Tutor
+Engmio: Parla inglese con l'IA
 ```
 
 **Mô tả ngắn**
 
 ```
-Tutor d'inglese IA: 6.000 parole con mappe mentali, conversazione dal vivo.
+Impara l'inglese parlando con un'insegnante IA che corregge i tuoi errori.
 ```
 
 **Mô tả đầy đủ**
 
 ```
-Engmio è un tutor d'inglese con intelligenza artificiale che ti spiega tutto nella tua lingua. Impara il lessico, parla, ascolta e ripassa ogni giorno dal telefono.
+Ti imbarazza parlare inglese con le persone? Chiama Lily o Leo. Sono insegnanti IA che conversano con te a voce, ti ascoltano, correggono gli errori e te li spiegano nella tua lingua.
 
-🌍 SPIEGAZIONI NELLA TUA LINGUA
-• L'app segue la lingua del telefono: 17 lingue tradotte completamente, 40 disponibili
-• Scegli una lingua: tutta l'app e l'insegnante IA la usano
-• Lezioni, dialoghi ed esercizi restano in inglese naturale
+📞 CHIAMA UN INSEGNANTE IA
+• Sembra una vera chiamata: l'insegnante ha espressioni e muove le labbra mentre parla
+• 116 argomenti e situazioni: viaggi, lavoro, colloqui, ristorante, nuove amicizie
+• Scegli il livello, da A1 a C2; chi inizia riceve più aiuto nella propria lingua
+• Versione gratuita: chiamate illimitate, fino a 3 minuti ciascuna
+• Interprete vocale tra l'inglese e la tua lingua
 
-🗺️ 6.000 PAROLE CON MAPPE MENTALI
-• 6.000 parole comuni dall'A1 al C1: 5 gruppi → 30 argomenti → 305 rami
-• Un percorso di 300 giorni, circa 20 parole al giorno
-• Pronuncia britannica e americana, esempi, famiglie di parole e parole che si confondono
-• Ripasso dilazionato proprio prima che tu dimentichi
-• Richiamo attivo, ricostruzione della mappa, flashcard, quiz e ascolto su 5 livelli
+✅ LEZIONE DI OGGI
+• Ogni giorno un breve elenco con parole, grammatica, conversazione, ascolto e scrittura
+• Studia la parte che vuoi; nessun ordine obbligatorio
+• Progressi, giorni di studio consecutivi e promemoria all'ora che scegli
 
-📚 UNA LEZIONE NUOVA OGNI GIORNO
-• Lezioni per il tuo livello e obiettivo, con dialoghi e audio naturale
-• Crea lezioni tue su qualsiasi argomento
+🗺️ 6.000 PAROLE CON LE MAPPE MENTALI
+• 6.000 parole comuni, da A1 a C1, in 30 argomenti e 305 piccoli rami
+• Pronuncia britannica e americana, esempi e parole che si confondono
+• Ripetizione dilazionata: la parola torna poco prima che tu la dimentichi
 
-🎙️ PARLA CON UN INSEGNANTE IA
-• Conversazioni vocali dal vivo con Lily o Leo, dall'A1 al C2
-• Correzione di pronuncia ed errori nella tua lingua
-• Interprete vocale dal vivo tra l'inglese e la tua lingua
+🎯 TUTTE LE ABILITÀ
+• 64 argomenti di grammatica, da A1 a C2, a piccoli passi
+• Conversazione, ascolto, scrittura e test con i commenti dell'IA
+• Crea la tua lezione su qualsiasi argomento
 
-🔒 I TUOI DATI RESTANO SUL TELEFONO
-• Nessun account; i progressi sono salvati sul dispositivo, con backup e ripristino
-• Le funzioni IA usano la tua chiave Google Gemini API
+👑 PRO (ABBONAMENTO CON RINNOVO AUTOMATICO)
+• Niente pubblicità e nessun limite di tempo per chiamata
+• Preparazione a IELTS e SAT e inglese per il tuo lavoro
+• Piani da 3 e 12 mesi; il prezzo appare prima dell'acquisto, disdici quando vuoi in Google Play
+
+🔒 I TUOI DATI
+• Non serve un account; i progressi sono salvati sul telefono
+• Con le funzioni IA, ciò che dici e scrivi e il tuo profilo di studio (nome, livello, obiettivo) sono inviati a Google Gemini con la tua chiave API
 
 ℹ️ DA SAPERE
-• Le funzioni IA richiedono una chiave Gemini API personale. Google la offre gratis su aistudio.google.com ai maggiori di 18 anni, con limiti giornalieri. L'app ti guida passo passo (circa 3 minuti).
-• Parole, pronuncia ed esempi in inglese funzionano offline. I significati nella tua lingua li crea l'IA la prima volta che apri un gruppo di parole e restano salvati sul telefono.
-• I contenuti generati dall'IA possono contenere errori. Segnalali con il pulsante 🚩.
-• L'app mostra annunci, mai a metà di una lezione, di una sessione dal vivo o dell'interprete.
+• Le funzioni IA richiedono Internet e una tua chiave API Gemini. Google la fornisce in Google AI Studio, con limiti giornalieri; l'app ti guida passo passo
+• Le parole e gli esempi in inglese funzionano offline. I significati nella tua lingua sono creati dall'IA la prima volta e poi salvati sul telefono
+• L'IA può sbagliare; segnala i contenuti con il pulsante 🚩 dell'app
+• La versione gratuita mostra annunci, mai nel mezzo di una lezione o di una chiamata
+• Per persone dai 18 anni in su
+
+Termini di utilizzo: https://ngoquocchung-gif.github.io/engmio/terms/it/
+Informativa sulla privacy: https://ngoquocchung-gif.github.io/engmio/privacy/it/
 ```
 
 **Ghi chú phát hành (bản đầu tiên)**
@@ -481,50 +541,60 @@ Prima versione di Engmio:
 **Tên ứng dụng**
 
 ```
-Engmio: English AI Tutor
+Engmio: AI英会話・英語学習
 ```
 
 **Mô tả ngắn**
 
 ```
-AI英語チューター：6,000語をマインドマップで、ライブ会話、毎日新しいレッスン。
+AIの先生に毎日電話して英会話を練習。スピーキングの間違いをその場で直してくれます。
 ```
 
 **Mô tả đầy đủ**
 
 ```
-Engmio は、あなたの言語ですべてを説明してくれる AI 英語チューターです。単語、スピーキング、リスニング、復習をスマホで毎日続けられます。
+人と英語で話すのは恥ずかしい？ それなら、リリー先生かレオ先生に電話してみましょう。声で会話するAIの先生が、あなたの英語を聞き、間違いを直し、日本語で説明します。
 
-🌍 あなたの言語で説明
-• スマホの言語に自動で合わせます。17言語は完全翻訳、全40言語に対応
-• 言語を1つ選ぶだけで、アプリ全体とAI先生がその言語になります
-• レッスン、会話、練習問題は自然な英語のまま
+📞 AIの先生に電話
+• 本物の電話のような会話。先生には表情があり、声に合わせて口も動きます
+• 旅行、仕事、面接、レストラン、友だち作りなど116のトピックと場面
+• レベルはA1からC2まで選べます。初心者には日本語の説明が多めです
+• 無料版：通話回数は無制限、1回最大3分
+• 英語と日本語の音声通訳
 
-🗺️ マインドマップで覚える6,000語
-• A1〜C1のよく使う6,000語：5グループ → 30トピック → 305ブランチ
-• 300日のプラン、1日約20語
-• イギリス式・アメリカ式の発音記号、例文、派生語、まぎらわしい語
-• 忘れかけたタイミングで出題する間隔反復
-• 思い出し練習、マインドマップ再構成、単語カード、クイズ、5段階のリスニング
+✅ 今日のレッスン
+• 単語・文法・会話・リスニング・ライティングを組み合わせた短いリストを毎日用意
+• 好きなところから学べます。順番の強制はありません
+• 進み具合、連続学習日数、好きな時間のリマインダー
 
-📚 毎日新しいレッスン
-• レベルと目標に合わせたレッスン。会話と自然な音声つき
+🗺️ マインドマップで6,000語
+• A1からC1までのよく使う6,000語を、30テーマ・305の枝に整理
+• イギリス英語とアメリカ英語の発音、例文、間違えやすい単語
+• 忘れかけた頃に復習できる間隔反復
+
+🎯 すべてのスキルを練習
+• A1からC2までの文法64項目を短いステップで
+• スピーキング、リスニング、ライティング、テストにAIがコメント
 • 好きなテーマで自分だけのレッスンを作成
 
-🎙️ AIの先生と話す
-• Lily または Leo とのライブ音声会話（A1〜C2）
-• 発音や間違いをあなたの言語でフィードバック
-• 英語とあなたの言語のライブ音声通訳
+👑 PRO（自動更新の定期購入）
+• 広告なし、1回の通話時間も無制限
+• IELTS・SAT対策と、仕事で使う英語
+• 3か月プランと12か月プラン。価格は購入前に表示され、Google Playでいつでも解約できます
 
-🔒 データはあなたのスマホに
-• アカウント不要。学習記録は端末に保存され、バックアップと復元に対応
-• AI機能はあなた自身の Google Gemini API キーを使用
+🔒 あなたのデータ
+• アカウント登録は不要。学習の記録はスマホに保存されます
+• AI機能を使うと、話した内容、書いた内容、学習プロフィール（名前・レベル・目標）が、あなた自身のAPIキーでGoogle Geminiに送信されます
 
-ℹ️ ご利用前に
-• AI機能には個人用の Gemini API キーが必要です。Google が aistudio.google.com で18歳以上の方に無料で発行しています（1日の利用上限あり）。取得方法はアプリ内で順に案内します（約3分）。
-• 単語、発音記号、英語の例文はオフラインでも使えます。あなたの言語での意味は、単語グループを初めて開いたときにAIが作成し、スマホに保存します。
-• AIが作る内容には誤りが含まれることがあります。不適切な内容は🚩ボタンで報告できます。
-• 広告が表示されますが、レッスン、ライブ会話、通訳の途中には表示しません。
+ℹ️ ご利用の前に
+• AI機能にはインターネットとご自身のGemini APIキーが必要です。キーはGoogle AI Studioで発行され、1日の利用上限があります。取得方法はアプリが順番に案内します
+• 単語と英語の例文はオフラインで使えます。日本語の意味は初回にAIが作成し、スマホに保存します
+• AIの内容は間違っていることがあります。アプリ内の🚩ボタンで報告してください
+• 無料版には広告がありますが、レッスンや通話の途中には表示しません
+• 18歳以上の方が対象です
+
+利用規約: https://ngoquocchung-gif.github.io/engmio/terms/ja/
+プライバシーポリシー: https://ngoquocchung-gif.github.io/engmio/privacy/ja/
 ```
 
 **Ghi chú phát hành (bản đầu tiên)**
@@ -544,50 +614,60 @@ Engmio 最初のバージョン：
 **Tên ứng dụng**
 
 ```
-Engmio: English AI Tutor
+Engmio: AI 영어회화 말하기 연습
 ```
 
 **Mô tả ngắn**
 
 ```
-AI 영어 튜터: 마인드맵으로 6,000단어, 라이브 말하기, 매일 새 레슨.
+AI 선생님과 매일 전화로 영어회화 공부, 틀린 곳은 바로 교정받으세요.
 ```
 
 **Mô tả đầy đủ**
 
 ```
-Engmio는 모든 것을 내 언어로 설명해 주는 AI 영어 튜터입니다. 단어, 말하기, 듣기, 복습을 매일 휴대폰으로 할 수 있어요.
+다른 사람과 영어로 말하기가 부끄러우세요? 릴리 선생님이나 레오 선생님에게 전화해 보세요. AI 선생님이 음성으로 대화하며 여러분의 영어를 듣고, 틀린 곳을 고치고, 한국어로 설명해 줍니다.
 
-🌍 내 언어로 설명
-• 휴대폰 언어를 자동으로 따릅니다. 17개 언어 완전 번역, 40개 언어 지원
-• 언어를 하나만 고르면 앱 전체와 AI 선생님이 그 언어를 사용해요
-• 레슨, 대화, 연습 문제는 자연스러운 영어 그대로
+📞 AI 선생님에게 전화하기
+• 진짜 통화 같은 대화: 선생님의 표정이 바뀌고 목소리에 맞춰 입이 움직입니다
+• 여행, 직장, 면접, 식당, 친구 사귀기 등 116개 주제와 상황
+• A1부터 C2까지 레벨 선택, 초보자에게는 한국어로 더 많이 설명
+• 무료 버전: 통화 횟수 무제한, 한 번에 최대 3분
+• 영어와 한국어 음성 통역
 
-🗺️ 마인드맵으로 외우는 6,000단어
-• A1~C1 자주 쓰는 6,000단어: 5개 그룹 → 30개 주제 → 305개 가지
-• 300일 학습 계획, 하루 약 20단어
-• 영국식·미국식 발음 기호, 예문, 파생어, 헷갈리는 단어
-• 잊어버리기 직전에 다시 보여 주는 간격 반복
-• 떠올리기, 마인드맵 다시 만들기, 단어 카드, 퀴즈, 5단계 듣기
+✅ 오늘의 학습
+• 단어, 문법, 말하기, 듣기, 쓰기를 섞은 짧은 목록을 매일 제공
+• 원하는 것부터 자유롭게 공부하세요. 정해진 순서가 없습니다
+• 학습 진도, 연속 학습일, 원하는 시간의 알림
 
-📚 매일 새로운 레슨
-• 레벨과 목표에 맞춘 레슨, 대화와 자연스러운 음성 포함
-• 원하는 주제로 나만의 레슨 만들기
+🗺️ 마인드맵으로 배우는 6,000 단어
+• A1부터 C1까지 자주 쓰는 6,000 단어를 30개 주제, 305개 가지로 정리
+• 영국식·미국식 발음, 예문, 헷갈리기 쉬운 단어
+• 잊어버릴 때쯤 다시 보여 주는 간격 반복
 
-🎙️ AI 선생님과 말하기
-• Lily 또는 Leo와 라이브 음성 대화(A1~C2)
-• 발음과 실수를 내 언어로 피드백
-• 영어와 내 언어 사이 라이브 음성 통역
+🎯 모든 영역 연습
+• A1부터 C2까지 문법 64개 주제를 짧은 단계로
+• 말하기, 듣기, 쓰기, 테스트에 AI 피드백 제공
+• 원하는 주제로 나만의 수업 만들기
 
-🔒 데이터는 내 휴대폰에
-• 계정 필요 없음. 학습 기록은 기기에 저장되며 백업·복원 가능
-• AI 기능은 본인의 Google Gemini API 키를 사용
+👑 PRO (자동 갱신 구독)
+• 광고 없음, 통화 시간 제한 없음
+• IELTS·SAT 대비와 직무 영어
+• 3개월 및 12개월 요금제, 가격은 구매 전에 표시되며 Google Play에서 언제든지 해지할 수 있습니다
 
-ℹ️ 사용 전 알아 두세요
-• AI 기능에는 개인 Gemini API 키가 필요합니다. Google이 aistudio.google.com에서 만 18세 이상에게 무료로 발급하며 하루 사용 한도가 있습니다. 앱에서 단계별로 안내합니다(약 3분).
-• 단어, 발음 기호, 영어 예문은 오프라인에서도 쓸 수 있습니다. 내 언어로 된 뜻은 단어 그룹을 처음 열 때 AI가 만들어 휴대폰에 저장합니다.
-• AI가 만든 내용에는 오류가 있을 수 있습니다. 부적절한 내용은 🚩 버튼으로 신고하세요.
-• 광고가 표시되지만 레슨, 라이브 대화, 통역 도중에는 나오지 않습니다.
+🔒 내 데이터
+• 계정이 필요 없으며 학습 기록은 휴대전화에 저장됩니다
+• AI 기능을 사용하면 말하고 쓴 내용과 학습 프로필(이름, 레벨, 목표)이 본인의 API 키로 Google Gemini에 전송됩니다
+
+ℹ️ 사용 전 확인하세요
+• AI 기능에는 인터넷과 본인의 Gemini API 키가 필요합니다. 키는 Google AI Studio에서 발급되며 하루 사용 한도가 있습니다. 앱이 단계별로 안내합니다
+• 단어와 영어 예문은 오프라인에서도 사용할 수 있습니다. 한국어 뜻은 처음에 AI가 만들고 휴대전화에 저장합니다
+• AI가 만든 내용은 틀릴 수 있습니다. 앱의 🚩 버튼으로 신고해 주세요
+• 무료 버전에는 광고가 있지만 수업이나 통화 중간에는 나오지 않습니다
+• 만 18세 이상 대상
+
+이용약관: https://ngoquocchung-gif.github.io/engmio/terms/ko/
+개인정보처리방침: https://ngoquocchung-gif.github.io/engmio/privacy/ko/
 ```
 
 **Ghi chú phát hành (bản đầu tiên)**
@@ -607,50 +687,60 @@ Engmio 첫 버전:
 **Tên ứng dụng**
 
 ```
-Engmio: English AI Tutor
+Engmio: AI 英语口语练习
 ```
 
 **Mô tả ngắn**
 
 ```
-AI 英语私教：思维导图记 6000 词，实时口语对话，每天一节新课。
+用 AI 学英语：每天给 AI 老师打电话练口语，说错马上纠正。
 ```
 
 **Mô tả đầy đủ**
 
 ```
-Engmio 是一位用你的母语讲解一切的 AI 英语老师。每天用手机学单词、练口语、练听力、做复习。
+不好意思跟真人说英语？给 Lily 或 Leo 老师打个电话吧。AI 老师用语音和你聊天，听你说，当场纠正错误，并用中文讲解。
 
-🌍 用你的语言讲解
-• 自动跟随手机语言：17 种语言完整翻译，共支持 40 种语言
-• 只需选择一种语言，整个应用和 AI 老师都会使用它
-• 课程、对话和练习保持地道英语
+📞 给 AI 老师打电话
+• 像真正的通话：老师有表情，嘴形也会随声音变化
+• 116 个话题和情景：旅行、工作、面试、点餐、交朋友
+• 可选 A1 到 C2 级别，初学者会得到更多中文讲解
+• 免费版：通话次数不限，每次最长 3 分钟
+• 英语与中文语音翻译
 
-🗺️ 思维导图记 6000 词
-• A1–C1 常用 6000 词：5 大组 → 30 个主题 → 305 个分支
-• 300 天学习计划，每天约 20 个词
-• 英式和美式音标、例句、同族词、易混词
-• 间隔重复，在快要忘记时提醒复习
-• 主动回忆、重建导图、单词卡、测验和 5 级听力
+✅ 今日课程
+• 每天一份简短清单，搭配单词、语法、口语、听力和写作
+• 想学哪一项就学哪一项，不强制顺序
+• 学习进度、连续学习天数，并在你选择的时间提醒
 
-📚 每天一节新课
-• 按你的水平和目标生成课程，含对话和自然语音
-• 可按任意主题自己创建课程
+🗺️ 思维导图学 6000 词
+• 从 A1 到 C1 的 6000 个常用词，分成 30 个主题、305 个小分支
+• 英式和美式发音、例句、易混词
+• 间隔复习：在你快要忘记时再次出现
 
-🎙️ 和 AI 老师对话
-• 与 Lily 或 Leo 实时语音对话，A1 到 C2
-• 用你的语言反馈发音和错误
-• 英语与你的语言之间的实时语音口译
+🎯 全面练习
+• 从 A1 到 C2 的 64 个语法主题，分小步学习
+• 口语、听力、写作和测验，均有 AI 点评
+• 按你想学的主题创建自己的课程
 
-🔒 数据留在你的手机上
-• 无需注册账号；学习进度保存在设备上，可备份和恢复
-• AI 功能使用你自己的 Google Gemini API 密钥
+👑 PRO（自动续订）
+• 无广告，每次通话不限时长
+• IELTS、SAT 备考和职业英语
+• 3 个月和 12 个月方案；购买前显示价格，可随时在 Google Play 取消
+
+🔒 你的数据
+• 无需注册账号，学习进度保存在手机上
+• 使用 AI 功能时，你说的和写的内容以及学习资料（称呼、级别、目标）会通过你自己的 API 密钥发送给 Google Gemini
 
 ℹ️ 使用前须知
-• AI 功能需要个人 Gemini API 密钥。Google 在 aistudio.google.com 为年满 18 岁的用户免费提供，每天有用量上限。应用内有分步教程（约 3 分钟）。
-• 单词、音标和英文例句可离线使用。你的语言的释义会在第一次打开某个词组时由 AI 生成，并保存在手机上。
-• AI 生成的内容可能有误，可用 🚩 按钮举报不当内容。
-• 应用含广告，但不会在课程、实时对话或口译过程中出现。
+• AI 功能需要联网和你自己的 Gemini API 密钥。密钥由 Google AI Studio 提供，有每日额度；应用内有分步指引
+• 单词和英文例句可离线使用。中文释义首次由 AI 生成，之后保存在手机上
+• AI 内容可能有误，请用应用内的 🚩 按钮举报
+• 免费版有广告，但不会在课程或通话中途出现
+• 适合 18 岁及以上人士
+
+使用条款: https://ngoquocchung-gif.github.io/engmio/terms/zh-cn/
+隐私政策: https://ngoquocchung-gif.github.io/engmio/privacy/zh-cn/
 ```
 
 **Ghi chú phát hành (bản đầu tiên)**
@@ -670,50 +760,60 @@ Engmio 首个版本：
 **Tên ứng dụng**
 
 ```
-Engmio: English AI Tutor
+Engmio: AI 英文口說練習
 ```
 
 **Mô tả ngắn**
 
 ```
-AI 英語家教：心智圖記 6000 字，即時口說對話，每天一堂新課。
+用 AI 學英文：每天打電話給 AI 老師練口說，說錯馬上糾正。
 ```
 
 **Mô tả đầy đủ**
 
 ```
-Engmio 是一位用你的語言講解一切的 AI 英語老師。每天用手機學單字、練口說、練聽力、做複習。
+不好意思跟真人說英文？打電話給 Lily 或 Leo 老師吧。AI 老師用語音和你聊天，聽你說，當場糾正錯誤，並用中文講解。
 
-🌍 用你的語言講解
-• 自動跟隨手機語言：17 種語言完整翻譯，共支援 40 種語言
-• 只要選擇一種語言，整個 App 和 AI 老師都會使用它
-• 課程、對話和練習維持道地英文
+📞 打電話給 AI 老師
+• 像真正的通話：老師有表情，嘴形也會隨聲音變化
+• 116 個話題與情境：旅行、工作、面試、點餐、交朋友
+• 可選 A1 到 C2 級別，初學者會得到更多中文講解
+• 免費版：通話次數不限，每次最長 3 分鐘
+• 英語與中文語音口譯
 
-🗺️ 心智圖記 6000 字
-• A1–C1 常用 6000 字：5 大組 → 30 個主題 → 305 個分支
-• 300 天學習計畫，每天約 20 個字
-• 英式和美式音標、例句、同字根字、易混淆字
-• 間隔複習，在快忘記時提醒你
-• 主動回想、重建心智圖、單字卡、測驗和 5 級聽力
+✅ 今日課程
+• 每天一份簡短清單，搭配單字、文法、口說、聽力和寫作
+• 想學哪一項就學哪一項，不強制順序
+• 學習進度、連續學習天數，並在你選擇的時間提醒
 
-📚 每天一堂新課
-• 依你的程度和目標產生課程，含對話和自然語音
-• 可依任何主題自己建立課程
+🗺️ 心智圖學 6000 字
+• 從 A1 到 C1 的 6000 個常用單字，分成 30 個主題、305 個小分支
+• 英式與美式發音、例句、易混淆單字
+• 間隔複習：在你快要忘記時再次出現
 
-🎙️ 和 AI 老師對話
-• 與 Lily 或 Leo 即時語音對話，A1 到 C2
-• 用你的語言回饋發音和錯誤
-• 英文與你的語言之間的即時語音口譯
+🎯 全面練習
+• 從 A1 到 C2 的 64 個文法主題，分小步驟學習
+• 口說、聽力、寫作和測驗，都有 AI 講評
+• 依你想學的主題建立自己的課程
 
-🔒 資料留在你的手機
-• 不需帳號；學習進度存在裝置上，可備份與還原
-• AI 功能使用你自己的 Google Gemini API 金鑰
+👑 PRO（自動續訂）
+• 無廣告，每次通話不限時長
+• IELTS、SAT 備考與職場英語
+• 3 個月與 12 個月方案；購買前顯示價格，可隨時在 Google Play 取消
+
+🔒 你的資料
+• 不需註冊帳號，學習進度儲存在手機上
+• 使用 AI 功能時，你說的和寫的內容以及學習資料（稱呼、級別、目標）會透過你自己的 API 金鑰傳送給 Google Gemini
 
 ℹ️ 使用前須知
-• AI 功能需要個人 Gemini API 金鑰。Google 在 aistudio.google.com 免費提供給年滿 18 歲的使用者，每天有用量上限。App 內有逐步教學（約 3 分鐘）。
-• 單字、音標和英文例句可離線使用。你的語言的釋義會在第一次開啟某個字組時由 AI 產生，並存在手機上。
-• AI 產生的內容可能有誤，可用 🚩 按鈕檢舉不當內容。
-• App 會顯示廣告，但不會出現在課程、即時對話或口譯途中。
+• AI 功能需要網路和你自己的 Gemini API 金鑰。金鑰由 Google AI Studio 提供，有每日額度；App 內有逐步說明
+• 單字和英文例句可離線使用。中文解釋首次由 AI 產生，之後儲存在手機上
+• AI 內容可能有誤，請用 App 內的 🚩 按鈕檢舉
+• 免費版有廣告，但不會在課程或通話途中出現
+• 適合 18 歲以上人士
+
+使用條款: https://ngoquocchung-gif.github.io/engmio/terms/zh-tw/
+隱私權政策: https://ngoquocchung-gif.github.io/engmio/privacy/zh-tw/
 ```
 
 **Ghi chú phát hành (bản đầu tiên)**
@@ -733,50 +833,60 @@ Engmio 第一個版本：
 **Tên ứng dụng**
 
 ```
-Engmio: English AI Tutor
+Engmio: Belajar Bahasa Inggris
 ```
 
 **Mô tả ngắn**
 
 ```
-Tutor bahasa Inggris AI: 6.000 kata dengan mindmap, latihan bicara langsung.
+Latihan bicara bahasa Inggris dengan guru AI, salah langsung dikoreksi.
 ```
 
 **Mô tả đầy đủ**
 
 ```
-Engmio adalah tutor bahasa Inggris berbasis AI yang menjelaskan semuanya dalam bahasamu. Belajar kosakata, berbicara, mendengar, dan mengulang setiap hari di ponsel.
+Malu bicara bahasa Inggris dengan orang lain? Telepon Lily atau Leo. Guru AI ini mengobrol denganmu lewat suara, mendengarkan, mengoreksi kesalahan, dan menjelaskannya dalam bahasamu.
 
-🌍 PENJELASAN DALAM BAHASAMU
-• Aplikasi mengikuti bahasa ponsel: 17 bahasa diterjemahkan penuh, 40 bahasa tersedia
-• Pilih satu bahasa, seluruh aplikasi dan guru AI memakainya
-• Pelajaran, dialog, dan latihan tetap dalam bahasa Inggris yang alami
+📞 TELEPON GURU AI
+• Terasa seperti telepon sungguhan: gurumu punya ekspresi dan bibirnya bergerak mengikuti suara
+• 116 topik dan situasi: jalan-jalan, pekerjaan, wawancara, makan di luar, mencari teman
+• Pilih level dari A1 sampai C2; pemula mendapat lebih banyak bantuan dalam bahasanya
+• Versi gratis: jumlah telepon tak terbatas, maksimal 3 menit per telepon
+• Penerjemah suara antara bahasa Inggris dan bahasamu
 
-🗺️ 6.000 KATA DENGAN MINDMAP
-• 6.000 kata umum dari A1 sampai C1: 5 kelompok → 30 topik → 305 cabang
-• Rencana 300 hari, sekitar 20 kata per hari
-• IPA Inggris dan Amerika, contoh kalimat, keluarga kata, dan kata yang sering tertukar
-• Pengulangan berjarak tepat sebelum kamu lupa
-• Mengingat aktif, menyusun ulang mindmap, kartu kata, kuis, dan latihan mendengar 5 tingkat
+✅ PELAJARAN HARI INI
+• Daftar singkat setiap hari: kosakata, tata bahasa, berbicara, menyimak, dan menulis
+• Pelajari bagian mana saja yang kamu suka; tidak ada urutan wajib
+• Kemajuan, rentetan hari belajar, dan pengingat pada jam pilihanmu
 
-📚 PELAJARAN BARU SETIAP HARI
-• Pelajaran sesuai level dan tujuanmu, dengan dialog dan audio alami
+🗺️ 6.000 KATA DENGAN PETA PIKIRAN
+• 6.000 kata umum dari A1 sampai C1 dalam 30 topik dan 305 cabang kecil
+• Pengucapan Inggris dan Amerika, contoh, dan kata yang sering tertukar
+• Pengulangan berjarak: kata muncul lagi sesaat sebelum kamu lupa
+
+🎯 SEMUA KETERAMPILAN
+• 64 topik tata bahasa dari A1 sampai C2 dalam langkah singkat
+• Berbicara, menyimak, menulis, dan tes dengan masukan AI
 • Buat pelajaranmu sendiri tentang topik apa pun
 
-🎙️ BICARA DENGAN GURU AI
-• Percakapan suara langsung dengan Lily atau Leo, dari A1 sampai C2
-• Masukan pelafalan dan koreksi kesalahan dalam bahasamu
-• Penerjemah suara langsung antara bahasa Inggris dan bahasamu
+👑 PRO (LANGGANAN DIPERPANJANG OTOMATIS)
+• Tanpa iklan dan tanpa batas waktu per telepon
+• Persiapan IELTS & SAT serta bahasa Inggris untuk pekerjaanmu
+• Paket 3 dan 12 bulan; harga ditampilkan sebelum membeli, batalkan kapan saja di Google Play
 
-🔒 DATAMU TETAP DI PONSELMU
-• Tanpa akun; kemajuan tersimpan di perangkat, dengan cadangan dan pemulihan
-• Fitur AI memakai kunci Google Gemini API milikmu sendiri
+🔒 DATAMU
+• Tidak perlu akun; kemajuan belajar disimpan di ponsel
+• Saat memakai fitur AI, ucapan, tulisan, dan profil belajarmu (nama, level, tujuan) dikirim ke Google Gemini dengan kunci API milikmu sendiri
 
 ℹ️ PERLU DIKETAHUI
-• Fitur AI membutuhkan kunci Gemini API pribadi. Google memberikannya gratis di aistudio.google.com untuk usia 18 tahun ke atas, dengan batas harian. Aplikasi memandu langkah demi langkah (sekitar 3 menit).
-• Kata, IPA, dan contoh bahasa Inggris bisa dipakai offline. Arti dalam bahasamu dibuat oleh AI saat pertama kali kamu membuka kelompok kata, lalu disimpan di ponsel.
-• Konten buatan AI bisa keliru. Laporkan konten yang tidak pantas dengan tombol 🚩.
-• Aplikasi menampilkan iklan, tetapi tidak di tengah pelajaran, sesi langsung, atau penerjemah.
+• Fitur AI memerlukan internet dan kunci API Gemini milikmu. Google menyediakannya di Google AI Studio dengan batas harian; aplikasi memandu langkah demi langkah
+• Kata dan contoh bahasa Inggris bisa dipakai offline. Arti dalam bahasamu dibuat AI saat pertama kali, lalu disimpan di ponsel
+• Konten AI bisa salah; laporkan dengan tombol 🚩 di aplikasi
+• Versi gratis menampilkan iklan, tidak pernah di tengah pelajaran atau telepon
+• Untuk usia 18 tahun ke atas
+
+Ketentuan penggunaan: https://ngoquocchung-gif.github.io/engmio/terms/id/
+Kebijakan privasi: https://ngoquocchung-gif.github.io/engmio/privacy/id/
 ```
 
 **Ghi chú phát hành (bản đầu tiên)**
@@ -796,50 +906,60 @@ Versi pertama Engmio:
 **Tên ứng dụng**
 
 ```
-Engmio: English AI Tutor
+Engmio: ฝึกพูดภาษาอังกฤษ AI
 ```
 
 **Mô tả ngắn**
 
 ```
-ติวเตอร์ภาษาอังกฤษ AI: 6,000 คำด้วยแผนผังความคิด ฝึกพูดสด บทเรียนใหม่ทุกวัน
+เรียนภาษาอังกฤษกับครู AI โทรคุยทุกวัน ผิดตรงไหนครูแก้ให้ทันที
 ```
 
 **Mô tả đầy đủ**
 
 ```
-Engmio คือติวเตอร์ภาษาอังกฤษด้วย AI ที่อธิบายทุกอย่างเป็นภาษาของคุณ เรียนคำศัพท์ ฝึกพูด ฝึกฟัง และทบทวนได้ทุกวันบนโทรศัพท์
+เขินเวลาพูดภาษาอังกฤษกับคนจริงใช่ไหม ลองโทรหาครูลิลี่หรือครูลีโอ ครู AI ที่คุยกับคุณด้วยเสียง ฟังคุณพูด แก้ข้อผิดพลาดทันที และอธิบายเป็นภาษาไทย
 
-🌍 อธิบายเป็นภาษาของคุณ
-• แอปใช้ภาษาตามโทรศัพท์โดยอัตโนมัติ แปลครบ 17 ภาษา รองรับทั้งหมด 40 ภาษา
-• เลือกเพียงภาษาเดียว ทั้งแอปและครู AI จะใช้ภาษานั้น
-• บทเรียน บทสนทนา และแบบฝึกหัดยังคงเป็นภาษาอังกฤษที่เป็นธรรมชาติ
+📞 โทรคุยกับครู AI
+• เหมือนโทรคุยจริง ครูมีสีหน้าและขยับปากตามเสียงพูด
+• 116 หัวข้อและสถานการณ์ เช่น ท่องเที่ยว งาน สัมภาษณ์ ร้านอาหาร หาเพื่อน
+• เลือกระดับได้ตั้งแต่ A1 ถึง C2 ผู้เริ่มต้นได้คำอธิบายภาษาไทยมากขึ้น
+• เวอร์ชันฟรี: โทรได้ไม่จำกัดจำนวนครั้ง ครั้งละไม่เกิน 3 นาที
+• มีล่ามเสียงระหว่างภาษาอังกฤษกับภาษาไทย
+
+✅ บทเรียนวันนี้
+• รายการสั้น ๆ ทุกวัน รวมคำศัพท์ ไวยากรณ์ การพูด การฟัง และการเขียน
+• อยากเรียนส่วนไหนก็เลือกได้ ไม่บังคับลำดับ
+• ดูความก้าวหน้า จำนวนวันที่เรียนต่อเนื่อง และเตือนเรียนตามเวลาที่คุณเลือก
 
 🗺️ 6,000 คำด้วยแผนผังความคิด
-• คำที่ใช้บ่อย 6,000 คำ ระดับ A1–C1: 5 กลุ่ม → 30 หัวข้อ → 305 กิ่ง
-• แผนการเรียน 300 วัน วันละประมาณ 20 คำ
-• สัทอักษรแบบอังกฤษและอเมริกัน ตัวอย่างประโยค คำในตระกูลเดียวกัน และคำที่สับสนง่าย
-• ทบทวนแบบเว้นระยะก่อนที่คุณจะลืม
-• ฝึกนึกคำ สร้างแผนผังใหม่ บัตรคำ แบบทดสอบ และฝึกฟัง 5 ระดับ
+• คำที่ใช้บ่อย 6,000 คำ ตั้งแต่ A1 ถึง C1 แบ่งเป็น 30 หัวข้อ 305 กิ่งย่อย
+• การออกเสียงแบบอังกฤษและอเมริกัน ตัวอย่างประโยค และคำที่มักสับสน
+• ทบทวนแบบเว้นระยะ คำจะกลับมาก่อนที่คุณจะลืม
 
-📚 บทเรียนใหม่ทุกวัน
-• บทเรียนตามระดับและเป้าหมายของคุณ มีบทสนทนาและเสียงพูดที่เป็นธรรมชาติ
-• สร้างบทเรียนของคุณเองในหัวข้อที่ต้องการ
+🎯 ฝึกครบทุกทักษะ
+• ไวยากรณ์ 64 หัวข้อ ตั้งแต่ A1 ถึง C2 เรียนทีละขั้นสั้น ๆ
+• ฝึกพูด ฟัง เขียน และทำแบบทดสอบ พร้อมคำแนะนำจาก AI
+• สร้างบทเรียนของคุณเองตามหัวข้อที่สนใจ
 
-🎙️ ฝึกพูดกับครู AI
-• สนทนาด้วยเสียงแบบสดกับ Lily หรือ Leo ตั้งแต่ A1 ถึง C2
-• ให้คำแนะนำเรื่องการออกเสียงและแก้ข้อผิดพลาดเป็นภาษาของคุณ
-• ล่ามเสียงแบบสดระหว่างภาษาอังกฤษกับภาษาของคุณ
+👑 PRO (สมัครสมาชิกแบบต่ออายุอัตโนมัติ)
+• ไม่มีโฆษณา และไม่จำกัดเวลาต่อการโทร
+• เตรียมสอบ IELTS และ SAT และภาษาอังกฤษสำหรับอาชีพของคุณ
+• แพ็กเกจ 3 เดือนและ 12 เดือน แสดงราคาก่อนซื้อ ยกเลิกได้ทุกเมื่อใน Google Play
 
-🔒 ข้อมูลอยู่ในโทรศัพท์ของคุณ
-• ไม่ต้องสมัครบัญชี ความคืบหน้าบันทึกไว้ในเครื่อง สำรองและกู้คืนได้
-• ฟีเจอร์ AI ใช้คีย์ Google Gemini API ของคุณเอง
+🔒 ข้อมูลของคุณ
+• ไม่ต้องสร้างบัญชี ความก้าวหน้าบันทึกไว้ในโทรศัพท์
+• เมื่อใช้ฟีเจอร์ AI สิ่งที่คุณพูดและเขียน รวมถึงโปรไฟล์การเรียน (ชื่อ ระดับ เป้าหมาย) จะถูกส่งไปยัง Google Gemini ด้วยคีย์ API ของคุณเอง
 
 ℹ️ ควรรู้ก่อนใช้
-• ฟีเจอร์ AI ต้องใช้คีย์ Gemini API ส่วนตัว Google ให้คีย์ฟรีที่ aistudio.google.com สำหรับผู้ที่อายุ 18 ปีขึ้นไป โดยมีขีดจำกัดการใช้งานต่อวัน แอปมีขั้นตอนแนะนำ (ประมาณ 3 นาที)
-• คำศัพท์ สัทอักษร และตัวอย่างภาษาอังกฤษใช้ได้แบบออฟไลน์ ส่วนความหมายในภาษาของคุณ AI จะสร้างเมื่อคุณเปิดกลุ่มคำครั้งแรก แล้วบันทึกไว้ในโทรศัพท์
-• เนื้อหาที่ AI สร้างอาจผิดพลาดได้ รายงานเนื้อหาที่ไม่เหมาะสมได้ด้วยปุ่ม 🚩
-• แอปมีโฆษณา แต่จะไม่แสดงระหว่างบทเรียน การสนทนาสด หรือการแปล
+• ฟีเจอร์ AI ต้องใช้อินเทอร์เน็ตและคีย์ Gemini API ของคุณเอง ขอได้ที่ Google AI Studio มีโควตารายวัน แอปแนะนำทีละขั้นตอน
+• คำศัพท์และตัวอย่างภาษาอังกฤษใช้ได้แบบออฟไลน์ ความหมายภาษาไทยสร้างโดย AI ในครั้งแรก แล้วบันทึกไว้ในโทรศัพท์
+• เนื้อหาจาก AI อาจผิดพลาดได้ รายงานได้ด้วยปุ่ม 🚩 ในแอป
+• เวอร์ชันฟรีมีโฆษณา แต่ไม่แทรกกลางบทเรียนหรือระหว่างการโทร
+• สำหรับผู้มีอายุ 18 ปีขึ้นไป
+
+ข้อกำหนดการใช้งาน: https://ngoquocchung-gif.github.io/engmio/terms/th/
+นโยบายความเป็นส่วนตัว: https://ngoquocchung-gif.github.io/engmio/privacy/th/
 ```
 
 **Ghi chú phát hành (bản đầu tiên)**
@@ -859,50 +979,60 @@ Engmio เวอร์ชันแรก:
 **Tên ứng dụng**
 
 ```
-Engmio: English AI Tutor
+Engmio: AI ile İngilizce Konuş
 ```
 
 **Mô tả ngắn**
 
 ```
-Yapay zekâ İngilizce öğretmeni: zihin haritalı 6.000 kelime, canlı konuşma.
+İngilizce öğren: yapay zekâ öğretmenini ara, konuş, hataların düzelsin.
 ```
 
 **Mô tả đầy đủ**
 
 ```
-Engmio, her şeyi senin dilinde açıklayan yapay zekâ destekli bir İngilizce öğretmenidir. Kelime öğren, konuş, dinle ve her gün telefonundan tekrar yap.
+Başkalarıyla İngilizce konuşmaktan çekiniyor musun? Lily'yi veya Leo'yu ara. Bu yapay zekâ öğretmenleri seninle sesli sohbet eder, seni dinler, hatalarını düzeltir ve kendi dilinde açıklar.
 
-🌍 SENİN DİLİNDE AÇIKLAMA
-• Uygulama telefonunun dilini izler: 17 dil tamamen çevrildi, 40 dil kullanılabilir
-• Tek bir dil seç; tüm uygulama ve yapay zekâ öğretmenin o dili kullansın
-• Dersler, diyaloglar ve alıştırmalar doğal İngilizce olarak kalır
+📞 YAPAY ZEKÂ ÖĞRETMENİNİ ARA
+• Gerçek bir arama gibi: öğretmenin yüz ifadeleri var, dudakları sesiyle birlikte hareket ediyor
+• 116 konu ve durum: seyahat, iş, mülakat, restoran, arkadaş edinme
+• A1'den C2'ye seviyeni seç; yeni başlayanlar kendi dilinde daha çok destek alır
+• Ücretsiz sürüm: sınırsız sayıda arama, her biri en fazla 3 dakika
+• İngilizce ile kendi dilin arasında sesli çevirmen
+
+✅ BUGÜNÜN DERSİ
+• Her gün kelime, dil bilgisi, konuşma, dinleme ve yazmayı birleştiren kısa bir liste
+• İstediğin bölümü çalış; zorunlu bir sıra yok
+• İlerleme, çalışma serisi ve seçtiğin saatte hatırlatma
 
 🗺️ ZİHİN HARİTASIYLA 6.000 KELİME
-• A1'den C1'e 6.000 sık kullanılan kelime: 5 grup → 30 konu → 305 dal
-• 300 günlük plan, günde yaklaşık 20 kelime
-• İngiliz ve Amerikan IPA, örnek cümleler, kelime aileleri ve karıştırılan kelimeler
-• Unutmadan hemen önce hatırlatan aralıklı tekrar
-• Aktif hatırlama, haritayı yeniden kurma, kartlar, testler ve 5 seviyeli dinleme
+• A1'den C1'e 6.000 yaygın kelime, 30 konu ve 305 küçük dalda
+• İngiliz ve Amerikan telaffuzu, örnekler ve karıştırılan kelimeler
+• Aralıklı tekrar: kelime tam unutmak üzereyken yeniden gelir
 
-📚 HER GÜN YENİ BİR DERS
-• Seviyene ve hedefine göre dersler, diyaloglar ve doğal seslendirmeyle
+🎯 TÜM BECERİLER
+• A1'den C2'ye 64 dil bilgisi konusu, kısa adımlarla
+• Konuşma, dinleme, yazma ve testler için yapay zekâ geri bildirimi
 • İstediğin konuda kendi dersini oluştur
 
-🎙️ YAPAY ZEKÂ ÖĞRETMENLE KONUŞ
-• Lily veya Leo ile A1'den C2'ye canlı sesli sohbet
-• Telaffuz ve hatalar için kendi dilinde geri bildirim
-• İngilizce ile senin dilin arasında canlı sesli tercüman
+👑 PRO (OTOMATİK YENİLENEN ABONELİK)
+• Reklam yok, aramalarda süre sınırı yok
+• IELTS ve SAT hazırlığı ile mesleğine özel İngilizce
+• 3 ve 12 aylık planlar; fiyat satın almadan önce gösterilir, Google Play'de istediğin zaman iptal edebilirsin
 
-🔒 VERİLERİN TELEFONUNDA KALIR
-• Hesap gerekmez; ilerleme cihazda saklanır, yedekleme ve geri yükleme vardır
-• Yapay zekâ özellikleri kendi Google Gemini API anahtarını kullanır
+🔒 VERİLERİN
+• Hesap gerekmez; ilerlemen telefonuna kaydedilir
+• Yapay zekâ özelliklerini kullandığında söylediklerin, yazdıkların ve öğrenme profilin (ad, seviye, hedef) kendi API anahtarınla Google Gemini'ye gönderilir
 
 ℹ️ BİLMEN GEREKENLER
-• Yapay zekâ özellikleri için kişisel bir Gemini API anahtarı gerekir. Google bunu aistudio.google.com adresinde 18 yaş ve üzerine ücretsiz verir, günlük kullanım sınırı vardır. Uygulama adım adım gösterir (yaklaşık 3 dakika).
-• Kelimeler, IPA ve İngilizce örnekler çevrimdışı çalışır. Kendi dilindeki anlamları, bir kelime grubunu ilk açtığında yapay zekâ oluşturur ve telefona kaydeder.
-• Yapay zekâ içeriği hatalı olabilir. Uygunsuz içeriği 🚩 düğmesiyle bildirebilirsin.
-• Uygulamada reklam vardır; ancak ders, canlı sohbet veya tercüme sırasında gösterilmez.
+• Yapay zekâ özellikleri için internet ve kendi Gemini API anahtarın gerekir. Google, anahtarı günlük sınırlarla Google AI Studio'da verir; uygulama adım adım yol gösterir
+• Kelimeler ve İngilizce örnekler çevrimdışı çalışır. Kendi dilindeki anlamları ilk seferde yapay zekâ oluşturur, sonra telefonuna kaydedilir
+• Yapay zekâ içeriği yanlış olabilir; uygulamadaki 🚩 düğmesiyle bildir
+• Ücretsiz sürümde reklam vardır, ders veya arama ortasında çıkmaz
+• 18 yaş ve üzeri içindir
+
+Kullanım koşulları: https://ngoquocchung-gif.github.io/engmio/terms/tr/
+Gizlilik politikası: https://ngoquocchung-gif.github.io/engmio/privacy/tr/
 ```
 
 **Ghi chú phát hành (bản đầu tiên)**
@@ -922,50 +1052,60 @@ Engmio'nun ilk sürümü:
 **Tên ứng dụng**
 
 ```
-Engmio: English AI Tutor
+Engmio: английский язык с ИИ
 ```
 
 **Mô tả ngắn**
 
 ```
-ИИ-репетитор английского: 6000 слов в майнд-картах, живая разговорная практика.
+Учите разговорный английский: звоните ИИ-учителю, он исправит ошибки.
 ```
 
 **Mô tả đầy đủ**
 
 ```
-Engmio — репетитор английского на основе ИИ, который объясняет всё на вашем языке. Учите слова, говорите, слушайте и повторяйте каждый день с телефона.
+Стесняетесь говорить по-английски с людьми? Позвоните Лили или Лео. Эти ИИ-учителя общаются с вами голосом, слушают, сразу исправляют ошибки и объясняют их на вашем языке.
 
-🌍 ОБЪЯСНЕНИЯ НА ВАШЕМ ЯЗЫКЕ
-• Приложение следует языку телефона: 17 языков переведены полностью, доступно 40
-• Выберите один язык — его используют всё приложение и ИИ-преподаватель
-• Уроки, диалоги и упражнения остаются на естественном английском
+📞 ЗВОНОК ИИ-УЧИТЕЛЮ
+• Как настоящий звонок: у учителя есть мимика, а губы двигаются в такт речи
+• 116 тем и ситуаций: поездки, работа, собеседование, ресторан, новые знакомства
+• Уровень на выбор от A1 до C2; новичкам больше объясняют на родном языке
+• Бесплатная версия: сколько угодно звонков, до 3 минут каждый
+• Голосовой переводчик между английским и вашим языком
 
-🗺️ 6000 СЛОВ В МАЙНД-КАРТАХ
-• 6000 частотных слов от A1 до C1: 5 групп → 30 тем → 305 ветвей
-• План на 300 дней, около 20 слов в день
-• Британская и американская транскрипция, примеры, однокоренные и легко путаемые слова
-• Интервальные повторения прямо перед тем, как слово забудется
-• Активное припоминание, сборка карты заново, карточки, тесты и аудирование 5 уровней
+✅ УРОК НА СЕГОДНЯ
+• Каждый день короткий список: слова, грамматика, речь, аудирование и письмо
+• Занимайтесь тем, чем хочется: обязательного порядка нет
+• Прогресс, серия дней занятий и напоминания в удобное время
 
-📚 НОВЫЙ УРОК КАЖДЫЙ ДЕНЬ
-• Уроки под ваш уровень и цель, с диалогами и естественной озвучкой
+🗺️ 6000 СЛОВ В ИНТЕЛЛЕКТ-КАРТАХ
+• 6000 частых слов от A1 до C1: 30 тем и 305 небольших веток
+• Британское и американское произношение, примеры и слова, которые легко спутать
+• Интервальное повторение: слово возвращается, когда вы вот-вот его забудете
+
+🎯 ВСЕ НАВЫКИ
+• 64 темы по грамматике от A1 до C2 короткими шагами
+• Речь, аудирование, письмо и тесты с комментариями ИИ
 • Создавайте свои уроки на любую тему
 
-🎙️ ГОВОРИТЕ С ИИ-ПРЕПОДАВАТЕЛЕМ
-• Живые голосовые разговоры с Lily или Leo, от A1 до C2
-• Разбор произношения и ошибок на вашем языке
-• Голосовой переводчик в реальном времени между английским и вашим языком
+👑 PRO (ПОДПИСКА С АВТОПРОДЛЕНИЕМ)
+• Без рекламы и без ограничения длительности звонка
+• Подготовка к IELTS и SAT и английский для вашей профессии
+• Планы на 3 и 12 месяцев; цена видна до покупки, отмена в любой момент в Google Play
 
-🔒 ДАННЫЕ ОСТАЮТСЯ НА ТЕЛЕФОНЕ
-• Без аккаунта; прогресс хранится на устройстве, есть резервная копия и восстановление
-• ИИ-функции работают с вашим собственным ключом Google Gemini API
+🔒 ВАШИ ДАННЫЕ
+• Аккаунт не нужен; прогресс хранится на телефоне
+• При использовании ИИ ваша речь, тексты и учебный профиль (имя, уровень, цель) отправляются в Google Gemini с вашим собственным ключом API
 
 ℹ️ ВАЖНО ЗНАТЬ
-• Для ИИ-функций нужен личный ключ Gemini API. Google бесплатно выдаёт его на aistudio.google.com пользователям от 18 лет, с дневными лимитами. Приложение покажет всё по шагам (около 3 минут).
-• Слова, транскрипция и английские примеры доступны офлайн. Значения на вашем языке ИИ создаёт при первом открытии группы слов и сохраняет на телефоне.
-• Контент, созданный ИИ, может содержать ошибки. Сообщите о неуместном содержимом кнопкой 🚩.
-• В приложении есть реклама, но не во время урока, живого разговора или перевода.
+• Для функций ИИ нужны интернет и собственный ключ API Gemini. Google выдаёт его в Google AI Studio с дневными лимитами; приложение подскажет каждый шаг
+• Слова и английские примеры работают без сети. Перевод на ваш язык ИИ создаёт при первом открытии, затем он хранится на телефоне
+• ИИ может ошибаться; сообщайте о таком контенте кнопкой 🚩 в приложении
+• В бесплатной версии есть реклама, но не посреди урока или звонка
+• Для пользователей от 18 лет
+
+Условия использования: https://ngoquocchung-gif.github.io/engmio/terms/ru/
+Политика конфиденциальности: https://ngoquocchung-gif.github.io/engmio/privacy/ru/
 ```
 
 **Ghi chú phát hành (bản đầu tiên)**
@@ -985,50 +1125,60 @@ Engmio — репетитор английского на основе ИИ, к�
 **Tên ứng dụng**
 
 ```
-Engmio: English AI Tutor
+Engmio: تعلم الإنجليزية مع AI
 ```
 
 **Mô tả ngắn**
 
 ```
-معلّم إنجليزية بالذكاء الاصطناعي: 6000 كلمة بخرائط ذهنية ومحادثة مباشرة.
+تعلم التحدث بالإنجليزية مع معلّمة ذكاء اصطناعي تصحح أخطاءك فورًا.
 ```
 
 **Mô tả đầy đủ**
 
 ```
-Engmio معلّم للغة الإنجليزية يعمل بالذكاء الاصطناعي ويشرح لك كل شيء بلغتك. تعلّم المفردات وتحدّث واستمع وراجع كل يوم من هاتفك.
+هل تخجل من التحدث بالإنجليزية مع الناس؟ اتصل بليلي أو ليو. معلّمان بالذكاء الاصطناعي يتحدثان معك بالصوت، ويستمعان إليك، ويصححان أخطاءك فورًا، ويشرحانها بلغتك.
 
-🌍 شرح بلغتك
-• يتبع التطبيق لغة هاتفك: 17 لغة مترجمة بالكامل و40 لغة متاحة
-• اختر لغة واحدة ليستخدمها التطبيق كله ومعلّم الذكاء الاصطناعي
-• تبقى الدروس والحوارات والتمارين بالإنجليزية الطبيعية
+📞 اتصل بمعلّم بالذكاء الاصطناعي
+• مكالمة تشبه الحقيقية: للمعلّم تعابير وجه وشفاه تتحرك مع الصوت
+• 116 موضوعًا وموقفًا: السفر والعمل والمقابلات والمطاعم وتكوين الصداقات
+• اختر مستواك من A1 إلى C2؛ ويحصل المبتدئ على شرح أكثر بلغته
+• النسخة المجانية: عدد غير محدود من المكالمات، حتى 3 دقائق لكل مكالمة
+• مترجم صوتي بين الإنجليزية ولغتك
+
+✅ درس اليوم
+• قائمة قصيرة كل يوم تجمع المفردات والقواعد والمحادثة والاستماع والكتابة
+• ادرس ما تحب؛ لا يوجد ترتيب إلزامي
+• متابعة التقدم وأيام الدراسة المتتالية وتذكير في الوقت الذي تختاره
 
 🗺️ 6000 كلمة بالخرائط الذهنية
-• 6000 كلمة شائعة من A1 إلى C1: 5 مجموعات ← 30 موضوعًا ← 305 فروع
-• خطة لمدة 300 يوم، نحو 20 كلمة يوميًا
-• النطق البريطاني والأمريكي، وأمثلة، وعائلات الكلمات، والكلمات التي يسهل الخلط بينها
-• مراجعة متباعدة قبل أن تنسى مباشرة
-• استرجاع نشط، وإعادة بناء الخريطة، وبطاقات، واختبارات، واستماع على 5 مستويات
+• 6000 كلمة شائعة من A1 إلى C1 في 30 موضوعًا و305 فروع صغيرة
+• النطق البريطاني والأمريكي وأمثلة وكلمات يسهل الخلط بينها
+• التكرار المتباعد: تعود الكلمة قبل أن تنساها بقليل
 
-📚 درس جديد كل يوم
-• دروس تناسب مستواك وهدفك، مع حوارات وصوت طبيعي
-• أنشئ دروسك الخاصة في أي موضوع
+🎯 كل المهارات
+• 64 موضوعًا في القواعد من A1 إلى C2 بخطوات قصيرة
+• محادثة واستماع وكتابة واختبارات مع ملاحظات الذكاء الاصطناعي
+• أنشئ درسك الخاص في أي موضوع
 
-🎙️ تحدّث مع معلّم ذكي
-• محادثات صوتية مباشرة مع Lily أو Leo من A1 إلى C2
-• ملاحظات على النطق وتصحيح الأخطاء بلغتك
-• ترجمة صوتية فورية بين الإنجليزية ولغتك
+👑 PRO (اشتراك يتجدد تلقائيًا)
+• بلا إعلانات وبلا حد زمني للمكالمة
+• التحضير لاختباري IELTS وSAT والإنجليزية لمهنتك
+• خطتان لمدة 3 أشهر و12 شهرًا؛ يظهر السعر قبل الشراء ويمكنك الإلغاء في أي وقت من Google Play
 
-🔒 بياناتك تبقى على هاتفك
-• لا حاجة إلى حساب؛ يُحفظ تقدّمك على الجهاز مع نسخ احتياطي واستعادة
-• تعمل ميزات الذكاء الاصطناعي بمفتاح Google Gemini API الخاص بك
+🔒 بياناتك
+• لا حاجة إلى حساب؛ يُحفظ تقدمك على هاتفك
+• عند استخدام ميزات الذكاء الاصطناعي، يُرسل ما تقوله وتكتبه وملفك الدراسي (الاسم والمستوى والهدف) إلى Google Gemini بمفتاح API الخاص بك
 
 ℹ️ قبل أن تبدأ
-• تحتاج ميزات الذكاء الاصطناعي إلى مفتاح Gemini API شخصي. تمنحه Google مجانًا عبر aistudio.google.com لمن بلغ 18 عامًا، مع حدود يومية. يرشدك التطبيق خطوة بخطوة (نحو 3 دقائق).
-• تعمل الكلمات والنطق والأمثلة الإنجليزية دون اتصال. أما المعاني بلغتك فينشئها الذكاء الاصطناعي أول مرة تفتح فيها مجموعة كلمات، ثم تُحفظ على هاتفك.
-• قد يحتوي المحتوى الذي ينشئه الذكاء الاصطناعي على أخطاء. أبلغ عن أي محتوى غير مناسب بزر 🚩.
-• يعرض التطبيق إعلانات، لكن ليس أثناء الدرس أو المحادثة المباشرة أو الترجمة.
+• تحتاج ميزات الذكاء الاصطناعي إلى الإنترنت ومفتاح Gemini API خاص بك. توفره Google في Google AI Studio بحدود يومية، والتطبيق يرشدك خطوة بخطوة
+• تعمل الكلمات والأمثلة الإنجليزية دون اتصال. ينشئ الذكاء الاصطناعي المعاني بلغتك في المرة الأولى ثم تُحفظ على هاتفك
+• قد يخطئ الذكاء الاصطناعي؛ أبلغ عن المحتوى بزر 🚩 داخل التطبيق
+• تعرض النسخة المجانية إعلانات، ولا تظهر أبدًا وسط درس أو مكالمة
+• للأشخاص من عمر 18 عامًا فأكثر
+
+شروط الاستخدام: https://ngoquocchung-gif.github.io/engmio/terms/ar/
+سياسة الخصوصية: https://ngoquocchung-gif.github.io/engmio/privacy/ar/
 ```
 
 **Ghi chú phát hành (bản đầu tiên)**
@@ -1048,50 +1198,60 @@ Engmio معلّم للغة الإنجليزية يعمل بالذكاء الاص
 **Tên ứng dụng**
 
 ```
-Engmio: English AI Tutor
+Engmio: AI से अंग्रेज़ी बोलें
 ```
 
 **Mô tả ngắn**
 
 ```
-AI अंग्रेज़ी ट्यूटर: माइंडमैप से 6,000 शब्द, लाइव बोलने का अभ्यास, रोज़ नया पाठ।
+अंग्रेज़ी बोलना सीखें (English speaking): AI टीचर को कॉल करें, गलती सुधारें।
 ```
 
 **Mô tả đầy đủ**
 
 ```
-Engmio एक AI अंग्रेज़ी ट्यूटर है जो सब कुछ आपकी भाषा में समझाता है। शब्द सीखें, बोलें, सुनें और हर दिन फ़ोन पर दोहराएँ।
+लोगों से अंग्रेज़ी में बात करने में झिझक होती है? लिली या लियो को कॉल करें। ये AI टीचर आवाज़ से आपसे बात करते हैं, आपको सुनते हैं, गलतियाँ तुरंत सुधारते हैं और हिंदी में समझाते हैं।
 
-🌍 आपकी भाषा में समझाना
-• ऐप आपके फ़ोन की भाषा अपनाता है: 17 भाषाओं में पूरा अनुवाद, कुल 40 भाषाएँ
-• एक भाषा चुनें, पूरा ऐप और आपका AI शिक्षक उसी भाषा में
-• पाठ, संवाद और अभ्यास सहज अंग्रेज़ी में ही रहते हैं
+📞 AI टीचर को कॉल करें
+• असली कॉल जैसा अनुभव: टीचर के चेहरे पर भाव होते हैं और आवाज़ के साथ होंठ चलते हैं
+• 116 विषय और स्थितियाँ: यात्रा, काम, इंटरव्यू, रेस्टोरेंट, नए दोस्त
+• A1 से C2 तक अपना स्तर चुनें; नए सीखने वालों को हिंदी में ज़्यादा मदद मिलती है
+• मुफ़्त संस्करण: असीमित कॉल, हर कॉल अधिकतम 3 मिनट
+• अंग्रेज़ी और हिंदी के बीच आवाज़ से अनुवाद
+
+✅ आज का पाठ
+• हर दिन एक छोटी सूची: शब्द, व्याकरण, बोलना, सुनना और लिखना
+• जो मन हो वही सीखें; कोई तय क्रम नहीं
+• प्रगति, लगातार पढ़ाई के दिन और आपके चुने समय पर रिमाइंडर
 
 🗺️ माइंडमैप से 6,000 शब्द
-• A1 से C1 तक के 6,000 आम शब्द: 5 समूह → 30 विषय → 305 शाखाएँ
-• 300 दिन की योजना, रोज़ लगभग 20 शब्द
-• ब्रिटिश और अमेरिकी उच्चारण चिह्न, उदाहरण, शब्द परिवार और मिलते-जुलते शब्द
-• भूलने से ठीक पहले दोहराने वाली स्पेस्ड रिपिटिशन
-• याद करके बताना, माइंडमैप दोबारा बनाना, फ़्लैशकार्ड, क्विज़ और 5 स्तर की लिसनिंग
+• A1 से C1 तक के 6,000 आम शब्द, 30 विषयों और 305 छोटी शाखाओं में
+• ब्रिटिश और अमेरिकी उच्चारण, उदाहरण और मिलते-जुलते शब्द
+• अंतराल पर दोहराव: शब्द भूलने से ठीक पहले फिर सामने आता है
 
-📚 हर दिन नया पाठ
-• आपके स्तर और लक्ष्य के हिसाब से पाठ, संवाद और स्वाभाविक ऑडियो के साथ
-• किसी भी विषय पर अपना पाठ खुद बनाएँ
+🎯 हर कौशल का अभ्यास
+• A1 से C2 तक व्याकरण के 64 विषय, छोटे चरणों में
+• बोलना, सुनना, लिखना और टेस्ट, AI की टिप्पणी के साथ
+• किसी भी विषय पर अपना पाठ बनाएँ
 
-🎙️ AI टीचर से बात करें
-• Lily या Leo के साथ A1 से C2 तक लाइव वॉइस बातचीत
-• उच्चारण और गलतियों पर आपकी भाषा में सुझाव
-• अंग्रेज़ी और आपकी भाषा के बीच लाइव वॉइस दुभाषिया
+👑 PRO (अपने आप रिन्यू होने वाली सदस्यता)
+• कोई विज्ञापन नहीं, कॉल पर समय की सीमा नहीं
+• IELTS और SAT की तैयारी और आपके पेशे की अंग्रेज़ी
+• 3 और 12 महीने के प्लान; कीमत खरीदने से पहले दिखती है, Google Play में कभी भी रद्द करें
 
-🔒 आपका डेटा आपके फ़ोन पर
-• खाता बनाने की ज़रूरत नहीं; प्रगति डिवाइस पर सेव होती है, बैकअप और रीस्टोर के साथ
-• AI सुविधाएँ आपकी अपनी Google Gemini API key से चलती हैं
+🔒 आपका डेटा
+• खाता बनाने की ज़रूरत नहीं; प्रगति आपके फ़ोन में सेव रहती है
+• AI सुविधाएँ इस्तेमाल करने पर आपकी बोली और लिखी बातें और सीखने की प्रोफ़ाइल (नाम, स्तर, लक्ष्य) आपकी अपनी API कुंजी से Google Gemini को भेजी जाती हैं
 
-ℹ️ शुरू करने से पहले
-• AI सुविधाओं के लिए निजी Gemini API key चाहिए। Google इसे aistudio.google.com पर 18 वर्ष या उससे अधिक उम्र के लोगों को मुफ़्त देता है, रोज़ की सीमा के साथ। ऐप चरण-दर-चरण बताता है (लगभग 3 मिनट)।
-• शब्द, उच्चारण चिह्न और अंग्रेज़ी उदाहरण ऑफ़लाइन चलते हैं। आपकी भाषा में अर्थ AI तब बनाता है जब आप पहली बार कोई शब्द समूह खोलते हैं, फिर वे फ़ोन पर सेव रहते हैं।
-• AI से बनी सामग्री में गलती हो सकती है। अनुचित सामग्री की रिपोर्ट 🚩 बटन से करें।
-• ऐप में विज्ञापन दिखते हैं, लेकिन पाठ, लाइव बातचीत या अनुवाद के बीच में नहीं।
+ℹ️ इस्तेमाल से पहले जानें
+• AI सुविधाओं के लिए इंटरनेट और आपकी अपनी Gemini API कुंजी चाहिए। Google इसे Google AI Studio में रोज़ की सीमा के साथ देता है; ऐप कदम-दर-कदम रास्ता दिखाता है
+• शब्द और अंग्रेज़ी उदाहरण ऑफ़लाइन चलते हैं। हिंदी अर्थ पहली बार AI बनाता है, फिर वे फ़ोन में सेव हो जाते हैं
+• AI की सामग्री गलत हो सकती है; ऐप के 🚩 बटन से रिपोर्ट करें
+• मुफ़्त संस्करण में विज्ञापन हैं, पर पाठ या कॉल के बीच में नहीं
+• 18 वर्ष और उससे अधिक उम्र के लोगों के लिए
+
+उपयोग की शर्तें: https://ngoquocchung-gif.github.io/engmio/terms/hi/
+निजता नीति: https://ngoquocchung-gif.github.io/engmio/privacy/hi/
 ```
 
 **Ghi chú phát hành (bản đầu tiên)**
@@ -1107,10 +1267,12 @@ Engmio का पहला संस्करण:
 
 ## Hình ảnh (trong thư mục `docs/play/assets/`)
 
+- `store_images.zip`: đủ 136 ảnh JPEG của 17 ngôn ngữ (`<mã>_banner.jpg`, `<mã>_1.jpg` … `<mã>_7.jpg`), dùng để đưa lên Play Console; ảnh đầu tiên là cảnh gọi giáo viên AI.
+
 - `icon_512.png`: biểu tượng, dùng chung mọi ngôn ngữ.
-- Tiếng Việt: `feature_1024x500.png` (banner) và `screenshot_1.png` … `screenshot_6.png` (1080×1920) nằm ngay trong `assets/`.
-- 16 ngôn ngữ còn lại: mỗi ngôn ngữ một thư mục cùng tên mã Play Console (`en-US`, `es-ES`, `ja-JP`…), đủ 7 ảnh như trên. Riêng `id`, `th`, `ar` không có mã vùng.
-- Play Console → **Trang thông tin chính trên cửa hàng** → chọn ngôn ngữ ở góc trên → tải banner và 6 ảnh của ngôn ngữ đó.
+- Tiếng Việt: `feature_1024x500.png` (banner) và `screenshot_1.png` … `screenshot_7.png` (1080×1920) nằm ngay trong `assets/`.
+- 16 ngôn ngữ còn lại: mỗi ngôn ngữ một thư mục cùng tên mã Play Console (`en-US`, `es-ES`, `ja-JP`…), đủ 8 ảnh như trên. Riêng `id`, `th`, `ar` không có mã vùng.
+- Play Console → **Trang thông tin chính trên cửa hàng** → chọn ngôn ngữ ở góc trên → tải banner và 7 ảnh của ngôn ngữ đó.
 - Tạo lại sau khi đổi giao diện: `python3 tools/build.py bot && python3 tools/make_store_assets.py [mã ngôn ngữ…]`; chữ trên ảnh ở `tools/store_captions.json`.
 
 Danh mục: **Giáo dục**. Thẻ gợi ý: Học ngôn ngữ, Từ vựng, Giáo dục.

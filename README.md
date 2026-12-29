@@ -1,4 +1,4 @@
-# Engmio: English AI Tutor – ứng dụng Android độc lập
+# Engmio – ứng dụng Android độc lập
 
 Gia sư tiếng Anh chạy **hoàn toàn trên điện thoại**: không cần máy chủ, không cần tài khoản. Người dùng tự nhập **Gemini API key** của mình (miễn phí tại aistudio.google.com/apikey); key chỉ lưu trên máy và gọi thẳng tới Google.
 

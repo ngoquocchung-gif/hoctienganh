@@ -9,7 +9,16 @@ OUT = Path(__file__).resolve().parent.parent / 'docs' / 'play' / 'assets'
 TZ = {'vi-VN': 'Asia/Ho_Chi_Minh'}
 FONTS = {'ja-JP': 'Noto Sans CJK JP', 'ko-KR': 'Noto Sans CJK KR', 'zh-CN': 'Noto Sans CJK SC', 'zh-TW': 'Noto Sans CJK TC',
          'th': 'Noto Sans Thai', 'ar': 'Noto Sans Arabic', 'hi-IN': 'Noto Sans Devanagari'}
-SCREENS = ('1_home', '2_teacher', '3_v6home', '4_learn', '5_speaking', '6_grammar')
+SCREENS = ('0_call', '1_home', '2_teacher', '3_v6home', '4_learn', '5_speaking', '6_grammar')
+CALL = """() => {
+  const now = Date.now.bind(Date); let ahead = 0; Date.now = () => now() + ahead;
+  const topic = TEACHER_TOPICS.topics.find((t) => t.id === 'weekend');
+  teacherLive = { active: false, mouth: () => null };
+  TeacherRoom.onButtons('connecting'); TeacherRoom.onButtons('live'); ahead = 83000;
+  document.getElementById('trCallTopic').textContent = topic.i + ' ' + topic.vi;
+  TeacherRoom.onSubtitle('Last weekend I go to the beach with my family.', 'Nice! We say: I went to the beach. What did you do there?');
+  TeacherRoom.onSpeaking(true); TeacherRoom.onSpeaking(false);
+}"""
 TEXT = json.loads((Path(__file__).resolve().parent / 'store_captions.json').read_text(encoding='utf-8'))
 
 CSS = """*{box-sizing:border-box;margin:0}html{overflow:hidden}body{overflow:clip;color:#fff;font-family:Inter,'%s','Noto Sans',sans-serif;
@@ -81,9 +90,14 @@ def capture(browser, loc, raw):
     p.fill('#oName', TEXT[loc]['name']); p.evaluate("k => localStorage.setItem('english_coach_gemini_keys', JSON.stringify([k]))", 'AIzaSyTEST_KEY_1234567890abcdef'); p.click('#oGo')
     p.wait_for_selector('#vHome:not([hidden])', timeout=60000); p.wait_for_timeout(3500)
     p.screenshot(path=str(raw / '1_home.png'))
-    for url, name in (('/webapp/vip?teacher=1', '2_teacher'), ('/webapp/speaking', '5_speaking'), ('/webapp/grammar', '6_grammar'), ('/webapp/tu6000/', '3_v6home')):
+    for url, name in (('/webapp/vip?teacher=1', '2_teacher'), ('/webapp/speaking', '5_speaking'), ('/webapp/grammar', '6_grammar')):
         p.evaluate("(u)=>window.AppHost.openWebApp(u)", url); p.wait_for_timeout(6000)
         p.screenshot(path=str(raw / f'{name}.png'))
+    p.evaluate("(u)=>window.AppHost.openWebApp(u)", '/webapp/vip?teacher=1&call=1'); p.wait_for_timeout(5000)
+    p.query_selector('#waFrame').content_frame().evaluate(CALL); p.wait_for_timeout(3500)
+    p.screenshot(path=str(raw / '0_call.png'))
+    p.evaluate("(u)=>window.AppHost.openWebApp(u)", '/webapp/tu6000/'); p.wait_for_timeout(6000)
+    p.screenshot(path=str(raw / '3_v6home.png'))
     f6 = next(f for f in p.frames if 'vocab6000' in f.url)
     f6.evaluate("location.hash='#/learn'"); p.wait_for_timeout(3500)
     p.screenshot(path=str(raw / '4_learn.png'))

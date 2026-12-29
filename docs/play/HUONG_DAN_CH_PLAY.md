@@ -70,7 +70,7 @@ Form này không chứa mật khẩu hay khóa bí mật nào, nên nằm trong 
 
 ## D. Tạo ứng dụng và điền các biểu mẫu trong Play Console
 
-**Tạo ứng dụng**: Tên `Engmio: English AI Tutor` · Ngôn ngữ mặc định Tiếng Việt · Ứng dụng · Miễn phí. Tick các xác nhận.
+**Tạo ứng dụng**: Tên `Engmio` · Ngôn ngữ mặc định Tiếng Việt · Ứng dụng · Miễn phí. Tick các xác nhận.
 
 ### Trang thông tin cửa hàng
 

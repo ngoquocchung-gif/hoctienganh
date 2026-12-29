@@ -1,20 +1,24 @@
 {
  "vi-VN": {
   "name": "Minh",
-  "tag": "English AI Tutor · Gia sư tiếng Anh AI",
+  "tag": "Gọi nói tiếng Anh với cô giáo AI",
   "chips": [
-   "6.000 từ Mindmap",
    "Luyện nói Live",
+   "6.000 từ Mindmap",
    "Bài học mỗi ngày"
   ],
   "shots": [
    [
-    "Gia sư tiếng Anh AI",
-    "Học, luyện nói, ôn từ — ngay trên điện thoại"
+    "Gọi nói chuyện với cô giáo AI",
+    "Sai đâu cô sửa đó, không sợ ngại"
+   ],
+   [
+    "Bài hôm nay",
+    "Mỗi ngày một ít: từ vựng, ngữ pháp, nói"
    ],
    [
     "Giáo viên AI kèm 1–1",
-    "Nói chuyện với cô Lily, được sửa lỗi ngay"
+    "116 chủ đề và tình huống, từ A1 đến C2"
    ],
    [
     "Lộ trình 6.000 từ",
@@ -38,18 +42,22 @@
   "name": "Alex",
   "tag": "Your personal AI English teacher",
   "chips": [
-   "6,000-word mind map",
    "Live speaking",
+   "6,000-word mind map",
    "Daily lessons"
   ],
   "shots": [
    [
-    "Your AI English tutor",
-    "Learn, speak and review on your phone"
+    "Call your AI teacher",
+    "Speak freely, get corrected right away"
+   ],
+   [
+    "Today's lesson",
+    "A little every day: words, grammar, speaking"
    ],
    [
     "1-on-1 AI teacher",
-    "Talk with Lily and get corrected right away"
+    "116 topics and situations, A1 to C2"
    ],
    [
     "6,000-word path",
@@ -84,18 +92,22 @@
   "name": "Alex",
   "tag": "Tu profesora de inglés con IA",
   "chips": [
-   "6000 palabras",
    "Conversación",
+   "6000 palabras",
    "Lecciones diarias"
   ],
   "shots": [
    [
-    "Tu tutor de inglés con IA",
-    "Aprende, habla y repasa en tu móvil"
+    "Llama a tu profesora de IA",
+    "Habla sin miedo, ella te corrige al momento"
+   ],
+   [
+    "Lección de hoy",
+    "Un poco cada día: palabras, gramática, conversación"
    ],
    [
     "Profesora de IA 1 a 1",
-    "Habla con Lily y recibe correcciones al instante"
+    "116 temas y situaciones, de A1 a C2"
    ],
    [
     "Ruta de 6000 palabras",
@@ -130,18 +142,22 @@
   "name": "Alex",
   "tag": "Sua professora de inglês com IA",
   "chips": [
-   "Mapa de 6.000 palavras",
    "Conversa ao vivo",
+   "Mapa de 6.000 palavras",
    "Lições diárias"
   ],
   "shots": [
    [
-    "Seu tutor de inglês com IA",
-    "Aprenda, fale e revise no celular"
+    "Ligue para sua professora de IA",
+    "Fale sem medo, ela corrige na hora"
+   ],
+   [
+    "Lição de hoje",
+    "Um pouco por dia: palavras, gramática, conversação"
    ],
    [
     "Professora de IA 1 a 1",
-    "Fale com a Lily e seja corrigido na hora"
+    "116 temas e situações, de A1 a C2"
    ],
    [
     "Trilha de 6.000 palavras",
@@ -176,18 +192,22 @@
   "name": "Alex",
   "tag": "Votre professeure d’anglais IA",
   "chips": [
-   "6 000 mots",
    "Conversation",
+   "6 000 mots",
    "Leçons quotidiennes"
   ],
   "shots": [
    [
-    "Votre tuteur d’anglais IA",
-    "Apprenez, parlez et révisez sur mobile"
+    "Appelez votre prof IA",
+    "Parlez sans crainte, elle vous corrige aussitôt"
+   ],
+   [
+    "Leçon du jour",
+    "Un peu chaque jour : mots, grammaire, oral"
    ],
    [
     "Professeure IA en tête-à-tête",
-    "Parlez avec Lily, elle vous corrige aussitôt"
+    "116 sujets et situations, de A1 à C2"
    ],
    [
     "Parcours de 6 000 mots",
@@ -222,18 +242,22 @@
   "name": "Alex",
   "tag": "Deine KI-Englischlehrerin",
   "chips": [
-   "6.000-Wörter-Mindmap",
    "Live sprechen",
+   "6.000-Wörter-Mindmap",
    "Tägliche Lektionen"
   ],
   "shots": [
    [
-    "Dein KI-Englischtutor",
-    "Lernen, sprechen und wiederholen am Handy"
+    "Ruf deine KI-Lehrerin an",
+    "Sprich einfach los, sie korrigiert dich sofort"
+   ],
+   [
+    "Heutige Lektion",
+    "Jeden Tag ein bisschen: Wörter, Grammatik, Sprechen"
    ],
    [
     "KI-Lehrerin im Einzelunterricht",
-    "Sprich mit Lily und werde sofort korrigiert"
+    "116 Themen und Situationen, A1 bis C2"
    ],
    [
     "Lernpfad mit 6.000 Wörtern",
@@ -268,18 +292,22 @@
   "name": "Alex",
   "tag": "La tua insegnante di inglese IA",
   "chips": [
-   "6.000 parole",
    "Conversazione",
+   "6.000 parole",
    "Lezioni quotidiane"
   ],
   "shots": [
    [
-    "Il tuo tutor di inglese IA",
-    "Impara, parla e ripassa sul telefono"
+    "Chiama la tua insegnante IA",
+    "Parla senza paura, ti corregge subito"
+   ],
+   [
+    "Lezione di oggi",
+    "Un po' ogni giorno: parole, grammatica, conversazione"
    ],
    [
     "Insegnante IA individuale",
-    "Parla con Lily e ricevi subito le correzioni"
+    "116 argomenti e situazioni, da A1 a C2"
    ],
    [
     "Percorso di 6.000 parole",
@@ -314,18 +342,22 @@
   "name": "Yuki",
   "tag": "あなた専属のAI英語教師",
   "chips": [
-   "6,000語マインドマップ",
    "ライブ会話",
+   "6,000語マインドマップ",
    "毎日のレッスン"
   ],
   "shots": [
    [
-    "AI英語チューター",
-    "学習・会話・復習をスマホひとつで"
+    "AIの先生に電話しよう",
+    "間違えても大丈夫。その場で直してくれます"
+   ],
+   [
+    "今日のレッスン",
+    "毎日少しずつ：単語・文法・会話"
    ],
    [
     "AI先生とマンツーマン",
-    "リリー先生と話して、その場で添削"
+    "116のトピックと場面、A1からC2まで"
    ],
    [
     "6,000語の学習ルート",
@@ -360,18 +392,22 @@
   "name": "Minji",
   "tag": "나만의 AI 영어 선생님",
   "chips": [
-   "6,000단어 마인드맵",
    "라이브 회화",
+   "6,000단어 마인드맵",
    "매일 레슨"
   ],
   "shots": [
    [
-    "AI 영어 튜터",
-    "학습, 회화, 복습을 휴대폰 하나로"
+    "AI 선생님에게 전화하세요",
+    "틀려도 괜찮아요, 바로 고쳐 줍니다"
+   ],
+   [
+    "오늘의 학습",
+    "매일 조금씩: 단어, 문법, 말하기"
    ],
    [
     "AI 선생님과 1:1 수업",
-    "릴리 선생님과 대화하고 바로 교정받기"
+    "116개 주제와 상황, A1부터 C2까지"
    ],
    [
     "6,000단어 학습 코스",
@@ -406,18 +442,22 @@
   "name": "Alex",
   "tag": "你的专属 AI 英语老师",
   "chips": [
-   "6000 词思维导图",
    "实时口语",
+   "6000 词思维导图",
    "每日课程"
   ],
   "shots": [
    [
-    "AI 英语私教",
-    "学习、口语、复习，一部手机搞定"
+    "给 AI 老师打个电话",
+    "大胆开口，说错马上纠正"
+   ],
+   [
+    "今日课程",
+    "每天学一点：单词、语法、口语"
    ],
    [
     "AI 老师一对一",
-    "与 Lily 老师对话，即时纠错"
+    "116 个话题和情景，A1 到 C2"
    ],
    [
     "6000 词学习路线",
@@ -452,18 +492,22 @@
   "name": "Alex",
   "tag": "你的專屬 AI 英語老師",
   "chips": [
-   "6000 字心智圖",
    "即時口說",
+   "6000 字心智圖",
    "每日課程"
   ],
   "shots": [
    [
-    "AI 英語家教",
-    "學習、口說、複習，一支手機搞定"
+    "打電話給 AI 老師",
+    "放心開口，說錯馬上糾正"
+   ],
+   [
+    "今日課程",
+    "每天學一點：單字、文法、口說"
    ],
    [
     "AI 老師一對一",
-    "與 Lily 老師對話，即時糾正"
+    "116 個話題與情境，A1 到 C2"
    ],
    [
     "6000 字學習路線",
@@ -498,18 +542,22 @@
   "name": "Alex",
   "tag": "Guru bahasa Inggris AI pribadimu",
   "chips": [
-   "Peta 6.000 kata",
    "Percakapan langsung",
+   "Peta 6.000 kata",
    "Pelajaran harian"
   ],
   "shots": [
    [
-    "Tutor bahasa Inggris AI",
-    "Belajar, berbicara, dan mengulang di ponsel"
+    "Telepon guru AI-mu",
+    "Bicara saja, salah langsung dikoreksi"
+   ],
+   [
+    "Pelajaran hari ini",
+    "Sedikit setiap hari: kata, tata bahasa, bicara"
    ],
    [
     "Guru AI privat 1–1",
-    "Bicara dengan Lily dan langsung dikoreksi"
+    "116 topik dan situasi, A1 sampai C2"
    ],
    [
     "Jalur 6.000 kata",
@@ -544,18 +592,22 @@
   "name": "Alex",
   "tag": "ครูสอนภาษาอังกฤษ AI ส่วนตัวของคุณ",
   "chips": [
-   "ผังความคิด 6,000 คำ",
    "ฝึกพูดสด",
+   "ผังความคิด 6,000 คำ",
    "บทเรียนทุกวัน"
   ],
   "shots": [
    [
-    "ติวเตอร์ภาษาอังกฤษ AI",
-    "เรียน พูด และทบทวนบนมือถือ"
+    "โทรหาครู AI ของคุณ",
+    "พูดได้เลย ผิดตรงไหนครูแก้ให้ทันที"
+   ],
+   [
+    "บทเรียนวันนี้",
+    "วันละนิด: คำศัพท์ ไวยากรณ์ การพูด"
    ],
    [
     "ครู AI ตัวต่อตัว",
-    "คุยกับครูลิลี่ แก้ข้อผิดพลาดให้ทันที"
+    "116 หัวข้อและสถานการณ์ A1 ถึง C2"
    ],
    [
     "เส้นทาง 6,000 คำ",
@@ -590,18 +642,22 @@
   "name": "Alex",
   "tag": "Kişisel yapay zekâ İngilizce öğretmenin",
   "chips": [
-   "6.000 kelimelik harita",
    "Canlı konuşma",
+   "6.000 kelimelik harita",
    "Günlük dersler"
   ],
   "shots": [
    [
-    "Yapay zekâ İngilizce öğretmenin",
-    "Telefonunda öğren, konuş ve tekrar et"
+    "Yapay zekâ öğretmenini ara",
+    "Çekinmeden konuş, hataların hemen düzelsin"
+   ],
+   [
+    "Bugünün dersi",
+    "Her gün biraz: kelime, dil bilgisi, konuşma"
    ],
    [
     "Yapay zekâ ile birebir ders",
-    "Lily ile konuş, hataların anında düzeltilsin"
+    "116 konu ve durum, A1'den C2'ye"
    ],
    [
     "6.000 kelimelik yol",
@@ -636,18 +692,22 @@
   "name": "Alex",
   "tag": "Ваш личный ИИ-учитель английского",
   "chips": [
-   "Карта 6000 слов",
    "Живой разговор",
+   "Карта 6000 слов",
    "Уроки каждый день"
   ],
   "shots": [
    [
-    "ИИ-репетитор английского",
-    "Учитесь, говорите и повторяйте на телефоне"
+    "Позвоните ИИ-учителю",
+    "Говорите смело — ошибки исправят сразу"
+   ],
+   [
+    "Урок на сегодня",
+    "Понемногу каждый день: слова, грамматика, речь"
    ],
    [
     "ИИ-учитель один на один",
-    "Говорите с Лили — она сразу исправит ошибки"
+    "116 тем и ситуаций, от A1 до C2"
    ],
    [
     "Маршрут на 6000 слов",
@@ -682,18 +742,22 @@
   "name": "Alex",
   "tag": "معلّمتك الشخصية للإنجليزية بالذكاء الاصطناعي",
   "chips": [
-   "خريطة 6000 كلمة",
    "محادثة مباشرة",
+   "خريطة 6000 كلمة",
    "دروس يومية"
   ],
   "shots": [
    [
-    "معلّم الإنجليزية بالذكاء الاصطناعي",
-    "تعلّم وتحدّث وراجع من هاتفك"
+    "اتصل بمعلّمتك الذكية",
+    "تحدّث بلا خجل، وستصحح لك فورًا"
+   ],
+   [
+    "درس اليوم",
+    "قليل كل يوم: كلمات وقواعد ومحادثة"
    ],
    [
     "معلّمة ذكية وجهًا لوجه",
-    "تحدّث مع ليلي واحصل على تصحيح فوري"
+    "116 موضوعًا وموقفًا، من A1 إلى C2"
    ],
    [
     "مسار 6000 كلمة",
@@ -728,18 +792,22 @@
   "name": "Alex",
   "tag": "आपकी अपनी AI अंग्रेज़ी टीचर",
   "chips": [
-   "6,000 शब्दों का माइंड मैप",
    "लाइव बातचीत",
+   "6,000 शब्दों का माइंड मैप",
    "रोज़ाना पाठ"
   ],
   "shots": [
    [
-    "आपका AI अंग्रेज़ी ट्यूटर",
-    "फ़ोन पर सीखें, बोलें और दोहराएँ"
+    "अपनी AI टीचर को कॉल करें",
+    "बेझिझक बोलें, गलती तुरंत सुधरेगी"
+   ],
+   [
+    "आज का पाठ",
+    "हर दिन थोड़ा: शब्द, व्याकरण, बोलना"
    ],
    [
     "AI टीचर के साथ 1-1 क्लास",
-    "लिली से बात करें, गलतियाँ तुरंत सुधारें"
+    "116 विषय और स्थितियाँ, A1 से C2"
    ],
    [
     "6,000 शब्दों का रास्ता",

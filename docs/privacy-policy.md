@@ -1,4 +1,4 @@
-# Chính sách quyền riêng tư – Engmio: English AI Tutor
+# Chính sách quyền riêng tư – Engmio
 
 *Cập nhật: 24/12/2026 · Nhà phát triển: TradeScope Apps · Liên hệ: tradescope.support@gmail.com*
 

@@ -214,7 +214,7 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 
 ### 4.7d Tên ứng dụng
 - Tên hiển thị trong app, dưới biểu tượng Android, trong câu nói của app và giáo viên AI: `Engmio` (gói trả phí: `Engmio PRO`).
-- Tên đầy đủ `Engmio: English AI Tutor` chỉ dùng ở trang cửa hàng (17 ngôn ngữ), trang web, dòng tên app trong chính sách và điều khoản; phải trùng nhau.
+- Không dùng tên cũ "English AI Tutor" ở đâu nữa (từ 29/12/2026). Tên trên trang cửa hàng là `Engmio: <câu ngắn theo ngôn ngữ>` (vi: `Engmio: Luyện nói tiếng Anh AI`; danh sách ở `docs/play/NOI_DUNG_TRANG_CUA_HANG.md` và `docs/play/assets/store_listing.json`); trang web, chính sách và điều khoản chỉ ghi `Engmio`.
 - Không đổi theo tên: `appId`/package `vn.englishcoach.aitutor`, khóa `english_coach_*`, IndexedDB `english_ai_tutor_chat`, `english_coach_vip_audio`, `english_coach_exam`, định dạng `.eatbackup`, tiền tố mã máy `eat-pro-v1`, tên khóa i18n. Đổi các mục này làm mất dữ liệu hoặc quyền PRO của người dùng.
 
 ### 4.8 Hợp đồng RPC worker và phục hồi
