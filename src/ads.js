@@ -13,7 +13,7 @@
     enabled: true, testing: false, banner: '', interstitial: '', rewarded: '', appOpen: '', native: '',
     interstitialMinGapSec: 480, firstInterstitialAfterSec: 300, maxInterstitialsPerDay: 10,
     quizEvery: 15, webappMinSec: 180, bannerDelaySec: 20, rewardLoadWaitSec: 15, rewardMaxShowSec: 600,
-    appOpenAwaySec: 600, appOpenMaxPerDay: 1, appOpenMinGapSec: 600, appOpenMinSessions: 2, externalGraceSec: 900,
+    appOpenAwaySec: 600, appOpenMaxPerDay: 0, appOpenColdWaitSec: 6, appOpenColdGapSec: 30, appOpenMinGapSec: 600, appOpenMinSessions: 2, externalGraceSec: 900,
     paywallQuietSec: 120,
     nativeHome: true,
     maxAdContentRating: 'ParentalGuidance', childDirected: false, underAgeOfConsent: false,
@@ -29,6 +29,8 @@
   };
   const now = () => Date.now();
   const today = () => new Date().toISOString().slice(0, 10);
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+  const coldPage = (() => { try { const seen = sessionStorage.getItem('ads_page'); sessionStorage.setItem('ads_page', '1'); return !seen; } catch (_) { return false; } })();
 
   function mockPlugin() {
     const L = {}; const emit = (n, d) => (L[n] || []).forEach((f) => f(d));
@@ -48,7 +50,7 @@
       removeBanner: async () => { if (banner) banner.remove(); banner = null; },
       prepareInterstitial: async () => { log('interstitial:prepare'); setTimeout(() => emit('interstitialAdLoaded', {}), 50); return {}; },
       showInterstitial: async () => { log('interstitial:show'); const b = box('interstitial', true); emit('interstitialAdShowed', {}); b.onclick = () => { b.remove(); emit('interstitialAdDismissed', {}); }; },
-      loadAppOpen: async () => { log('appopen:load'); setTimeout(() => emit('appOpenAdLoaded', {}), 30); return { adUnitId: 'mock' }; },
+      loadAppOpen: async () => { log('appopen:load'); if (window.__ADS_MOCK_APPOPEN__ === 'slow') return new Promise(() => {}); setTimeout(() => emit('appOpenAdLoaded', {}), 30); return { adUnitId: 'mock' }; },
       isAppOpenLoaded: async () => ({ value: true }),
       showAppOpen: async () => { log('appopen:show'); const b = box('appopen', true); emit('appOpenAdOpened', {}); b.onclick = () => { b.remove(); emit('appOpenAdClosed', {}); }; },
       prepareRewardVideoAd: async () => {
@@ -75,8 +77,11 @@
     interReady: false, interShowing: false, rewardReady: false, rewardLoading: null, rewardBusy: false, rewardFailedAt: 0, rewardTokens: new Set(), sessionStart: now(), quietUntil: 0,
     pendingBreak: null, quizSeen: 0, webappOpenedAt: 0, nativeFilled: false, nativeFailed: false,
 
-    async start(host) {
-      if (this.started) return;
+    start(host) {
+      if (!this.starting) this.starting = this.startOnce(host);
+      return this.starting;
+    },
+    async startOnce(host) {
       this.started = true;
       this.host = host;
       try {
@@ -116,10 +121,12 @@
       }
       this.switchRead = true;
       this.remote = st.enabled === true;
+      LS.set('ads_remote_on', this.remote);
     },
     setRemote(on) {
       if (!this.switchRead || on === this.remote) return;
       this.remote = on;
+      LS.set('ads_remote_on', on);
       if (!on) { this.teardown(); return; }
       if (this.adFree()) return;
       if (this.ready) this.activate(); else this.boot();
@@ -208,7 +215,7 @@
       P.addListener('onRewardedVideoAdLoaded', () => { this.rewardReady = true; });
       P.addListener('onRewardedVideoAdFailedToLoad', () => { this.rewardReady = false; this.rewardFailedAt = now(); clearTimeout(this.rewardRetry); this.rewardRetry = setTimeout(() => this.prepareReward(), 120000); });
       P.addListener('appOpenAdLoaded', () => { this.appOpenReady = true; this.appOpenLoadedAt = now(); });
-      P.addListener('appOpenAdFailedToLoad', () => { this.appOpenReady = false; this.appOpenLoading = false; });
+      P.addListener('appOpenAdFailedToLoad', () => { this.appOpenReady = false; this.appOpenLoading = false; this.appOpenFailed = true; });
     },
 
     adFree() { return this.premium || !this.switchedOn(); },
@@ -272,9 +279,9 @@
 
     prepareAppOpen() {
       if (!this.ready || !this.cfg.appOpen || this.adFree() || this.appOpenLoading || (this.appOpenReady && now() - this.appOpenLoadedAt < 3.5 * 3600 * 1000)) return;
-      this.appOpenLoading = true; this.appOpenReady = false;
+      this.appOpenLoading = true; this.appOpenReady = false; this.appOpenFailed = false;
       this.P.loadAppOpen({ adId: this.cfg.appOpen }).then(() => { this.appOpenReady = true; this.appOpenLoadedAt = now(); })
-        .catch(() => { this.appOpenReady = false; }).finally(() => { this.appOpenLoading = false; });
+        .catch(() => { this.appOpenReady = false; this.appOpenFailed = true; }).finally(() => { this.appOpenLoading = false; });
     },
     noteExternal() { this.externalAt = now(); },
     watchAppState(native) {
@@ -299,12 +306,33 @@
       if (this.externalAt && now() - this.externalAt < this.cfg.externalGraceSec * 1000) return false;
       if (now() - this.lastFsAt() < this.cfg.appOpenMinGapSec * 1000) return false;
       const d = LS.get('ads_appopen_day', { day: '', n: 0 });
-      if (d.day === today() && d.n >= this.cfg.appOpenMaxPerDay) return false;
+      if (this.cfg.appOpenMaxPerDay > 0 && d.day === today() && d.n >= this.cfg.appOpenMaxPerDay) return false;
       if (this.view === 'lesson' || this.bannerBlock.has('webapp') || this.bannerBlock.has('recording') || document.querySelector('.mic.rec')) return false;
       return !Array.from(document.querySelectorAll('audio')).some((a) => !a.paused);
     },
     async maybeAppOpen(awayMs) {
       if (!this.appOpenOk(awayMs)) { if (awayMs > 0) this.prepareAppOpen(); return false; }
+      return this.showAppOpen();
+    },
+    coldWanted() {
+      if (!coldPage || navigator.onLine === false || document.visibilityState !== 'visible') return false;
+      if (!window.__ADS_MOCK__ && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) return false;
+      const pro = window.AppPro && window.AppPro.isPro && window.AppPro.isPro();
+      if (pro || LS.get('ads_premium', false) || LS.get('ads_remote_on', false) !== true) return false;
+      if (now() - Number(LS.get('app_key_wait', 0)) < 1800000) return false;
+      return now() - this.lastFsAt() >= DEFAULTS.appOpenColdGapSec * 1000;
+    },
+    async coldStart(host) {
+      const begin = now();
+      const left = () => begin + Math.max(0, Number(this.cfg.appOpenColdWaitSec) || 0) * 1000 - now();
+      await Promise.race([this.start(host).catch((e) => console.warn('[ads] start', e)), pause(DEFAULTS.appOpenColdWaitSec * 1000)]);
+      if (!this.ready || !this.cfg.appOpen || this.adFree() || left() <= 0) return false;
+      this.prepareAppOpen();
+      while (!this.appOpenReady && !this.appOpenFailed && left() > 0) await pause(100);
+      if (!this.appOpenReady || left() <= 0 || this.adFree() || this.fsBusy() || this.quiet() || document.visibilityState !== 'visible') return false;
+      return this.showAppOpen();
+    },
+    async showAppOpen() {
       try { const r = await this.P.isAppOpenLoaded({ adId: this.cfg.appOpen }); if (!r || !r.value) { this.appOpenReady = false; this.prepareAppOpen(); return false; } } catch (_) {}
       if (this.fsBusy() || this.adFree()) return false;
       this.fullscreen = true; this.appOpenReady = false;

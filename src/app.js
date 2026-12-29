@@ -2931,8 +2931,16 @@
   };
 
   let readyOnce = false;
+  let splashHold = false;
+  const hideSplash = () => { if (!splashHold) $('boot').hidden = true; };
+  async function openingAd() {
+    if (!window.Ads || !window.Ads.coldWanted()) return;
+    splashHold = true;
+    try { await window.Ads.coldStart({ toast }); } catch (e) { console.warn('ads', e); }
+    splashHold = false;
+  }
   async function onReady(m) {
-    $('boot').hidden = true;
+    hideSplash();
     console.log('runtime ready', m.info, m.ms + 'ms');
     readyResolvers.forEach((r) => r()); readyResolvers = [];
     UI.status('');
@@ -2996,7 +3004,7 @@
     }
     try { await Store.open(); await Chat.load(); } catch (e) { console.warn('chat store', e); }
     UI.show('home');
-    if (LS.get('app_onboarded', false)) { $('boot').hidden = true; UI.status(Lx('app.main.dang_khoi_dong_gia_su')); }
+    if (LS.get('app_onboarded', false)) { openingAd().then(hideSplash); UI.status(Lx('app.main.dang_khoi_dong_gia_su')); }
     Server.start();
     window.addEventListener('pagehide', () => Server.call('flush').catch(() => {}));
     document.addEventListener('visibilitychange', () => { if (document.hidden && Server.ready) Server.call('flush').then(() => persistContent(false)).catch(() => {}); });

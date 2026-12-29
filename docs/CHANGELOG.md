@@ -133,6 +133,7 @@ Tóm tắt các đợt nâng cấp đã hoàn tất (chỉ giữ điều còn �
 | 29/12/2026 · Video hướng dẫn lấy chìa khóa | Đổi sang video mới | `src/app.js` (`KEY_VIDEO_URL`); test `e2e_key_video` |
 | 29/12/2026 · Giáo viên Live xử lý câu trả lời ngắn và mâu thuẫn | Khối `LEARNER ANSWERS` cho Gặp giáo viên và Hội thoại Live: hỏi lại khi câu trả lời mâu thuẫn hoặc lệch câu hỏi, không hỏi lại điều đã kể; Gặp giáo viên giúp nói đủ câu thay vì khen câu một từ. Chưa thử với Gemini Live thật | AI_CONTEXT_CORE 4.6f |
 | 29/12/2026 · Cuộc gọi miễn phí 3 phút | Gặp giáo viên, Hội thoại Live và Phiên dịch Live: 4 → 3 phút mỗi cuộc gọi, số cuộc gọi vẫn không giới hạn, PRO không đổi. Sửa `android.yml`, `tools/build.py`, `src/premium.js` và Hướng dẫn 17 ngôn ngữ | AI_CONTEXT_CORE 4.3e, 4.6e, 4.16 |
+| 29/12/2026 · Quảng cáo toàn màn hình mỗi lần khởi động app | Từ lần mở thứ hai sau khi cài, quảng cáo App Open hiện trên màn chờ trước khi vào Trang chủ; chờ tối đa 6 giây. Quay lại app sau ≥ 10 phút: bỏ mức 1 lần/ngày. Chưa thử với quảng cáo thật trên điện thoại | `src/ads.js`, `src/app.js`, `tools/build.py`, `android.yml`; test `tools/e2e_ads_open.py`; PRO_VA_QUANG_CAO 2.1 |
 
 ## 2. Đợt làm sạch mã (07/12/2026)
 

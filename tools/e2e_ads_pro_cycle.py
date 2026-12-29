@@ -90,7 +90,7 @@ def main():
         check('Mở app hoạt động lại khi đủ điều kiện', log().count('appopen:show') == before + 1)
         p.locator('.mock-ad[data-kind="appopen"]').click(); p.wait_for_timeout(400)
         ev(away)
-        check('Mở app tối đa 1 lần/ngày', log().count('appopen:show') == before + 1)
+        check('Vừa xem quảng cáo mở app: chưa đủ 10 phút thì không hiện tiếp', log().count('appopen:show') == before + 1)
         ev("Ads.rewardReady = false; Ads.prepareReward()"); p.wait_for_timeout(200)
         r = ev("(async()=>{ const pr = Ads.showRewarded('voice'); await new Promise(r=>setTimeout(r,200)); document.querySelector('.mock-ad[data-kind=rewarded]').click(); const x = await pr; return x.status === 'rewarded' && AppPro.tickets.grant('voice', x.token); })()")
         p.wait_for_timeout(500)

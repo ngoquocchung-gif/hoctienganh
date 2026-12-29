@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import re, sys
+import json, re, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import e2e
@@ -47,9 +47,9 @@ def main():
         away(600)
         check('Không hiện 2 quảng cáo toàn màn hình sát nhau (cách < 10 phút)', shown() == 1)
         p.evaluate("localStorage.setItem('ads_last_appopen', String(Date.now()-3600e3)); localStorage.setItem('ads_last_fs_end','0'); Ads.lastFullscreenEnd = 0")
-        away(600)
-        check('Đã có 1 quảng cáo mở app hôm nay: không hiện thêm (tối đa 1 lần/ngày)', shown() == 1)
-        p.evaluate("localStorage.removeItem('ads_appopen_day')")
+        p.evaluate("Ads.cfg.appOpenMaxPerDay = 1"); away(600)
+        check('Đặt ADS_APP_OPEN_MAX_PER_DAY = 1: đã có 1 quảng cáo hôm nay thì không hiện thêm', shown() == 1)
+        p.evaluate("Ads.cfg.appOpenMaxPerDay = 0")
         p.evaluate("Ads.noteExternal()")
         away(600)
         check('Vừa mở trình duyệt (ví dụ lấy API key) rồi quay lại: không có quảng cáo', shown() == 1)
@@ -83,6 +83,46 @@ def main():
         n0 = len(nat()); p.evaluate("window.AppHost.openWebApp('/webapp/taobai')"); p.wait_for_timeout(800)
         check('Mở màn học (WebApp) đè lên: quảng cáo gốc tạm ẩn', 'pause' in nat()[n0:])
         p.click('#waClose'); p.wait_for_timeout(500)
+
+        state = ctx.storage_state()
+        ctx.close()
+
+        def reopen(store=None, init=''):
+            c = b.new_context(viewport={'width': 400, 'height': 860}, locale='vi-VN', storage_state=state)
+            c.route(re.compile(r'https://generativelanguage\.googleapis\.com/.*'), e2e.route_google)
+            data = {'ads_last_fs_end': 0, 'ads_last_inter': 0, 'ads_last_appopen': 0, 'app_key_wait': 0, **(store or {})}
+            c.add_init_script("window.__ADS_MOCK__ = true; window.__ADS_CFG__ = {bannerDelaySec: 0};" + init
+                              + "if (!sessionStorage.getItem('t')) { sessionStorage.setItem('t', '1'); const d = " + json.dumps(data) + "; for (const k in d) localStorage.setItem(k, JSON.stringify(d[k])); }")
+            q = c.new_page(); q.on('pageerror', lambda e: errs.append(str(e)))
+            q.goto(f'http://127.0.0.1:{e2e.PORT}/index.html')
+            return c, q
+        shows = lambda q: q.evaluate("(window.__adsLog || []).filter(x => x === 'appopen:show').length")
+        ad = '.mock-ad[data-kind="appopen"]'
+
+        c, q = reopen()
+        q.wait_for_selector(ad, timeout=8000)
+        check('Khởi động app từ lần thứ hai: quảng cáo toàn màn hình hiện khi còn ở màn chờ, chưa vào Trang chủ', q.locator('#boot').is_visible())
+        q.wait_for_timeout(1500)
+        check('Chưa đóng quảng cáo thì vẫn ở màn chờ', q.locator('#boot').is_visible())
+        q.locator(ad).click(); q.wait_for_selector('#boot', state='hidden', timeout=5000)
+        check('Đóng quảng cáo → vào Trang chủ', q.locator('#vHome').is_visible() and shows(q) == 1)
+        q.reload(); q.wait_for_selector('#boot', state='hidden', timeout=60000); q.wait_for_timeout(1500)
+        check('App tự tải lại trang (đổi dữ liệu, khôi phục sao lưu): không hiện lại', shows(q) == 0)
+        c.close()
+        c, q = reopen(); q.wait_for_selector(ad, timeout=8000)
+        check('Lần khởi động tiếp theo trong ngày: vẫn có quảng cáo', shows(q) == 1); c.close()
+        for name, store, init in (
+            ('Người dùng PRO', {'ads_premium': True}, ''),
+            ('Đang đi lấy chìa khóa rồi quay lại', {'app_key_wait': 9e15}, ''),
+            ('Vừa cài, chưa qua màn chào', {'app_onboarded': False}, ''),
+            ('Quảng cáo đang tắt từ xa', {'ads_remote_on': False}, 'window.__ADS_REMOTE__ = false;'),
+            ('Không có mạng', {}, "Object.defineProperty(navigator, 'onLine', { get: () => false });"),
+        ):
+            c, q = reopen(store, init); q.wait_for_timeout(2500)
+            check(f'{name}: khởi động không có quảng cáo', shows(q) == 0); c.close()
+        c, q = reopen(init="window.__ADS_MOCK_APPOPEN__ = 'slow';")
+        q.wait_for_selector('#boot', state='hidden', timeout=12000); q.wait_for_timeout(1000)
+        check('Mạng chậm, quá 6 giây chưa tải được: vào app luôn, không bật quảng cáo giữa chừng', shows(q) == 0 and q.locator('#vHome').is_visible()); c.close()
         check('Không có lỗi JS', not errs, str(errs[:2]))
         b.close()
     print(f'\n{sum(results)}/{len(results)} kiểm tra đạt')

@@ -208,7 +208,8 @@ ADS_FREQ = (
     ('maxInterstitialsPerDay', 'ADS_MAX_PER_DAY', int, 10),
     ('quizEvery', 'ADS_QUIZ_EVERY', int, 15),
     ('appOpenAwaySec', 'ADS_APP_OPEN_AWAY_SEC', int, 600),
-    ('appOpenMaxPerDay', 'ADS_APP_OPEN_MAX_PER_DAY', int, 1),
+    ('appOpenMaxPerDay', 'ADS_APP_OPEN_MAX_PER_DAY', int, 0),
+    ('appOpenColdWaitSec', 'ADS_APP_OPEN_COLD_WAIT_SEC', int, 6),
     ('appOpenMinGapSec', 'ADS_APP_OPEN_GAP_SEC', int, 600),
     ('bannerDelaySec', 'ADS_BANNER_DELAY_SEC', int, 20),
 )
@@ -246,7 +247,7 @@ def write_ads_config():
     log('ads:', 'REAL ad units', '| enabled' if cfg['enabled'] else '| disabled',
         '| formats:', ', '.join(k for k in ('banner', 'interstitial', 'rewarded', 'appOpen', 'native') if cfg.get(k)))
     log('ads tần suất:', f"xen kẽ ≤{cfg['maxInterstitialsPerDay']}/ngày, cách {cfg['interstitialMinGapSec']}s, lần đầu sau {cfg['firstInterstitialAfterSec']}s, quiz mỗi {cfg['quizEvery']} câu",
-        f"| mở app ≤{cfg['appOpenMaxPerDay']}/ngày, rời app ≥{cfg['appOpenAwaySec']}s, cách {cfg['appOpenMinGapSec']}s | banner sau {cfg['bannerDelaySec']}s | video thưởng: 1 cuộc gọi Gặp giáo viên / Hội thoại Live")
+        f"| mở app: mỗi lần khởi động (chờ tối đa {cfg['appOpenColdWaitSec']}s), quay lại ≤{cfg['appOpenMaxPerDay'] or '∞'}/ngày, rời app ≥{cfg['appOpenAwaySec']}s, cách {cfg['appOpenMinGapSec']}s | banner sau {cfg['bannerDelaySec']}s | video thưởng: 1 cuộc gọi Gặp giáo viên / Hội thoại Live")
 
 
 def write_app_config(build):
