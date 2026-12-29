@@ -223,7 +223,7 @@
     g.setTransform(k * SCALE, 0, 0, k * SCALE, px / 2, px / 2);
     drawMouth(g, m);
     if (!this.blinkAt) this.blinkAt = now + 1500 + Math.random() * 2500;
-    var blink = this.kind !== 'happy' && now > this.blinkAt && now < this.blinkAt + 130;
+    var blink = now > this.blinkAt && now < this.blinkAt + 130;
     if (now > this.blinkAt + 130) this.blinkAt = now + 2200 + Math.random() * 3200;
     this.lid.style.opacity = blink ? '1' : '0';
     this.sway = ease(this.sway, want ? 1 : 0, 400);

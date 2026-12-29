@@ -321,9 +321,8 @@
       if (this.cur !== cur || cur.fired) return;
       if (isPro()) { this.stop(); return; }
       cur.fired = true;
-      try { const f = document.getElementById('waFrame'); if (f && f.contentWindow) f.contentWindow.postMessage({ type: 'app-pro-timeup', session: cur.session }, '*'); } catch (_) {}
+      try { const f = document.getElementById('waFrame'); if (f && f.contentWindow) f.contentWindow.postMessage({ type: 'app-pro-timeup', session: cur.session, feature: cur.feature }, '*'); } catch (_) {}
       toast(Lx('premium.session_timer.buoi_mien_phi_da_du_phut', { mins: cur.mins }), 5000);
-      setTimeout(() => api.openPaywall({ feature: cur.feature, reason: 'time' }), 2500);
       cur.timers.push(setTimeout(() => {
         if (this.cur === cur) { this.stop(); try { window.AppHost.closeWebApp(); } catch (_) {} }
       }, 20000));

@@ -85,7 +85,7 @@
     img.src = moodSrc(kind);
     moodNow = kind; moodAt = Date.now();
     $('trHalo').setAttribute('data-mood', kind);
-    if (ms !== 0) moodId = setTimeout(clearMood, ms || MOOD_MS[kind]);
+    moodId = setTimeout(clearMood, ms || MOOD_MS[kind]);
   }
   function feelFrom(text) {
     if (text.length < moodPos) moodPos = 0;
@@ -924,13 +924,13 @@
   function setStatus(text) { if ($('trCallStatus')) $('trCallStatus').textContent = text || ''; }
   function fmt(sec) { var m = Math.floor(sec / 60), s = sec % 60; return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s; }
   function setCallState(state) {
-    if (callState === 'ended' && state !== 'ended') resetMood();
+    if (callState === 'ended' && state !== 'ended') { resetMood(); if (window.AppWebView && AppWebView.proInvite) AppWebView.proInvite(''); }
     callState = state;
     var live = state === 'live', ended = state === 'ended';
     var halo = $('trHalo');
     halo.classList.toggle('connecting', state === 'connecting' || state === 'reconnecting');
     halo.classList.toggle('ended', ended);
-    if (ended) { halo.classList.remove('speaking'); resetMood(); if (wasLive) setMood('happy', 0); }
+    if (ended) { halo.classList.remove('speaking'); resetMood(); if (wasLive) setMood('happy', 2600); }
     $('trControls').classList.toggle('hide', ended);
     $('trEnded').classList.toggle('hide', !ended);
     $('trCallBack').classList.toggle('hide', !ended);

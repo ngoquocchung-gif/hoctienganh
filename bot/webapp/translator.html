@@ -137,6 +137,7 @@ svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;strok
     <li><i>3</i><span data-i18n-html="tl.step3"><b>Bấm nút micro và nói tự nhiên.</b> Ở chế độ hai chiều, hệ thống tự nhận ai đang nói, không cần bấm đổi chiều.</span></li>
   </ol><p data-i18n="tl.text_only">Chỉ lưu văn bản song ngữ vào lịch sử, không lưu âm thanh.</p></div>
   <div id="live"></div>
+  <div data-pro-invite hidden></div>
 </div><button id="jump" type="button" data-i18n="tl.new_line">↓ Câu mới</button></div>
 <footer class="dock"><div class="wrap">
   <div id="notice" aria-live="polite"></div>
@@ -375,7 +376,7 @@ $('leftBtn').onclick=()=>{if(it)finish(it);else openHistory()};
 async function keepAwake(on){try{if(on&&!wakeLock&&navigator.wakeLock){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null})}else if(!on&&wakeLock){const w=wakeLock;wakeLock=null;await w.release()}}catch(e){wakeLock=null}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&it)keepAwake(true)});
 function setRunning(on){
-  document.body.classList.toggle('running',on);setLocked(on);
+  document.body.classList.toggle('running',on);setLocked(on);if(on&&AppWebView.proInvite)AppWebView.proInvite('');
   $('leftBtn').classList.toggle('stop',on);$('leftIc').innerHTML=svg(on?'stop':'hist');$('leftTx').textContent=Lx(on?'tl.end':'tl.history');
   $('leftBtn').setAttribute('aria-label',Lx(on?'tl.end_aria':'tl.history_aria'));$('leftBtn').disabled=false;$('skip').disabled=true;
   renderMic();

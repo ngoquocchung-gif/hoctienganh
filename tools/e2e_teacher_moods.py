@@ -96,6 +96,7 @@ def main():
             lips = fr.evaluate(LIPS_JS, who)
             page.wait_for_timeout(500)
             check(f'[{who}] Khẩu hình: há to khi có tiếng "a", khép lại khi im, chạy trên canvas', lips['loud'] > 0.45 and lips['quiet'] < 0.12 and lips['on'] and lips['ink'] > 100, str(lips))
+            page.screenshot(path=str(e2e.SHOTS / f'stop_{who}_0.png'))
             fr.evaluate("TeacherRoom.onSpeaking(false)")
             check(f'[{who}] Ngừng nói → tắt lớp khẩu hình', not fr.evaluate("document.getElementById('trHalo').classList.contains('lips')"))
             fr.evaluate("TeacherRoom.onButtons('ended'); TeacherRoom.onButtons('connecting'); TeacherRoom.onButtons('live')")
@@ -108,8 +109,10 @@ def main():
             fr.evaluate("TeacherRoom.onSpeaking(true)")
             check(f'[{who}] Giáo viên bắt đầu nói → hết suy nghĩ', mood() == '', mood())
             fr.evaluate("TeacherRoom.onButtons('ended')")
-            page.wait_for_timeout(2300)
+            page.wait_for_timeout(400)
             check(f'[{who}] Kết thúc cuộc gọi → chào bằng nụ cười', mood() == 'happy', mood())
+            page.wait_for_timeout(2700)
+            check(f'[{who}] Chào xong trở lại mặt bình thường, mắt mở', mood() == '', mood())
             page.screenshot(path=str(e2e.SHOTS / f'mood_{who}_end.png'))
             faces = fr.evaluate("""() => {
                 const d = (score, err) => ({ teacher_message_vi: 'x', task: 'y', task_type: 'text', score: score, result: 'r', correction: { has_error: err, wrong: 'a', correct: 'b' } });

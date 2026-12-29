@@ -12,7 +12,7 @@ OUT = mi.ROOT / 'bot' / 'webapp'
 SS = 4
 FACES = {
     'lily': {
-        'src': mi.BUST, 'view': mi.AVATAR_VIEW, 'pal': mi.YELLOW, 'line': (62, 24, 18), 'lash': True,
+        'src': mi.BUST, 'view': mi.AVATAR_VIEW, 'pal': mi.YELLOW, 'line': (62, 24, 18),
         'eyes': [((419, 392), (72, 53)), ((620, 384), (66, 53))],
         'arc': [((362, 402), (416, 352), (470, 400)), ((566, 397), (620, 349), (676, 393))],
         'iris': [(435, 392, 38), (603, 387, 38)],
@@ -20,7 +20,7 @@ FACES = {
         'mouth': ((527, 522), (86, 36)), 'cheek': [(402, 466), (640, 462)],
     },
     'leo': {
-        'src': mi.LEO_BUST, 'view': mi.LEO_VIEW, 'pal': mi.MINT, 'line': (52, 24, 20), 'lash': False,
+        'src': mi.LEO_BUST, 'view': mi.LEO_VIEW, 'pal': mi.MINT, 'line': (52, 24, 20),
         'eyes': [((433, 376), (62, 41)), ((608, 372), (57, 41))],
         'arc': [((382, 388), (433, 346), (482, 386)), ((560, 384), (609, 343), (658, 380))],
         'iris': [(438, 377, 31), (598, 374, 31)],
@@ -92,24 +92,6 @@ def stroke(d, pts, width, color, ends=(0.25, 0.25)):
         e = ends[0] * (1 - t) + ends[1] * t
         r = width * (e + (1 - e) * np.sin(np.pi * t) ** 0.6) * SS / 2
         d.ellipse((x * SS - r, y * SS - r, x * SS + r, y * SS + r), fill=color + (255,))
-
-
-def happy_eyes(rgb, f):
-    for eye in f['eyes']:
-        skin(rgb, *eye)
-
-    def paint(d):
-        for side, arc in enumerate(f['arc']):
-            pts = bezier(arc, 240)
-            stroke(d, pts, 11, f['line'])
-            if f['lash']:
-                ex, ey = arc[0] if side == 0 else arc[2]
-                s = -1 if side == 0 else 1
-                for dx, dy, up in ((14, -4, 0), (15, -16, -11), (10, -24, -22)):
-                    ox = ex - s * abs(up) * 0.75
-                    oy = ey + up
-                    stroke(d, bezier(((ox, oy), (ox + s * dx * 0.6, oy + dy * 0.35), (ox + s * dx, oy + dy)), 60), 6, f['line'], (1, 0.15))
-    layer(rgb, paint)
 
 
 def blush(rgb, f, power):
@@ -219,7 +201,6 @@ def mood(name, kind, mouth=True):
     alpha = im.split()[3]
     rgb = np.asarray(im.convert('RGB'), np.float32).copy()
     if kind == 'happy':
-        happy_eyes(rgb, f)
         open_smile(rgb, f) if mouth else None
         blush(rgb, f, 0.34)
         for b, r in f['brows']:

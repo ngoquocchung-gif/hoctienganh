@@ -188,6 +188,22 @@
     openPaywall(ctx) { try { const P = window.parent.AppPro; if (P) { P.openPaywall(Object.assign({ source: 'page' }, ctx || {})); return true; } } catch (_) {} return false; },
     onChange(fn) { try { const P = window.parent.AppPro; if (P && P.onChange && typeof fn === 'function') return P.onChange(fn); } catch (_) {} return () => {}; },
   };
+  window.AppWebView.proInvite = (feature) => {
+    const box = document.querySelector('[data-pro-invite]'), pro = window.AppWebView.pro;
+    if (!box) return;
+    box.hidden = !feature || !pro.available() || pro.isPro();
+    if (box.hidden) { box.textContent = ''; box.style.cssText = ''; return; }
+    box.style.cssText = 'display:flex;align-items:center;gap:10px;box-sizing:border-box;width:100%;margin:12px 0 0;padding:10px 12px;border-radius:14px;border:1px solid var(--c-border,#ddd);background:var(--c-surface,#fff);color:var(--c-text-2,#555);font-size:13px;line-height:1.4;text-align:start';
+    box.innerHTML = '<span style="flex:1;min-width:0"></span><button type="button" style="flex:none;width:auto;min-height:40px;margin:0;padding:8px 14px;border:0;border-radius:12px;background:var(--c-primary-soft,#eef);color:var(--c-primary,#4f46e5);font:inherit;font-weight:700"></button>';
+    box.firstChild.textContent = Lx('premium.wall.het_thoi_gian', { sm: '' });
+    box.lastChild.textContent = Lx('premium.paint_badges.xem_goi');
+    box.lastChild.onclick = () => pro.openPaywall({ feature, reason: 'time' });
+  };
+  window.addEventListener('message', (e) => {
+    const m = e && e.data;
+    if (m && m.type === 'app-pro-timeup' && e.source === window.parent) window.AppWebView.proInvite(m.feature);
+  });
+  window.AppWebView.pro.onChange(() => { if (window.AppWebView.pro.isPro()) window.AppWebView.proInvite(''); });
   const SWAP_ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
   function swapName(s) {
     if (teacherState().id !== 'leo' || !/Lily/.test(s)) return s;
