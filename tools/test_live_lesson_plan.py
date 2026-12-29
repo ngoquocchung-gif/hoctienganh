@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import json
+import re
 import subprocess
 import sys
 import types
@@ -94,7 +95,21 @@ check(text.count('LESSON PLAN - this is a full lesson') == 1 and text.index('LES
       'lời dặn có giáo án 15–20 phút, khối trình độ vẫn ở cuối, không còn yêu cầu bài siêu ngắn')
 voice = lt.build_live_setup(1, 'voice_live', client_context={'live_level': 'A1'})
 check(voice['lesson_plan'] is None and lp.STEP_TOOL not in json.dumps(voice['setup']) and 'learner_asked_to_stop' not in json.dumps(voice['setup']),
-      'Hội thoại Live không đổi')
+      'Hội thoại Live không có giáo án')
+vtext = voice['setup']['systemInstruction']['parts'][0]['text']
+head = 'LEARNER ANSWERS - rules for every answer'
+check(all(t.count(head) == 1 and t.index(head) < t.index('LEVEL AND LANGUAGE - chosen') and 'does not fit an earlier one' in t
+          and 'Never ask again' in t for t in (text, vtext)), 'cả hai kênh Live: nhớ điều đã nói, hỏi lại khi câu trả lời mâu thuẫn')
+check('help the learner say it as one full sentence' in text and 'help the learner say it as one full sentence' not in vtext
+      and 'Short answers are natural' in vtext, 'câu trả lời một từ: buổi học thì nói lại đủ câu, Hội thoại Live thì chỉ gợi mở')
+check('A spoken answer counts only when' in text, 'giáo án: "yes", "no" hay một con số chưa tính là một lượt trả lời')
+check(head not in lt.build_system_instruction(1, 'teacher_text', snapshot=snap), 'kênh chữ không đổi')
+
+pace = (Path(__file__).resolve().parents[1] / 'bot/webapp/live_teacher.js').read_text(encoding='utf-8')
+share = float(re.search(r'STEP_DONE_SHARE = ([0-9.]+)', pace).group(1))
+free = int(re.search(r'freeTeacherMin: (\d+)', (Path(__file__).resolve().parents[1] / 'src/premium.js').read_text(encoding='utf-8')).group(1)) * 60
+longest = max(step[2] for steps in lp._STEPS.values() for step in steps)
+check(longest * share <= free - 20, f'cuộc gọi miễn phí {free // 60} phút đủ học xong phần dài nhất ({longest * share:.0f} giây), lần sau sang phần kế')
 
 ok = sum(results)
 print(f'\n{ok}/{len(results)} đạt')

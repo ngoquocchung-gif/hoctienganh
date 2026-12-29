@@ -170,7 +170,7 @@ _Chỉ PRO · thi thử 40 câu/50 phút · luyện theo dạng · chữa bài t
 
 _Không quảng cáo, không giới hạn thời gian, mở nội dung PRO_
 
-- **Miễn phí**: từ vựng, ngữ pháp, bài học AI, nghe, nói, viết. Mỗi cuộc gọi tối đa **4 phút**; có quảng cáo, gọi giáo viên, Hội thoại Live hoặc Phiên dịch Live cần xem 1 video trước.
+- **Miễn phí**: từ vựng, ngữ pháp, bài học AI, nghe, nói, viết. Mỗi cuộc gọi tối đa **3 phút**; có quảng cáo, gọi giáo viên, Hội thoại Live hoặc Phiên dịch Live cần xem 1 video trước.
 - **PRO**: không quảng cáo, không giới hạn thời gian cuộc gọi, mở **Luyện thi IELTS & SAT**, **Tiếng Anh chuyên ngành** và các tính năng PRO mới.
 
 Hai gói: **12 tháng** và **3 tháng**, đều là thuê bao tự gia hạn và hủy được trong Google Play. Giá theo tiền tệ nước bạn hiện ngay trên trang gói.

@@ -263,7 +263,7 @@ def write_app_config(build):
             return d
     cfg['pro'] = {'rcKey': env('REVENUECAT_ANDROID_KEY'), 'entitlement': env('PRO_ENTITLEMENT') or 'pro',
                   'freeLimit': _int('PRO_FREE_LIMIT', 0), 'freeInterp': _int('PRO_FREE_INTERP', 0), 'cycleDays': _int('PRO_CYCLE_DAYS', 30) or 30,
-                  'freeSessionMin': _int('PRO_FREE_SESSION_MIN', 4), 'freeTeacherMin': _int('PRO_FREE_TEACHER_MIN', 4), 'freeInterpMin': _int('PRO_FREE_INTERP_MIN', 4),
+                  'freeSessionMin': _int('PRO_FREE_SESSION_MIN', 3), 'freeTeacherMin': _int('PRO_FREE_TEACHER_MIN', 3), 'freeInterpMin': _int('PRO_FREE_INTERP_MIN', 3),
                   'lockExam': env('PRO_LOCK_EXAM').strip().lower() not in ('0', 'false', 'no', 'off'),
                   'quotaUrl': env('PRO_QUOTA_URL').rstrip('/'), 'quotaKey': env('PRO_QUOTA_KEY')}
     cl_url = env('COMMUNITY_LIBRARY_URL').rstrip('/')

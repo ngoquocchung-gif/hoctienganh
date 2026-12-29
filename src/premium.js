@@ -15,7 +15,7 @@
   const ic = (id, cls) => `<svg class="ic${cls ? ' ' + cls : ''}"><use href="#${id}"/></svg>`;
   const toast = (t, ms) => { try { window.AppHost && window.AppHost.toast ? window.AppHost.toast(t, ms) : null; } catch (_) {} };
 
-  const CFG = { freeLimit: 0, freeInterp: 0, cycleDays: 30, entitlement: 'pro', rcKey: '', freeSessionMin: 4, freeTeacherMin: 4, freeInterpMin: 4, lockExam: true, quotaUrl: '', quotaKey: '' };
+  const CFG = { freeLimit: 0, freeInterp: 0, cycleDays: 30, entitlement: 'pro', rcKey: '', freeSessionMin: 3, freeTeacherMin: 3, freeInterpMin: 3, lockExam: true, quotaUrl: '', quotaKey: '' };
   const freeMin = (feature) => Math.max(0, Number(feature === 'teacher' ? CFG.freeTeacherMin : feature === 'interp' ? CFG.freeInterpMin : CFG.freeSessionMin) || 0);
   const limitOf = (feature) => Math.max(0, Number(feature === 'interp' ? CFG.freeInterp : CFG.freeLimit) || 0);
   const unlimited = (feature) => limitOf(feature) === 0;

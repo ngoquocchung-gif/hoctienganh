@@ -393,7 +393,7 @@ console.log('11. PRO × ngôn ngữ sử dụng (lớp vỏ app)');
   const sb = {
     console, setTimeout, clearTimeout, TextEncoder, TextDecoder, crypto: globalThis.crypto, URL, Intl, Date, Math, JSON, Promise,
     localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) },
-    fetch: async (u) => ({ ok: true, json: async () => (String(u).startsWith('app.config.json') ? { pro: { rcKey: 'goog_test_key', entitlement: 'pro', freeLimit: 0, freeInterp: 0, cycleDays: 30, freeTeacherMin: 4, freeSessionMin: 4, freeInterpMin: 4, lockExam: true } } : {}) }),
+    fetch: async (u) => ({ ok: true, json: async () => (String(u).startsWith('app.config.json') ? { pro: { rcKey: 'goog_test_key', entitlement: 'pro', freeLimit: 0, freeInterp: 0, cycleDays: 30, freeTeacherMin: 3, freeSessionMin: 3, freeInterpMin: 3, lockExam: true } } : {}) }),
     document: {
       readyState: 'complete', hidden: false, body: { appendChild() {} }, addEventListener() {}, querySelectorAll: () => [], getElementById: () => null,
       querySelector: (sel) => (sel === '[data-thpt-card]' ? card : /#vTutor/.test(sel) ? anchor : null),

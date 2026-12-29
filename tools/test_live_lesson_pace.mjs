@@ -83,7 +83,7 @@ for (const pace of [15, 40, 70]) {
   ok(api.length === 2 && c.summarySaved, 'bấm Kết thúc hoặc hết giờ cuộc gọi → lưu tổng kết bình thường');
   c.stop('user');
   const r = LT.lessonResume('food');
-  ok(r && r.step === 3 && r.total === 7, 'cuộc gọi 4 phút: lần sau học tiếp từ phần 3/7');
+  ok(r && r.step === 3 && r.total === 7, 'cuộc gọi dừng giữa giáo án: lần sau học tiếp từ phần 3/7');
   now += 15 * 86400000;
   ok(LT.lessonResume('food') === null && LT.lessonResume('khac') === null, 'quá 14 ngày → học lại từ đầu');
 }

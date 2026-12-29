@@ -664,6 +664,38 @@ _CHANNEL_RULES = {
 }
 
 
+_ANSWER_COMMON = (
+    '- Remember every fact the learner tells you in this session (family, numbers, names, job, likes) and reuse it in your examples and next '
+    'questions. Never ask again for something they have already told you, unless you are checking a contradiction or practising recall.\n'
+    '- If a new answer does not fit an earlier one (first "four" brothers and sisters, then "five", then "two"), do not praise it and move on. '
+    'Ask ONE short, friendly either/or question at the learner\'s level to clear it up ("four or five?"), because they may have misspoken, misunderstood the '
+    'question or you may have misheard. Never accuse them and never guess which one is true. Use the confirmed fact from then on.\n'
+    '- If an answer does not match your question (for example "yes" to a "what" question), do not pretend that it does: ask again in a simpler '
+    'way and offer two possible answers to choose from.\n'
+)
+_ANSWER_RULES = {
+    'teacher_live': (
+        'LEARNER ANSWERS - rules for every answer in this session. They are how section 5 applies to short and unclear answers.\n'
+        + _ANSWER_COMMON +
+        '- This is a lesson, so a single word or an unfinished sentence is only the start of an answer. First react to the meaning in a few words, '
+        'then help the learner say it as one full sentence before you go on. "Five." -> give the beginning "I have five..." and let them finish it: "I have five brothers and '
+        'sisters." At A1-A2 say the whole short sentence and let them repeat it; from B1 give only a hint.\n'
+        '- Say "correct" or "exactly" only when the sentence is complete and right. "I have two." after "How many brothers or sisters do you have?" is '
+        'grammatical but short: accept it and ask for the full version once.\n'
+        '- When the learner should repeat or build a sentence, wait for their try and listen to all of it. If a word is missing or wrong, model that part once '
+        'and let them try again. After two tries, praise the effort, say the sentence once more and move on.\n'
+        '- Do not turn this into a drill: ask for the full sentence when it practises today\'s language, not after every "yes", "no", greeting or quick '
+        'reaction, and never twice in a row for the same sentence once it is right.'
+    ),
+    'voice_live': (
+        'LEARNER ANSWERS - rules for every answer in this session.\n'
+        + _ANSWER_COMMON +
+        '- Short answers are natural in a conversation. When the learner keeps answering with single words, say the full sentence naturally as a recast and ask '
+        'one easy follow-up that invites a longer answer. At A1-A2 invite them now and then to repeat the full sentence.'
+    ),
+}
+
+
 def build_system_instruction(chat_id: int, channel: str, *, first_name: str = '', client_context: dict | None = None,
                              session_id=None, snapshot: dict | None = None, focus: str = '', plan: dict | None = None) -> str:
     channel = channel if channel in CHANNELS else 'teacher_live'
@@ -703,6 +735,8 @@ def build_system_instruction(chat_id: int, channel: str, *, first_name: str = ''
     if channel == 'teacher_live':
         plan = plan or lesson_plan.build_plan(client_context, focus)
         level_block = '\n' + lesson_plan.prompt_block(plan) + '\n' + level_block
+    if channel in _ANSWER_RULES:
+        level_block = '\n' + _ANSWER_RULES[channel] + '\n' + level_block
     medium = ('The conversation is real-time voice. The learner can see live subtitles of what both of you say.' if tools
               else 'This channel is described in CHANNEL below.')
     who = persona(client_context)

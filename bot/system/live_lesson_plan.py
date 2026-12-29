@@ -226,6 +226,8 @@ def prompt_block(plan: dict) -> str:
         f'- Work through the steps in order. Stay in a step until the learner has given at least the number of spoken answers shown for it. '
         f'Then call {STEP_TOOL}, silently, and do what the result says: go on with the next step, or stay and practise more. Never skip a '
         'step because the learner is doing well: make it harder instead.',
+        '- A spoken answer counts only when the learner has said a phrase or sentence in English themselves. A single "yes", "no" or number does '
+        'not count until they have used it in a sentence.',
         f'- Until a {STEP_TOOL} result says "wrap_up", do not summarise the lesson, do not say goodbye, do not ask whether the learner wants '
         'to stop and do not call complete_learning_session. Always end your turn with something for the learner to say or do.',
         '- The only exceptions: the learner clearly says that they want to stop or have to go (then call complete_learning_session with '
