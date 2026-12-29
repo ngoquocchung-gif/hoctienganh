@@ -2134,7 +2134,7 @@
     if (!Prof.data && Server.ready && !renderSettings._loading) { renderSettings._loading = true; Prof.load().then((ch) => { renderSettings._loading = false; if (ch && UI.view === 'settings') renderSettings(); }); }
   }
   const KEY_RE = /(AIza[0-9A-Za-z_\-]{30,}|AQ\.[0-9A-Za-z_\-.]{20,})/g;
-  const KEY_VIDEO_URL = 'https://youtube.com/shorts/ys7BEdIIHIU';
+  const KEY_VIDEO_URL = 'https://youtube.com/shorts/HFRy7wceJOc';
   const KEY_VIDEO_ID = (KEY_VIDEO_URL.match(/(?:shorts\/|youtu\.be\/|embed\/|[?&]v=)([\w-]{11})/) || [])[1] || '';
   const KeyVideo = {
     page: KEY_VIDEO_URL,
