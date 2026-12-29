@@ -1314,5 +1314,7 @@
 "bot.tts.err.no_speaker": "AI音声：話者が指定されていない発言があります",
 "bot.tts.err.bad_single": "AI音声：1人の声の設定が正しくありません",
 "bot.tts.err.unknown": "AI音声の結果が不明です（1回送信済み、自動で再送しません） model={model}：{e}",
-"bot.tts.err.failed": "AI音声のエラー（1回送信済み、再試行も1人の声への切り替えもしません） model={model}：{msg}"
+"bot.tts.err.failed": "AI音声のエラー（1回送信済み、再試行も1人の声への切り替えもしません） model={model}：{msg}",
+"bot.learning_hub.plan_candidates.goi_giao_vien": "Lily先生と話す",
+"bot.learning_hub.plan_candidates.goi_giao_vien_mo_ta": "116トピック · 話しながら添削"
 }

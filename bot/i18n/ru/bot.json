@@ -1314,5 +1314,7 @@
 "bot.tts.err.no_speaker": "Голос ИИ: у одной из реплик не задан говорящий",
 "bot.tts.err.bad_single": "Голос ИИ: неверные настройки одного голоса",
 "bot.tts.err.unknown": "Голос ИИ: результат неизвестен (отправлено один раз, повторно не отправляется) model={model}: {e}",
-"bot.tts.err.failed": "Ошибка голоса ИИ (отправлено один раз, без повтора и замены на один голос) model={model}: {msg}"
+"bot.tts.err.failed": "Ошибка голоса ИИ (отправлено один раз, без повтора и замены на один голос) model={model}: {msg}",
+"bot.learning_hub.plan_candidates.goi_giao_vien": "Поговорить с учительницей Lily",
+"bot.learning_hub.plan_candidates.goi_giao_vien_mo_ta": "116 тем · исправления прямо во время речи"
 }

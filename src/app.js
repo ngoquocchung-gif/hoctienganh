@@ -1065,12 +1065,30 @@
         c.querySelector('#lhErrClose').onclick = closeSheet; c.querySelector('#lhErrRetry').onclick = retry;
       });
     },
+    renderToday(p) {
+      const box = $('todayCard'), tasks = ((p && p.tasks) || []).filter((t) => t.status !== 'skipped');
+      if (!box) return;
+      box.hidden = !tasks.length;
+      if (!tasks.length) { box.innerHTML = ''; return; }
+      const next = p.next_task, done = tasks.filter((t) => t.status === 'completed').length, streak = Number(Data.dash && Data.dash.streak) || 0;
+      const row = (t) => {
+        const ok = t.status === 'completed';
+        return `<button class="td-row${ok ? ' ok' : next && t.id === next.id ? ' now' : ''}" ${ok ? 'disabled' : `data-lp-task="${t.id}"`}><span class="ri" style="--k:${ok ? 'var(--c-success)' : 'var(--c-primary)'}">${ico(ok ? 'i-check' : (LH_SKILL_ICON[t.skill] || 'i-sparkle'))}</span><b>${esc(t.title)}</b><small>${Lx('app.learn_hub.phut', { m: nf(t.estimated_minutes) })}</small></button>`;
+      };
+      box.classList.toggle('done', !next);
+      box.innerHTML = `<div class="td-head"><h2 id="todayTitle">${next ? Lx('app.today.title') : '🎉 ' + Lx('app.today.done')}</h2>${streak ? `<span class="td-streak">🔥 ${nf(streak)} ${Lx('app.progress.ngay_hoc_lien_tiep')}</span>` : ''}</div>
+        <i class="prog" aria-hidden="true"><i style="width:${Math.round(done / tasks.length * 100)}%"></i></i>
+        <div class="td-list">${tasks.slice().sort((a, b) => b.priority - a.priority).map(row).join('')}</div>
+        ${next ? `<button class="btn btn-primary td-go" data-lp-task="${next.id}">${ico('i-play', 'sm')}${Lx(done ? 'app.learn_hub.hoc_tiep' : 'app.learn_hub.bat_dau')}</button>` : `<p class="td-sub">${Lx('app.today.done_sub')}</p>`}
+        <button class="link td-edit" data-lp="plan">${Lx('app.learn_hub.xem_chinh_ke_hoach')}</button>`;
+    },
     async refreshEntries() {
       let p = null, q = null;
       try { p = await this.ensurePlan(); } catch (e) { console.warn('plan', e); }
       try { q = await this.api('GET', '/api/learning/review?limit=5'); } catch (e) { console.warn('review', e); }
-      const rv = $('ctaReview');
-      if (rv && q) { rv.hidden = !q.total_due; delete rv.dataset.cmd; rv.dataset.lp = 'review'; $('reviewTitle').textContent = Lx('app.learn_hub.on_tap_ngay_muc_den_han', { total_due: nf(q.total_due) }); }
+      this.renderToday(p);
+      const rv = $('ctaReview'), inPlan = ((p && p.tasks) || []).some((t) => String(t.task_key).startsWith('review:'));
+      if (rv && q) { rv.hidden = !q.total_due || inPlan; delete rv.dataset.cmd; rv.dataset.lp = 'review'; $('reviewTitle').textContent = Lx('app.learn_hub.on_tap_ngay_muc_den_han', { total_due: nf(q.total_due) }); }
       return { p, q };
     },
     async fillProgress(box) {

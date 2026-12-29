@@ -1314,5 +1314,7 @@
 "bot.tts.err.no_speaker": "AI 語音：有一句台詞未指定說話者",
 "bot.tts.err.bad_single": "AI 語音：單人語音設定無效",
 "bot.tts.err.unknown": "AI 語音結果不明（已送出一次，不會自動重送） model={model}：{e}",
-"bot.tts.err.failed": "AI 語音發生錯誤（已送出一次，不重試，也不改用單一聲音） model={model}：{msg}"
+"bot.tts.err.failed": "AI 語音發生錯誤（已送出一次，不重試，也不改用單一聲音） model={model}：{msg}",
+"bot.learning_hub.plan_candidates.goi_giao_vien": "和 Lily 老師聊天",
+"bot.learning_hub.plan_candidates.goi_giao_vien_mo_ta": "116 個主題 · 邊說邊糾正"
 }

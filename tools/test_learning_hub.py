@@ -237,7 +237,10 @@ check(r.get('linked_task_id') == gt['id'] and next(t for t in pg2['tasks'] if t[
 U3 = 1000003
 learner.get_student(U3)
 learner.update_student(U3, goal='Giao tiếp')
+day_no = hub._day_no
+hub._day_no = lambda d: 0
 p3 = hub.build_daily_plan(U3)
+hub._day_no = day_no
 sp = next((t for t in p3['tasks'] if t['deep_link'] == 'tile:menu:speaking'), None)
 check(p3['provisional'] and sp is not None, 'chưa có dữ liệu → kế hoạch khởi động tạm thời (có hoạt động theo mục tiêu Giao tiếp)')
 check('tạm thời' in p3['plan']['summary'], 'lời giải thích xác định ghi rõ "kế hoạch tạm thời"')
@@ -247,6 +250,42 @@ raw("INSERT INTO speaking_turns(session_id,chat_id,mode,score,created_at) VALUES
 hub.build_daily_plan(U3)
 check(next(t for t in hub.get_daily_plan(U3)['tasks'] if t['id'] == sp['id'])['status'] == 'completed',
       'có lượt nói thật trong chat sau khi lập kế hoạch → task Luyện nói completed (bằng chứng adapter)')
+U7 = 1000007
+learner.get_student(U7)
+raw("INSERT INTO mistakes(chat_id,category,wrong,correct,explanation,created_at) VALUES(?,?,?,?,?,?)", (U7, 'grammar', 'he go', 'he goes', 'x', now))
+hub.save_module_state(U7, 'grammar', {'items': []})
+due_words = [hub._cand('review:vocab6000', 'review', 'vocab6000', 'review', 'vocabulary', 'Ôn từ', '', 3, 12, 15, 80, '/webapp/tu6000/#/review'),
+             hub._cand('new:vocab6000', 'new', 'vocab6000', 'lesson_complete', 'vocabulary', 'Từ mới', '', 5, 8, 12, 99, '/webapp/tu6000/#/learn')]
+firsts, seen_keys = set(), set()
+for day in range(6):
+    hub._day_no = lambda d, day=day: day
+    cands = [c for c in hub._plan_candidates(U7, hub.get_plan_settings(U7), now)[0] if c['skill'] != 'vocabulary']
+    for due in (0, 1):
+        got, used = hub.select_tasks((due_words if due else due_words[1:]) + cands, 20, day=day)
+        gr = [hub.variety_group(t) for t in got]
+        check({'words', 'grammar', 'talk'} <= set(gr) and len(got) == 4 and 20 <= used <= 22 and (not due or got[0]['task_key'] == 'review:vocab6000'),
+              f'ngày {day}, {"có" if due else "không có"} từ đến hạn: đủ từ vựng, ngữ pháp, nói ({[t["task_key"] for t in got]})')
+        seen_keys |= {t['task_key'] for t in got}
+        if not due:
+            firsts.add(gr[0])
+hub._day_no = day_no
+check(firsts == {'words', 'grammar', 'talk'}, f'việc đầu tiên đổi theo ngày, không phải lúc nào cũng là từ mới ({firsts})')
+check({'new:teacher', 'new:listening', 'new:writing'} <= seen_keys, f'trong tuần có gọi giáo viên, nghe, viết ({sorted(seen_keys)})')
+pt = hub.build_daily_plan(U7)
+raw('UPDATE learning_plans SET algorithm_version=? WHERE chat_id=?', ('1', U7))
+check(hub.build_daily_plan(U7).get('rebuilt') and not hub.build_daily_plan(U7).get('rebuilt'), 'kế hoạch soạn theo quy tắc cũ được soạn lại đúng một lần')
+raw("DELETE FROM learning_plan_tasks WHERE task_key='new:teacher' AND plan_id=?", (pt['plan']['id'],))
+raw("INSERT INTO learning_plan_tasks(plan_id,task_key,source_module,activity_type,skill,title,estimated_minutes,priority,deep_link,target_json,status,created_at,updated_at) "
+    "VALUES(?,'new:teacher','teacher_live','lesson_complete','speaking','x',4,1,'/webapp/vip?teacher=1','{}','pending',?,?)", (pt['plan']['id'], now, now))
+hub.sync_plan_progress(U7)
+state = lambda: raw("SELECT status FROM learning_plan_tasks WHERE plan_id=? AND task_key='new:teacher'", (pt['plan']['id'],))[0]['status']
+check(state() == 'pending', 'chưa gọi giáo viên → việc gọi giáo viên chưa xong')
+cols = {r['name'] for r in raw('PRAGMA table_info(teacher_sessions)')}
+row = {'session_id': 'sess-u7', 'chat_id': U7, 'status': 'ended', 'learner_turns': 3, 'started_at': now, 'ended_at': time.time() + 1, 'channel': 'teacher_live', 'duration_sec': 120, 'created_at': now, 'updated_at': now}
+row = {k: v for k, v in row.items() if k in cols}
+raw(f"INSERT INTO teacher_sessions({','.join(row)}) VALUES({','.join('?' * len(row))})", tuple(row.values()))
+hub.sync_plan_progress(U7)
+check(state() == 'completed', 'gọi giáo viên có nói chuyện → việc trong kế hoạch tự đánh dấu xong')
 U5, U6 = 1000005, 1000006
 for uid, mins in ((U5, 60), (U6, 10)):
     learner.get_student(uid)

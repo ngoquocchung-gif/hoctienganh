@@ -1314,5 +1314,7 @@
 "bot.tts.err.no_speaker": "Voix IA : une réplique n'a pas de locuteur attribué",
 "bot.tts.err.bad_single": "Voix IA : configuration à une voix non valide",
 "bot.tts.err.unknown": "Voix IA : résultat inconnu (envoyé une fois, pas de renvoi automatique) model={model} : {e}",
-"bot.tts.err.failed": "Erreur de la voix IA (envoyé une fois, sans nouvel essai ni repli sur une seule voix) model={model} : {msg}"
+"bot.tts.err.failed": "Erreur de la voix IA (envoyé une fois, sans nouvel essai ni repli sur une seule voix) model={model} : {msg}",
+"bot.learning_hub.plan_candidates.goi_giao_vien": "Parler avec Mme Lily",
+"bot.learning_hub.plan_candidates.goi_giao_vien_mo_ta": "116 thèmes · corrections pendant que tu parles"
 }

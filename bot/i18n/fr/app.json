@@ -6355,5 +6355,8 @@
 "terms.h13": "13. Droit applicable et réclamations",
 "terms.b13": "Le droit vietnamien s’applique, sans vous priver des droits impératifs des consommateurs de votre pays. Adressez vos réclamations à l’e-mail en haut. À défaut d’accord, vous pouvez choisir la médiation, l’arbitrage ou le tribunal selon la loi. Pour les utilisateurs au Vietnam, la version vietnamienne prévaut.",
 "ads.defaults.phan_hoi_noi": "RETOUR SUR TON ORAL",
-"ads.defaults.diem_hien_tai": "Score actuel"
+"ads.defaults.diem_hien_tai": "Score actuel",
+"app.today.title": "Leçon du jour",
+"app.today.done": "Leçon du jour terminée !",
+"app.today.done_sub": "Faites une pause ou continuez avec ce qui vous plaît."
 }

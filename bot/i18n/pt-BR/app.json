@@ -6355,5 +6355,8 @@
 "terms.h13": "13. Lei aplicável e reclamações",
 "terms.b13": "Vale a lei do Vietnã, sem retirar direitos obrigatórios do consumidor onde você mora. Envie reclamações para o e-mail no topo. Sem acordo, você pode escolher mediação, arbitragem ou justiça, conforme a lei. Para usuários no Vietnã, prevalece a versão vietnamita.",
 "ads.defaults.phan_hoi_noi": "FEEDBACK DE FALA",
-"ads.defaults.diem_hien_tai": "Pontuação atual"
+"ads.defaults.diem_hien_tai": "Pontuação atual",
+"app.today.title": "Lição de hoje",
+"app.today.done": "Lição de hoje concluída!",
+"app.today.done_sub": "Descanse ou continue aprendendo o que quiser."
 }

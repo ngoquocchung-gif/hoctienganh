@@ -6349,5 +6349,8 @@
 "terms.h13": "13. Hukum yang berlaku dan pengaduan",
 "terms.b13": "Ketentuan ini mengikuti hukum Vietnam tanpa menghapus hak konsumen yang wajib di tempat Anda tinggal. Kirim pengaduan ke email di atas. Jika tidak selesai, Anda dapat memilih mediasi, arbitrase, atau pengadilan sesuai hukum. Bagi pengguna di Vietnam, versi bahasa Vietnam diutamakan.",
 "ads.defaults.phan_hoi_noi": "UMPAN BALIK BERBICARA",
-"ads.defaults.diem_hien_tai": "Skor saat ini"
+"ads.defaults.diem_hien_tai": "Skor saat ini",
+"app.today.title": "Pelajaran hari ini",
+"app.today.done": "Pelajaran hari ini selesai!",
+"app.today.done_sub": "Istirahatlah, atau lanjutkan belajar apa pun yang Anda suka."
 }

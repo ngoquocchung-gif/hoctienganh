@@ -1314,5 +1314,7 @@
 "bot.tts.err.no_speaker": "Voz de IA: há uma fala sem falante atribuído",
 "bot.tts.err.bad_single": "Voz de IA: configuração de uma voz inválida",
 "bot.tts.err.unknown": "Voz de IA: resultado desconhecido (enviado uma vez, sem reenvio automático) model={model}: {e}",
-"bot.tts.err.failed": "Erro na voz de IA (enviado uma vez, sem nova tentativa nem troca para uma só voz) model={model}: {msg}"
+"bot.tts.err.failed": "Erro na voz de IA (enviado uma vez, sem nova tentativa nem troca para uma só voz) model={model}: {msg}",
+"bot.learning_hub.plan_candidates.goi_giao_vien": "Converse com a Profª Lily",
+"bot.learning_hub.plan_candidates.goi_giao_vien_mo_ta": "116 temas · correções enquanto você fala"
 }

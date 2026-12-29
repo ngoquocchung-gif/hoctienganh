@@ -6355,5 +6355,8 @@
 "terms.h13": "13. Ley aplicable y reclamaciones",
 "terms.b13": "Se aplica la ley de Vietnam, sin quitarte los derechos imperativos del consumidor de tu país. Envía reclamaciones al correo de arriba. Si no se resuelven, puedes elegir mediación, arbitraje o tribunales según la ley. Para usuarios en Vietnam, prevalece la versión vietnamita.",
 "ads.defaults.phan_hoi_noi": "COMENTARIOS SOBRE TU EXPRESIÓN ORAL",
-"ads.defaults.diem_hien_tai": "Puntuación actual"
+"ads.defaults.diem_hien_tai": "Puntuación actual",
+"app.today.title": "Lección de hoy",
+"app.today.done": "¡Lección de hoy completada!",
+"app.today.done_sub": "Descansa o sigue aprendiendo lo que quieras."
 }

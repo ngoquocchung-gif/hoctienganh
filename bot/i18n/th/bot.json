@@ -1314,5 +1314,7 @@
 "bot.tts.err.no_speaker": "เสียง AI: มีบทพูดที่ยังไม่ได้กำหนดผู้พูด",
 "bot.tts.err.bad_single": "เสียง AI: การตั้งค่าเสียงเดียวไม่ถูกต้อง",
 "bot.tts.err.unknown": "ไม่ทราบผลของเสียง AI (ส่งแล้ว 1 ครั้ง จะไม่ส่งซ้ำอัตโนมัติ) model={model}: {e}",
-"bot.tts.err.failed": "เสียง AI ผิดพลาด (ส่งแล้ว 1 ครั้ง ไม่ลองใหม่ และไม่เปลี่ยนเป็นเสียงเดียว) model={model}: {msg}"
+"bot.tts.err.failed": "เสียง AI ผิดพลาด (ส่งแล้ว 1 ครั้ง ไม่ลองใหม่ และไม่เปลี่ยนเป็นเสียงเดียว) model={model}: {msg}",
+"bot.learning_hub.plan_candidates.goi_giao_vien": "คุยกับครู Lily",
+"bot.learning_hub.plan_candidates.goi_giao_vien_mo_ta": "116 หัวข้อ · แก้ให้ขณะพูด"
 }

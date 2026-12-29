@@ -1314,5 +1314,7 @@
 "bot.tts.err.no_speaker": "AI voice: a line has no speaker assigned",
 "bot.tts.err.bad_single": "AI voice: invalid single-voice setup",
 "bot.tts.err.unknown": "AI voice result unknown (sent once, not resent automatically) model={model}: {e}",
-"bot.tts.err.failed": "AI voice error (sent once, not retried, no fallback to a single voice) model={model}: {msg}"
+"bot.tts.err.failed": "AI voice error (sent once, not retried, no fallback to a single voice) model={model}: {msg}",
+"bot.learning_hub.plan_candidates.goi_giao_vien": "Talk with Ms. Lily",
+"bot.learning_hub.plan_candidates.goi_giao_vien_mo_ta": "116 topics · corrections as you speak"
 }

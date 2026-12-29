@@ -1314,5 +1314,7 @@
 "bot.tts.err.no_speaker": "Yapay zekâ sesi: bir replikte konuşmacı atanmamış",
 "bot.tts.err.bad_single": "Yapay zekâ sesi: tek sesli ayar geçersiz",
 "bot.tts.err.unknown": "Yapay zekâ sesi: sonuç bilinmiyor (bir kez gönderildi, otomatik yeniden gönderilmez) model={model}: {e}",
-"bot.tts.err.failed": "Yapay zekâ sesi hatası (bir kez gönderildi, yeniden denenmez, tek sese düşülmez) model={model}: {msg}"
+"bot.tts.err.failed": "Yapay zekâ sesi hatası (bir kez gönderildi, yeniden denenmez, tek sese düşülmez) model={model}: {msg}",
+"bot.learning_hub.plan_candidates.goi_giao_vien": "Lily Hoca ile konuş",
+"bot.learning_hub.plan_candidates.goi_giao_vien_mo_ta": "116 konu · konuşurken düzeltme"
 }

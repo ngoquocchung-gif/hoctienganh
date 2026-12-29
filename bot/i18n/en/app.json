@@ -6355,5 +6355,8 @@
 "terms.h13": "13. Governing law and complaints",
 "terms.b13": "These terms follow the law of Vietnam and do not remove mandatory consumer rights where you live. Send complaints to the email at the top. If we can't settle them, you may choose mediation, arbitration or court as the law allows. For users in Vietnam, the Vietnamese version prevails if translations differ.",
 "ads.defaults.phan_hoi_noi": "SPEAKING FEEDBACK",
-"ads.defaults.diem_hien_tai": "Current score"
+"ads.defaults.diem_hien_tai": "Current score",
+"app.today.title": "Today's lesson",
+"app.today.done": "Today's lesson is done!",
+"app.today.done_sub": "Take a break, or keep learning anything you like."
 }

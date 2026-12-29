@@ -1314,5 +1314,7 @@
 "bot.tts.err.no_speaker": "Voce IA: una battuta non ha un parlante assegnato",
 "bot.tts.err.bad_single": "Voce IA: configurazione a una voce non valida",
 "bot.tts.err.unknown": "Voce IA: esito sconosciuto (inviato una volta, nessun nuovo invio automatico) model={model}: {e}",
-"bot.tts.err.failed": "Errore della voce IA (inviato una volta, nessun nuovo tentativo né ripiego su una sola voce) model={model}: {msg}"
+"bot.tts.err.failed": "Errore della voce IA (inviato una volta, nessun nuovo tentativo né ripiego su una sola voce) model={model}: {msg}",
+"bot.learning_hub.plan_candidates.goi_giao_vien": "Parla con la Prof.ssa Lily",
+"bot.learning_hub.plan_candidates.goi_giao_vien_mo_ta": "116 argomenti · correzioni mentre parli"
 }

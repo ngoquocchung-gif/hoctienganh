@@ -6355,5 +6355,8 @@
 "terms.h13": "13. Legge applicabile e reclami",
 "terms.b13": "Si applica la legge del Vietnam, senza togliere i diritti inderogabili dei consumatori del tuo Paese. Invia i reclami all’email in alto. Senza accordo, puoi scegliere mediazione, arbitrato o tribunale secondo legge. Per gli utenti in Vietnam prevale la versione vietnamita.",
 "ads.defaults.phan_hoi_noi": "FEEDBACK SUL PARLATO",
-"ads.defaults.diem_hien_tai": "Punteggio attuale"
+"ads.defaults.diem_hien_tai": "Punteggio attuale",
+"app.today.title": "Lezione di oggi",
+"app.today.done": "Lezione di oggi completata!",
+"app.today.done_sub": "Riposati oppure continua con quello che preferisci."
 }

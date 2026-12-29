@@ -1314,5 +1314,7 @@
 "bot.tts.err.no_speaker": "KI-Stimme: Ein Beitrag hat keinen Sprecher",
 "bot.tts.err.bad_single": "KI-Stimme: ungültige Einstellung mit einer Stimme",
 "bot.tts.err.unknown": "KI-Stimme: Ergebnis unbekannt (einmal gesendet, nicht automatisch erneut) model={model}: {e}",
-"bot.tts.err.failed": "Fehler der KI-Stimme (einmal gesendet, kein neuer Versuch, kein Wechsel auf eine Stimme) model={model}: {msg}"
+"bot.tts.err.failed": "Fehler der KI-Stimme (einmal gesendet, kein neuer Versuch, kein Wechsel auf eine Stimme) model={model}: {msg}",
+"bot.learning_hub.plan_candidates.goi_giao_vien": "Mit Frau Lily sprechen",
+"bot.learning_hub.plan_candidates.goi_giao_vien_mo_ta": "116 Themen · Korrekturen beim Sprechen"
 }

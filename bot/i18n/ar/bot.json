@@ -1314,5 +1314,7 @@
 "bot.tts.err.no_speaker": "صوت الذكاء الاصطناعي: هناك دور بلا متحدث محدد",
 "bot.tts.err.bad_single": "صوت الذكاء الاصطناعي: إعداد الصوت الواحد غير صالح",
 "bot.tts.err.unknown": "نتيجة صوت الذكاء الاصطناعي غير معروفة (أُرسل مرة واحدة ولن يُعاد تلقائيًا) model={model}: {e}",
-"bot.tts.err.failed": "خطأ في صوت الذكاء الاصطناعي (أُرسل مرة واحدة دون إعادة محاولة أو رجوع إلى صوت واحد) model={model}: {msg}"
+"bot.tts.err.failed": "خطأ في صوت الذكاء الاصطناعي (أُرسل مرة واحدة دون إعادة محاولة أو رجوع إلى صوت واحد) model={model}: {msg}",
+"bot.learning_hub.plan_candidates.goi_giao_vien": "تحدّث مع المعلّمة Lily",
+"bot.learning_hub.plan_candidates.goi_giao_vien_mo_ta": "116 موضوعًا · تصحيح أثناء حديثك"
 }

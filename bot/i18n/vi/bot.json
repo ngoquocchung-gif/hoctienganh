@@ -1314,5 +1314,7 @@
  "bot.tts.err.no_speaker": "Giọng đọc AI: có lượt đọc chưa gán người nói",
  "bot.tts.err.bad_single": "Giọng đọc AI: cấu hình một giọng không hợp lệ",
  "bot.tts.err.unknown": "Giọng đọc AI chưa rõ kết quả (đã gửi 1 lần, không tự gửi lại) model={model}: {e}",
- "bot.tts.err.failed": "Giọng đọc AI lỗi (đã gửi 1 lần, không tự thử lại, không lùi về một giọng) model={model}: {msg}"
+ "bot.tts.err.failed": "Giọng đọc AI lỗi (đã gửi 1 lần, không tự thử lại, không lùi về một giọng) model={model}: {msg}",
+ "bot.learning_hub.plan_candidates.goi_giao_vien": "Nói chuyện với cô Lily",
+ "bot.learning_hub.plan_candidates.goi_giao_vien_mo_ta": "116 chủ đề · sửa lỗi ngay khi bạn nói"
 }

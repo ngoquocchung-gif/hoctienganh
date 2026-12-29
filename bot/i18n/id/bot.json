@@ -1314,5 +1314,7 @@
 "bot.tts.err.no_speaker": "Suara AI: ada giliran tanpa penutur",
 "bot.tts.err.bad_single": "Suara AI: pengaturan satu suara tidak valid",
 "bot.tts.err.unknown": "Suara AI: hasil tidak diketahui (dikirim sekali, tidak dikirim ulang otomatis) model={model}: {e}",
-"bot.tts.err.failed": "Kesalahan suara AI (dikirim sekali, tidak dicoba ulang, tidak beralih ke satu suara) model={model}: {msg}"
+"bot.tts.err.failed": "Kesalahan suara AI (dikirim sekali, tidak dicoba ulang, tidak beralih ke satu suara) model={model}: {msg}",
+"bot.learning_hub.plan_candidates.goi_giao_vien": "Ngobrol dengan Bu Lily",
+"bot.learning_hub.plan_candidates.goi_giao_vien_mo_ta": "116 topik · koreksi saat kamu bicara"
 }

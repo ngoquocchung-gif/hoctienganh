@@ -6355,5 +6355,8 @@
 "terms.h13": "13. Anwendbares Recht und Beschwerden",
 "terms.b13": "Es gilt vietnamesisches Recht, ohne zwingende Verbraucherrechte an deinem Wohnort zu entziehen. Beschwerden bitte an die oben genannte E-Mail. Ohne Einigung kannst du nach dem Gesetz Schlichtung, Schiedsverfahren oder Gericht wählen. Für Nutzer in Vietnam gilt bei Abweichungen die vietnamesische Fassung.",
 "ads.defaults.phan_hoi_noi": "FEEDBACK ZUM SPRECHEN",
-"ads.defaults.diem_hien_tai": "Aktueller Stand"
+"ads.defaults.diem_hien_tai": "Aktueller Stand",
+"app.today.title": "Heutige Lektion",
+"app.today.done": "Heutige Lektion geschafft!",
+"app.today.done_sub": "Mach eine Pause oder lerne weiter, was dir gefällt."
 }

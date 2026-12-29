@@ -6349,5 +6349,8 @@
 "terms.h13": "13. Geçerli hukuk ve şikâyetler",
 "terms.b13": "Vietnam hukuku uygulanır; yaşadığınız yerdeki zorunlu tüketici haklarınız saklıdır. Şikâyetleri yukarıdaki e-postaya gönderin. Çözülemezse yasaya göre arabuluculuk, tahkim veya mahkemeyi seçebilirsiniz. Vietnam’daki kullanıcılar için Vietnamca metin esastır.",
 "ads.defaults.phan_hoi_noi": "KONUŞMA GERİ BİLDİRİMİ",
-"ads.defaults.diem_hien_tai": "Güncel puan"
+"ads.defaults.diem_hien_tai": "Güncel puan",
+"app.today.title": "Bugünün dersi",
+"app.today.done": "Bugünün dersi tamamlandı!",
+"app.today.done_sub": "Dinlenebilir ya da istediğin konuyla devam edebilirsin."
 }

@@ -12,7 +12,7 @@ from system import learner
 from system import i18n
 from system.i18n import tr, ltr
 
-ALGORITHM_VERSION = '1'
+ALGORITHM_VERSION = '2'
 _SCHEMA_READY = False
 DAY = 86400.0
 
@@ -151,7 +151,7 @@ SKILL_ACTIVITY = {
     'speaking': ('speaking', 'tile:menu:speaking', ltr('bot.learning_hub.learning_hub.luyen_noi_mot_chu_de'), ltr('bot.learning_hub.learning_hub.ghi_am_va_duoc_gia_su'), 8, 10, 15),
     'pronunciation': ('speaking', 'tile:menu:speaking', ltr('bot.learning_hub.learning_hub.luyen_noi_chu_y_phat_am'), ltr('bot.learning_hub.learning_hub.ghi_am_nghe_lai_phan_phat'), 8, 10, 15),
     'listening': ('listening', 'tile:menu:listening', ltr('bot.learning_hub.learning_hub.luyen_nghe_mot_bai'), ltr('bot.learning_hub.learning_hub.nghe_doan_hoi_thoai_va_tra'), 8, 10, 15),
-    'writing': ('writing', 'tile:menu:writing', ltr('bot.learning_hub.learning_hub.luyen_viet_mot_doan'), ltr('bot.learning_hub.learning_hub.viet_email_doan_van_ngan_gia'), 10, 12, 20),
+    'writing': ('writing', 'tile:menu:writing', ltr('bot.learning_hub.learning_hub.luyen_viet_mot_doan'), ltr('bot.learning_hub.learning_hub.viet_email_doan_van_ngan_gia'), 8, 12, 20),
     'grammar': ('grammar', '/webapp/grammar', ltr('bot.learning_hub.learning_hub.ngu_phap_hoc_tiep_mot_chu'), ltr('bot.learning_hub.learning_hub.bai_7_buoc_co_luyen_tap'), 6, 8, 12),
     'vocabulary': ('vocabulary', 'tile:menu:vocab', ltr('bot.learning_hub.learning_hub.dung_tu_cung_gia_su'), ltr('bot.learning_hub.learning_hub.dat_cau_voi_tu_dang_hoc'), 5, 8, 10),
     'reading': ('exam_ielts', '/webapp/exam?exam=ielts', ltr('bot.learning_hub.learning_hub.luyen_doc_mot_phan_ielts_reading'), ltr('bot.learning_hub.learning_hub.bai_doc_hoc_thuat_co_cham'), 15, 20, 25),
@@ -929,6 +929,19 @@ _GOAL_RULES = ((('thi', 'ielts', 'exam', 'toeic', 'sat'), 'reading'),
                (('giao tiếp', 'nói', 'du lịch', 'conversation', 'travel', 'fluency', 'speaking'), 'speaking'))
 
 
+_VARIETY = {'vocabulary': 'words', 'grammar': 'grammar', 'speaking': 'talk', 'pronunciation': 'talk'}
+
+
+def variety_group(cand):
+    if cand['task_key'] == 'review:app':
+        return 'review'
+    return _VARIETY.get(cand['skill'], 'other')
+
+
+def _day_no(date_str):
+    return int(time.mktime(time.strptime(date_str, '%Y-%m-%d')) // DAY)
+
+
 def goal_skill(goal):
     g = str(goal or '').lower()
     for words, skill in _GOAL_RULES:
@@ -1001,14 +1014,23 @@ def _plan_candidates(chat_id, settings, now):
             rem = max(0, int(v6s['quota']) - int(v6s['learned_today']))
             if rem:
                 cands.append(_cand('new:vocab6000', 'new', 'vocab6000', 'lesson_complete', 'vocabulary', ltr('bot.learning_hub.plan_candidates.hoc_tu_moi_6000_tu', rem=rem),
-                                   ltr('bot.learning_hub.plan_candidates.tu_moi_theo_chu_de_co'), 4, max(4, min(10, math.ceil(rem / 2.5))), 12, 10,
+                                   ltr('bot.learning_hub.plan_candidates.tu_moi_theo_chu_de_co'), 5 if settings['daily_minutes'] > 10 else 4, max(5, min(10, math.ceil(rem / 2.5))), 12, 10,
                                    '/webapp/tu6000/#/learn', {'count': rem, 'learned_at_plan': v6s['learned_today']}, ltr('bot.learning_hub.plan_candidates.hoc_moi_moi_ngay')))
         gst = _grammar_items(chat_id)
         done = sum(1 for it in (gst or {}).get('items', []) if int(it.get('m') or 0) >= 80)
         total = (gst or {}).get('total_topics') or 64
         if done < total and 'weak:grammar' not in {c['task_key'] for c in cands}:
             cands.append(_cand('new:grammar', 'new', 'grammar', 'topic_practice_complete', 'grammar', ltr('bot.learning_hub.learning_hub.ngu_phap_hoc_tiep_mot_chu'),
-                               ltr('bot.learning_hub.plan_candidates.bai_7_buoc_theo_lo_trinh'), 6, 8, 12, 8, '/webapp/grammar', {}, ltr('bot.learning_hub.plan_candidates.hoc_moi_theo_lo_trinh')))
+                               ltr('bot.learning_hub.plan_candidates.bai_7_buoc_theo_lo_trinh'), 5, 8, 12, 8, '/webapp/grammar', {}, ltr('bot.learning_hub.plan_candidates.hoc_moi_theo_lo_trinh')))
+        day = _day_no(local_date(now))
+        cands.append(_cand('new:teacher', 'goal' if day % 3 else 'new', 'teacher_live', 'lesson_complete', 'speaking', ltr('bot.learning_hub.plan_candidates.goi_giao_vien'),
+                           ltr('bot.learning_hub.plan_candidates.goi_giao_vien_mo_ta'), 3, 4, 10, 99 if day % 3 else 5,
+                           '/webapp/vip?teacher=1', {}, ltr('bot.learning_hub.plan_candidates.hoc_moi_moi_ngay')))
+        turn = ('listening', 'writing')[day % 2]
+        if turn not in {c['skill'] for c in cands}:
+            module, link, title, desc, mn, pref, mx = SKILL_ACTIVITY[turn]
+            cands.append(_cand('new:' + turn, 'new', module, 'practice', turn, title, desc, mn, pref, mx, 20, link, {'skill': turn},
+                               ltr('bot.learning_hub.plan_candidates.hoc_moi_moi_ngay')))
         cands.append(_cand('new:lesson', 'new', 'lesson', 'lesson_complete', 'general', ltr('bot.learning_hub.plan_candidates.bai_hoc_theo_trinh_do'),
                            ltr('bot.learning_hub.plan_candidates.gia_su_soan_bai_theo_trinh'), 8, 10, 15, 6 if goal != 'Học toàn diện' else 15,
                            'tile:menu:lesson', {}, ltr('bot.learning_hub.plan_candidates.hoc_moi_theo_trinh_do')))
@@ -1018,46 +1040,51 @@ def _plan_candidates(chat_id, settings, now):
     return cands, facts
 
 
-def select_tasks(cands, budget, settings=None, exclude_keys=()):
+def select_tasks(cands, budget, settings=None, exclude_keys=(), day=0, seen=()):
     budget = max(0, int(budget))
-    tol = max(2, int(round(budget * 0.1)))
-    cap = budget + tol
+    cap = budget + max(2, int(round(budget * 0.1)))
     max_tasks = 3 if budget <= 15 else 4 if budget <= 30 else 5
     pool = sorted((c for c in cands if c['task_key'] not in exclude_keys), key=lambda c: (-c['priority'], c['task_key']))
-    has_core = any(c['category'] in ('review', 'weak') for c in pool)
-    chosen, used, n_weak, n_new = [], 0, 0, 0
+    first, groups = [], set(seen)
     for c in pool:
+        g = variety_group(c)
+        if g not in groups:
+            groups.add(g)
+            first.append(c)
+    core = [c for c in first if variety_group(c) != 'other']
+    order = core + [c for c in first if c not in core]
+    order += [c for c in pool if c not in order]
+    chosen, used, n_weak = [], 0, 0
+    for c in order:
         if len(chosen) >= max_tasks:
             break
-        if c['category'] == 'weak' and n_weak >= 2:
+        if (c['category'] == 'weak' and n_weak >= 2) or used + c['min'] > cap:
             continue
-        if c['category'] in ('goal', 'new') and has_core and n_new >= 1:
-            continue
-        m = c['pref']
-        if used + m > cap:
-            m = max(c['min'], cap - used)
-            if used + m > cap:
-                continue
-        chosen.append(dict(c, minutes=m))
-        used += m
-        if c['category'] == 'weak':
-            n_weak += 1
-        if c['category'] in ('goal', 'new'):
-            n_new += 1
+        chosen.append(dict(c, minutes=c['min']))
+        used += c['min']
+        n_weak += c['category'] == 'weak'
     if not chosen and pool and budget > 0:
         c = pool[0]
         chosen.append(dict(c, minutes=min(c['min'], cap)))
         used = chosen[0]['minutes']
-    progress = True
-    while used < budget and progress:
-        progress = False
-        for t in chosen:
-            if used >= budget:
-                break
-            if t['minutes'] < t['max']:
-                t['minutes'] += 1
-                used += 1
-                progress = True
+    for limit in ('pref', 'max'):
+        progress = True
+        while used < budget and progress:
+            progress = False
+            for t in chosen:
+                if used < budget and t['minutes'] < t[limit]:
+                    t['minutes'] += 1
+                    used += 1
+                    progress = True
+    turn = ('words', 'grammar', 'talk')
+    turn = turn[day % 3:] + turn[:day % 3]
+
+    def rank(t):
+        g = variety_group(t)
+        return (0 if t['category'] == 'review' else 1, turn.index(g) if g in turn else len(turn), -t['priority'])
+    chosen.sort(key=rank)
+    for i, t in enumerate(chosen):
+        t['priority'] = 100.0 - i
     return chosen, used
 
 
@@ -1111,7 +1138,8 @@ def build_daily_plan(chat_id, plan_date=None, daily_minutes=None, force=False, n
             c.close()
     changed_minutes = bool(row) and int(row['daily_minutes']) != settings['daily_minutes']
     changed_lang = bool(row) and _loads(row['settings_json'], {}).get('lang') != i18n.ui()
-    if row and not force and not changed_minutes and not changed_lang:
+    changed_rule = bool(row) and row['algorithm_version'] != ALGORITHM_VERSION
+    if row and not force and not changed_minutes and not changed_lang and not changed_rule:
         sync_plan_progress(uid, pdate, now)
         extra = _top_up_due(uid, row, settings, now)
         out = get_daily_plan(uid, pdate)
@@ -1136,7 +1164,8 @@ def build_daily_plan(chat_id, plan_date=None, daily_minutes=None, force=False, n
                     'SELECT id FROM learning_plans WHERE chat_id=? AND plan_date=?', (uid, pdate)).fetchone()['id']
             spent = sum(int(t['estimated_minutes']) for t in kept if t['status'] == 'completed')
             budget = max(0, settings['daily_minutes'] - spent)
-            chosen, used = select_tasks(cands, budget, settings, exclude_keys={t['task_key'] for t in kept})
+            chosen, used = select_tasks(cands, budget, settings, exclude_keys={t['task_key'] for t in kept}, day=_day_no(pdate),
+                                        seen={variety_group(t) for t in kept if t['status'] == 'completed'})
             for t in chosen:
                 target = dict(t['target'])
                 target['why'] = str(t['why'])
@@ -1149,10 +1178,10 @@ def build_daily_plan(chat_id, plan_date=None, daily_minutes=None, force=False, n
                            _clip(t['description'], 240), int(t['minutes']), round(t['priority'], 2), t['deep_link'],
                            _dumps(target), 'pending', '', now, now))
             summary = _plan_summary(facts, kept + chosen, settings['daily_minutes'], used + spent)
-            c.execute("UPDATE learning_plans SET status='active', daily_minutes=?, goal=?, settings_json=?, summary=?, updated_at=? WHERE id=?",
+            c.execute("UPDATE learning_plans SET status='active', daily_minutes=?, goal=?, settings_json=?, summary=?, updated_at=?, algorithm_version=? WHERE id=?",
                       (settings['daily_minutes'], settings['goal'],
                        _dumps({**{k: settings[k] for k in ('daily_minutes', 'focus_skills', 'include_new_learning', 'include_review')},
-                               'provisional': facts['provisional'], 'lang': i18n.ui()}), summary, now, plan_id))
+                               'provisional': facts['provisional'], 'lang': i18n.ui()}), summary, now, ALGORITHM_VERSION, plan_id))
             c.commit()
         except Exception:
             c.rollback()
@@ -1324,6 +1353,15 @@ def _adapter_done(chat_id, task, now):
         if s['reviewed_today'] and (s['due'] == 0 or s['reviewed_today'] >= int(t.get('count') or 0)):
             return 'adapter:vocab6000:review'
         return None
+    if key == 'new:teacher':
+        with learner.LOCK:
+            c = learner.db()
+            try:
+                rows = _q(c, "SELECT COUNT(*) n FROM teacher_sessions WHERE chat_id=? AND status IN ('ended','summarized') "
+                             'AND learner_turns>=1 AND ended_at>=?', (uid, since))
+            finally:
+                c.close()
+        return 'adapter:teacher_live' if rows and int(rows[0]['n'] or 0) else None
     if key == 'new:vocab6000':
         s = _v6_state(uid, now)
         need = int(t.get('count') or 0) + int(t.get('learned_at_plan') or 0)

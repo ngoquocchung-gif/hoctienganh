@@ -6349,5 +6349,8 @@
 "terms.h13": "13. 适用法律与投诉",
 "terms.b13": "本条款适用越南法律，且不剥夺你居住地的强制性消费者权利。投诉请发至页面顶部邮箱。协商不成时，你可依法选择调解、仲裁或诉讼。对越南用户，译本有差异时以越南语版本为准。",
 "ads.defaults.phan_hoi_noi": "口语反馈",
-"ads.defaults.diem_hien_tai": "当前得分"
+"ads.defaults.diem_hien_tai": "当前得分",
+"app.today.title": "今日课程",
+"app.today.done": "今日课程已完成！",
+"app.today.done_sub": "可以休息一下，也可以继续学你喜欢的内容。"
 }

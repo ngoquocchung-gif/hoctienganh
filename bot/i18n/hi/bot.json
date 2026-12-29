@@ -1314,5 +1314,7 @@
 "bot.tts.err.no_speaker": "AI आवाज़: एक संवाद का वक्ता तय नहीं है",
 "bot.tts.err.bad_single": "AI आवाज़: एक आवाज़ की सेटिंग अमान्य है",
 "bot.tts.err.unknown": "AI आवाज़ का परिणाम अज्ञात है (एक बार भेजा गया, अपने-आप दोबारा नहीं भेजा जाएगा) model={model}: {e}",
-"bot.tts.err.failed": "AI आवाज़ में त्रुटि (एक बार भेजा गया, न दोबारा कोशिश और न एक आवाज़ पर वापसी) model={model}: {msg}"
+"bot.tts.err.failed": "AI आवाज़ में त्रुटि (एक बार भेजा गया, न दोबारा कोशिश और न एक आवाज़ पर वापसी) model={model}: {msg}",
+"bot.learning_hub.plan_candidates.goi_giao_vien": "Lily मैम से बात करें",
+"bot.learning_hub.plan_candidates.goi_giao_vien_mo_ta": "116 विषय · बोलते समय सुधार"
 }
