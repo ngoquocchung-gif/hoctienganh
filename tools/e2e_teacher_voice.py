@@ -108,7 +108,7 @@ def main():
         page.wait_for_timeout(1500)
         fr = wait_frame('!!window.TeacherRoom')
         page.wait_for_timeout(1000)
-        info = fr.evaluate("""(() => ({ ava: [...document.querySelectorAll('[data-ava] img')].map(i => i.getAttribute('src')),
+        info = fr.evaluate("""(() => ({ ava: [...document.querySelectorAll('[data-ava] img:not(.ava-mood):not(.lip-img)')].map(i => i.getAttribute('src')),
             imgs: [...document.querySelectorAll('img')].map(i => i.getAttribute('src') || '').filter(s => /lily_|leo_/.test(s)),
             lily: /Lily/.test(document.body.innerText), leo: /Thầy Leo/.test(document.body.innerText), hero: (document.querySelector('#trHome .tr-hero') || {}).innerText || '' }))()""")
         check('Đóng bảng → trang tải lại với Thầy Leo: ảnh động leo_idle ở mọi chỗ, không còn ảnh Lily',
@@ -127,7 +127,7 @@ def main():
         fr.evaluate("document.querySelector('#trVoiceSheet [data-close]').click()"); page.wait_for_timeout(400)
         fr.evaluate("document.querySelectorAll('.tr-sheet').forEach(s => s.hidden = true)")
         fr.evaluate("TeacherRoom.show('call')"); page.wait_for_timeout(500)
-        call = fr.evaluate("[...document.querySelectorAll('#trHalo img')].map(i => i.getAttribute('src'))")
+        call = fr.evaluate("[...document.querySelectorAll('#trHalo .tr-ava img:not(.ava-mood):not(.lip-img)')].map(i => i.getAttribute('src'))")
         check('Màn cuộc gọi: leo_idle (đang nghe) + leo_talk (đang nói) chồng nhau', call == ['leo_idle.webp', 'leo_talk.webp'], str(call))
         fr.evaluate("document.getElementById('trHalo').classList.add('speaking')"); page.wait_for_timeout(300)
         op = fr.evaluate("getComputedStyle(document.querySelector('#trHalo .ava-talk')).opacity")

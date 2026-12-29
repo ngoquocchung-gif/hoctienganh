@@ -28,9 +28,89 @@
   function avaImg(src, cls) {
     return '<img class="tr-ava-img' + (cls ? ' ' + cls : '') + '" src="' + src + '" alt="" draggable="false" decoding="async">';
   }
+  var MOODS = ['happy', 'wow', 'think', 'care'];
+  function moodSrc(kind) { return AVA.still.replace('_avatar', '_' + kind); }
+  var FEEL = [
+    ['care', /(^|[^\p{L}])(not quite|almost|so close|very close|try again|try once more|don.t worry|no worries|gần đúng|suýt|thử lại|chưa đúng|không sao|đừng lo|casi|inténtalo|quase|tenta de novo|presque|réessa\p{L}*|nicht ganz|quasi|riprova|hampir|coba lagi|neredeyse|tekrar dene|почти|попробуй\p{L}*)(?![\p{L}])|惜しい|もう一度|아쉬|다시 한번|差一点|再试|差一點|再試|เกือบ|ลองอีก|تقريبا|حاول مرة|लगभग|फिर से/giu],
+    ['wow', /(^|[^\p{L}])(wow|no way|oh my|really\?|that.s interesting|ồ|chà|thật á|thật sao|thú vị|bất ngờ|vaya|uau|oh là là|интересно)(?![\p{L}])|えっ|本当ですか|정말요|哇|ว้าว|واو|वाह/giu],
+    ['happy', /(^|[^\p{L}])(great|excellent|wonderful|perfect|exactly|awesome|amazing|fantastic|brilliant|well done|good job|very good|that.s right|that.s correct|giỏi|tuyệt|chính xác|đúng rồi|xuất sắc|hoàn hảo|hay lắm|muy bien|excelente|perfecto|exacto|muito bem|perfeito|ótimo|très bien|parfait|bravo|exactement|sehr gut|perfekt|genau|molto bene|perfetto|ottimo|esatto|bagus|hebat|sempurna|harika|mükemmel|çok iyi|aferin|отлично|прекрасно|молодец|верно|правильно)(?![\p{L}])|すごい|素晴らしい|その通り|完璧|いいですね|잘했|훌륭|완벽|맞아요|很好|太棒|完美|เก่ง|ยอดเยี่ยม|ถูกต้อง|ดีมาก|ممتاز|رائع|أحسنت|बहुत अच्छ|शानदार|बिल्कुल सही/giu]
+  ];
+  var lips = null, lipsRaf = 0, lipsOn = false;
+  function lipsClient() { try { return teacherLive && teacherLive.mouth ? teacherLive : null; } catch (e) { return null; } }
+  function lipsFace() {
+    if (reducedMotion() || !window.LipFace) return null;
+    var box = $('trHalo').querySelector('.ava-lips');
+    if (box && (!lips || lips.host !== box)) lips = new LipFace(box, PERSONA.id, PERSONA.id);
+    return lips;
+  }
+  function lipsTick() {
+    var c = lipsClient();
+    if (!speakingNow || !c) { lipsStop(); return; }
+    lipsRaf = requestAnimationFrame(lipsTick);
+    var m = c.mouth();
+    if (m && !lipsOn && lips.ready) { lipsOn = true; $('trHalo').classList.add('lips'); }
+    if (!lipsOn) return;
+    lips.face(moodNow || 'calm');
+    lips.draw(m);
+  }
+  function lipsStart() { if (!lipsRaf && lipsClient() && lipsFace()) lipsRaf = requestAnimationFrame(lipsTick); }
+  function lipsStop() {
+    if (lipsRaf) cancelAnimationFrame(lipsRaf);
+    lipsRaf = 0; lipsOn = false;
+    $('trHalo').classList.remove('lips');
+  }
+  var MOOD_MS = { happy: 1900, wow: 1600, care: 2000, think: 6000 };
+  var moodId = 0, moodNow = '', moodPos = 0, moodAt = 0, heardAt = 0, quietId = 0;
+  function feelingIn(text, from) {
+    var best = null;
+    FEEL.forEach(function (f) {
+      var m; f[1].lastIndex = 0;
+      while ((m = f[1].exec(text))) {
+        var end = m.index + m[0].length;
+        if (end > from) best = { mood: best ? best.mood : f[0], end: Math.max(end, best ? best.end : 0) };
+        if (!m[0]) f[1].lastIndex++;
+      }
+    });
+    return best;
+  }
+  function clearMood() {
+    if (moodId) { clearTimeout(moodId); moodId = 0; }
+    moodNow = '';
+    $('trHalo').removeAttribute('data-mood');
+  }
+  function setMood(kind, ms) {
+    var img = $('trHalo').querySelector('.ava-mood');
+    if (!img) return;
+    clearMood();
+    img.src = moodSrc(kind);
+    moodNow = kind; moodAt = Date.now();
+    $('trHalo').setAttribute('data-mood', kind);
+    if (ms !== 0) moodId = setTimeout(clearMood, ms || MOOD_MS[kind]);
+  }
+  function feelFrom(text) {
+    if (text.length < moodPos) moodPos = 0;
+    var f = text ? feelingIn(text, moodPos) : null;
+    if (!f) return;
+    moodPos = f.end;
+    if (callState === 'live' && (Date.now() - moodAt > 4500 || moodNow === 'think' || !moodAt)) setMood(f.mood);
+  }
+  function hearing(on) { $('trHalo').classList.toggle('hearing', !!on); }
+  function resetMood() {
+    clearMood(); hearing(false); lipsStop(); lipsFace();
+    if (quietId) { clearTimeout(quietId); quietId = 0; }
+    moodPos = 0; moodAt = 0; heardAt = 0;
+    MOODS.forEach(function (k) { (new Image()).src = moodSrc(k); });
+  }
+  function answerMood(d) {
+    var err = !!(d.correction && d.correction.has_error), sc = Number(d.score);
+    if (err || (isFinite(sc) && d.score !== '' && d.score != null && sc < 60)) return 'care';
+    return sc >= 95 ? 'wow' : 'happy';
+  }
+
   function avatarSvg(kind) {
+    if (MOODS.indexOf(kind) >= 0) return avaImg(moodSrc(kind));
+    if (kind === 'live') return (reducedMotion() ? avaImg(AVA.still) : avaImg(AVA.idle, 'ava-idle') + avaImg(AVA.talk, 'ava-talk')) + '<img class="tr-ava-img ava-mood" alt="" draggable="false"><div class="ava-lips"></div>';
     if (reducedMotion()) return avaImg(AVA.still);
-    if (kind === 'live') return avaImg(AVA.idle, 'ava-idle') + avaImg(AVA.talk, 'ava-talk');
     return avaImg(AVA.idle);
   }
   function paintAvatars(root) {
@@ -288,9 +368,9 @@
       + (c.has_error ? '<div class="tr-fix"><div class="w"><i>✗</i><span>' + esc(c.wrong || '') + '</span></div><div class="r"><i>✓</i><span>' + esc(c.correct || '') + '</span></div>' + (c.explanation ? '<p>' + esc(c.explanation) + '</p>' : '') + '</div>' : '')
       + '</div></div>';
   }
-  function lessonHtml(d) {
+  function lessonHtml(d, mood) {
     var ex = d.examples || [];
-    return '<div class="tr-say"><span class="tr-say-ava tr-ava" data-ava></span><div class="tr-bubble"><small>' + TEACHER + '</small>' + esc(d.teacher_message_vi || '') + '</div></div>'
+    return '<div class="tr-say"><span class="tr-say-ava tr-ava" data-ava="' + (mood || '') + '"></span><div class="tr-bubble"><small>' + TEACHER + '</small>' + esc(d.teacher_message_vi || '') + '</div></div>'
       + ((d.explanation_vi || d.english_focus || ex.length) ? '<div class="tr-blk"><div class="tr-blk-h">' + Lx('rm.lesson') + (skillOf(d) ? '<em>' + esc(skillOf(d)) + '</em>' : '') + '</div>'
         + (d.explanation_vi ? '<p class="tr-expl">' + esc(d.explanation_vi) + '</p>' : '')
         + (d.english_focus ? '<button class="tr-focus" data-lsay><span><small>' + Lx('rm.focus') + '</small><b>' + esc(d.english_focus) + '</b></span><i class="tr-spk">🔊</i></button>' : '')
@@ -358,7 +438,7 @@
     var fbHtml = answered ? feedbackHtml(d) : '';
     if ($('teacherFeedback')) $('teacherFeedback').innerHTML = fbHtml;
     var keepAudio = $('teacherLesson').querySelector('audio');
-    $('teacherLesson').innerHTML = lessonHtml(d);
+    $('teacherLesson').innerHTML = lessonHtml(d, answered ? answerMood(d) : '');
     if (keepAudio) $('teacherLesson').appendChild(keepAudio);
     $('trTask').innerHTML = taskHtml(d);
     $('teacherLesson').classList.remove('hide');
@@ -411,7 +491,7 @@
     renderLesson(d, 'resume');
   }
   function typingHtml(title, sub, skeleton) {
-    return '<div class="tr-typing"><span class="tr-mini-ava tr-ava" data-ava></span><span class="tr-typing-t"><b>' + title + '</b><small>' + sub + '</small></span><span class="tr-dots"><i></i><i></i><i></i></span></div>'
+    return '<div class="tr-typing"><span class="tr-mini-ava tr-ava" data-ava="think"></span><span class="tr-typing-t"><b>' + title + '</b><small>' + sub + '</small></span><span class="tr-dots"><i></i><i></i><i></i></span></div>'
       + (skeleton ? '<div class="tr-skel"><i></i><i class="m"></i><i class="s"></i></div>' : '');
   }
   var sent = '';
@@ -806,7 +886,7 @@
 
   function prepareCall(t) {
     current = t || null;
-    turns = []; partialYou = ''; partialTeacher = ''; wasLive = false; speakingNow = false;
+    turns = []; partialYou = ''; partialTeacher = ''; wasLive = false; speakingNow = false; resetMood();
     $('trCallTopic').textContent = topicLabel(current);
     $('trTimer').textContent = '00:00';
     var fb = $('teacherFeedback'); if (fb) fb.innerHTML = '';
@@ -844,12 +924,13 @@
   function setStatus(text) { if ($('trCallStatus')) $('trCallStatus').textContent = text || ''; }
   function fmt(sec) { var m = Math.floor(sec / 60), s = sec % 60; return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s; }
   function setCallState(state) {
+    if (callState === 'ended' && state !== 'ended') resetMood();
     callState = state;
     var live = state === 'live', ended = state === 'ended';
     var halo = $('trHalo');
     halo.classList.toggle('connecting', state === 'connecting' || state === 'reconnecting');
     halo.classList.toggle('ended', ended);
-    if (ended) halo.classList.remove('speaking');
+    if (ended) { halo.classList.remove('speaking'); resetMood(); if (wasLive) setMood('happy', 0); }
     $('trControls').classList.toggle('hide', ended);
     $('trEnded').classList.toggle('hide', !ended);
     $('trCallBack').classList.toggle('hide', !ended);
@@ -896,6 +977,8 @@
   function onSpeaking(on) {
     speakingNow = !!on;
     $('trHalo').classList.toggle('speaking', speakingNow);
+    if (speakingNow) lipsStart(); else lipsStop();
+    if (speakingNow) { hearing(false); heardAt = 0; if (quietId) { clearTimeout(quietId); quietId = 0; } if (moodNow === 'think') clearMood(); }
     if (callState === 'live') setStatus(speakingNow ? Lx('rm.speaking_now', { t: TEACHER }) : Lx('rm.your_turn'));
   }
   function onLevel(v) {
@@ -903,6 +986,18 @@
     var bar = $('trMic') && $('trMic').firstChild; if (bar) bar.style.transform = 'scaleX(' + x.toFixed(2) + ')';
     var now = Date.now();
     if (x > 0.12 && !speakingNow && callState === 'live' && now - lastLevelAt > 600) { lastLevelAt = now; setStatus(Lx('rm.listening')); }
+    if (x > 0.12 && !speakingNow && callState === 'live') {
+      if (!heardAt) heardAt = now;
+      if (moodNow === 'think') clearMood();
+      hearing(true);
+      if (quietId) clearTimeout(quietId);
+      quietId = setTimeout(function () {
+        quietId = 0; hearing(false);
+        var long = Date.now() - heardAt > 1500;
+        heardAt = 0;
+        if (long && !speakingNow && callState === 'live' && !moodNow) setMood('think');
+      }, 1000);
+    }
   }
   function onPaused(p) {
     var b = $('trCtlMute');
@@ -914,6 +1009,7 @@
   function clean(s) { s = String(s || '').trim(); return (s === '—' || s === Lx('tc.live_not_started')) ? '' : s; }
   function onSubtitle(you, teacher) {
     partialYou = clean(you); partialTeacher = clean(teacher);
+    feelFrom(partialTeacher);
     var last = turns[turns.length - 1];
     if (last && partialYou === last.u) partialYou = '';
     if (last && partialTeacher === last.t) partialTeacher = '';
@@ -922,6 +1018,7 @@
   function onTurn(user, teacher) {
     user = clean(user); teacher = clean(teacher);
     if (!user && !teacher) return;
+    moodPos = 0;
     turns.push({ u: user, t: teacher }); turns = turns.slice(-80);
     partialYou = ''; partialTeacher = '';
     renderTranscript();

@@ -128,6 +128,8 @@
     this.pendingDur = 0;
     this.cursor = 0;
     this.playing = false;
+    this.lips = null;
+    if (global.LipSync && global.LIP_MODEL) try { this.lips = new global.LipSync(ctx); } catch (e) { this.lips = null; }
   }
   Player.prototype.busy = function () { return this.sources.size > 0 || this.pending.length > 0; };
   Player.prototype.push = function (bytes) {
@@ -157,6 +159,7 @@
     var now = this.ctx.currentTime;
     if (this.cursor < now + 0.03) this.cursor = now + 0.03;
     src.start(this.cursor);
+    if (this.lips) this.lips.push(buf.getChannelData(0), this.cursor);
     this.cursor += buf.duration;
     this.sources.add(src);
     if (!this.playing) { this.playing = true; this.onSpeaking(true); }
@@ -171,6 +174,7 @@
     this.pending = [];
     this.pendingDur = 0;
     this.cursor = 0;
+    if (this.lips) this.lips.reset();
     if (this.playing) { this.playing = false; this.onSpeaking(false); }
   };
   Player.prototype.close = function () {
@@ -327,6 +331,7 @@
     this.sendText(KEEP_GOING_TEXT);
   };
 
+  LiveTeacherClient.prototype.mouth = function () { return this.player && this.player.lips && this.player.playing ? this.player.lips.now() : null; };
   LiveTeacherClient.prototype.lessonTool = function (name, args) {
     if (!this.pacer) return null;
     if (name === STEP_TOOL) {
