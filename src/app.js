@@ -1076,6 +1076,7 @@
         return `<button class="td-row${ok ? ' ok' : next && t.id === next.id ? ' now' : ''}" ${ok ? 'disabled' : `data-lp-task="${t.id}"`}><span class="ri" style="--k:${ok ? 'var(--c-success)' : 'var(--c-primary)'}">${ico(ok ? 'i-check' : (LH_SKILL_ICON[t.skill] || 'i-sparkle'))}</span><b>${esc(t.title)}</b><small>${Lx('app.learn_hub.phut', { m: nf(t.estimated_minutes) })}</small></button>`;
       };
       box.classList.toggle('done', !next);
+      if (!next && window.AppRating) window.AppRating.planDone();
       box.innerHTML = `<div class="td-head"><h2 id="todayTitle">${next ? Lx('app.today.title') : '🎉 ' + Lx('app.today.done')}</h2>${streak ? `<span class="td-streak">🔥 ${nf(streak)} ${Lx('app.progress.ngay_hoc_lien_tiep')}</span>` : ''}</div>
         <i class="prog" aria-hidden="true"><i style="width:${Math.round(done / tasks.length * 100)}%"></i></i>
         <div class="td-list">${tasks.slice().sort((a, b) => b.priority - a.priority).map(row).join('')}</div>
@@ -1623,6 +1624,7 @@
       if (UI.view === 'guide') { pushKeys(); const st = document.querySelector('#guideBody .gstat'); if (st) { const n = appKeys().gemini.length; st.className = 'gstat ' + (n ? 'ok' : 'no'); st.innerHTML = n ? `${Lx('app.web_app.ban_dang_co_key_tren_may', { n: n })}` : Lx('app.web_app.ban_chua_nhap_key_nao_lam'); } }
       Server.call('flush').catch(() => {});
       Notify.refresh();
+      if (window.AppRating) window.AppRating.soon();
     },
     isOpen() { return !$('webapp').hidden; },
   };
@@ -1688,6 +1690,7 @@
         out = { status: res.meta.status, headers: res.meta.headers || {}, body: res.body };
         if (out.status === 200 && window.AppAnalytics && String(req.url || '').split('?')[0].endsWith('/api/learning/activity')) window.AppAnalytics.activity(req.bodyText);
       } finally {
+        if (window.AppRating) window.AppRating.observe(req, out);
         if (proCtx.proFeature && window.AppPro) { try { window.AppPro.afterApi(req, out, proCtx); } catch (_) {} }
       }
       return out;
@@ -2066,6 +2069,7 @@
         ${helpTile('fKeyGuide', 'i-key', 'var(--c-warning)', Lx('app.render_settings.lay_api_key'), Lx('app.render_settings.7_buoc_3_phut'))}
         ${helpTile('fFaq', 'i-alert', 'var(--c-danger)', Lx('app.render_settings.loi_thuong_gap'), Lx('app.render_settings.het_luot_qua_tai_ghi_am'))}
       </div>
+      <div class="group" style="margin-top:12px">${setRow('fRate', 'i-sparkle', 'var(--c-warning)', Lx('app.rate.title'), Lx('app.rate.sub'))}</div>
       <div class="group" id="fContactBox" style="margin-top:12px" hidden>${setRow('fContact', 'i-chat', 'var(--k-ai)', Lx('app.render_settings.lien_he'), Lx('app.render_settings.lien_he_gui_email'))}</div>
       <div class="app-info">${Lx('app.render_settings.english_ai_tutor_gia_su_chay', { build: esc(BUILD) })}</div>
       </section></div>`;
@@ -2091,6 +2095,7 @@
     on('fGuide', () => openGuide(null));
     on('fStart', () => openGuide('start'));
     on('fFaq', () => openGuide('faq'));
+    on('fRate', () => openExternal(window.AppRating.storeUrl()));
     c.querySelector('#fCfHow').onclick = (e) => { e.preventDefault(); e.stopPropagation(); openGuide('image'); };
     on('pfLevel', () => pickProfile('level', lvRaw));
     on('pfTarget', () => pickProfile('target_level', tgRaw, { level: lvRaw }));
@@ -3012,6 +3017,7 @@
     try { await window.AppI18n.ready; } catch (e) { console.warn('[i18n]', e); }
     window.AppI18n.onChange(() => Lang.changed());
     if (window.AppAnalytics) { window.AppAnalytics.screen(UI.view); window.AppAnalytics.start(); }
+    if (window.AppRating) window.AppRating.attach({ ready: () => ROOTS.includes(UI.view) && !WebApp.isOpen() && $('sheet').hidden && !document.body.classList.contains('typing') && !document.querySelector('.mic.rec') });
     setupNav(); setupComposer();
     const LN = plugin('LocalNotifications');
     if (isNative && LN && LN.addListener) {

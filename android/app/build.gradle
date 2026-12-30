@@ -63,6 +63,7 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation "com.google.android.gms:play-services-auth-blockstore:$playServicesBlockstoreVersion"
+    implementation "com.google.android.play:review:$playReviewVersion"
     implementation platform("com.google.firebase:firebase-bom:$firebaseBomVersion")
     implementation "com.google.firebase:firebase-config"
     implementation "com.google.firebase:firebase-analytics"

@@ -399,6 +399,8 @@
 "app.render_settings.toan_bo_chuc_nang": "所有功能",
 "app.render_settings.lay_api_key": "取得鑰匙",
 "app.render_settings.7_buoc_3_phut": "7 個步驟，3 分鐘",
+"app.rate.title": "為 Engmio 評分",
+"app.rate.sub": "在 Google Play 上撰寫評論",
 "app.render_settings.loi_thuong_gap": "常見問題",
 "app.render_settings.het_luot_qua_tai_ghi_am": "額度用完、伺服器忙碌、錄音…",
 "app.render_settings.ban_chua_nhap_api_key_nao": "<div class=\"cfres no\">你還沒有輸入任何鑰匙。</div>",

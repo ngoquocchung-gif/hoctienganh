@@ -399,6 +399,8 @@
 "app.render_settings.toan_bo_chuc_nang": "すべての機能",
 "app.render_settings.lay_api_key": "鍵を取得",
 "app.render_settings.7_buoc_3_phut": "7ステップ、3分",
+"app.rate.title": "Engmioを評価する",
+"app.rate.sub": "Google Playにレビューを書く",
 "app.render_settings.loi_thuong_gap": "よくある問題",
 "app.render_settings.het_luot_qua_tai_ghi_am": "上限超過、混雑、録音…",
 "app.render_settings.ban_chua_nhap_api_key_nao": "<div class=\"cfres no\">鍵が入力されていません。</div>",

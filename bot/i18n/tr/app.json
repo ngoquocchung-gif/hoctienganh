@@ -399,6 +399,8 @@
 "app.render_settings.toan_bo_chuc_nang": "Tüm özellikler",
 "app.render_settings.lay_api_key": "Anahtar al",
 "app.render_settings.7_buoc_3_phut": "7 adım, 3 dakika",
+"app.rate.title": "Engmio'yu değerlendir",
+"app.rate.sub": "Google Play'de yorum yaz",
 "app.render_settings.loi_thuong_gap": "Sık karşılaşılan sorunlar",
 "app.render_settings.het_luot_qua_tai_ghi_am": "Kota bitti, aşırı yük, kayıt…",
 "app.render_settings.ban_chua_nhap_api_key_nao": "<div class=\"cfres no\">Hiç anahtar girmedin.</div>",

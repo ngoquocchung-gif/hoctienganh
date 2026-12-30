@@ -553,6 +553,13 @@ Dán nguyên chỉ thị sau vào đầu yêu cầu sửa app:
 - Điểm kích hoạt: Gặp giáo viên – chỉ `startCall(t)` trong `teacher_room.js` (khám phá/chọn bài miễn phí, không quảng cáo); Hội thoại Live – mở `voice.html` không quảng cáo (từ 18/12/2026 bỏ cổng lúc mở trang trong `WebApp.open`/`onLoad`; `navAd` vẫn không chạy xen kẽ khi mở trang Live), nút Start/Ôn tập `unlockAndStart()` gọi `AppWebView.session.ensure('voice')` trước `startSession()` – mỗi phiên mới cần 1 ticket, giống Gặp giáo viên; Phiên dịch Live – mở `translator.html` không quảng cáo, nút micro `start()` gọi `AppWebView.session.ensure('interp')` trước `proStart` (`POST /api/vip/translator/start`, `beforeApi` → 403 `reward_required` nếu thiếu ticket). `voice.html` không còn nút "Phiên dịch độc lập" (`#openTranslator`, khóa `vl.btn_translator` đã xóa); Phiên dịch Live mở từ thẻ ở Home.
 - Chưa có Server-Side Verification (dự án không có backend nhận callback AdMob) – ticket là dữ liệu cục bộ, cùng mức tin cậy với bộ đếm lượt trên máy.
 
+### 4.16c Mời đánh giá trên Google Play (từ 30/12/2026)
+
+- `src/rating.js` (`window.AppRating`) quyết định lúc mời, plugin gốc `StoreReview.ask()` mở bảng đánh giá của Google Play (`{launched}`); Google tự giới hạn số lần và không cho biết bảng có hiện hay người dùng chấm mấy sao.
+- Điều kiện: đã học ≥ 3 ngày khác nhau; vừa xong (≤ 10 phút) một cuộc gọi giáo viên ≥ 4 lượt nói và ≥ 90 giây, một bài có kết quả tốt, hoặc Bài hôm nay; đang ở 5 tab gốc, không mở bảng/WebApp/ghi âm; không có quảng cáo toàn màn hình trong 60 giây; không gặp lỗi máy chủ trong 10 phút; cách lần mời trước ≥ 60 ngày. Lưu ở localStorage `app_review_v1`.
+- Quy định của Google: không hỏi dò trước khi hiện bảng ("bạn thích app không?", "chấm 5 sao nhé?"), không gắn API vào nút bấm. Nút `#fRate` vì vậy chỉ mở trang Google Play. Không đổi thưởng (bỏ quảng cáo, lượt học) lấy đánh giá.
+- CHƯA thử trên máy thật; bảng chỉ hiện ở bản cài từ Google Play.
+
 ### 4.17 Luyện thi & Ngữ pháp
 
 - Trang tĩnh độc lập, không có route API mới: `bot/webapp/exam.html` (`/webapp/exam`) và `grammar.html` (`/webapp/grammar`), đăng ký ở `tools/build.py:ROUTE_MAP`, `src/app.js:ROUTES`, `bot/system/live_webapp.py` (trả file). AI gọi thẳng Gemini bằng key trên máy qua `exam_core.js` (`window.EX`), giống `vip.html`.

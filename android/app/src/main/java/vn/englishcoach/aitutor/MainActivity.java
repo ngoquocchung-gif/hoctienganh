@@ -13,6 +13,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AdsSwitchPlugin.class);
         registerPlugin(UsageAnalyticsPlugin.class);
         registerPlugin(KeyClipboardPlugin.class);
+        registerPlugin(StoreReviewPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

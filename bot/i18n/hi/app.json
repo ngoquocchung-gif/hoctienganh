@@ -399,6 +399,8 @@
 "app.render_settings.toan_bo_chuc_nang": "सभी सुविधाएँ",
 "app.render_settings.lay_api_key": "चाबी पाएँ",
 "app.render_settings.7_buoc_3_phut": "7 चरण, 3 मिनट",
+"app.rate.title": "Engmio को रेटिंग दें",
+"app.rate.sub": "Google Play पर समीक्षा लिखें",
 "app.render_settings.loi_thuong_gap": "आम समस्याएँ",
 "app.render_settings.het_luot_qua_tai_ghi_am": "कोटा खत्म, सर्वर व्यस्त, रिकॉर्डिंग…",
 "app.render_settings.ban_chua_nhap_api_key_nao": "<div class=\"cfres no\">आपने कोई चाबी नहीं डाली है।</div>",

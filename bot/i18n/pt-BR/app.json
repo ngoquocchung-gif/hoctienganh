@@ -399,6 +399,8 @@
 "app.render_settings.toan_bo_chuc_nang": "Todos os recursos",
 "app.render_settings.lay_api_key": "Obter uma chave",
 "app.render_settings.7_buoc_3_phut": "7 passos, 3 minutos",
+"app.rate.title": "Avaliar o Engmio",
+"app.rate.sub": "Escreva uma avaliação no Google Play",
 "app.render_settings.loi_thuong_gap": "Problemas comuns",
 "app.render_settings.het_luot_qua_tai_ghi_am": "Sem cota, sobrecarga, gravação…",
 "app.render_settings.ban_chua_nhap_api_key_nao": "<div class=\"cfres no\">Você não inseriu nenhuma chave.</div>",

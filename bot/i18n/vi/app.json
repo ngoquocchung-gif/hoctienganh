@@ -399,6 +399,8 @@
 "app.render_settings.toan_bo_chuc_nang": "Toàn bộ chức năng",
 "app.render_settings.lay_api_key": "Lấy chìa khóa",
 "app.render_settings.7_buoc_3_phut": "7 bước, 3 phút",
+"app.rate.title": "Đánh giá Engmio",
+"app.rate.sub": "Viết nhận xét trên Google Play",
 "app.render_settings.loi_thuong_gap": "Lỗi thường gặp",
 "app.render_settings.het_luot_qua_tai_ghi_am": "Hết lượt, quá tải, ghi âm…",
 "app.render_settings.ban_chua_nhap_api_key_nao": "<div class=\"cfres no\">Bạn chưa nhập chìa khóa nào.</div>",
