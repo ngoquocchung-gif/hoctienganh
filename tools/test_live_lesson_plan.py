@@ -105,6 +105,19 @@ check('help the learner say it as one full sentence' in text and 'help the learn
 check('A spoken answer counts only when' in text, 'giáo án: "yes", "no" hay một con số chưa tính là một lượt trả lời')
 check(head not in lt.build_system_instruction(1, 'teacher_text', snapshot=snap), 'kênh chữ không đổi')
 
+rules = 'CORRECTION RULES - for this voice session'
+check(all(t.count(rules) == 1 and t.index(rules) < t.index('LEVEL AND LANGUAGE - chosen') and 'correct it in your very next reply' in t
+          and 'thinking that it was right' in t and 'prefer natural in-character recasts' not in t for t in (text, vtext)),
+      'cả hai kênh Live: nói sai là sửa ngay ở câu đáp kế tiếp, không khen câu sai')
+check('"Now you say it."' in text and 'go straight back to the topic' in vtext, 'buổi học: cho nói lại; Hội thoại Live: sửa ngắn rồi nói tiếp')
+modes = {m: lt.build_system_instruction(1, 'teacher_live', snapshot={'profile': {'correction_mode': m}, 'skills': {}})
+         for m in ('Nhẹ nhàng', 'Giáo viên', 'Sửa kỹ', 'Không sửa khi nói')}
+check(all('correct every clear mistake (CORRECTION RULES)' in modes[m] and 'prefer natural recasts (Level 1)' not in modes[m] for m in list(modes)[:3]),
+      'mức mặc định "Nhẹ nhàng" cũng sửa mọi lỗi rõ ràng')
+later = modes['Không sửa khi nói']
+check('correct it in your very next reply' not in later and 'always before the end' in later, '"Không sửa khi nói": để tới chỗ nghỉ nhưng vẫn sửa đủ')
+check(rules not in lt.build_system_instruction(1, 'teacher_text', snapshot=snap), 'kênh chữ giữ cách sửa cũ')
+
 pace = (Path(__file__).resolve().parents[1] / 'bot/webapp/live_teacher.js').read_text(encoding='utf-8')
 share = float(re.search(r'STEP_DONE_SHARE = ([0-9.]+)', pace).group(1))
 free = int(re.search(r'freeTeacherMin: (\d+)', (Path(__file__).resolve().parents[1] / 'src/premium.js').read_text(encoding='utf-8')).group(1)) * 60

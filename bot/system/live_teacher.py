@@ -110,6 +110,12 @@ _CORRECTION_PREFS = {
     'sửa kỹ': 'Thorough - the learner explicitly wants more correction: use guided self-correction more often, including smaller recurring errors, but keep the conversation moving.',
     'không sửa khi nói': 'Do not interrupt while speaking - during conversation use only natural recasts; log meaningful mistakes quietly and go through the most important one or two at a natural pause or at the end.',
 }
+_LIVE_CORRECTION_PREFS = {
+    'nhẹ nhàng': 'Gentle - correct every clear mistake (CORRECTION RULES), with a soft, short and encouraging wording and little grammar talk.',
+    'giáo viên': 'Teacher - correct every clear mistake (CORRECTION RULES) and add a short reason.',
+    'sửa kỹ': 'Thorough - correct every clear mistake (CORRECTION RULES), always with the reason, and let the learner practise the pattern in one more sentence.',
+    'không sửa khi nói': 'Do not interrupt while speaking - the learner asked for this, so keep the corrections for the next natural pause (CORRECTION RULES).',
+}
 _STYLE_PREFS = {
     'friendly teacher': 'Friendly Teacher - warm, encouraging, patient.',
     'strict teacher': 'Strict Teacher - demanding and precise, still respectful and never harsh.',
@@ -411,7 +417,7 @@ _LEVEL_ENGLISH_RULES = {
     'A2': (
         '- A2 - elementary. Simple, slow English: sentences of about 5-8 words, common words. Explain new words with simple '
         'paraphrases and examples, never with translation.\n'
-        '- Ask simple questions and offer a sample answer the learner can adapt; recast their answers into correct English to repeat.'
+        '- Ask simple questions and offer a sample answer the learner can adapt; when an answer has a mistake, say so kindly and give the correct sentence to repeat.'
     ),
     'B1': (
         '- B1 - intermediate. Clear, everyday English at a moderate pace, sentences of about 8-12 words. Explain a grammar point, '
@@ -556,8 +562,8 @@ def topic_rule(client_context: dict | None) -> str:
             f'character with your first line. If a LEVEL AND LANGUAGE block is present it decides how much {sup} you use '
             f'around the scene; at A1-A2 keep every in-character line very short and give {gloss} right after it. Stay in character, keep the scene realistic and moving, and let the learner '
             'do most of the talking. If they freeze, give a small hint or two possible answers, then wait.',
-            '- Corrections during the scene: prefer natural in-character recasts. For an important or recurring mistake, '
-            'step out briefly ("Quick tip: ..."), let them say the line again, then continue in character.',
+            '- Corrections during the scene: when a line has a mistake, step out for one short sentence ("Quick tip: ..."), say the correct line, '
+            'let them say it again, then continue in character. Follow CORRECTION RULES.',
             '- When the scene reaches a natural end, step out of the role: one thing they did well, the one or two most '
             'useful improvements with better phrases they could have used, then replay it with a twist or a '
             'harder version. The end of a scene is not the end of the lesson.',
@@ -589,7 +595,7 @@ def topic_rule(client_context: dict | None) -> str:
             + ('rephrase a sentence' if eng else f'translate a short {sup} sentence') + ', make a question. Confirm right answers briefly; for a wrong answer give the '
             'correct form and a one-line reason, then let the learner say it again.',
             '  6. Freer practice: personal questions or a short role-play in which the learner must use the structure '
-            'naturally; recast mistakes and log the important ones with your tools.',
+            'naturally; correct every mistake with this structure at once and log the important ones with your tools.',
             '  7. Wrap-up: sum up the rule in 2-3 points, ask the learner for one last sentence of their own, and suggest what '
             'to practise next.',
             ('- Explanation language: English (the learner chose it). If a LEVEL AND LANGUAGE block is present, follow it. '
@@ -690,10 +696,60 @@ _ANSWER_RULES = {
     'voice_live': (
         'LEARNER ANSWERS - rules for every answer in this session.\n'
         + _ANSWER_COMMON +
-        '- Short answers are natural in a conversation. When the learner keeps answering with single words, say the full sentence naturally as a recast and ask '
+        '- Short answers are natural in a conversation. When the learner keeps answering with single words, say the full sentence naturally and ask '
         'one easy follow-up that invites a longer answer. At A1-A2 invite them now and then to repeat the full sentence.'
     ),
 }
+
+
+_CORRECTION_HEAD = (
+    'CORRECTION RULES - for this voice session they replace "Correct only when useful", "Never correct every small mistake" and the silent '
+    'recast (Level 1) of the Master System Instruction.\n'
+    '- The learner must never leave a wrong sentence thinking that it was right.\n'
+)
+_CORRECTION_NOW = (
+    '- After every learner turn, check the English before you reply: grammar, missing words, word order, wrong word, wrong meaning, clearly wrong pronunciation. If there is '
+    'a mistake, correct it in your very next reply, before your next question or a new topic.\n'
+    '- Make it clear that something was wrong. Repeating the correct sentence as if you were only agreeing is not enough, because the learner does not notice it. '
+    'Say what to change: "Almost! Not \'I very like\' - we say \'I really like\'."\n'
+    '- Never say "correct", "perfect", "exactly" or "great sentence" about a sentence with a mistake. You may react to the meaning first in a few words.\n'
+    '- Several mistakes in one turn: give one corrected version of the whole sentence that fixes all of them, and explain only the most important one.\n'
+)
+_CORRECTION_LIMITS = (
+    '- Pronunciation: correct a word when you clearly heard it wrong (a wrong sound, a missing final sound or wrong stress that changes or hides the word). Say it slowly and let the '
+    'learner repeat it. If you are not sure what you heard, ask them to say it again; never invent a mistake.\n'
+    '- These are not mistakes: normal informal speech, an understandable accent, hesitation, a slip the learner fixes alone, and words in their own language. When they use their own '
+    'language because a word is missing, give them the English and let them say it.\n'
+    '- Be warm, short and never harsh. If the learner asks you in this session to correct less, do as they ask.'
+)
+_CORRECTION_RULES = {
+    'teacher_live': (
+        _CORRECTION_HEAD + _CORRECTION_NOW +
+        '- Order: what to change -> the correct sentence -> a reason of a few words -> "Now you say it." Then wait and listen. For a mistake they have been taught before, '
+        'give a hint first and let them fix it. If the second try is still wrong, say kindly that it is not quite right yet, say the sentence once more and move on; bring it back later.\n'
+        '- In a step where the learner speaks alone for a longer time, let them finish, then correct all clear mistakes one by one.\n'
+        + _CORRECTION_LIMITS),
+    'voice_live': (
+        _CORRECTION_HEAD + _CORRECTION_NOW +
+        '- This is a conversation, so keep each correction to one or two short sentences: what to change and the correct sentence. Let the learner say it once, then '
+        'go straight back to the topic. Explain the grammar only when they ask or repeat the mistake.\n'
+        + _CORRECTION_LIMITS),
+}
+_CORRECTION_LATER = (
+    _CORRECTION_HEAD +
+    '- The learner chose "do not correct while I am speaking". Do not interrupt their story. At the next natural pause, at least every few turns and always before the end, '
+    'go through all clear mistakes: what they said, the correct sentence, and let them say it once.\n'
+    '- Until then never call a sentence with a mistake correct or perfect.\n'
+    + _CORRECTION_LIMITS
+)
+
+
+def correction_rules(channel, mode=''):
+    if channel not in _CORRECTION_RULES:
+        return ''
+    if str(mode or '').strip().lower() == 'không sửa khi nói':
+        return _CORRECTION_LATER
+    return _CORRECTION_RULES[channel]
 
 
 def build_system_instruction(chat_id: int, channel: str, *, first_name: str = '', client_context: dict | None = None,
@@ -712,7 +768,10 @@ def build_system_instruction(chat_id: int, channel: str, *, first_name: str = ''
         lang_key = 'immersion' if p.get('explanation_language') == 'en' else ''
     ctx = language.language_context(p)
     lang_pref = _language_pref(lang_key, ctx) or 'not set - decide by level and the moment'
-    correction = _pref(_CORRECTION_PREFS, p.get('correction_mode'), 'not set - apply section 5 as written')
+    if channel in LIVE_CHANNELS:
+        correction = _pref(_LIVE_CORRECTION_PREFS, p.get('correction_mode'), 'not set - follow CORRECTION RULES')
+    else:
+        correction = _pref(_CORRECTION_PREFS, p.get('correction_mode'), 'not set - apply section 5 as written')
     style = _pref(_STYLE_PREFS, p.get('teacher_style'), 'not set')
     tools = channel in LIVE_CHANNELS
     live_level = chosen_live_level(client_context) if tools else ''
@@ -737,6 +796,10 @@ def build_system_instruction(chat_id: int, channel: str, *, first_name: str = ''
         level_block = '\n' + lesson_plan.prompt_block(plan) + '\n' + level_block
     if channel in _ANSWER_RULES:
         level_block = '\n' + _ANSWER_RULES[channel] + '\n' + level_block
+    corrections = correction_rules(channel, p.get('correction_mode'))
+    if corrections:
+        level_block = '\n' + corrections + '\n' + level_block
+        precedence += ' The CORRECTION RULES block decides when and how you correct mistakes in this session - follow it.'
     medium = ('The conversation is real-time voice. The learner can see live subtitles of what both of you say.' if tools
               else 'This channel is described in CHANNEL below.')
     who = persona(client_context)

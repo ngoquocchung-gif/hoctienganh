@@ -31,7 +31,7 @@ _TALK_STEPS = (
      'the parts swapped.', ('situations',)),
     ('long_turn', 'Longer speaking turn', 110, 3,
      'Ask the learner to speak alone about the topic for thirty seconds to one minute (at A1-A2: three to five simple sentences, with '
-     'your help). Do not interrupt. Then praise one specific thing, correct the two or three most useful mistakes and let the learner '
+     'your help). Do not interrupt. Then praise one specific thing, correct every clear mistake one by one and let the learner '
      'say it again, better.', ()),
     ('recall', 'Recall', 70, 3,
      'Without giving the answers, ask the learner to remember four or five phrases or corrections from today and use each one in a new '
@@ -133,7 +133,7 @@ _EXTRAS = (
                         'learner tell the story back in their own words.'),
     ('Speed round', 'Ask ten very short questions about today\'s topic, one at a time, and let the learner answer quickly. Then let the '
                     'learner ask you five questions.'),
-    ('One sentence each', 'Build a funny story together about today\'s topic, one sentence each, for at least ten sentences. Recast mistakes.'),
+    ('One sentence each', 'Build a funny story together about today\'s topic, one sentence each, for at least ten sentences. Correct every wrong sentence before you add yours.'),
     ('Choose and explain', 'Offer five choices connected with today\'s topic ("this or that?"). The learner chooses and gives a reason each time; '
                            'sometimes you politely disagree.'),
     ('Clear pronunciation', 'Take five useful sentences from today. For each one, model the stress and the final sounds, let the learner repeat, '

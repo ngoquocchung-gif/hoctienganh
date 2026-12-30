@@ -188,6 +188,7 @@ Không có source-code file nào vừa phải được đọc cho mọi thay đ�
 
 - Khối "LEARNER ANSWERS" (`_ANSWER_RULES` trong `live_teacher.py`) nằm trước giáo án và khối LEVEL AND LANGUAGE, chỉ cho hai kênh Live. Chung: nhớ điều người học đã kể, không hỏi lại; câu sau mâu thuẫn câu trước hoặc không khớp câu hỏi thì hỏi lại một câu ngắn có hai lựa chọn, không trách.
 - `teacher_live`: câu trả lời một từ hoặc dở dang được giúp nói lại đủ câu, tối đa hai lần thử, chỉ khen "chính xác" khi đủ câu và đúng; "yes", "no" hay một con số không tính vào số lượt trả lời của giáo án. `voice_live`: chỉ nói mẫu câu đầy đủ và hỏi gợi mở.
+- Khối "CORRECTION RULES" (`correction_rules()`, từ 30/12/2026) đứng ngay trước "LEARNER ANSWERS", chỉ cho hai kênh Live, thay quy tắc "không sửa mọi lỗi nhỏ" ở mục 5 Master prompt: mọi lỗi rõ ràng (ngữ pháp, từ, trật tự, phát âm nghe rõ là sai) phải được nói ra và sửa ngay ở câu đáp kế tiếp, không khen câu sai, không chỉ lặp khéo câu đúng. `teacher_live` cho nói lại; `voice_live` sửa một–hai câu rồi nói tiếp. Cách sửa lỗi "Không sửa khi nói" → gom lại ở chỗ nghỉ và trước khi kết thúc; ba mức còn lại chỉ khác lời lẽ (`_LIVE_CORRECTION_PREFS`). Không tính là lỗi: nói thân mật, giọng vùng miền vẫn hiểu được, tự sửa, dùng tiếng mẹ đẻ. Kênh chữ không đổi.
 
 ### 4.7 Model Gemini / TTS
 
