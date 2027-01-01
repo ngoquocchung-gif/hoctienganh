@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.WebView;
@@ -150,6 +151,7 @@ final class MaxNativeSlot {
 
         @Override
         public void onNativeAdLoadFailed(@NonNull String unit, @NonNull MaxError error) {
+            Log.w("MaxAds", "Native ad not loaded: " + error.getCode() + " " + error.getMessage());
             if (!destroyed && current == null) events.send("nativeAdFailedToLoad");
         }
     }

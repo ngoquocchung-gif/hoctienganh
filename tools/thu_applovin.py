@@ -36,7 +36,7 @@ for i in range(20):
     if '"r":true' in v: break
     time.sleep(5)
 print('san sang sau', i * 5, v); time.sleep(30); print(js(ST))
-print('\n'.join([l[:400] for l in sh('logcat','-d').splitlines() if 'ative' in l and ('AppLovin' in l or 'MaxAds' in l or 'e1b2c3' in l)][-40:]))
+print('\n'.join([l[:900] for l in sh('logcat','-d').splitlines() if 'MaxAds' in l][-10:]))
 print('native', js("JSON.stringify({nat:Ads.nativeOwnsHome(),slot:(e=>e&&!e.hidden&&JSON.stringify(e.getBoundingClientRect()))(document.querySelector('#nativeSlot'))})"))
 js("document.querySelector('#nativeSlot').scrollIntoView({block:'center'});1"); time.sleep(3); shot('3-trang-chu-native')
 js("document.querySelector('#nativeSlot').scrollIntoView({block:'end'});1"); time.sleep(2); shot('4-cuon')
@@ -51,8 +51,16 @@ sh('shell', 'am', 'force-stop', PKG); sh('shell', 'svc', 'wifi', 'enable'); star
 if 'MainActivity' not in sh('shell', 'dumpsys', 'activity', 'activities').split('topResumedActivity')[1][:150]: sh('shell', 'input', 'keyevent', '4'); time.sleep(3)
 pid = connect(); time.sleep(20); print(js(ST))
 js("window.__r=null;Ads.showRewarded('teacher').then(r=>__r=r);1"); time.sleep(8); shot('9-video-thuong'); time.sleep(35); shot('10-video-het')
-w = [int(x) for x in sh('shell', 'wm', 'size').split()[-1].split('x')]; d = int(sh('shell', 'wm', 'density').split()[-1]) / 160
-sh('shell', 'input', 'tap', str(int(w[0] * .087)), str(int(w[1] * .037))); time.sleep(3); print(sh('shell', 'dumpsys', 'activity', 'activities').split('topResumedActivity')[1][:150]); time.sleep(4); print('thuong', js('JSON.stringify(window.__r)')); shot('11-dong-video')
+sh('shell', 'uiautomator', 'dump', '/sdcard/u.xml'); import re
+ui = sh('shell', 'cat', '/sdcard/u.xml'); print('man hinh', re.findall(r'class="([^"]+)"[^>]*?clickable="true"[^>]*?bounds="([^"]+)"', ui)[:15])
+for i in range(3):
+    if 'MainActivity' in sh('shell', 'dumpsys', 'activity', 'activities').split('topResumedActivity')[1][:90]: break
+    b = [tuple(map(int, re.findall(r'\d+', x))) for x in re.findall(r'clickable="true"[^>]*?bounds="([^"]+)"', sh('shell', 'cat', '/sdcard/u.xml'))]
+    b = [x for x in b if x[3] < 400 and x[2] - x[0] < 300]
+    if b: sh('shell', 'input', 'tap', str((b[0][0] + b[0][2]) // 2), str((b[0][1] + b[0][3]) // 2))
+    else: sh('shell', 'input', 'keyevent', '4')
+    time.sleep(6); shot(f'10b-{i}'); sh('shell', 'uiautomator', 'dump', '/sdcard/u.xml')
+print(sh('shell', 'dumpsys', 'activity', 'activities').split('topResumedActivity')[1][:150]); time.sleep(4); print('thuong', js('JSON.stringify(window.__r)')); shot('11-dong-video')
 print(js(ST))
 print('con song', sh('shell', 'pidof', PKG).strip() == pid)
 log = sh('logcat', '-d')
