@@ -256,7 +256,7 @@ public class MaxAdsPlugin extends Plugin {
                 call.reject("not_ready");
                 return;
             }
-            appOpen.showAd(getActivity());
+            appOpen.showAd();
             call.resolve();
         });
     }
