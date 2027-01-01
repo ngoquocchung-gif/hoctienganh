@@ -562,7 +562,7 @@ Dán nguyên chỉ thị sau vào đầu yêu cầu sửa app:
 - Thưởng khi mua: app của người được mời gửi `bought` kèm mã khách hàng RevenueCat (`AppPro.customerId()`); Worker tự hỏi `GET /v1/subscribers/{id}` bằng khóa SDK công khai (`RC_PUBLIC_KEY`), không tin số liệu app gửi và không cần webhook hay khóa bí mật. Chỉ nhận giao dịch Google Play thật, đã trả tiền, lần đầu, không hoàn tiền; một hóa đơn dùng một lần. Cron `settlePurchases` cộng sau 7 ngày, kiểm tra lại ngày 35 (hoàn tiền thì lấy lại), rồi xóa mã khách hàng.
 - Mọi phần thưởng vào `referral_users.bank` trước, chỉ bắt đầu tính ngày khi app hỏi `status` với `paid: false`; đang trả phí (`AppPro.isPaid()`) thì phần còn lại quay về `bank`. Tổng tối đa 365 ngày.
 - `AppPro.setGift(ms còn lại)` lưu `app_pro_gift_v1`; `isPro() = isPaid() || isGift()`, PRO tặng cần đối chiếu máy chủ trong 3 ngày. Trang gói dùng `isPaid()` nên người đang có PRO tặng vẫn mua được.
-- Phải chạy migration và deploy Worker TRƯỚC khi phát hành bản app này. CHƯA thử với Google Play thật, RevenueCat thật và máy Android thật. Test: `tools/test_referral.mjs`.
+- Migration `0004`, `0005` và Worker đã lên Cloudflare 01/01/2027. CHƯA thử với lần mua thật và máy Android thật. Test: `tools/test_referral.mjs`.
 
 ### 4.16c Mời đánh giá trên Google Play (từ 30/12/2026)
 
