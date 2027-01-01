@@ -127,7 +127,7 @@ const AD_CALLS = /^(initialize|showBanner|prepare|load|show(Interstitial|Reward|
   check(away === false && shown() === true, 'AppLovin: rời Trang chủ thì ẩn quảng cáo gốc, quay lại thì hiện');
   const r = await a.Ads.showRewarded('teacher');
   check(r.status === 'rewarded' && a.Ads.redeem(r.token) && !a.Ads.redeem(r.token), 'AppLovin: xem hết video thưởng thì được một lượt, mã chỉ dùng một lần', JSON.stringify(r));
-  check((await a.Ads.showRewarded('teacher')).status === 'dismissed', 'AppLovin: đóng video giữa chừng thì không được lượt');
+  check((await Promise.all([a.Ads.showRewarded('teacher'), tick(600)]))[0].status === 'dismissed', 'AppLovin: đóng video giữa chừng thì không được lượt');
   a.Ads.sessionStart = 0; a.Ads.lastFullscreenEnd = 0; a.Ads.interReady = true;
   a.change({ enabled: false }); await tick();
   const n = a.maxCalls.length;
