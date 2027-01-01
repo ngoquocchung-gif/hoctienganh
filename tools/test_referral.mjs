@@ -10,7 +10,7 @@ let bad = 0;
 const check = (ok, m, d) => { console.log((ok ? '  ✓ ' : '  ✗ ') + m + (ok || d === undefined ? '' : ' ' + JSON.stringify(d))); if (!ok) bad++; };
 const DAY = 86400000;
 let T = Date.UTC(2027, 0, 5, 3);
-const env = { DB: createD1(), BUCKET: createR2({ clock: () => T }), INSTALL_SALT: 'test', REVENUECAT_KEY: 'goog_test' };
+const env = { DB: createD1(), BUCKET: createR2({ clock: () => T }), INSTALL_SALT: 'test' };
 const dev = (n) => String(n).repeat(64).slice(0, 64);
 async function api(device, action, extra = {}) {
   const req = new Request('https://x.workers.dev/v1/referral', { method: 'POST', headers: { 'content-type': 'application/json', 'x-install-id': 'install-' + String(device).slice(0, 20), 'cf-connecting-ip': String(device).slice(0, 8) }, body: JSON.stringify({ device, action, ...extra }) });
@@ -62,7 +62,7 @@ const rcOf = (d) => '$RCAnonymousID:' + d.slice(0, 32);
 {
   const B = 'b0'.repeat(32), b = await api(B, 'status');
   const f1 = await friendOf(b.code);
-  check((await buy(f1, sub(90))).state === 'hold' && RC.asked.at(-1)[1] === 'Bearer goog_test', 'bạn mua gói 3 tháng: máy chủ tự hỏi RevenueCat rồi giữ chờ 7 ngày');
+  check((await buy(f1, sub(90))).state === 'hold' && RC.asked.at(-1)[1] .startsWith('Bearer goog_'), 'bạn mua gói 3 tháng: máy chủ tự hỏi RevenueCat rồi giữ chờ 7 ngày');
   T += 6 * DAY; await cron();
   check(left(await api(B, 'status')) === 0, 'chưa đủ 7 ngày: chưa cộng');
   T += DAY; RC.down = true; await cron();

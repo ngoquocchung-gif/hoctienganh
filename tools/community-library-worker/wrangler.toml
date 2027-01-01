@@ -7,7 +7,6 @@ workers_dev = true
 BUCKET_NAME = "eat-community-library"
 R2_LIBRARY_BUDGET_BYTES = "8000000000"
 OTHER_R2_USAGE_BYTES = "0"
-REVENUECAT_KEY = "goog_XJuJEpuuIGoCDjasQkrxmagRnUI"
 
 [[r2_buckets]]
 binding = "BUCKET"

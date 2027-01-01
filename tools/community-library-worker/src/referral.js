@@ -10,6 +10,7 @@ export const HOLD_DAYS = 7;
 export const RECHECK_DAYS = 35;
 export const BANK_MAX_DAYS = 365;
 const SETTLE_LIMIT = 10;
+const RC_PUBLIC_KEY = 'goog_XJuJEpuuIGoCDjasQkrxmagRnUI';
 const RC_USER = /^[A-Za-z0-9$:._@-]{8,100}$/;
 const NEW_DEVICE_MS = DAY;
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -74,8 +75,8 @@ async function learned(env, device, now) {
   return json({ ok: true, rewarded: true });
 }
 
-async function purchases(env, rcUser) {
-  const r = await fetch('https://api.revenuecat.com/v1/subscribers/' + encodeURIComponent(rcUser), { headers: { authorization: 'Bearer ' + env.REVENUECAT_KEY } });
+async function purchases(rcUser) {
+  const r = await fetch('https://api.revenuecat.com/v1/subscribers/' + encodeURIComponent(rcUser), { headers: { authorization: 'Bearer ' + RC_PUBLIC_KEY } });
   if (!r.ok) throw new Error('revenuecat ' + r.status);
   const d = await r.json();
   return Object.values((d.subscriber && d.subscriber.subscriptions) || {});
@@ -99,8 +100,7 @@ async function bought(env, device, rcUser, now) {
   if (!c) return fail('not_found');
   const old = await env.DB.prepare('SELECT state FROM referral_buys WHERE device = ?').bind(device).first();
   if (old) return json({ ok: true, state: old.state });
-  if (!env.REVENUECAT_KEY) return fail('paused');
-  const p = firstPurchase(await purchases(env, rcUser), c.created_at - DAY);
+  const p = firstPurchase(await purchases(rcUser), c.created_at - DAY);
   if (!p) return json({ ok: true, state: 'none' });
   const row = await env.DB.prepare('INSERT OR IGNORE INTO referral_buys (device, code, rc_user, tx, days, bought_at, check_at) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING state')
     .bind(device, c.code, rcUser, (await sha256Hex('rc:' + p.tx)).slice(0, 40), p.days, p.at, p.at + HOLD_DAYS * DAY).first();
@@ -129,7 +129,7 @@ export async function settlePurchases(env, now) {
   for (const b of due.results || []) {
     let kept;
     try {
-      const list = await purchases(env, b.rc_user);
+      const list = await purchases(b.rc_user);
       const real = list.filter(isReal);
       const tx = await Promise.all(real.map(async (s) => (await sha256Hex('rc:' + txOf(s))).slice(0, 40)));
       kept = tx.includes(b.tx) || real.some((s) => Date.parse(s.expires_date) > now);
