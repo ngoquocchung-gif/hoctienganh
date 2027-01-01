@@ -4,4 +4,16 @@
         <key>ads_enabled</key>
         <value>false</value>
     </entry>
+    <entry>
+        <key>ads_admob</key>
+        <value>true</value>
+    </entry>
+    <entry>
+        <key>ads_applovin</key>
+        <value>false</value>
+    </entry>
+    <entry>
+        <key>ads_applovin_config</key>
+        <value></value>
+    </entry>
 </defaultsMap>

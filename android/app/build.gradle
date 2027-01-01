@@ -65,6 +65,11 @@ dependencies {
     implementation "com.google.android.gms:play-services-auth-blockstore:$playServicesBlockstoreVersion"
     implementation "com.google.android.play:review:$playReviewVersion"
     implementation "com.android.installreferrer:installreferrer:$installReferrerVersion"
+    implementation "com.applovin:applovin-sdk:$appLovinVersion"
+    implementation "com.applovin.mediation:google-adapter:$maxGoogleVersion"
+    implementation "com.applovin.mediation:facebook-adapter:$maxMetaVersion"
+    implementation "com.applovin.mediation:bytedance-adapter:$maxPangleVersion"
+    implementation "com.google.android.gms:play-services-ads-identifier:$playServicesAdIdVersion"
     implementation platform("com.google.firebase:firebase-bom:$firebaseBomVersion")
     implementation "com.google.firebase:firebase-config"
     implementation "com.google.firebase:firebase-analytics"

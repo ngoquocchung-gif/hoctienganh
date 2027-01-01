@@ -109,7 +109,7 @@ if small:
     refs.append(('drawable', small, 'capacitor.config.json'))
 unres = []
 for t, n, src in refs:
-    ok = (t, n) in have or (t == 'color' and n in lib_colors) or (t == 'style' and (n in lib_styles or ('style', n) in have))
+    ok = (t, n) in have or (t == 'color' and n in lib_colors) or (t == 'style' and (n in lib_styles or ('style', n) in have or n.startswith('Widget.AppCompat.')))
     if t == 'drawable' and not ok:
         ok = ('mipmap', n) in have
     if not ok:
@@ -150,7 +150,7 @@ check(plugins and sorted(plugins) == sorted(registered), 'MainActivity đăng k�
 check('PersistStorePlugin' not in plugins or 'play-services-auth-blockstore' in gradle, 'build.gradle có thư viện Block Store cho PersistStorePlugin')
 
 defaults = {e.findtext('key'): e.findtext('value') for e in ET.parse(RES / 'xml' / 'remote_config_defaults.xml').getroot()}
-check(defaults == {'ads_enabled': 'false'}, 'Remote Config: ads_enabled mặc định false', str(defaults))
+check(defaults == {'ads_enabled': 'false', 'ads_admob': 'true', 'ads_applovin': 'false', 'ads_applovin_config': ''}, 'Remote Config: mặc định tắt quảng cáo, AdMob sẵn sàng, AppLovin tắt', str(defaults))
 root_gradle = (APP / 'android' / 'build.gradle').read_text(encoding='utf-8')
 check('com.google.firebase:firebase-config' in gradle and 'firebaseBomVersion' in gradle and 'com.google.gms:google-services' in root_gradle, 'Gradle có Firebase Remote Config và plugin google-services')
 debug = re.search(r'\bdebug \{(.*?)\}', gradle, re.S)

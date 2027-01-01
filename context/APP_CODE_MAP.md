@@ -890,6 +890,7 @@ Kiểm tra lẫn giọng bài đã lưu: `vip_lesson_core.js` `checkLessonVoices
 **Bắt buộc:**
 - `src/ads.js`
 - Công tắc từ xa `ads_enabled`: `android/app/src/main/java/vn/englishcoach/aitutor/AdsSwitchPlugin.java`, `android/app/src/main/res/xml/remote_config_defaults.xml`, `android/app/build.gradle` (Firebase, App ID Debug), test `tools/test_ads_switch.mjs`
+- AppLovin MAX (Meta, Pangle): `MaxAdsPlugin.java`, `MaxNativeSlot.java` (cùng thư mục `AdsSwitchPlugin.java`), `android/app/src/main/res/layout/max_native_ad.xml`, `android/variables.gradle` (phiên bản SDK/adapter), `android/build.gradle` (kho Pangle), `src/ads.js` (`pickProvider`, `allowed`, `maxNativeFeed`), `src/analytics.js` (`optInRegion`); test `tools/test_ads_switch.mjs`
 - Thống kê Firebase Analytics: `src/analytics.js`, `android/app/src/main/java/vn/englishcoach/aitutor/UsageAnalyticsPlugin.java`, `MainActivity.java`, `AndroidManifest.xml` (3 cờ thu thập), `android/app/build.gradle`, khóa `app.analytics.*` + `priv.fa_*`, `src/privacy.html`, test `tools/test_analytics.mjs`
 - `src/app.js` (các điểm gọi `Ads.block`, `onView`, `onWebApp`, `beforeAction`; `AppHost.lessonBreak(ms)`)
 - `bot/i18n/*/app.json` (`ads.defaults.*`: câu dò điểm dừng, phải khớp `bot.json` cùng ngôn ngữ)

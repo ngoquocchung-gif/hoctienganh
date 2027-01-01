@@ -45,6 +45,7 @@
   }
 
   const api = {
+    optInRegion,
     async start() {
       const Cap = window.Capacitor;
       try {

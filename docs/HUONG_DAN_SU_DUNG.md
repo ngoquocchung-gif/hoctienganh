@@ -216,7 +216,7 @@ _App lưu gì, gửi đi đâu_
 - Khi dùng AI, câu trả lời, bài viết, giọng nói và hồ sơ học (tên gọi, trình độ, mục tiêu) được gửi tới **Google Gemini** bằng chìa khóa của bạn.
 - Khi thư viện cộng đồng được bật, nội dung học do AI tạo (bài học, bài luyện, ảnh, audio) được **tự động chia sẻ** lên đó, không gồm dữ liệu cá nhân. Đừng đưa thông tin riêng tư vào chủ đề bài.
 - Việc mua PRO do **Google Play** và RevenueCat xử lý; app không nhìn thấy số thẻ của bạn.
-- Quảng cáo do Google AdMob cung cấp. Nếu có nút **Quyền riêng tư quảng cáo** trong tab Cá nhân, bạn có thể đổi lựa chọn bất cứ lúc nào.
+- Quảng cáo do Google AdMob / AppLovin cung cấp. Nếu có nút **Quyền riêng tư quảng cáo** trong tab Cá nhân, bạn có thể đổi lựa chọn bất cứ lúc nào.
 - Quyền app xin: **Micro** (luyện nói, giáo viên AI, phiên dịch) và **Thông báo** (nhắc học). Có thể tắt trong Cài đặt điện thoại.
 
 <a id="15-faq"></a>

@@ -149,6 +149,35 @@ Test: `node tools/test_rewarded_sessions.mjs` (trong `npm test`: video thưởng
 4. Google Cloud Console của dự án đó → bật **Firebase Remote Config Realtime API** nếu chưa bật.
 5. Khi muốn có quảng cáo: đổi `ads_enabled` thành `true` → **Xuất bản**.
 
+### 2.1b2 Công tắc từng hãng: AdMob và AppLovin MAX (kèm Meta, Pangle)
+
+Tất cả đổi trong Firebase → **Remote Config** → **Xuất bản**, không cần ra bản app mới (từ bản có `MaxAdsPlugin.java`).
+
+| Tham số | Kiểu | Mặc định | Tác dụng |
+|---|---|---|---|
+| `ads_enabled` | Boolean | `false` | Công tắc tổng. Tắt là không hãng nào chạy |
+| `ads_admob` | Boolean | `true` | Bật/tắt AdMob |
+| `ads_applovin` | Boolean | `false` | Bật/tắt AppLovin MAX |
+| `ads_applovin_config` | JSON | trống | SDK key và mã quảng cáo của AppLovin |
+
+Nội dung `ads_applovin_config` (loại nào chưa có mã thì để trống, app bỏ qua loại đó):
+
+```json
+{"sdkKey":"","banner":"","interstitial":"","rewarded":"","appOpen":"","native":""}
+```
+
+- Mỗi lần chạy app chỉ dùng **một** đường: `ads_applovin` bật và có SDK key cùng ít nhất một mã thì dùng AppLovin MAX, còn lại dùng AdMob. Hai đường không gọi song song ở cùng một chỗ.
+- Tắt hãng đang chạy: quảng cáo dừng ngay cả khi app đang mở. Chuyển sang hãng kia: áp dụng từ lần mở app sau.
+- AdMob, Meta Audience Network và Pangle chạy chung đấu giá trong MAX khi được bật ở trang quản trị AppLovin (Mediation → Manage → Networks); bật/tắt từng hãng đó tại trang này, app đã có sẵn adapter. Mỗi hãng cần tài khoản và duyệt riêng.
+- Cả năm chỗ đặt (banner, xen kẽ, video thưởng, mở app, quảng cáo gốc ở Trang chủ) và giới hạn tần suất giống nhau giữa hai hãng. Người PRO không thấy quảng cáo của hãng nào.
+- Hỏi đồng ý (UMP) vẫn do AdMob đảm nhiệm. Ở châu Âu mà không hỏi được thì báo cho AppLovin là chưa đồng ý.
+
+Các bước khi đã có tài khoản AppLovin: tạo app `vn.englishcoach.aitutor` và 5 ad unit → lấy SDK key → điền `ads_applovin_config` → bật `ads_applovin`, `ads_enabled` → thêm dòng AppLovin (và Meta, Pangle nếu dùng) vào `app-ads.txt` → cập nhật trang chính sách công khai và An toàn dữ liệu trên Play Console.
+
+Đã thử trên máy Android ảo (Android 14, bản phát hành có R8, SDK key mẫu): banner, mở app, video thưởng, xen kẽ hiện quảng cáo mẫu; ô quảng cáo gốc đúng vị trí ở chế độ sáng, thử bằng nội dung giả. APK phát hành nặng thêm khoảng 11 MB.
+
+CHƯA XÁC MINH: quảng cáo thật của AppLovin/Meta/Pangle (chưa có tài khoản), quảng cáo gốc có nội dung thật, máy thật.
+
 ### 2.1c Thống kê sử dụng (Firebase Analytics)
 
 - Đường đi: `src/analytics.js` (`window.AppAnalytics`) → plugin gốc `UsageAnalytics` (`UsageAnalyticsPlugin.java`) → Firebase. Dùng chung `google-services.json` với công tắc quảng cáo; thiếu file thì app chạy bình thường và không gửi gì.
