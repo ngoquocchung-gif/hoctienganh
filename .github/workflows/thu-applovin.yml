@@ -2,6 +2,9 @@ name: Thu AppLovin (tam)
 on:
   push:
     branches: [applovin]
+permissions:
+  contents: write
+
 jobs:
   thu:
     runs-on: ubuntu-latest
@@ -20,9 +23,10 @@ jobs:
           sed -i 's/"webContentsDebuggingEnabled": false/"webContentsDebuggingEnabled": true/' capacitor.config.json && npx cap sync android
       - name: Build debug + release (R8)
         working-directory: android
-        run: chmod +x gradlew && ./gradlew --no-daemon assembleDebug assembleRelease 2>&1 | tail -80 ; test -f app/build/outputs/apk/debug/app-debug.apk && ls -la app/build/outputs/apk/*/
+        run: chmod +x gradlew && ./gradlew --no-daemon assembleDebug assembleRelease > ../build.txt 2>&1 ; test -f app/build/outputs/apk/debug/app-debug.apk && ls -la app/build/outputs/apk/*/
       - name: Permissions
         run: |
+          exec > quyen.txt 2>&1
           A=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
           $A/aapt2 dump permissions android/app/build/outputs/apk/release/*.apk
           (cd android && ./gradlew --no-daemon -q app:dependencies --configuration releaseRuntimeClasspath | grep -E "applovin|audience-network|pangle|play-services-ads" | sort -u | head -40)
@@ -34,6 +38,10 @@ jobs:
           api-level: 34
           target: google_apis
           arch: x86_64
-          script: python3 tools/thu_applovin.py
+          script: python3 tools/thu_applovin.py 2>&1 | tee thu.txt
       - if: always()
-        run: ls -la shots || true; for f in shots/*.jpg; do echo "@@$f"; base64 -w0 "$f"; echo; done
+        run: |
+          mkdir -p /tmp/kq && cp -r build.txt quyen.txt thu.txt shots /tmp/kq/ 2>/dev/null || true
+          ls -la android/app/build/outputs/apk/*/ > /tmp/kq/apk.txt 2>&1 || true
+          cd /tmp/kq && git init -q -b ket-qua-applovin && git add -A && git -c user.name=ci -c user.email=ci@x commit -qm kq
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ket-qua-applovin
