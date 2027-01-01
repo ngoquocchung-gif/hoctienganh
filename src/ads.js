@@ -9,6 +9,7 @@
     appOpen: 'ca-app-pub-3940256099942544/9257395921',
     native: 'ca-app-pub-3940256099942544/2247696110',
   };
+  const UNITS = ['banner', 'interstitial', 'rewarded', 'appOpen', 'native'];
   const DEFAULTS = Lx.map({
     enabled: true, testing: false, banner: '', interstitial: '', rewarded: '', appOpen: '', native: '',
     interstitialMinGapSec: 300, firstInterstitialAfterSec: 300, maxInterstitialsPerDay: 10,
@@ -72,7 +73,7 @@
   }
 
   const Ads = {
-    cfg: { ...DEFAULTS }, remote: false, P: null, ready: false, canRequest: false, premium: false, started: false, native: false,
+    cfg: { ...DEFAULTS }, remote: false, P: null, consent: null, provider: 'admob', maxKey: '', consentOk: true, ready: false, canRequest: false, premium: false, started: false, native: false,
     privacyRequired: false, bannerOn: false, bannerShown: false, bannerBlock: new Set(), bannerQ: Promise.resolve(),
     interReady: false, interShowing: false, rewardReady: false, rewardLoading: null, rewardBusy: false, rewardFailedAt: 0, rewardTokens: new Set(), sessionStart: now(), quietUntil: 0,
     pendingBreak: null, quizSeen: 0, webappOpenedAt: 0, nativeFilled: false, nativeFailed: false,
@@ -90,7 +91,7 @@
       } catch (_) {}
       if (window.__ADS_CFG__) this.cfg = { ...this.cfg, ...window.__ADS_CFG__ };
       if (!this.cfg.testing) {
-        for (const k of ['banner', 'interstitial', 'rewarded', 'appOpen', 'native']) if (!this.cfg[k]) this.cfg[k] = '';
+        for (const k of UNITS) if (!this.cfg[k]) this.cfg[k] = '';
       }
       const Cap = window.Capacitor;
       this.native = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
@@ -106,11 +107,11 @@
     switchedOn() { return !!this.cfg.enabled && this.remote; },
     async readSwitch(Cap) {
       let st = null;
-      if (window.__ADS_MOCK__) st = { enabled: window.__ADS_REMOTE__ !== false, debug: !!window.__ADS_DEBUG__ };
+      if (window.__ADS_MOCK__) st = { enabled: window.__ADS_REMOTE__ !== false, debug: !!window.__ADS_DEBUG__, ...(window.__ADS_APPLOVIN__ || {}) };
       else if (this.native) {
         try {
           const S = (Cap.Plugins && Cap.Plugins.AdsSwitch) || Cap.registerPlugin('AdsSwitch');
-          S.addListener('change', (s) => this.setRemote(!!(s && s.enabled === true)));
+          S.addListener('change', (s) => { if (s && !this.P) this.pickProvider(s); this.setRemote(this.allowed(s)); });
           st = await S.getState();
         } catch (e) { console.warn('[ads] switch', e); }
       }
@@ -119,10 +120,25 @@
         this.cfg.testing = true;
         for (const k of Object.keys(TEST_IDS)) if (this.cfg[k]) this.cfg[k] = TEST_IDS[k];
       }
+      this.admobUnits = Object.fromEntries(UNITS.map((k) => [k, this.cfg[k]]));
+      this.pickProvider(st);
       this.switchRead = true;
-      this.remote = st.enabled === true;
+      this.remote = this.allowed(st);
       LS.set('ads_remote_on', this.remote);
     },
+    pickProvider(st) {
+      this.provider = 'admob'; this.maxKey = '';
+      Object.assign(this.cfg, this.admobUnits);
+      if (st.applovin !== true) return;
+      let m = null;
+      try { m = JSON.parse(st.applovinConfig || ''); } catch (e) { console.warn('[ads] applovin config', e); }
+      const text = (v) => (typeof v === 'string' ? v.trim() : '');
+      const key = m ? text(m.sdkKey) : '';
+      if (!key || !UNITS.some((k) => text(m[k]))) return;
+      this.provider = 'max'; this.maxKey = key;
+      for (const k of UNITS) this.cfg[k] = this.cfg[k] ? text(m[k]) : '';
+    },
+    allowed(st) { return !!st && st.enabled === true && (this.provider === 'max' ? st.applovin === true : st.admob !== false); },
     setRemote(on) {
       if (!this.switchRead || on === this.remote) return;
       this.remote = on;
@@ -141,24 +157,29 @@
 
     async bootOnce() {
       const Cap = window.Capacitor;
+      const plugin = (name) => (Cap.Plugins && Cap.Plugins[name]) || (Cap.registerPlugin ? Cap.registerPlugin(name) : null);
       if (!this.P) {
-        if (window.__ADS_MOCK__) this.P = mockPlugin();
-        else if (this.native) this.P = (Cap.Plugins && Cap.Plugins.AdMob) || (Cap.registerPlugin ? Cap.registerPlugin('AdMob') : null);
+        if (window.__ADS_MOCK__) this.P = this.consent = mockPlugin();
+        else if (this.native) {
+          this.consent = plugin('AdMob');
+          this.P = this.provider === 'max' ? plugin('MaxAds') : this.consent;
+        }
       }
-      if (!this.P) return false;
+      if (!this.P || !this.consent) return false;
       if (!this.listening) { this.listen(); this.listening = true; }
       try {
-        let info = await this.P.requestConsentInfo({});
-        if (info.isConsentFormAvailable && info.status === 'REQUIRED') info = await this.P.showConsentForm();
+        let info = await this.consent.requestConsentInfo({});
+        if (info.isConsentFormAvailable && info.status === 'REQUIRED') info = await this.consent.showConsentForm();
         this.privacyRequired = info.privacyOptionsRequirementStatus === 'REQUIRED';
         this.canRequest = !!info.canRequestAds;
-      } catch (e) { console.warn('[ads] consent', e); this.canRequest = await this.consentAfterError(e); }
+      } catch (e) { console.warn('[ads] consent', e); this.consentOk = false; this.canRequest = await this.consentAfterError(e); }
       if (!this.canRequest || !this.switchedOn()) return false;
       try {
         await this.P.initialize({
           initializeForTesting: !!this.cfg.testing || !!(this.cfg.testDevices || []).length, testingDevices: this.cfg.testDevices || [],
           tagForChildDirectedTreatment: !!this.cfg.childDirected, tagForUnderAgeOfConsent: !!this.cfg.underAgeOfConsent,
           maxAdContentRating: this.cfg.maxAdContentRating,
+          ...(this.provider === 'max' ? { sdkKey: this.maxKey, testing: !!this.cfg.testing, ...(this.consentOk || !this.inEurope() ? {} : { consent: false }) } : {}),
         });
       } catch (e) { console.warn('[ads] init', e); return false; }
       this.ready = true;
@@ -168,10 +189,11 @@
       return true;
     },
 
+    inEurope() { const A = window.AppAnalytics; return !A || !A.optInRegion || A.optInRegion(); },
     async consentAfterError(err) {
       if (/no form\(s\) configured/i.test(String((err && err.message) || err))) return true;
       try {
-        const info = await this.P.showConsentForm();
+        const info = await this.consent.showConsentForm();
         this.privacyRequired = info.privacyOptionsRequirementStatus === 'REQUIRED';
         return !!info.canRequestAds;
       } catch (_) { return false; }
@@ -363,17 +385,44 @@
       await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'vendor/admob-plugin.js'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
       return window.capacitorStripe && window.capacitorStripe.NativeAdFeed;
     },
+    async maxNativeFeed(o) {
+      const P = this.P; const handles = [];
+      let box = null, raf = 0, on = true;
+      const quiet = (p) => Promise.resolve(p).catch((e) => console.warn('[ads] max native', e));
+      const place = () => {
+        raf = 0;
+        if (!box) return;
+        const r = box.getBoundingClientRect(), v = document.getElementById('views').getBoundingClientRect();
+        quiet(P.placeNative({ x: r.left, y: r.top, width: r.width, height: r.height, clipTop: v.top, clipBottom: v.bottom }));
+      };
+      const moved = () => { if (!raf) raf = requestAnimationFrame(place); };
+      const size = window.ResizeObserver ? new ResizeObserver(moved) : null;
+      const unwatch = () => { document.removeEventListener('scroll', moved, true); window.removeEventListener('resize', moved); if (size) size.disconnect(); };
+      return {
+        addListener: (n, f) => { handles.push(P.addListener(n, f)); },
+        attach: (id, el) => {
+          box = el;
+          document.addEventListener('scroll', moved, { capture: true, passive: true }); window.addEventListener('resize', moved);
+          if (size) { size.observe(el); if (el.closest('.view')) for (const c of el.closest('.view').children) size.observe(c); }
+          quiet(P.loadNative({ adId: o.adId, dark: o.dark }).then(() => { place(); return P.showNative({ visible: on }); }));
+        },
+        detach: () => { box = null; unwatch(); quiet(P.showNative({ visible: false })); },
+        pause: () => { on = false; return quiet(P.showNative({ visible: false })); },
+        resume: () => { on = true; moved(); setTimeout(moved, 400); return quiet(P.showNative({ visible: true })); },
+        destroy: async () => { box = null; unwatch(); for (const h of handles) { try { (await h).remove(); } catch (_) {} } await quiet(P.destroyNative()); },
+      };
+    },
     async startNative(native) {
       const slot = document.getElementById('nativeSlot');
       if (!slot || !native || !this.cfg.nativeHome || !this.cfg.native || this.adFree() || this.nativeFeed || this.nativeStarting) return;
       this.nativeStarting = true;
       try {
-        const NAF = await this.loadNativeLib(); if (!NAF) return;
+        const NAF = this.provider === 'max' ? { create: (o) => this.maxNativeFeed(o) } : await this.loadNativeLib(); if (!NAF) return;
         const dark = window.AppTheme ? window.AppTheme.resolved() === 'dark' : (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
         const testing = !!this.cfg.testing;
         const feed = await NAF.create({
           feedId: 'home', template: 'small', npa: !!this.cfg.npa, androidScrollSnapshot: true,
-          ...(testing ? { isTesting: true } : { adId: this.cfg.native }),
+          ...(this.provider === 'max' ? { dark, adId: this.cfg.native } : testing ? { isTesting: true } : { adId: this.cfg.native }),
           style: dark ? { backgroundColor: '#171B2E', borderColor: '#2B3150', borderWidth: 1, cornerRadius: 18, headlineColor: '#ECEEFA', bodyColor: '#A6ADC6', callToActionBackgroundColor: '#6366F1', callToActionTextColor: '#FFFFFF' }
             : { backgroundColor: '#FFFFFF', borderColor: '#E3E6F0', borderWidth: 1, cornerRadius: 18, headlineColor: '#161A2B', bodyColor: '#5B6378', callToActionBackgroundColor: '#4F46E5', callToActionTextColor: '#FFFFFF' },
         });
@@ -525,7 +574,7 @@
     },
     noVideo(status, purpose) { return { status, token: this.issueToken('nv_'), purpose }; },
     redeem(token) { if (!token || !this.rewardTokens.has(token)) return false; this.rewardTokens.delete(token); return true; },
-    async privacyOptions() { try { await this.P.showPrivacyOptionsForm(); } catch (e) { this.host && this.host.toast(Lx('ads.ads.khong_mo_duoc_tuy_chon_quyen')); } },
+    async privacyOptions() { try { await this.consent.showPrivacyOptionsForm(); } catch (e) { this.host && this.host.toast(Lx('ads.ads.khong_mo_duoc_tuy_chon_quyen')); } },
   };
   window.Ads = Ads;
 })();

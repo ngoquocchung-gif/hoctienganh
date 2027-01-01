@@ -17,11 +17,19 @@ import com.google.firebase.remoteconfig.FirebaseRemoteConfig;
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigException;
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigSettings;
 
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
 @CapacitorPlugin(name = "AdsSwitch")
 public class AdsSwitchPlugin extends Plugin {
 
     private static final String TAG = "AdsSwitch";
     private static final String KEY = "ads_enabled";
+    private static final String KEY_ADMOB = "ads_admob";
+    private static final String KEY_APPLOVIN = "ads_applovin";
+    private static final String KEY_APPLOVIN_CONFIG = "ads_applovin_config";
+    private static final List<String> KEYS = Arrays.asList(KEY, KEY_ADMOB, KEY_APPLOVIN, KEY_APPLOVIN_CONFIG);
     private static final long FETCH_TIMEOUT_SEC = 10;
     private static final long RELEASE_FETCH_INTERVAL_SEC = 3600;
 
@@ -49,7 +57,7 @@ public class AdsSwitchPlugin extends Plugin {
             registration = rc.addOnConfigUpdateListener(new ConfigUpdateListener() {
                 @Override
                 public void onUpdate(ConfigUpdate update) {
-                    if (!update.getUpdatedKeys().contains(KEY)) return;
+                    if (Collections.disjoint(update.getUpdatedKeys(), KEYS)) return;
                     rc.activate().addOnCompleteListener(t -> notifyListeners("change", state()));
                 }
 
@@ -83,6 +91,9 @@ public class AdsSwitchPlugin extends Plugin {
         JSObject ret = new JSObject();
         ret.put("enabled", config != null && config.getBoolean(KEY));
         ret.put("debug", isDebug());
+        ret.put("admob", config != null && config.getBoolean(KEY_ADMOB));
+        ret.put("applovin", config != null && config.getBoolean(KEY_APPLOVIN));
+        ret.put("applovinConfig", config == null ? "" : config.getString(KEY_APPLOVIN_CONFIG));
         return ret;
     }
 
