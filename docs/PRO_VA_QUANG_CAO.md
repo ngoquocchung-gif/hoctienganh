@@ -174,7 +174,9 @@ Nội dung `ads_applovin_config` (loại nào chưa có mã thì để trống, 
 
 Các bước khi đã có tài khoản AppLovin: tạo app `vn.englishcoach.aitutor` và 5 ad unit → lấy SDK key → điền `ads_applovin_config` → bật `ads_applovin`, `ads_enabled` → thêm dòng AppLovin (và Meta, Pangle nếu dùng) vào `app-ads.txt` → cập nhật trang chính sách công khai và An toàn dữ liệu trên Play Console.
 
-CHƯA XÁC MINH: quảng cáo thật của AppLovin/Meta/Pangle (chưa có tài khoản), vị trí quảng cáo gốc trên máy thật.
+Đã thử trên máy Android ảo (Android 14, bản phát hành có R8, SDK key mẫu): banner, mở app, video thưởng, xen kẽ hiện quảng cáo mẫu; ô quảng cáo gốc đúng vị trí ở chế độ sáng, thử bằng nội dung giả. APK phát hành nặng thêm khoảng 11 MB.
+
+CHƯA XÁC MINH: quảng cáo thật của AppLovin/Meta/Pangle (chưa có tài khoản), quảng cáo gốc có nội dung thật, máy thật.
 
 ### 2.1c Thống kê sử dụng (Firebase Analytics)
 
