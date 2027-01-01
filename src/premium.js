@@ -683,7 +683,8 @@
     FEATURES, LOCKED, PLANS,
     get config() { return Object.assign({}, CFG, { rcKey: CFG.rcKey ? '(set)' : '', quotaKey: CFG.quotaKey ? '(set)' : '' }); },
     syncNow() { return Quota.status(true); },
-    isPro, isLocked, setGift,
+    isPro, isPaid, isLocked, setGift,
+    async customerId() { return Billing.ready ? (await Billing.P.getAppUserID()).appUserID : ''; },
     async device() { const d = await Quota.deviceId(); return Quota.weak ? '' : d; },
     quota: quotaOf, beforeApi, afterApi, paintBadges, recheck,
     tickets: {

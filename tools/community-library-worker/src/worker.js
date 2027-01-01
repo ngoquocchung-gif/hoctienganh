@@ -9,7 +9,7 @@ import {
   idemGet, idemStmt, settingStmt, d1Full, noteD1Size, readRows, limitFor, WORD_AUDIO_KEY,
 } from './db.js';
 import { reconcile } from './reconcile.js';
-import { referral } from './referral.js';
+import { referral, settlePurchases } from './referral.js';
 
 const ok = (obj = {}, status = 200, extra = {}) => json({ ok: true, ...obj }, status, extra);
 
@@ -1151,5 +1151,6 @@ export default {
   },
   async scheduled(event, env, ctx) {
     ctx.waitUntil(reconcile(env, Date.now(), {}).catch(() => null));
+    ctx.waitUntil(settlePurchases(env, Date.now()).catch(() => null));
   },
 };

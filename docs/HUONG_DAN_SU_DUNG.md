@@ -193,9 +193,12 @@ Mở tab **Cá nhân** → **Hồ sơ** → **Mời bạn, nhận 1 tuần PRO**
 
 1. **Gửi link mời** – Gửi link mời cho bạn bè.
 2. **Bạn của bạn bắt đầu học** – Bạn ấy cài Engmio từ link đó rồi học xong bài đầu tiên hoặc gọi giáo viên.
-3. **Nhận PRO** – Bạn được thêm 7 ngày PRO. Ứng dụng tự cộng, không cần làm gì thêm.
+3. **Nhận PRO** – Bạn và người được mời mỗi người có thêm 7 ngày PRO. Ứng dụng tự cộng, không cần làm gì thêm.
+4. **Bạn ấy mua PRO** – Nếu bạn ấy mua gói PRO 3 tháng, bạn được thêm 1 tháng PRO. Mua gói 12 tháng, bạn được thêm 4 tháng.
 
 > ℹ️ Mỗi điện thoại chỉ được tính một lần. Bạn nhận tối đa 4 lần thưởng trong 30 ngày.
+
+> ℹ️ Thưởng khi bạn bè mua gói được cộng sau 7 ngày, chỉ tính lần mua đầu tiên và không tính nếu hoàn tiền. Nếu bạn đang trả phí PRO, phần thưởng được để dành tới khi gói hết hạn. Tổng PRO được tặng tối đa 1 năm.
 
 <a id="13-backup"></a>
 ## 13. 💾 Sao lưu và chuyển sang máy mới

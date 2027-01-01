@@ -106,7 +106,9 @@ INSTALL_SALT=x ADMIN_TOKEN=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx node --no-warnings t
 
 ## Mời bạn, nhận PRO
 
-`POST /v1/referral` `{action, device}`: `status` (tạo và trả mã mời, hạn PRO tặng), `claim` `{code}` (máy vừa cài từ link mời), `learned` (bạn đã bắt đầu học, cộng 7 ngày cho người mời). Bảng `referral_users`, `referral_claims` (migration `0004_referral.sql`); chỉ lưu mã máy đã băm có muối. Chạy trước khi phát hành bản app có mục mời bạn:
+`POST /v1/referral` `{action, device}`: `status` (tạo và trả mã mời, hạn PRO tặng), `claim` `{code}` (máy vừa cài từ link mời), `learned` (bạn đã bắt đầu học, cộng 7 ngày cho cả hai), `bought` `{customer}` (bạn đã mua PRO). Bảng `referral_users`, `referral_claims`, `referral_buys` (migration `0004_referral.sql`, `0005_referral_purchase.sql`); chỉ lưu mã máy đã băm có muối. Mã khách hàng RevenueCat bị xóa sau lần kiểm tra cuối (35 ngày).
+
+Mức thưởng khi bạn mua nằm ở `BUY_DAYS` (`src/referral.js`): gói 3 tháng 30 ngày, gói 12 tháng 120 ngày. Cron 30 phút/lần hỏi RevenueCat, mỗi lần tối đa 10 giao dịch. `REVENUECAT_KEY` trong `wrangler.toml` là khóa SDK công khai (có sẵn trong APK), không phải khóa bí mật; thiếu biến này thì phần thưởng khi mua tạm dừng. Chạy trước khi phát hành bản app có mục mời bạn:
 
 ```bash
 npx wrangler d1 migrations apply eat-community-library --remote

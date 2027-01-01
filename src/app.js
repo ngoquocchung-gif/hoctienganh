@@ -1968,18 +1968,19 @@
       const R = window.AppReferral;
       const step = (k) => `<li>${Lx(k)}</li>`;
       sheet(`${sheetHead('i-people', 'var(--c-success)', Lx('inv.title'), Lx('inv.sub'))}
-        <ol class="inv-steps">${step('inv.how1')}${step('inv.how2')}${step('inv.how3')}</ol>
+        <ol class="inv-steps">${step('inv.how1')}${step('inv.how2')}${step('inv.how3')}${step('inv.how4')}</ol>
         <p class="inv-stat" id="invStat" role="status"></p>
         <button class="btn pri" id="invShare" disabled>${Lx('inv.share')}</button>
         <button class="btn" id="invCopy" disabled>${Lx('inv.copy')}</button>
-        <p class="inv-note">${Lx('inv.note')}</p>`, null, { kind: 'invite' });
+        <p class="inv-note">${Lx('inv.note')}</p>
+        <p class="inv-note">${Lx('inv.note_buy')}</p>`, null, { kind: 'invite' });
       const card = $('sheetCard');
       const share = card.querySelector('#invShare'), copy = card.querySelector('#invCopy'), stat = card.querySelector('#invStat');
       await R.open();
       if (!share.isConnected) return;
       const s = R.state();
       if (!s.code) { stat.textContent = Lx('inv.fail'); return; }
-      stat.textContent = Lx('inv.stats', { n: s.joined, w: s.waiting });
+      stat.textContent = Lx('inv.stats', { n: s.joined, w: s.waiting }) + (s.savedDays ? ' · ' + Lx('inv.saved', { n: s.savedDays }) : '');
       share.disabled = copy.disabled = false;
       copy.onclick = async () => { try { await navigator.clipboard.writeText(R.link()); toast(Lx('inv.copied')); } catch (_) { alertBox(R.link()); } };
       share.onclick = async () => {

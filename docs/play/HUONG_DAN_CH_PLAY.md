@@ -117,7 +117,7 @@ Loại dữ liệu khai báo:
 | Mã thiết bị hoặc mã khác → Advertising ID | Có | Có (AdMob) | Bắt buộc | Quảng cáo, Phân tích, Chống gian lận |
 | Vị trí → Vị trí gần đúng (AdMob suy ra từ IP) | Có | Có (AdMob) | Bắt buộc | Quảng cáo, Chống gian lận |
 | Thông tin và hiệu suất ứng dụng → Nhật ký sự cố, Chẩn đoán | Có | Có (AdMob) | Bắt buộc | Phân tích, Chống gian lận |
-| Thông tin tài chính → Nhật ký mua hàng (gói PRO qua RevenueCat) | Có | Không | Bắt buộc · không phải tạm thời | Chức năng ứng dụng, Phân tích |
+| Thông tin tài chính → Nhật ký mua hàng (gói PRO qua RevenueCat; người cài từ link mời: máy chủ mời bạn đối chiếu lần mua đầu) | Có | Không | Bắt buộc · không phải tạm thời | Chức năng ứng dụng, Phân tích |
 | Hoạt động trong ứng dụng → Nội dung khác do người dùng tạo (bài học/bài luyện do AI tạo gửi lên thư viện cộng đồng, kèm ngôn ngữ giải thích) | Có | Không² | Bắt buộc (không tắt được) | Chức năng ứng dụng |
 | Mã thiết bị hoặc mã khác → mã cài đặt ngẫu nhiên của thư viện cộng đồng (Worker lưu SHA-256 có muối) | Có | Không | Bắt buộc | Chức năng ứng dụng, Chống gian lận |
 | Mã thiết bị hoặc mã khác → mã điện thoại đã băm của chương trình mời bạn | Có | Không | Không bắt buộc (chỉ khi mở mục mời bạn hoặc cài từ link mời) | Chức năng ứng dụng, Chống gian lận |

@@ -194,8 +194,9 @@
       id: 'invite', ic: '🎁', c: '#15803d', t: '@@inv.title', s: '@@inv.sub',
       blocks: [
         { p: '@@inv.where' },
-        { steps: [{ t: '@@inv.share', d: '@@inv.how1' }, { t: '@@inv.guide_friend', d: '@@inv.how2' }, { t: '@@inv.guide_gift', d: '@@inv.how3' }] },
+        { steps: [{ t: '@@inv.share', d: '@@inv.how1' }, { t: '@@inv.guide_friend', d: '@@inv.how2' }, { t: '@@inv.guide_gift', d: '@@inv.how3' }, { t: '@@inv.guide_buy', d: '@@inv.how4' }] },
         { note: '@@inv.note' },
+        { note: '@@inv.note_buy' },
       ],
     },
     {

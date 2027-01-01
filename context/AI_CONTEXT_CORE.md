@@ -556,11 +556,13 @@ Dán nguyên chỉ thị sau vào đầu yêu cầu sửa app:
 
 ### 4.16d Mời bạn, nhận PRO (từ 01/01/2027)
 
-- Chỉ người mời được thưởng: 7 ngày PRO cho mỗi bạn cài từ link mời **và** bắt đầu học; tối đa 4 lần trong 30 ngày, mỗi điện thoại chỉ được tính một lần. Thưởng khi học chứ không phải khi cài vì Google Play cấm thổi phồng lượt cài bằng cách treo thưởng; đừng đổi sang thưởng cho việc cài, chấm điểm hay viết nhận xét.
+- Bạn cài từ link mời **và** bắt đầu học: người mời và người được mời mỗi người 7 ngày PRO (người mời tối đa 4 lần trong 30 ngày, mỗi điện thoại chỉ được tính một lần). Bạn mua PRO lần đầu: gói 3 tháng → người mời 30 ngày, gói 12 tháng → 120 ngày (`BUY_DAYS`). Thưởng khi học chứ không phải khi cài vì Google Play cấm thổi phồng lượt cài bằng cách treo thưởng; đừng đổi sang thưởng cho việc cài, chấm điểm hay viết nhận xét.
 - Link = trang Google Play + `referrer=invite=<mã>`. Plugin gốc `InstallReferrer` (`InstallReferrerPlugin.java`, thư viện `installreferrer`) đọc mã một lần sau khi cài.
-- `src/referral.js` (`window.AppReferral`: `attach/open/resume/observe/state/link/enabled`), trạng thái ở `app_pro_ref_v1`. Máy chủ là Worker thư viện cộng đồng: `POST /v1/referral` `{action: status|claim|learned, device}` (`src/referral.js` của Worker, bảng `referral_users`, `referral_claims`, migration `0004`). Chỉ gửi khi mở mục mời bạn hoặc cài từ link mời. Không có `COMMUNITY_LIBRARY_URL` hoặc không phải Android → ẩn.
+- `src/referral.js` (`window.AppReferral`: `attach/open/resume/observe/state/link/enabled`), trạng thái ở `app_pro_ref_v1`. Máy chủ là Worker thư viện cộng đồng: `POST /v1/referral` `{action: status|claim|learned|bought, device}` (`src/referral.js` của Worker, bảng `referral_users`, `referral_claims`, `referral_buys`, migration `0004`, `0005`). Chỉ gửi khi mở mục mời bạn hoặc cài từ link mời. Không có `COMMUNITY_LIBRARY_URL` hoặc không phải Android → ẩn.
+- Thưởng khi mua: app của người được mời gửi `bought` kèm mã khách hàng RevenueCat (`AppPro.customerId()`); Worker tự hỏi `GET /v1/subscribers/{id}` bằng khóa SDK công khai (`REVENUECAT_KEY` trong `wrangler.toml`), không tin số liệu app gửi và không cần webhook hay khóa bí mật. Chỉ nhận giao dịch Google Play thật, đã trả tiền, lần đầu, không hoàn tiền; một hóa đơn dùng một lần. Cron `settlePurchases` cộng sau 7 ngày, kiểm tra lại ngày 35 (hoàn tiền thì lấy lại), rồi xóa mã khách hàng.
+- Mọi phần thưởng vào `referral_users.bank` trước, chỉ bắt đầu tính ngày khi app hỏi `status` với `paid: false`; đang trả phí (`AppPro.isPaid()`) thì phần còn lại quay về `bank`. Tổng tối đa 365 ngày.
 - `AppPro.setGift(ms còn lại)` lưu `app_pro_gift_v1`; `isPro() = isPaid() || isGift()`, PRO tặng cần đối chiếu máy chủ trong 3 ngày. Trang gói dùng `isPaid()` nên người đang có PRO tặng vẫn mua được.
-- Phải chạy migration và deploy Worker TRƯỚC khi phát hành bản app này. CHƯA thử với Google Play thật và máy Android thật. Test: `tools/test_referral.mjs`.
+- Phải chạy migration và deploy Worker TRƯỚC khi phát hành bản app này. CHƯA thử với Google Play thật, RevenueCat thật và máy Android thật. Test: `tools/test_referral.mjs`.
 
 ### 4.16c Mời đánh giá trên Google Play (từ 30/12/2026)
 

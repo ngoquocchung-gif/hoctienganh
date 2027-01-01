@@ -4,11 +4,12 @@
   const STORE_URL = 'https://play.google.com/store/apps/details?id=vn.englishcoach.aitutor';
   const REFRESH_MS = 10 * 60000;
   const WORDS = 10;
+  const DAY = 86400000;
   const RESULT = /^\/api\/practice\/(speaking\/evaluate|writing\/submit|quiz\/finish)$/;
   const Cap = window.Capacitor;
   const isNative = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
   const Lx = (k, v) => window.AppI18n.t(k, v);
-  let st = { code: '', claim: '', read: false, learned: false, sent: false, words: 0, waiting: 0, joined: 0 };
+  let st = { code: '', claim: '', read: false, learned: false, sent: false, buy: false, buyAt: 0, paid: false, words: 0, waiting: 0, joined: 0, bought: 0, bank: 0 };
   try { st = Object.assign(st, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (_) {}
   let lastAt = 0, working = null, toast = () => {};
 
@@ -42,19 +43,30 @@
     }
     if (st.invited && st.learned && !st.sent) {
       const r = await send('learned');
-      if (settled(r)) { st.sent = true; save(); }
+      if (!settled(r)) return;
+      st.sent = true; save();
+      if (r.ok && await refresh(true) && !st.paid) toast(Lx('inv.welcome'), 5000);
+    }
+    if (st.invited && !st.buy && window.AppPro.isPaid() && Date.now() - st.buyAt > DAY) {
+      const customer = await window.AppPro.customerId();
+      if (!customer) return;
+      const r = await send('bought', { customer });
+      if (!settled(r)) return;
+      st.buy = !r.ok || r.state !== 'none'; st.buyAt = Date.now(); save();
     }
   }
 
   async function refresh(force) {
-    if (!force && (!st.code || Date.now() - lastAt < REFRESH_MS)) return true;
-    const r = await send('status');
+    const paid = window.AppPro.isPaid();
+    if (!force && (!st.code || (paid === st.paid && Date.now() - lastAt < REFRESH_MS))) return true;
+    const r = await send('status', { paid });
     if (!r.ok) return false;
     lastAt = Date.now();
-    const more = Number(r.joined) > (Number(st.joined) || 0);
-    Object.assign(st, { code: r.code, waiting: r.waiting, joined: r.joined }); save();
-    const gained = window.AppPro.setGift(Number(r.until) - Number(r.now));
-    if (more && gained) toast(Lx('inv.got'), 5000);
+    const more = Number(r.joined) > st.joined, buys = Number(r.bought) > st.bought, saved = Number(r.bank) > st.bank;
+    Object.assign(st, { code: r.code, paid, waiting: r.waiting, joined: r.joined, bought: r.bought, bank: r.bank }); save();
+    const gained = window.AppPro.setGift(Number(r.until) - Number(r.now)) || saved;
+    if (buys && gained) toast(Lx('inv.got_buy'), 5000);
+    else if (more && gained) toast(Lx('inv.got'), 5000);
     return true;
   }
 
@@ -74,10 +86,10 @@
 
   const api = {
     enabled,
-    attach(opts) { toast = opts.toast; run(false); },
+    attach(opts) { toast = opts.toast; window.AppPro.onChange(() => { if (window.AppPro.isPaid() !== st.paid) run(false); }); run(false); },
     resume() { run(false); },
     open() { return run(true); },
-    state: () => ({ code: st.code, waiting: st.waiting, joined: st.joined }),
+    state: () => ({ code: st.code, waiting: st.waiting, joined: st.joined, savedDays: Math.ceil(st.bank / DAY) }),
     link: () => STORE_URL + '&referrer=' + encodeURIComponent('invite=' + st.code),
     observe(req, out) {
       if (!isNative || st.learned || !out || out.status !== 200 || String(req.method || 'GET').toUpperCase() !== 'POST') return;
