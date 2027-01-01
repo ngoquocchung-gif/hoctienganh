@@ -53,7 +53,8 @@ pid = connect(); time.sleep(20); print(js(ST))
 js("window.__r=null;Ads.showRewarded('teacher').then(r=>__r=r);1"); time.sleep(8); shot('9-video-thuong'); time.sleep(35); shot('10-video-het')
 sh('shell', 'uiautomator', 'dump', '/sdcard/u.xml'); import re
 ui = sh('shell', 'cat', '/sdcard/u.xml'); print('man hinh', re.findall(r'class="([^"]+)"[^>]*?clickable="true"[^>]*?bounds="([^"]+)"', ui)[:15])
-for i, (x, y) in enumerate(((.2, .035), (.9, .042), (.9, .042))):
+time.sleep(45)
+for i, (x, y) in enumerate(((.2, .035), (.9, .042), (.1, .035), (.9, .042), (.1, .035), (.9, .042))):
     if 'MainActivity' in sh('shell', 'dumpsys', 'activity', 'activities').split('topResumedActivity')[1][:90]: break
     wh = [int(v) for v in sh('shell', 'wm', 'size').split()[-1].split('x')]
     sh('shell', 'input', 'tap', str(int(wh[0] * x)), str(int(wh[1] * y))); time.sleep(8); shot(f'10b-{i}')
