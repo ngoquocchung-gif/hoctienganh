@@ -9,6 +9,7 @@ import {
   idemGet, idemStmt, settingStmt, d1Full, noteD1Size, readRows, limitFor, WORD_AUDIO_KEY,
 } from './db.js';
 import { reconcile } from './reconcile.js';
+import { referral } from './referral.js';
 
 const ok = (obj = {}, status = 200, extra = {}) => json({ ok: true, ...obj }, status, extra);
 
@@ -1083,6 +1084,10 @@ export async function handle(request, env, now = Date.now(), ctx = null) {
     if (m === 'POST' && seg[2] === 'moderate') return moderate(env, request, now);
     if (m === 'POST' && seg[2] === 'reconcile') return ok(await reconcile(env, now, { force: true }));
     return fail('not_found');
+  }
+  if (path === '/v1/referral' && m === 'POST') {
+    const r = await readJson(request, 2000);
+    return r.error ? fail(r.error) : referral(env, cfg, who, now, r.body || {});
   }
   if (seg[0] !== 'v1' || seg[1] !== 'library') return fail('not_found');
   const s = seg.slice(2);

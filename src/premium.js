@@ -33,10 +33,8 @@
   const CHANNEL_FEATURE = { teacher_live: 'teacher', voice_live: 'voice' };
   const CAREER = 'career_english';
   const PLANS = Lx.map([
-    { id: 'm12', months: 12, name: '@@premium.plans.12_thang', tag: '@@premium.plans.thanh_thao', price: 599000, rcPackage: '$rc_annual', badge: '@@premium.plans.tiet_kiem_nhat',
-      goal: '@@premium.plans.ca_nam_luyen_noi_deu_dan' },
-    { id: 'm3', months: 3, name: '@@premium.plans.3_thang', tag: '@@premium.plans.tang_toc', price: 199000, rcPackage: '$rc_three_month',
-      goal: '@@premium.plans.mot_khoa_ngan_de_tu_tin' },
+    { id: 'm12', months: 12, name: '@@premium.plans.12_thang', price: 599000, rcPackage: '$rc_annual', badge: '@@premium.plans.tiet_kiem_nhat' },
+    { id: 'm3', months: 3, name: '@@premium.plans.3_thang', price: 199000, rcPackage: '$rc_three_month' },
   ]);
   const PRODUCT_NAMES = Lx.map({ monthly: '@@premium.product_names.1_thang', three_month: '@@premium.product_names.3_thang', six_month: '@@premium.product_names.6_thang', yearly: '@@premium.product_names.12_thang', annual: '@@premium.product_names.12_thang', dev: '@@premium.product_names.thu_nghiem' });
   function planLabel(id) {
@@ -57,18 +55,18 @@
   }
   const nativeVi = () => { try { return !!(window.AppI18n && window.AppI18n.native && window.AppI18n.native() === 'vi'); } catch (_) { return false; } };
   const THPT_TITLE = 'Luyện thi tốt nghiệp THPT môn Tiếng Anh';
-  const THPT_BENEFIT = ['i-cap', THPT_TITLE, 'Thi thử 40 câu/50 phút theo cấu trúc đề mới, luyện 8 dạng câu hỏi, chấm thang 10, chữa bài chi tiết bằng tiếng Việt', 'vi'];
-  const benefits = (thpt) => [
-    ...(thpt ? [THPT_BENEFIT] : []),
-    ['i-shield', Lx('premium.benefits.khong_quang_cao'), Lx('premium.benefits.khong_banner_khong_quang_cao_xen')],
-    ...(CFG.lockExam ? [['i-cap', Lx('premium.benefits.luyen_thi_ielts_sat'), Lx('premium.benefits.chi_danh_cho_pro_thi_thu')]] : []),
-    ...(!thpt && nativeVi() ? [THPT_BENEFIT] : []),
-    ['i-mic', Lx('premium.benefits.goi_giong_noi_voi_co_lily'), Lx('premium.benefits.116_chu_de_64_chu_diem')],
-    ['i-wave', Lx('premium.benefits.hoi_thoai_live_khong_gioi_han'), Lx('premium.benefits.noi_truc_tiep_ai_tra_loi')],
-    ['i-globe', Lx('premium.benefits.phien_dich_live_khong_gioi_han'), Lx('premium.benefits.dich_giong_noi_hai_chieu_phu')],
-    ['i-brain', Lx('premium.benefits.giao_vien_nho_diem_yeu_cua'), Lx('premium.benefits.loi_hay_lap_duoc_ghi_lai')],
-    ['i-people', Lx('premium.benefits.career_english'), Lx('premium.benefits.career_english_sub')],
-  ];
+  function benefits(feature, thpt) {
+    const list = [
+      ['talk', 'i-mic', Lx('pw.b_talk')],
+      ...(nativeVi() ? [['thpt', 'i-cap', THPT_TITLE, 'vi']] : []),
+      ...(CFG.lockExam ? [['exam', 'i-cap', Lx('premium.benefits.luyen_thi_ielts_sat')]] : []),
+      [CAREER, 'i-people', Lx('premium.benefits.career_english')],
+      ['ads', 'i-shield', Lx('premium.benefits.khong_quang_cao')],
+    ];
+    const first = thpt ? 'thpt' : feature;
+    return list.sort((a, b) => (b[0] === first) - (a[0] === first));
+  }
+  const teacherId = () => ((LS.get('english_coach_teacher', {}) || {}).t === 'leo' ? 'leo' : 'lily');
 
   const LIMIT_MSG = { teacher: 'premium.wall.het_luot_teacher', voice: 'premium.wall.het_luot_voice', interp: 'premium.wall.het_luot_interp' };
   const MAX_REFUNDS = 3;
@@ -76,6 +74,7 @@
   const OFFLINE_GRACE = 2 * DAY;
   const TRUSTED_SRC = ['refresh', 'purchase', 'restore', 'listener'];
   let state = Object.assign({ active: false, plan: '', expires: 0, willRenew: false, trial: false, manageUrl: '', source: '', checkedAt: 0 }, LS.get('app_pro_state_v1', {}));
+  let gift = Object.assign({ until: 0, checkedAt: 0 }, LS.get('app_pro_gift_v1', {}));
   let quota = Object.assign({ start: 0, used: emptyUsed(), refunds: 0, lastSeen: 0 }, LS.get('app_pro_quota_v1', {}));
   quota.used = (quota.used && typeof quota.used === 'object') ? Object.assign(emptyUsed(), quota.used) : emptyUsed();
   let skew = 0;
@@ -97,7 +96,18 @@
     const now = clock();
     if (quota.start && now - quota.start >= cycleMs()) { quota = { start: 0, used: emptyUsed(), refunds: 0, lastSeen: quota.lastSeen, syncedAt: quota.syncedAt || 0 }; saveQuota(); }
   }
-  function isPro() {
+  function isPro() { return isPaid() || isGift(); }
+  function isGift() {
+    if (!gift.until || gift.until <= clock()) return false;
+    return Math.abs(Date.now() - (gift.checkedAt || 0)) <= TRUST_DAYS * DAY;
+  }
+  function setGift(leftMs) {
+    const was = gift.until, left = Math.max(0, Number(leftMs) || 0);
+    gift = { until: left ? clock() + left : 0, checkedAt: Date.now() };
+    LS.set('app_pro_gift_v1', gift); emit();
+    return gift.until > was + 60000;
+  }
+  function isPaid() {
     if (!state.active) return false;
     if (state.expires && state.expires <= clock()) return false;
     if (isNative) {
@@ -126,14 +136,14 @@
   }
   function scheduleExpiry() {
     clearTimeout(expiryTimer); expiryTimer = 0;
-    if (!state.active || !state.expires) return;
-    const left = state.expires - clock();
+    const ends = [state.active ? state.expires : 0, gift.until].filter((t) => t > clock());
+    if (!ends.length) return;
+    const left = Math.min(...ends) - clock();
     if (left <= 0) return;
     expiryTimer = setTimeout(onExpiry, Math.min(2147483000, left + 1500));
   }
   async function onExpiry() {
     expiryTimer = 0;
-    if (state.active && state.expires && state.expires > clock()) { scheduleExpiry(); return; }
     try { if (Billing.ready) await Billing.refresh(); } catch (_) {}
     emit();
   }
@@ -508,6 +518,7 @@
     priceOf(p) {
       const prod = p.store && p.store.product;
       if (prod && Number(prod.price) > 0) return { total: Number(prod.price), text: prod.priceString || vnd(prod.price), currency: prod.currencyCode || 'VND', store: true };
+      if (!nativeVi()) return { total: 0, text: Lx('pw.price_play'), currency: '', store: false };
       return { total: p.price, text: vnd(p.price), currency: 'VND', store: false };
     },
     trialOf(p) {
@@ -521,13 +532,14 @@
       return 0;
     },
     perMonth(p) {
-      const pr = this.priceOf(p); const per = pr.total / p.months;
+      const pr = this.priceOf(p); if (!pr.total) return '';
+      const per = pr.total / p.months;
       if (pr.currency !== 'VND') return Lx('premium.wall.thang', { vn: window.AppI18n.fmt.number(Math.round(per * 100) / 100, { maximumFractionDigits: 2 }), currency: pr.currency });
       return Lx('premium.wall.thang_2', { per: vnd(Math.round(per / 100) * 100) });
     },
     saving(p) {
       const base = PLANS.find((x) => x.months === 3); if (!base || p.months <= base.months) return 0;
-      const b = this.priceOf(base).total, t = this.priceOf(p).total; if (!b || !t) return 0;
+      const bp = this.priceOf(base), pp = this.priceOf(p), b = bp.total, t = pp.total; if (!b || !t || bp.currency !== pp.currency) return 0;
       return Math.round((1 - t / (b * p.months / base.months)) * 100);
     },
     ensure() {
@@ -563,7 +575,7 @@
       const sc2 = this.el.querySelector('.pw-scroll'); if (sc2) sc2.scrollTop = keepTop;
     },
     paint() {
-      const pro = isPro();
+      const pro = isPaid();
       const f = this.ctx.feature && FEATURES[this.ctx.feature] ? this.ctx.feature : '';
       const exam = this.ctx.feature === 'exam';
       const thpt = this.isThpt();
@@ -573,16 +585,20 @@
         : this.ctx.reason === 'time' ? `<div class="pw-alert">${Lx('premium.wall.het_thoi_gian', { sm: ic('i-lock', 'sm') })}</div>`
         : thpt ? `<div class="pw-alert" lang="vi">${ic('i-lock', 'sm')} Chỉ dành cho gói PRO: Luyện thi tốt nghiệp THPT môn Tiếng Anh.</div>`
         : exam ? `<div class="pw-alert">${Lx('premium.wall.chi_danh_cho_goi_pro_khong', { sm: ic('i-lock', 'sm'), name: esc(LOCKED.exam.name) })}</div>`
-        : career ? `<div class="pw-alert">${Lx('premium.wall.chi_danh_cho_goi_pro_khong', { sm: ic('i-lock', 'sm'), name: esc(LOCKED.career_english.name) })}</div>` : '';
+        : career ? `<div class="pw-alert">${Lx('premium.wall.chi_danh_cho_goi_pro_khong', { sm: ic('i-lock', 'sm'), name: esc(LOCKED.career_english.name) })}</div>` : isGift() && !pro ? `<div class="pw-gift">${ic('i-crown', 'sm')}${esc(Lx('inv.until', { w: fmtWhen(gift.until) }))}</div>` : '';
+      const own = thpt || exam || career;
+      const title = pro ? Lx('premium.wall.ban_dang_dung_pro') : thpt ? 'Luyện thi tốt nghiệp THPT dành riêng cho PRO' : exam ? Lx('premium.wall.luyen_thi_ielts_sat_danh_rieng') : career ? Lx('premium.wall.career_english_title') : Lx('pw.title');
+      const sub = pro ? Lx('premium.wall.cam_on_ban_da_dong_hanh') : thpt ? 'Thi thử 40 câu/50 phút theo cấu trúc đề mới, luyện tập theo từng dạng câu hỏi, chấm điểm thang 10 và chữa bài chi tiết bằng tiếng Việt.' : exam ? Lx('premium.wall.thi_thu_ielts_4_ky_nang') : career ? Lx('premium.wall.career_english_sub') : '';
+      const vi = thpt && !pro ? ' lang="vi"' : '';
+      const demo = pro || own ? '' : `<div class="pw-demo"><img src="webapp/${teacherId()}_happy.webp" alt="" width="84" height="84"><div class="pw-fix"><small>${Lx('pw.demo_you')}</small><s lang="en">I go to school yesterday.</s><b lang="en">${ic('i-check', 'sm')}I went to school yesterday.</b><small>${Lx('pw.demo_why')}</small></div></div>`;
+      const meters = pro || allUnlimited() ? '' : `<div class="pw-meters">${this.meter('teacher')}${this.meter('voice')}${this.meter('interp')}</div>`;
       const top = `<button class="pw-x" type="button" data-pw="close" aria-label="${Lx('premium.wall.dong')}">${ic('i-close')}</button>
         <section class="pw-hero">
           <span class="pw-kicker">${ic('i-crown', 'sm')}ENGMIO PRO</span>
-          <h1 id="pwTitle"${thpt && !pro ? ' lang="vi"' : ''}>${pro ? Lx('premium.wall.ban_dang_dung_pro') : thpt ? 'Luyện thi tốt nghiệp THPT dành riêng cho PRO' : exam ? Lx('premium.wall.luyen_thi_ielts_sat_danh_rieng') : career ? Lx('premium.wall.career_english_title') : Lx('premium.wall.noi_tieng_anh_moi_ngay_voi')}</h1>
-          <p${thpt && !pro ? ' lang="vi"' : ''}>${pro ? Lx('premium.wall.cam_on_ban_da_dong_hanh') : thpt ? 'Thi thử 40 câu/50 phút theo cấu trúc đề mới, luyện tập theo từng dạng câu hỏi, chấm điểm thang 10 và chữa bài chi tiết bằng tiếng Việt.' : exam ? Lx('premium.wall.thi_thu_ielts_4_ky_nang') : career ? Lx('premium.wall.career_english_sub') : Lx('premium.wall.mo_khoa_tron_ven_goi_giong', { va_luyen_thi_ielts_sat: CFG.lockExam ? ' ' + Lx('premium.wall.va_luyen_thi_ielts_sat') : '.' })}</p>
-          ${head}
-          ${pro ? '' : allUnlimited() ? `<div class="pw-meters"><small>${Lx('premium.wall.ban_mien_phi_khong_gioi_han', { mins: freeMin('teacher'), luyen_thi_ielts_sat_chi_danh: CFG.lockExam ? Lx('premium.wall.luyen_thi_ielts_sat_chi_danh') : '' })}${CFG.lockExam && nativeVi() ? ' <span lang="vi">Luyện thi tốt nghiệp THPT cũng chỉ dành cho PRO.</span>' : ''}</small></div>` : `<div class="pw-meters">${this.meter('teacher')}${this.meter('voice')}${this.meter('interp')}<small>${Lx('premium.wall.ban_mien_phi_moi_thang_luot', { teacher: limitOf('teacher'), voice: limitOf('voice'), interp: limitOf('interp'), teacher2: freeMin('teacher') ? Lx('premium.wall.moi_buoi_giao_vien_toi_da', { teacher: freeMin('teacher') }) : '', voice2: freeMin('voice') ? Lx('premium.wall.moi_buoi_hoi_thoai_live_toi', { voice: freeMin('voice') }) : '', luyen_thi_ielts_sat_chi_danh: CFG.lockExam ? Lx('premium.wall.luyen_thi_ielts_sat_chi_danh') : '', teacher3: esc(resetText(quotaOf('teacher'))) })}</small></div>`}
+          <h1 id="pwTitle"${vi}>${title}</h1>
+          ${sub ? `<p${vi}>${sub}</p>` : ''}${head}${demo}${meters}
         </section>
-        <ul class="pw-benefits">${benefits(thpt).map(([i, t, s, lang]) => `<li${lang ? ` lang="${lang}"` : ''}><span class="pb-ico">${ic(i)}</span><span><b>${esc(t)}</b><small>${esc(s)}</small></span></li>`).join('')}</ul>`;
+        <ul class="pw-benefits">${benefits(this.ctx.feature, thpt).map(([, i, label, lang]) => `<li${lang ? ` lang="${lang}"` : ''}>${ic(i, 'sm')}<b>${esc(label)}</b></li>`).join('')}</ul>`;
       if (pro) {
         this.el.innerHTML = `<div class="pw-scroll">${top}
           <section class="pw-card pw-status">${Lx('premium.wall.pro_dang_hoat_dong', { sm: ic('i-check', 'sm') })}
@@ -593,11 +609,11 @@
       }
       const plans = PLANS.map((p) => {
         const pr = this.priceOf(p), sv = this.saving(p), tr = this.trialOf(p), on = p.id === this.sel;
-        const notes = p.months === 12 && sv ? `<small>${esc(Lx('premium.wall.tiet_kiem_so_voi_3_thang', { n: sv }))}</small>` : `<small>${esc(Lx('premium.wall.tu_gia_han_huy_google_play'))}</small>`;
+        const notes = p.months === 12 && sv ? `<small>${esc(Lx('premium.wall.tiet_kiem_so_voi_3_thang', { n: sv }))}</small>` : '';
         return `<button type="button" class="pw-plan${on ? ' on' : ''}" role="radio" aria-checked="${on}" data-plan="${p.id}">
           ${p.badge ? `<span class="pp-badge">${esc(p.badge)}${sv ? ' · −' + sv + '%' : ''}</span>` : ''}
           <span class="pp-radio" aria-hidden="true"></span>
-          <span class="pp-main"><b>${esc(p.name)} <em>· ${esc(p.tag)}</em></b><small>${esc(p.goal)}</small>${thpt && p.months === 3 ? '<small class="pp-trial" lang="vi">Gợi ý cho một đợt ôn thi tốt nghiệp THPT</small>' : ''}${notes}${tr ? `<small class="pp-trial">${Lx('premium.wall.ngay_dung_thu_mien_phi', { tr: tr })}</small>` : ''}</span>
+          <span class="pp-main"><b>${esc(p.name)}</b>${thpt && p.months === 3 ? '<small class="pp-trial" lang="vi">Gợi ý cho một đợt ôn thi tốt nghiệp THPT</small>' : ''}${notes}${tr ? `<small class="pp-trial">${Lx('premium.wall.ngay_dung_thu_mien_phi', { tr: tr })}</small>` : ''}</span>
           <span class="pp-price"><b>${esc(pr.text)}</b><small>${esc(this.perMonth(p))}</small></span></button>`;
       }).join('');
       const cur = PLANS.find((p) => p.id === this.sel) || PLANS[0];
@@ -610,19 +626,17 @@
       const free = (f) => (unlimited(f) ? (freeMin(f) ? Lx('premium.wall.khong_gioi_han_x_phut', { m: freeMin(f) }) : Lx('premium.wall.khong_gioi_han_theo_app')) : freeMin(f) ? Lx('premium.wall.luot_x_phut', { n: limitOf(f), m: freeMin(f) }) : Lx('premium.wall.so_luot', { n: limitOf(f) }));
       const unl = Lx('premium.wall.khong_gioi_han_thoi_gian_goi');
       const full = Lx('premium.wall.day_du');
-      const rows = [[Lx('premium.wall.hoc_6000_tu'), yes, yes], [Lx('premium.wall.ngu_phap'), yes, yes], [Lx('premium.wall.bai_hoc_ai'), yes, yes], [Lx('premium.wall.luyen_nghe_noi_viet'), yes, yes],
-        [Lx('premium.wall.tro_chuyen_voi_giao_vien_co'), free('teacher'), unl], [Lx('premium.wall.hoi_thoai_live'), free('voice'), unl], [Lx('premium.wall.phien_dich_live'), free('interp'), unl],
-        [Lx('premium.wall.trinh_do_a1_c2'), full, full],
-        [Lx('premium.wall.luyen_thi_ielts_sat'), CFG.lockExam ? Lx('premium.wall.khoa') : Lx('premium.wall.mo'), Lx('premium.wall.mo')],
+      const rows = [[Lx('premium.wall.tro_chuyen_voi_giao_vien_co'), free('teacher'), unl], [Lx('premium.wall.hoi_thoai_live'), free('voice'), unl], [Lx('premium.wall.phien_dich_live'), free('interp'), unl],
         ...(nativeVi() ? [['Luyện thi tốt nghiệp THPT', CFG.lockExam ? Lx('premium.wall.khoa') : Lx('premium.wall.mo'), Lx('premium.wall.mo'), 'vi']] : []),
+        [Lx('premium.wall.luyen_thi_ielts_sat'), CFG.lockExam ? Lx('premium.wall.khoa') : Lx('premium.wall.mo'), Lx('premium.wall.mo')],
         [Lx('premium.wall.career_english'), Lx('premium.wall.khoa'), Lx('premium.wall.mo')],
         [Lx('premium.wall.quang_cao'), Lx('premium.wall.co'), Lx('premium.wall.khong')],
-        [Lx('premium.wall.tinh_nang_moi_sap_co'), Lx('premium.wall.khong'), yes]];
+        [Lx('premium.wall.hoc_6000_tu'), yes, yes], [Lx('premium.wall.ngu_phap'), yes, yes], [Lx('premium.wall.bai_hoc_ai'), yes, yes], [Lx('premium.wall.luyen_nghe_noi_viet'), yes, yes], [Lx('premium.wall.trinh_do_a1_c2'), full, full]];
       this.el.innerHTML = `<div class="pw-scroll">${top}
-        <h2 class="pw-h">${Lx('premium.wall.chon_lo_trinh_cua_ban')}</h2>
         <div class="pw-plans" role="radiogroup" aria-label="${Lx('premium.wall.chon_goi_pro')}">${plans}</div>
-        <table class="pw-table"><thead><tr><th></th><th>${Lx('premium.wall.mien_phi')}</th><th>PRO</th></tr></thead><tbody>${rows.map((r) => `<tr><td${r[3] ? ` lang="${r[3]}"` : ''}>${esc(r[0])}</td><td>${esc(r[1])}</td><td><b>${esc(r[2])}</b></td></tr>`).join('')}</tbody></table>
         <p class="pw-note">${esc(Lx('premium.wall.can_api_key_rieng'))}</p>
+        <h2 class="pw-h">${Lx('pw.compare')}</h2>
+        <table class="pw-table"><thead><tr><th></th><th>${Lx('premium.wall.mien_phi')}</th><th>PRO</th></tr></thead><tbody>${rows.map((r) => `<tr><td${r[3] ? ` lang="${r[3]}"` : ''}>${esc(r[0])}</td><td>${esc(r[1])}</td><td><b>${esc(r[2])}</b></td></tr>`).join('')}</tbody></table>
         <details class="pw-faq"><summary>${Lx('premium.wall.pro_co_thay_cho_api_key')}</summary><p>${Lx('premium.wall.khong_tri_tue_nhan_tao_van')}</p></details>
         <details class="pw-faq"><summary>${Lx('premium.wall.huy_goi_the_nao')}</summary><p>${Lx('premium.wall.mo_google_play_anh_dai_dien')}</p></details>
         <details class="pw-faq"><summary>${Lx('premium.wall.doi_dien_thoai_co_mat_pro')}</summary><p>${Lx('premium.wall.khong_dang_nhap_cung_tai_khoan')}</p></details>
@@ -646,7 +660,7 @@
       else if (a === 'restore') {
         await Billing.init();
         if (!Billing.ready) { notReady(); return; }
-        try { await Billing.restore(); toast(isPro() ? Lx('premium.wall.da_khoi_phuc_pro') : Lx('premium.wall.khong_tim_thay_goi_pro_nao'), 3200); this.render(); }
+        try { await Billing.restore(); toast(isPaid() ? Lx('premium.wall.da_khoi_phuc_pro') : Lx('premium.wall.khong_tim_thay_goi_pro_nao'), 3200); this.render(); }
         catch (err) { toast(Lx('premium.wall.chua_khoi_phuc_duoc', { err: buyError(err) }), 3600); }
       } else if (a === 'buy') {
         if (this.busy) return;
@@ -655,7 +669,7 @@
         if (!Billing.ready) { notReady(); return; }
         this.busy = true; this.render();
         track('pro_purchase_start', { plan: p.id });
-        try { await Billing.buy(p); if (isPro()) { track('pro_purchase_success', { plan: p.id }); this.busy = false; this.render(); return; } }
+        try { await Billing.buy(p); if (isPaid()) { track('pro_purchase_success', { plan: p.id }); this.busy = false; this.render(); return; } }
         catch (err) { track(isCancel(err) ? 'pro_purchase_cancel' : 'pro_purchase_error', { plan: p.id }); if (!isCancel(err)) toast(Lx('premium.wall.chua_hoan_tat_thanh_toan', { err: buyError(err) }), 4200); }
         this.busy = false; this.render();
       }
@@ -669,7 +683,9 @@
     FEATURES, LOCKED, PLANS,
     get config() { return Object.assign({}, CFG, { rcKey: CFG.rcKey ? '(set)' : '', quotaKey: CFG.quotaKey ? '(set)' : '' }); },
     syncNow() { return Quota.status(true); },
-    isPro, isLocked, quota: quotaOf, beforeApi, afterApi, paintBadges, recheck,
+    isPro, isLocked, setGift,
+    async device() { const d = await Quota.deviceId(); return Quota.weak ? '' : d; },
+    quota: quotaOf, beforeApi, afterApi, paintBadges, recheck,
     tickets: {
       required: ticketRequired,
       available: (feature) => Tickets.available(String(feature || '')),
@@ -677,7 +693,7 @@
     },
     get ready() { return ready; },
     requirePro(feature, ctx) { if (!isLocked(feature)) return true; api.openPaywall(Object.assign({ feature, reason: 'locked' }, ctx || {})); return false; },
-    status() { return { pro: isPro(), plan: state.plan, planName: planLabel(state.plan), trial: !!state.trial, statusText: isPro() ? statusLine(state) : '', expires: state.expires, willRenew: state.willRenew, billing: Billing.ready, server: Quota.enabled(), serverSyncedAt: Quota.lastAt, pending: Quota.pending.length, weakDevice: Quota.weak, sessionMin: Number(CFG.freeSessionMin) || 0, refundsLeft: Math.max(0, MAX_REFUNDS - (quota.refunds || 0)), teacher: quotaOf('teacher'), voice: quotaOf('voice'), interp: quotaOf('interp'), examLocked: isLocked('exam'), careerLocked: isLocked(CAREER), cycleDays: Number(CFG.cycleDays) || 30 }; },
+    status() { return { pro: isPro(), plan: state.plan, planName: planLabel(state.plan), trial: !!state.trial, gift: isGift() && !isPaid(), statusText: isPaid() ? statusLine(state) : isGift() ? Lx('inv.until', { w: fmtWhen(gift.until) }) : '', expires: state.expires, willRenew: state.willRenew, billing: Billing.ready, server: Quota.enabled(), serverSyncedAt: Quota.lastAt, pending: Quota.pending.length, weakDevice: Quota.weak, sessionMin: Number(CFG.freeSessionMin) || 0, refundsLeft: Math.max(0, MAX_REFUNDS - (quota.refunds || 0)), teacher: quotaOf('teacher'), voice: quotaOf('voice'), interp: quotaOf('interp'), examLocked: isLocked('exam'), careerLocked: isLocked(CAREER), cycleDays: Number(CFG.cycleDays) || 30 }; },
     onChange(f) { listeners.add(f); return () => listeners.delete(f); },
     openPaywall(ctx) { Wall.show(ctx || {}); },
     closePaywall() { Wall.close(); },

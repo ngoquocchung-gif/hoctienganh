@@ -1,5 +1,7 @@
 # Gói PRO và quảng cáo AdMob
 
+**Mời bạn (01/01/2027):** người mời được 7 ngày PRO khi bạn được mời bắt đầu học, tối đa 4 lần trong 30 ngày. Quy tắc và cách hoạt động: `context/AI_CONTEXT_CORE.md` 4.16d.
+
 Mã nguồn: PRO ở `src/premium.js` (logic, hẹn giờ hết hạn, trang PRO), `src/app.js` (điểm chặn `AppHost.apiFetch`, thẻ PRO ở Cá nhân), `src/index.html` (huy hiệu), `tools/build.py` (`app.config.json → pro`), máy chủ đếm lượt `tools/pro-quota-worker`. Quảng cáo ở `src/ads.js`. Phần Python (`billing.py`) không tham gia: `app_runtime` vẫn cấp VIP nội bộ; PRO chỉ nằm ở vỏ app, không đổi schema SQLite.
 
 ---
@@ -16,6 +18,8 @@ Mã nguồn: PRO ở `src/premium.js` (logic, hẹn giờ hết hạn, trang PRO
 - **Khóa Career English** (không dùng thử, không có đường FREE): thẻ ở tab Học hiện khóa + huy hiệu PRO; `AppPro.isLocked('career_english')`, `AppPro.requirePro`, `status().careerLocked`; `AppPro.beforeApi` chặn mọi phương thức tới `/api/career-english/*` **trước** nhánh `if (method !== 'POST') return null;` bằng 402 `{ok:false, pro_required:true, feature:'career_english'}` rồi mở trang PRO; `src/app.js` (`careerBlocked`) chặn mở trang/deep link/iframe và `AppHost.apiFetch` có lớp dự phòng. Hết hạn hoặc hoàn tiền → chặn từ request kế tiếp, **dữ liệu giữ nguyên**. Nguồn sự thật là entitlement `pro` của vỏ app, không phải `billing.is_vip()`. Chi tiết và giới hạn: `docs/CAREER_ENGLISH.md` mục 11; kiểm thử: `tools/test_career_pro.mjs`.
 - Thanh toán bắt buộc qua **Google Play Billing**, xác minh bằng **RevenueCat**, entitlement duy nhất `pro`. Chưa cấu hình thanh toán thì app vẫn chạy: bản miễn phí dùng bình thường, trang PRO hiện bình thường, nút mua báo "sắp mở" (và Luyện thi bị khóa với tất cả; đặt `PRO_LOCK_EXAM=0` để mở).
 - Giá hiển thị là giá dự phòng; khi nối Google Play, trang PRO tự lấy giá thật (`priceString`), tự tính "≈ …/tháng", "−…%". Dòng "dùng thử 7 ngày" **chỉ** hiện khi sản phẩm trên Google Play thực sự có ưu đãi miễn phí (`defaultOption.freePhase` / `introPrice` = 0); không có giá trị dùng thử mặc định trong mã.
+
+**Bố cục trang PRO (01/01/2027):** ảnh giáo viên đang chọn + ví dụ sửa lỗi (ẩn khi mở từ Luyện thi hoặc Tiếng Anh chuyên ngành) → lợi ích mỗi dòng một ý, tính năng vừa bấm đứng đầu → hai gói cước nằm ngay màn hình đầu → lưu ý chìa khóa → bảng so sánh. Khóa chữ `pw.*`. Giá lấy từ Google Play theo nước của người mua; chưa lấy được thì chỉ ngôn ngữ tiếng Việt hiện giá gốc VND, ngôn ngữ khác hiện `pw.price_play`.
 
 | Paywall (thứ tự) | Giá | Hình thức | Hiển thị |
 |---|---|---|---|

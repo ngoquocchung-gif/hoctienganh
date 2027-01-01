@@ -103,3 +103,12 @@ INSTALL_SALT=x ADMIN_TOKEN=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx node --no-warnings t
 ```
 
 `dev_server.mjs`/`dev_shims.mjs` dùng `node:sqlite` và R2 trong bộ nhớ, chỉ để thử; chúng không giả lập hết giới hạn thật của Cloudflare (CPU 10 ms, 50 subrequest, 50 truy vấn D1 mỗi lần gọi).
+
+## Mời bạn, nhận PRO
+
+`POST /v1/referral` `{action, device}`: `status` (tạo và trả mã mời, hạn PRO tặng), `claim` `{code}` (máy vừa cài từ link mời), `learned` (bạn đã bắt đầu học, cộng 7 ngày cho người mời). Bảng `referral_users`, `referral_claims` (migration `0004_referral.sql`); chỉ lưu mã máy đã băm có muối. Chạy trước khi phát hành bản app có mục mời bạn:
+
+```bash
+npx wrangler d1 migrations apply eat-community-library --remote
+npx wrangler deploy
+```

@@ -120,6 +120,7 @@ Loại dữ liệu khai báo:
 | Thông tin tài chính → Nhật ký mua hàng (gói PRO qua RevenueCat) | Có | Không | Bắt buộc · không phải tạm thời | Chức năng ứng dụng, Phân tích |
 | Hoạt động trong ứng dụng → Nội dung khác do người dùng tạo (bài học/bài luyện do AI tạo gửi lên thư viện cộng đồng, kèm ngôn ngữ giải thích) | Có | Không² | Bắt buộc (không tắt được) | Chức năng ứng dụng |
 | Mã thiết bị hoặc mã khác → mã cài đặt ngẫu nhiên của thư viện cộng đồng (Worker lưu SHA-256 có muối) | Có | Không | Bắt buộc | Chức năng ứng dụng, Chống gian lận |
+| Mã thiết bị hoặc mã khác → mã điện thoại đã băm của chương trình mời bạn | Có | Không | Không bắt buộc (chỉ khi mở mục mời bạn hoặc cài từ link mời) | Chức năng ứng dụng, Chống gian lận |
 | Mã thiết bị hoặc mã khác → mã cài đặt Firebase (Remote Config) | Có | Không | Bắt buộc | Chức năng ứng dụng |
 | Mã thiết bị hoặc mã khác → mã phiên bản ứng dụng của Firebase Analytics | Có | Không | Không bắt buộc (tắt được trong app) | Phân tích |
 | Hoạt động trong ứng dụng → Lượt tương tác với ứng dụng (Firebase Analytics: màn hình đã mở, loại hoạt động đã xong) | Có | Không | Không bắt buộc (tắt được trong app) | Phân tích |

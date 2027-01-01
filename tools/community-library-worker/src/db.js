@@ -4,7 +4,7 @@ import { dayKey } from './util.js';
 export const ACTIVE = ['reserved', 'uploading', 'uploaded'];
 export const WORD_AUDIO_KEY = 'shared:word_audio';
 
-export const WRITE_COST = { master: 14, revise: 8, asset: 10, audio: 10, vocab: 6, report: 4, download: 3, reserve: 6 };
+export const WRITE_COST = { master: 14, revise: 8, asset: 10, audio: 10, vocab: 6, report: 4, download: 3, reserve: 6, referral: 5 };
 
 export async function loadSettings(db) {
   const out = {};

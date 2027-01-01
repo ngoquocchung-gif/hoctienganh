@@ -303,6 +303,7 @@ def render_privacy(developer='', email='', pro=None, community=None):
     rows = []
     if community.get('url'):
         rows.append('<tr><td data-i18n="priv.lib_name"></td><td data-i18n="priv.lib_data"></td><td data-i18n="priv.lib_use"></td></tr>')
+        rows.append('<tr><td data-i18n="priv.ref_name"></td><td data-i18n="priv.ref_data"></td><td data-i18n="priv.ref_use"></td></tr>')
     if pro.get('rcKey'):
         rows.append('<tr><td><span data-i18n-html="priv.pro_name"></span><br><a href="https://www.revenuecat.com/privacy" data-i18n="priv.rc_link"></a></td>'
                     '<td data-i18n="priv.pro_data"></td><td data-i18n="priv.pro_use"></td></tr>')
@@ -331,7 +332,7 @@ def main():
     write_ads_config()
     app_cfg = write_app_config(build)
     build_i18n()
-    for f in ('index.html', 'tokens.css', 'app.css', 'app.js', 'pretty.js', 'guide.js', 'ads.js', 'keys.js', 'analytics.js', 'rating.js', 'worker.js', 'inpage.js', 'backup_pack.js', 'persist.js', 'premium.js', 'community.js', 'lesson_stock.js', 'word_audio.js', 'theme.js', 'i18n.js'):
+    for f in ('index.html', 'tokens.css', 'app.css', 'app.js', 'pretty.js', 'guide.js', 'ads.js', 'keys.js', 'analytics.js', 'rating.js', 'worker.js', 'inpage.js', 'backup_pack.js', 'persist.js', 'premium.js', 'referral.js', 'community.js', 'lesson_stock.js', 'word_audio.js', 'theme.js', 'i18n.js'):
         t = (APP / 'src' / f).read_text(encoding='utf-8').replace('__BUILD__', build)
         if f == 'index.html':
             t = csp_allow_quota(t, (app_cfg.get('pro') or {}).get('quotaUrl', ''))

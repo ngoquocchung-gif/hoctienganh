@@ -191,6 +191,14 @@
       ],
     },
     {
+      id: 'invite', ic: '🎁', c: '#15803d', t: '@@inv.title', s: '@@inv.sub',
+      blocks: [
+        { p: '@@inv.where' },
+        { steps: [{ t: '@@inv.share', d: '@@inv.how1' }, { t: '@@inv.guide_friend', d: '@@inv.how2' }, { t: '@@inv.guide_gift', d: '@@inv.how3' }] },
+        { note: '@@inv.note' },
+      ],
+    },
+    {
       id: 'backup', ic: '💾', c: '#475569', t: '@@guide.sections.sao_luu_va_chuyen_sang_may', s: '@@guide.sections.dung_de_mat_tien_do',
       blocks: [
         { warn: '@@guide.sections.sao_luu_luu_y' },

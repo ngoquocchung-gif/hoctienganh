@@ -1691,6 +1691,7 @@
         if (out.status === 200 && window.AppAnalytics && String(req.url || '').split('?')[0].endsWith('/api/learning/activity')) window.AppAnalytics.activity(req.bodyText);
       } finally {
         if (window.AppRating) window.AppRating.observe(req, out);
+        if (window.AppReferral) window.AppReferral.observe(req, out);
         if (proCtx.proFeature && window.AppPro) { try { window.AppPro.afterApi(req, out, proCtx); } catch (_) {} }
       }
       return out;
@@ -1962,6 +1963,33 @@
     const sub = t.unlimited && v.unlimited && i.unlimited ? Lx('app.pro_card_html.loi_ich') : Lx('app.pro_card_html.thang_nay_con_giao_vien_live', { left: t.left, limit: t.limit, left2: v.left, limit2: v.limit, left3: i.left, limit3: i.limit });
     return `<button class="pro-card" id="fPro" data-pro="settings"><span class="pc-ico">${ico('i-crown')}</span><span class="rt">${Lx('app.pro_card_html.nang_cap_pro')}<small>${sub}</small></span><span class="pc-go">${Lx('app.pro_card_html.xem_goi')}</span></button>`;
   }
+  const InviteSheet = {
+    async open() {
+      const R = window.AppReferral;
+      const step = (k) => `<li>${Lx(k)}</li>`;
+      sheet(`${sheetHead('i-people', 'var(--c-success)', Lx('inv.title'), Lx('inv.sub'))}
+        <ol class="inv-steps">${step('inv.how1')}${step('inv.how2')}${step('inv.how3')}</ol>
+        <p class="inv-stat" id="invStat" role="status"></p>
+        <button class="btn pri" id="invShare" disabled>${Lx('inv.share')}</button>
+        <button class="btn" id="invCopy" disabled>${Lx('inv.copy')}</button>
+        <p class="inv-note">${Lx('inv.note')}</p>`, null, { kind: 'invite' });
+      const card = $('sheetCard');
+      const share = card.querySelector('#invShare'), copy = card.querySelector('#invCopy'), stat = card.querySelector('#invStat');
+      await R.open();
+      if (!share.isConnected) return;
+      const s = R.state();
+      if (!s.code) { stat.textContent = Lx('inv.fail'); return; }
+      stat.textContent = Lx('inv.stats', { n: s.joined, w: s.waiting });
+      share.disabled = copy.disabled = false;
+      copy.onclick = async () => { try { await navigator.clipboard.writeText(R.link()); toast(Lx('inv.copied')); } catch (_) { alertBox(R.link()); } };
+      share.onclick = async () => {
+        const Share = plugin('Share');
+        if (window.Ads) window.Ads.noteExternal();
+        try { await Share.share({ text: Lx('inv.message', { link: R.link() }), dialogTitle: Lx('inv.share') }); if (window.AppAnalytics) window.AppAnalytics.log('invite_share', {}); } catch (_) {}
+      };
+    },
+  };
+  const inviteRow = () => (window.AppReferral && window.AppReferral.enabled() ? `<div class="group" style="margin-top:12px">${setRow('fInvite', 'i-people', 'var(--c-success)', Lx('inv.title'), Lx('inv.sub'))}</div>` : '');
   function renderSettings() {
     const k = appKeys();
     const cf = (k.cloudflare && k.cloudflare[0]) || {};
@@ -1985,7 +2013,7 @@
       <div class="prof-head"><span class="prof-ava" aria-hidden="true">${esc(firstLetter(k.first_name))}</span><span class="tx"><b>${esc(k.first_name || Lx('app.render_settings.ban'))}</b><small>${Lx('app.render_settings.trinh_do_muc_tieu_2', { lv: lv, tg: tg })}</small>
         <span class="prof-pills">${goalRaw ? `<span>${esc(pfLabel('goal', goalRaw))}</span>` : ''}${nKeys ? Lx('app.render_settings.ai_san_sang') : Lx('app.render_settings.chua_co_api_key')}</span></span></div>
 
-      ${proCardHtml()}
+      ${proCardHtml()}${inviteRow()}
 
       <h3>${ico('i-user')}${Lx('app.render_settings.ho_so_hoc_vien')}</h3>
       <div class="group">
@@ -2095,6 +2123,7 @@
     on('fGuide', () => openGuide(null));
     on('fStart', () => openGuide('start'));
     on('fFaq', () => openGuide('faq'));
+    on('fInvite', () => InviteSheet.open());
     on('fRate', () => openExternal(window.AppRating.storeUrl()));
     c.querySelector('#fCfHow').onclick = (e) => { e.preventDefault(); e.stopPropagation(); openGuide('image'); };
     on('pfLevel', () => pickProfile('level', lvRaw));
@@ -2977,6 +3006,7 @@
     const api = (method, url, body) => LearnHub.api(method, url, body);
     if (window.AppWordAudio) window.AppWordAudio.attach({ http: api, makePart: makeWordAudioPart, hasKey: () => appKeys().gemini.length > 0 });
     if (window.AppCommunity) window.AppCommunity.attach(api);
+    if (window.AppReferral) window.AppReferral.attach({ toast });
     if (window.AppLessonStock) window.AppLessonStock.attach({
       http: api,
       allowed: () => !!LS.get('app_onboarded', false),
@@ -3009,7 +3039,7 @@
     if (App && App.addListener) {
       App.addListener('backButton', hardwareBack);
       App.addListener('pause', () => { Notify.refresh(true); Server.call('flush').catch(() => {}); });
-      App.addListener('resume', () => { pushKeys(); KeySheet.returned(); if (UI.view === 'home') Home.refresh(); else if (UI.view === 'progress') Progress.render(); });
+      App.addListener('resume', () => { pushKeys(); KeySheet.returned(); if (window.AppReferral) window.AppReferral.resume(); if (UI.view === 'home') Home.refresh(); else if (UI.view === 'progress') Progress.render(); });
     }
   }
 

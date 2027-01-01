@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(UsageAnalyticsPlugin.class);
         registerPlugin(KeyClipboardPlugin.class);
         registerPlugin(StoreReviewPlugin.class);
+        registerPlugin(InstallReferrerPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

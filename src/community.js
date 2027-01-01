@@ -270,6 +270,7 @@
 
   window.AppCommunity = {
     ready, state, enabled, consent, installId, attach, syncOnce,
+    referral(body) { return request('POST', '/v1/referral', { body, timeoutMs: 15000 }); },
     onChange(fn) { subs.add(fn); return () => subs.delete(fn); },
     api,
     util: { compactWav, readWav, writeWav, sha256, sanitizeImage },

@@ -15,9 +15,10 @@ _Engmio – gia sư tiếng Anh chạy ngay trên điện thoại của bạn. N
 9. [👩‍🏫 Giáo viên AI và Hội thoại Live](#9-ai)
 10. [🎓 Luyện thi tốt nghiệp THPT môn Tiếng Anh](#10-thpt)
 11. [👑 Gói PRO](#11-pro)
-12. [💾 Sao lưu và chuyển sang máy mới](#12-backup)
-13. [🔒 Dữ liệu và quyền riêng tư](#13-privacy)
-14. [🛠️ Khắc phục sự cố](#14-faq)
+12. [🎁 Mời bạn, nhận 1 tuần PRO](#12-invite)
+13. [💾 Sao lưu và chuyển sang máy mới](#13-backup)
+14. [🔒 Dữ liệu và quyền riêng tư](#14-privacy)
+15. [🛠️ Khắc phục sự cố](#15-faq)
 
 <a id="1-key"></a>
 ## 1. 🔑 Lấy chìa khóa (miễn phí)
@@ -183,8 +184,21 @@ Không có quảng cáo khi bạn đang làm bài, đang gõ, đang ghi âm, đa
 
 > ℹ️ PRO không thay cho chìa khóa. Hủy gói: Google Play → **Thanh toán và gói thuê bao** → **Gói thuê bao**. Đổi máy: bấm **Khôi phục giao dịch**.
 
-<a id="12-backup"></a>
-## 12. 💾 Sao lưu và chuyển sang máy mới
+<a id="12-invite"></a>
+## 12. 🎁 Mời bạn, nhận 1 tuần PRO
+
+_Mỗi bạn bắt đầu học, bạn được thêm 7 ngày PRO_
+
+Mở tab **Cá nhân** → **Hồ sơ** → **Mời bạn, nhận 1 tuần PRO**.
+
+1. **Gửi link mời** – Gửi link mời cho bạn bè.
+2. **Bạn của bạn bắt đầu học** – Bạn ấy cài Engmio từ link đó rồi học xong bài đầu tiên hoặc gọi giáo viên.
+3. **Nhận PRO** – Bạn được thêm 7 ngày PRO. Ứng dụng tự cộng, không cần làm gì thêm.
+
+> ℹ️ Mỗi điện thoại chỉ được tính một lần. Bạn nhận tối đa 4 lần thưởng trong 30 ngày.
+
+<a id="13-backup"></a>
+## 13. 💾 Sao lưu và chuyển sang máy mới
 
 _Đừng để mất tiến độ_
 
@@ -193,8 +207,8 @@ _Đừng để mất tiến độ_
 1. **Sao lưu** – Tab **Cá nhân** → **Xuất bản sao lưu** → **Sao lưu đầy đủ** (có thể tick "kèm audio bài học") → chọn nơi lưu tệp `english_ai_tutor_….eatbackup`: Google Drive, Gmail, hoặc Zalo "Cloud của tôi". Tệp không chứa chìa khóa.
 2. **Khôi phục trên máy mới** – Cài app → tab **Cá nhân** → **Khôi phục dữ liệu** → chọn tệp .eatbackup (hoặc .db kiểu cũ) đã lưu. App khởi động lại với tiến độ cũ; nhớ dán lại chìa khóa.
 
-<a id="13-privacy"></a>
-## 13. 🔒 Dữ liệu và quyền riêng tư
+<a id="14-privacy"></a>
+## 14. 🔒 Dữ liệu và quyền riêng tư
 
 _App lưu gì, gửi đi đâu_
 
@@ -205,8 +219,8 @@ _App lưu gì, gửi đi đâu_
 - Quảng cáo do Google AdMob cung cấp. Nếu có nút **Quyền riêng tư quảng cáo** trong tab Cá nhân, bạn có thể đổi lựa chọn bất cứ lúc nào.
 - Quyền app xin: **Micro** (luyện nói, giáo viên AI, phiên dịch) và **Thông báo** (nhắc học). Có thể tắt trong Cài đặt điện thoại.
 
-<a id="14-faq"></a>
-## 14. 🛠️ Khắc phục sự cố
+<a id="15-faq"></a>
+## 15. 🛠️ Khắc phục sự cố
 
 _Câu hỏi thường gặp_
 

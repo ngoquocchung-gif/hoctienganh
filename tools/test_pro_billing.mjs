@@ -91,8 +91,21 @@ check(h.includes('5 lượt × 3 phút') && h.includes('2 lượt × 3 phút'), 
 check(h.includes('Trình độ CEFR A1–C2') && (h.match(/Đầy đủ/g) || []).length >= 2, 'Bảng so sánh: CEFR A1–C2 đầy đủ cho cả Free và PRO');
 check(h.includes('Không giới hạn thời gian cuộc gọi') && !h.includes('AI không giới hạn') && h.includes('PRO không bao gồm chìa khóa'), 'Cột PRO: "Không giới hạn thời gian cuộc gọi" (không quảng cáo "AI không giới hạn") + PRO không gồm API key');
 check(h.includes('Bạn đã sử dụng hết 5 cuộc gọi miễn phí với giáo viên trong chu kỳ này') && h.includes('cô Lily/thầy Leo'), 'Hết lượt giáo viên: lời mời nâng cấp đúng ngữ cảnh');
+{
+  const native = AppI18n.native;
+  AppI18n.native = () => 'es';
+  P.PLANS.forEach((p) => { p.kept = p.store; p.store = null; });
+  P.openPaywall({});
+  check(!/[₫đ]\/|599|199\.000/.test(html()) && html().includes('Google Play'), 'Ngôn ngữ khác, chưa có giá Google Play: không hiện tiền Việt');
+  P.PLANS.forEach((p) => { p.store = { product: { price: p.months === 12 ? 499 : 166, priceString: p.months === 12 ? '$499.00' : '$166.00', currencyCode: 'MXN' } }; });
+  P.openPaywall({});
+  check(html().includes('$499.00') && html().includes('MXN') && !html().includes('599'), 'Có giá Google Play: hiện đúng tiền của nước người mua');
+  P.PLANS.forEach((p) => { p.store = p.kept; delete p.kept; });
+  AppI18n.native = native;
+  P.openPaywall({ feature: 'teacher', reason: 'limit' });
+}
 await click({ plan: 'm3' });
-check(html().includes('mỗi 3 tháng, tự động gia hạn') && html().includes('hủy bất cứ lúc nào trên Google Play'), 'Gói 3 tháng: thuê bao tự gia hạn, có thể hủy qua Google Play');
+check(html().includes('mỗi 3 tháng, tự động gia hạn') && html().includes('Hủy bất cứ lúc nào trong Google Play'), 'Gói 3 tháng: thuê bao tự gia hạn, có thể hủy qua Google Play');
 P.closePaywall();
 P.openPaywall({ feature: 'interp', reason: 'limit' }); await sleep(30);
 check(html().includes('hết 2 lượt phiên dịch Live miễn phí'), 'Hết lượt Phiên dịch: thông báo riêng');
