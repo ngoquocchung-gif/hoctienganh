@@ -1,0 +1,8 @@
+total 89792
+drwxr-xr-x 3 runner runner     4096 Jan  1 12:28 .
+drwxr-xr-x 3 runner runner     4096 Jan  1 12:28 ..
+-rw-r--r-- 1 runner runner 45728000 Jan  1 12:28 app-release-unsigned.apk
+drwxr-xr-x 4 runner runner     4096 Jan  1 12:28 baselineProfiles
+-rw-r--r-- 1 runner runner      740 Jan  1 12:28 output-metadata.json
+-rw-r--r-- 1 runner runner 45826729 Jan  1 12:28 thu.apk
+-rw-r--r-- 1 runner runner   366427 Jan  1 12:28 thu.apk.idsig

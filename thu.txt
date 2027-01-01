@@ -1,0 +1,60 @@
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 2309 ms
+anh 1-mo-app-0
+anh 1-mo-app-1
+anh 1-mo-app-2
+anh 1-mo-app-3
+anh 1-mo-app-4
+anh 1-mo-app-5
+san sang sau 0 {"p":"max","r":true,"can":true,"nat":true,"ban":false,"i":true}
+{"p":"max","r":true,"can":true,"nat":true,"ban":false,"i":true}
+01-01 12:30:55.013  4290  4290 W MaxAds  : Native ad not loaded: -5001 MAX returned eligible ads from mediated networks, but all ads failed to load. Inspect getWaterfall() for more info.
+01-01 12:30:55.013  4290  4290 W MaxAds  : waterfall MaxAdWaterfallInfo{name=, testName=, networkResponses=[MaxResponseInfo{adLoadState=FAILED_TO_LOAD, mediatedNetwork=MaxMediatedNetworkInfo{name=AppLovin, adapterClassName=com.applovin.mediation.adapters.AppLovinMediationAdapter, adapterVersion=13.7.1, sdkVersion=13.7.1, initializationStatus=INITIALIZED_SUCCESS}, credentials=Bundle[{template=medium_template_1, placement_id=native_native}], isBidding=true, error=MaxError{code=-5200, message="Unspecified Error", mediatedNetworkErrorCode=-6, mediatedNetworkErrorMessage="No oRtb response provided"}, latencyMillis=4}, MaxResponseInfo{adLoadState=FAILED_TO_LOAD, mediatedNetwork=MaxMediatedNetworkInfo{name=AdMob, adapterClassName=com.applovin.mediation.adapters.GoogleMediationAdapter, adapterVersion=25.4.0.0, sdkVersion=25.4.0, initializationStatus=INITIALIZED_SUCCESS}, credentials=Bundle[{app_
+native {"nat":true,"slot":"{\"x\":16,\"y\":1033.96875,\"width\":288,\"height\":149.8125,\"top\":1033.96875,\"right\":304,\"bottom\":1183.78125,\"left\":16}"}
+anh 3-trang-chu-native
+anh 4-cuon
+anh 5-cuon-nua
+anh 6-hoc-tap-banner
+anh 7-ve-trang-chu
+anh 8-toi
+anh 8b-mo-lai-0
+anh 8b-mo-lai-1
+anh 8b-mo-lai-2
+anh 8b-mo-lai-3
+anh 8b-mo-lai-4
+anh 8b-mo-lai-5
+anh 8b-mo-lai-6
+anh 8b-mo-lai-7
+=ActivityRecord{9d14a44 u0 vn.englishcoach.aitutor/com.applovin.adview.AppLovinFullscreenImmersiveActivity t10}
+    * Hist  #1: ActivityRecord{9d14a44
+{"p":"max","r":true,"can":true,"nat":true,"ban":false,"i":true}
+anh 9-video-thuong
+anh 10-video-het
+man hinh [('android.view.View', '[0,0][320,640]'), ('android.view.View', '[0,624][16,640]')]
+anh 10b-0
+anh 10b-1
+anh 10b-2
+anh 10b-3
+anh 10b-4
+anh 10b-5
+=ActivityRecord{d8dc0b1 u0 vn.englishcoach.aitutor/com.applovin.adview.AppLovinFullscreenImmersiveActivity t11}
+    * Hist  #1: ActivityRecord{d8dc0b1
+thuong null
+anh 11-dong-video
+{"p":"max","r":true,"can":true,"nat":true,"ban":false,"i":true,"full":true}
+con song True
+01-01 12:34:02.543  7038  7038 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-01 12:34:02.566  7038  7038 I AndroidRuntime: Using default boot image
+01-01 12:34:02.566  7038  7038 I AndroidRuntime: Leaving lock profiling enabled
+01-01 12:34:02.793  7038  7038 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-01 12:34:03.897  7038  7038 D AndroidRuntime: Shutting down VM
+01-01 12:30:52.374  4290  4946 E AppLovinSdk: [PersistentPostbackQueueSaveTask] Postbacks queue file does not exist.
+01-01 12:30:55.011  4290  4290 E AppLovinSdk: [AppLovinSdk] Unknown ad format: REWARDED_INTER
+01-01 12:31:58.901  6254  6416 E AppLovinSdk: [PersistentPostbackQueueSaveTask] Postbacks queue file does not exist.
+01-01 12:32:02.211  6254  6254 E AppLovinSdk: [AppLovinSdk] Unknown ad format: REWARDED_INTER
+01-01 12:32:14.768  6254  6254 E AppLovinSdk: [MaxAppOpenAd] Can not load another ad while the ad is showing
+01-01 12:32:28.287  6658  6809 E AppLovinSdk: [PersistentPostbackQueueSaveTask] Postbacks queue file does not exist.
+01-01 12:32:30.420  6658  6658 E AppLovinSdk: [AppLovinSdk] Unknown ad format: REWARDED_INTER
