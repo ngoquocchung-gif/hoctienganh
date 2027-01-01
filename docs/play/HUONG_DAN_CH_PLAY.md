@@ -128,6 +128,8 @@ Loại dữ liệu khai báo:
 
 ¹ Giọng nói và nội dung gửi thẳng tới Google Gemini **theo thao tác của người dùng, bằng key của chính họ**. Google coi đây là "xử lý thay mặt" chứ không phải chia sẻ. Nếu muốn thận trọng hơn, có thể đánh dấu "Chia sẻ" cho các dòng có dấu ¹, không bị phạt.
 
+AppLovin MAX, Meta Audience Network và Pangle (có sẵn trong app, chỉ chạy khi bật `ads_applovin`) thu thập cùng các loại dữ liệu như AdMob; khai báo không đổi, trừ khi trang hướng dẫn An toàn dữ liệu của từng hãng ghi thêm loại khác lúc bật.
+
 Play Console gộp theo loại dữ liệu: loại nào AdMob cũng thu thập (tương tác, vị trí gần đúng, mã thiết bị) thì khai một lần, chọn "Bắt buộc" và đánh dấu đủ mọi mục đích.
 
 ² Chỉ áp dụng khi build có `COMMUNITY_LIBRARY_URL`. Nội dung lưu trên máy chủ Cloudflare của chính nhà phát triển và hiện cho người học khác cùng ngôn ngữ trong app, không chuyển cho bên thứ ba. Từ 15/12/2026 app luôn gửi nội dung AI (không còn công tắc), nên phải khai "Bắt buộc"; nếu muốn thận trọng hơn có thể đánh dấu "Chia sẻ".

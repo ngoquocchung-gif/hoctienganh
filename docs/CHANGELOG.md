@@ -143,6 +143,7 @@ Tóm tắt các đợt nâng cấp đã hoàn tất (chỉ giữ điều còn �
 | 30/12/2026 · Giáo viên sửa mọi lỗi khi gọi | Gặp giáo viên và Hội thoại Live: nói sai là được sửa ngay ở câu đáp kế tiếp, không nhắc khéo, không khen câu sai; mức "Nhẹ nhàng" (mặc định) cũng sửa đủ, chỉ khác lời lẽ; "Không sửa khi nói" sửa gộp ở chỗ nghỉ. Chưa gọi thử với Gemini Live thật | AI_CONTEXT_CORE 4.6f; `live_teacher.py` `correction_rules()` |
 | 30/12/2026 · Mời đánh giá trên Google Play | Sau ≥ 3 ngày học, vừa học xong việc tốt thì mở bảng đánh giá của Google Play, 60 ngày một lần; nút Đánh giá Engmio ở Cá nhân → Trợ giúp. Chưa thử trên máy thật | AI_CONTEXT_CORE 4.16c; `src/rating.js`, `StoreReviewPlugin.java` |
 | 01/01/2027 · Mời bạn, nhận PRO | Link Google Play kèm mã mời, `src/referral.js`, `InstallReferrerPlugin.java`, Worker `POST /v1/referral` + migration `0004_referral.sql`. CHƯA deploy Worker, CHƯA thử trên Google Play và máy thật | AI_CONTEXT_CORE 4.16d |
+| 01/01/2027 · Thêm mạng quảng cáo AppLovin MAX (kèm adapter AdMob, Meta, Pangle) | Plugin `MaxAds` cùng tên lệnh và sự kiện với plugin AdMob nên `src/ads.js` dùng chung một luồng cho 5 chỗ đặt; công tắc riêng `ads_admob`, `ads_applovin` và mã quảng cáo `ads_applovin_config` đổi từ xa. Mặc định AppLovin tắt, app chạy như trước. Chưa thử quảng cáo thật | `docs/PRO_VA_QUANG_CAO.md` 2.1b2 |
 
 ## 2. Đợt làm sạch mã (07/12/2026)
 
